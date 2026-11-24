@@ -83,3 +83,13 @@ box with positive integer dimensions. `blaze_geometry_interval_overlap` and
 These operations are independent of world storage and simulation policy.
 `blaze_geometry_tests` checks the geometry directly; Noesis also exercises it
 through placement, occupancy, and movement resolution.
+
+## Colour
+
+`blaze_color_*` provides reusable sRGB compositing, WCAG luminance and contrast, signed APCA 0.0.98G-4g contrast, D65 CIELAB conversion
+and CIEDE2000 differences. Inputs use packed `0xRRGGBBAA`; metrics require opaque colours, so composite alpha onto the intended
+backdrop first. `BColorLab` and returned measurements use fixed `real64` precision independently of `f_real`.
+
+There are no allocations, I/O or application dependencies in these operations. `blaze_color_tests` checks all 34 of the
+[authors' CIEDE2000 vectors](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/dataNprograms/ciede2000testdata.txt), symmetry,
+WCAG limits, APCA polarity, D65 conversion and compositing. See the public header for contracts and input ranges.

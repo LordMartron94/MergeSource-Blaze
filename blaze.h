@@ -3681,3 +3681,72 @@ static NEXUS_MAYBE_UNUSED boolean blaze_geometry_box3_overlap(const BGridPositio
          blaze_geometry_interval_overlap(position->tile.z, position->offset.z, size->z, other_position->tile.z, other_position->offset.z,
                                          other_size->z);
 }
+
+/* -------------------------------------------------------------------------- */
+/* COLOR                                                                      */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: a CIELAB colour with a caller-selected reference white.
+Description: L is lightness, a is the green/red axis, b is the blue/yellow axis. Fixed real64 fields keep the ABI independent of f_real.
+Ownership: a plain value owned by the caller.
+*/
+typedef struct BColorLab {
+  real64 l;
+  real64 a;
+  real64 b;
+} BColorLab;
+
+/*
+Summary: composites a packed 0xRRGGBBAA sRGB foreground over an opaque background.
+Description: source-over in encoded sRGB, rounded to the nearest channel byte; the result is opaque.
+Returns: the packed opaque result.
+Errors: a non-opaque background asserts.
+*/
+extern uint32 blaze_color_srgb_composite(uint32 foreground, uint32 background);
+
+/*
+Summary: the WCAG relative luminance of packed opaque 0xRRGGBBAA sRGB, in 0..1.
+Returns: relative luminance, with the WCAG 2.2 0.04045 transfer breakpoint.
+Errors: a non-opaque colour asserts; composite it onto the intended backdrop first.
+*/
+extern real64 blaze_color_srgb_luminance_get(uint32 color);
+
+/*
+Summary: the WCAG contrast ratio of two packed opaque sRGB colours, in 1..21.
+Returns: the luminance contrast ratio, independent of argument order.
+Errors: a non-opaque colour asserts; composite it onto the intended backdrop first.
+*/
+extern real64 blaze_color_srgb_wcag_contrast_get(uint32 first, uint32 second);
+
+/*
+Summary: APCA 0.0.98G-4g contrast of opaque packed sRGB text over background.
+Description: follows the Myndex soft-black clamp, polarity exponents, low clip and offsets. This is a contrast metric, not a font-size conformance test.
+Returns: signed Lc, positive for dark text on light, negative for light text on dark.
+Errors: a non-opaque colour asserts; composite it onto the intended backdrop first.
+*/
+extern real64 blaze_color_srgb_apca_contrast_get(uint32 text, uint32 background);
+
+/*
+Summary: converts packed opaque sRGB to CIELAB using the D65 reference white.
+Params: out  receives the converted colour
+Ownership: out is borrowed for the call.
+Errors: NULL out or a non-opaque colour asserts.
+*/
+extern void blaze_color_srgb_lab_get(uint32 color, BColorLab *out);
+
+/*
+Summary: CIEDE2000 difference of two CIELAB colours under the same reference white, kL=kC=kH=1.
+Description: colour separation, not a measure of text legibility. Implements the zero-chroma and hue-wrap cases from Sharma, Wu and Dalal (2005).
+Returns: the nonnegative colour difference.
+Ownership: inputs are borrowed for the call.
+Errors: NULL inputs or non-finite or out-of-range components assert; L must be 0..100 and a/b -200..200.
+*/
+extern real64 blaze_color_lab_delta_e_2000_get(const BColorLab *first, const BColorLab *second);
+
+/*
+Summary: CIEDE2000 difference of two opaque packed sRGB colours, using D65 and unit weighting factors.
+Returns: nonnegative colour difference.
+Errors: a non-opaque colour asserts.
+*/
+extern real64 blaze_color_srgb_delta_e_2000_get(uint32 first, uint32 second);

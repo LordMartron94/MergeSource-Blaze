@@ -23,6 +23,20 @@ endif()
 add_library(Blaze::Blaze ALIAS blaze)
 
 if(BUILD_TESTING)
+    add_executable(blaze_projection_tests tests/b_projection_tests.c)
+    target_link_libraries(blaze_projection_tests PRIVATE MergeSource::Options Blaze::Blaze)
+    add_test(NAME blaze_projection_tests COMMAND blaze_projection_tests)
+
+    add_executable(blaze_projection_f64_tests tests/b_projection_tests.c)
+    target_link_libraries(blaze_projection_f64_tests PRIVATE MergeSource::Options Blaze::Blaze)
+    target_compile_definitions(blaze_projection_f64_tests PRIVATE NEXUS_FLOAT_DOUBLE_PRECISION=1)
+    add_test(NAME blaze_projection_f64_tests COMMAND blaze_projection_f64_tests)
+
+    add_executable(blaze_projection_32bit_alias_tests tests/b_projection_tests.c)
+    target_link_libraries(blaze_projection_32bit_alias_tests PRIVATE MergeSource::Options Blaze::Blaze)
+    target_compile_definitions(blaze_projection_32bit_alias_tests PRIVATE NEXUS_FORCE_32_BIT=1)
+    add_test(NAME blaze_projection_32bit_alias_tests COMMAND blaze_projection_32bit_alias_tests)
+
     add_executable(blaze_color_tests tests/b_color_tests.c)
     target_link_libraries(blaze_color_tests PRIVATE MergeSource::Options Blaze::Blaze)
     add_test(NAME blaze_color_tests COMMAND blaze_color_tests)

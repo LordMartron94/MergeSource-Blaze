@@ -1,6 +1,7 @@
 # Blaze
 
-Numerical primitives, complex numbers, fixed-size vectors, and geometry in `blaze.h`.
+Numerical primitives, batched projections, complex numbers, fixed-size vectors,
+and geometry in `blaze.h`.
 
 ## Numerics
 
@@ -21,6 +22,58 @@ available.
 
 `blaze_numerics_f32_tests` and `blaze_numerics_f64_tests` exercise every
 numeric family with both `f_real` precision settings.
+
+## Projection
+
+`blaze_projection_extrapolate_<suffix>` projects a batch of numeric series.
+Suffixes are `i8`, `i16`, `i32`, `i64`, `u8`, `u16`, `u32`, `u64`, `u128`,
+`f32`, and `f64`. The unsuffixed `blaze_projection_extrapolate` selects the
+calling translation unit's `f_real` precision. `ilarge` and `ularge` select
+the corresponding native integer width. These aliases select fixed-width
+functions, keeping their ABI independent of the caller's precision settings.
+
+The leading `BProjectionVariant` argument selects the algorithm. Currently
+`BPV_AVERAGE_CHANGE` is available: each row extrapolates the mean consecutive
+change, `(last - first) / (size - 1)`. One observation gives a constant row.
+Observations must be equally spaced; the caller chooses the interval.
+
+`BProjectionSeries` supplies `history_start_offset` and `history_size` for each
+series in a flat typed buffer. Histories may have different lengths, nonzero
+offsets, and overlapping ranges. Output rows are packed independently of those
+offsets. Batch and horizon counts use `uint32` for every numeric family.
+All validation precedes output writes. Both descriptors and buffers remain
+caller-owned; output must not overlap either input buffer.
+
+```c
+const real64 history[] = {-1.5, -1.0, -0.5, 3.0, 2.5};
+const BProjectionSeries series[] = {{0, 3}, {3, 2}};
+real64 projection[8];
+NexusError *error;
+
+error = blaze_projection_extrapolate_f64(BPV_AVERAGE_CHANGE, history, series,
+                                         2, 4, projection);
+```
+
+After checking `error`, the two output rows are `{0, 0.5, 1, 1.5}` and
+`{2, 1.5, 1, 0.5}`. Integer families instead round halfway cases away from
+zero and saturate to their type's bounds. Quotient/remainder arithmetic retains
+all integer bits, including `uint128`, without floating-point conversion.
+
+Floating families retain fractional output and saturate overflow to finite
+type bounds. They validate that the first and last observations are finite;
+interior observations are not read by this endpoint-based variant. They use
+`real64` arithmetic and fused multiply-add to avoid premature product overflow.
+
+The implementation uses constant auxiliary space, no heap allocation, and one
+variant dispatch per batch. `blaze_projection_tests` checks every fixed-width
+family, wide integer boundaries, exact halfway rounding, fractional projections,
+saturation, invalid inputs, and 65,536-series/horizon batches.
+`blaze_projection_f64_tests` checks the double-precision `f_real` alias;
+`blaze_projection_32bit_alias_tests` simulates 32-bit native integer aliases.
+That simulation is not a native 32-bit platform test.
+
+Faustus `adr/0001-blaze-owned-batched-projection` records the shared interface
+and numeric-semantics decisions as a draft for Mr. Hoorn to finalize.
 
 ## Vectors
 

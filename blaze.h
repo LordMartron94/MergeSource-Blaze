@@ -1322,6 +1322,307 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_modff64(real64 value, real64 *in
 }
 
 /* -------------------------------------------------------------------------- */
+/* PROJECTION                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: variants for extrapolating equally spaced numeric observations.
+Values: BPV_AVERAGE_CHANGE uses mean consecutive change; BPV_COUNT is a sentinel.
+*/
+typedef enum BProjectionVariant {
+  BPV_AVERAGE_CHANGE = 0,
+
+  BPV_COUNT
+} BProjectionVariant;
+
+/*
+Summary: one series within a caller-owned flat history buffer.
+Description: sample order is chronological; sample intervals are caller-selected.
+Fields:
+  history_start_offset  element offset of the first observation
+  history_size  number of observations; at least one for projection
+Ownership: a plain value owned by the caller; retains no pointers.
+*/
+typedef struct BProjectionSeries {
+  uint32 history_start_offset;
+  uint32 history_size;
+} BProjectionSeries;
+
+/*
+Summary: Blaze's BLAZ library identifier for Nexus error codes.
+*/
+#define BLAZE_ERROR_LIBRARY_IDENTIFIER NEXUS_PROGRAM_ERROR_LIBRARY_IDENTIFIER_CREATE((uint32)'B', (uint32)'L', (uint32)'A', (uint32)'Z')
+
+/*
+Summary: the PROJ facility for numeric projection errors.
+*/
+#define BLAZE_ERROR_PROJECTION_FACILITY NEXUS_PROGRAM_ERROR_FACILITY_IDENTIFIER_CREATE((uint32)'P', (uint32)'R', (uint32)'O', (uint32)'J')
+
+/*
+Summary: categories of numeric projection failures.
+*/
+typedef enum BProjectionErrorCategory {
+  BPEC_INPUT,
+
+  BPEC_COUNT
+} BProjectionErrorCategory;
+
+/*
+Summary: recoverable input errors returned by numeric projections.
+*/
+#define BLAZE_PROJECTION_ERROR_LIST(X, library, facility)                                                                                            \
+  X(BLAZE_ERROR_PROJECTION_EMPTY_HISTORY, (uint32)BPEC_INPUT, 1u, library, facility)                                                                 \
+  X(BLAZE_ERROR_PROJECTION_ZERO_SERIES, (uint32)BPEC_INPUT, 2u, library, facility)                                                                   \
+  X(BLAZE_ERROR_PROJECTION_ZERO_PERIODS, (uint32)BPEC_INPUT, 3u, library, facility)                                                                  \
+  X(BLAZE_ERROR_PROJECTION_UNSUPPORTED_VARIANT, (uint32)BPEC_INPUT, 4u, library, facility)                                                           \
+  X(BLAZE_ERROR_PROJECTION_OUTPUT_TOO_LARGE, (uint32)BPEC_INPUT, 5u, library, facility)                                                              \
+  X(BLAZE_ERROR_PROJECTION_NONFINITE_HISTORY, (uint32)BPEC_INPUT, 6u, library, facility)
+
+NEXUS_ERROR_FACILITY_DEFINE(BProjectionError, BLAZE_ERROR_LIBRARY_IDENTIFIER, BLAZE_ERROR_PROJECTION_FACILITY, BLAZE_PROJECTION_ERROR_LIST)
+
+/*
+Summary: extrapolates a batch of int8 series with exact integer arithmetic.
+Description:
+  Uses the same batch layout and validation as blaze_projection_extrapolate_u32.
+  Rounds halfway cases away from zero and saturates to the int8 range.
+  Retains every input bit, including near the type's limits.
+Ownership: buffers remain caller-owned; output must not overlap input buffers.
+Errors:
+  NULL buffers assert in developer mode. Returns the projection input errors
+  documented by blaze_projection_extrapolate_u32, leaving output untouched.
+Thread-safety: valid calls are independent; failures follow Nexus's error-pool policy.
+Complexity: O(series_count * required_projection) time and O(1) auxiliary space.
+See: blaze_projection_extrapolate_u32
+*/
+extern NexusError *blaze_projection_extrapolate_i8(BProjectionVariant variant, const int8 *history, const BProjectionSeries *series,
+                                                   uint32 series_count, uint32 required_projection, int8 *out_projection);
+
+/*
+Summary: extrapolates a batch of uint8 series with exact integer arithmetic.
+Description:
+  Uses the same batch layout and validation as blaze_projection_extrapolate_u32.
+  Rounds halfway cases away from zero and saturates to the uint8 range.
+  Retains every input bit, including near the type's limits.
+Ownership: buffers remain caller-owned; output must not overlap input buffers.
+Errors:
+  NULL buffers assert in developer mode. Returns the projection input errors
+  documented by blaze_projection_extrapolate_u32, leaving output untouched.
+Thread-safety: valid calls are independent; failures follow Nexus's error-pool policy.
+Complexity: O(series_count * required_projection) time and O(1) auxiliary space.
+See: blaze_projection_extrapolate_u32
+*/
+extern NexusError *blaze_projection_extrapolate_u8(BProjectionVariant variant, const uint8 *history, const BProjectionSeries *series,
+                                                   uint32 series_count, uint32 required_projection, uint8 *out_projection);
+
+/*
+Summary: extrapolates a batch of int16 series with exact integer arithmetic.
+Description:
+  Uses the same batch layout and validation as blaze_projection_extrapolate_u32.
+  Rounds halfway cases away from zero and saturates to the int16 range.
+  Retains every input bit, including near the type's limits.
+Ownership: buffers remain caller-owned; output must not overlap input buffers.
+Errors:
+  NULL buffers assert in developer mode. Returns the projection input errors
+  documented by blaze_projection_extrapolate_u32, leaving output untouched.
+Thread-safety: valid calls are independent; failures follow Nexus's error-pool policy.
+Complexity: O(series_count * required_projection) time and O(1) auxiliary space.
+See: blaze_projection_extrapolate_u32
+*/
+extern NexusError *blaze_projection_extrapolate_i16(BProjectionVariant variant, const int16 *history, const BProjectionSeries *series,
+                                                    uint32 series_count, uint32 required_projection, int16 *out_projection);
+
+/*
+Summary: extrapolates a batch of uint16 series with exact integer arithmetic.
+Description:
+  Uses the same batch layout and validation as blaze_projection_extrapolate_u32.
+  Rounds halfway cases away from zero and saturates to the uint16 range.
+  Retains every input bit, including near the type's limits.
+Ownership: buffers remain caller-owned; output must not overlap input buffers.
+Errors:
+  NULL buffers assert in developer mode. Returns the projection input errors
+  documented by blaze_projection_extrapolate_u32, leaving output untouched.
+Thread-safety: valid calls are independent; failures follow Nexus's error-pool policy.
+Complexity: O(series_count * required_projection) time and O(1) auxiliary space.
+See: blaze_projection_extrapolate_u32
+*/
+extern NexusError *blaze_projection_extrapolate_u16(BProjectionVariant variant, const uint16 *history, const BProjectionSeries *series,
+                                                    uint32 series_count, uint32 required_projection, uint16 *out_projection);
+
+/*
+Summary: extrapolates a batch of int32 series with exact integer arithmetic.
+Description:
+  Uses the same batch layout and validation as blaze_projection_extrapolate_u32.
+  Rounds halfway cases away from zero and saturates to the int32 range.
+  Retains every input bit, including near the type's limits.
+Ownership: buffers remain caller-owned; output must not overlap input buffers.
+Errors:
+  NULL buffers assert in developer mode. Returns the projection input errors
+  documented by blaze_projection_extrapolate_u32, leaving output untouched.
+Thread-safety: valid calls are independent; failures follow Nexus's error-pool policy.
+Complexity: O(series_count * required_projection) time and O(1) auxiliary space.
+See: blaze_projection_extrapolate_u32
+*/
+extern NexusError *blaze_projection_extrapolate_i32(BProjectionVariant variant, const int32 *history, const BProjectionSeries *series,
+                                                    uint32 series_count, uint32 required_projection, int32 *out_projection);
+
+/*
+Summary: extrapolates a batch of uint32 series into densely packed output rows.
+Description:
+  BPV_AVERAGE_CHANGE uses drift = (last - first) / (size - 1), or zero for
+  a single observation. Future sample k is last + drift * k, starting at k = 1.
+  Integer arithmetic preserves the full input width. Results round halfway
+  cases away from zero and saturate to the uint32 range.
+  Validates the complete batch before writing; dispatches the variant once.
+Params:
+  history  borrowed flat observations; each series range must fit this buffer
+  series  borrowed array of series_count ranges; ranges may overlap each other
+  required_projection  number of future observations per series, at least one
+  out_projection  writable series_count * required_projection elements;
+    row i begins at i * required_projection, independent of history offsets
+Ownership:
+  All buffers remain caller-owned. Output must not overlap history or descriptors.
+Errors:
+  NULL buffers are programmer errors (asserts in developer mode).
+  Returns GLOBAL_BLAZE_ERROR_PROJECTION_EMPTY_HISTORY for an empty series,
+  GLOBAL_BLAZE_ERROR_PROJECTION_ZERO_SERIES for zero series,
+  GLOBAL_BLAZE_ERROR_PROJECTION_ZERO_PERIODS for zero projection length,
+  GLOBAL_BLAZE_ERROR_PROJECTION_UNSUPPORTED_VARIANT for an unknown variant, or
+  GLOBAL_BLAZE_ERROR_PROJECTION_OUTPUT_TOO_LARGE if output bytes exceed size_t.
+  Input errors leave every output element untouched.
+Thread-safety:
+  Independent for disjoint outputs. Serialize failures with other Nexus
+  error-pool users unless the pool is configured for concurrent access.
+Complexity:
+  O(series_count * required_projection) time, O(1) auxiliary space; no heap allocation.
+*/
+extern NexusError *blaze_projection_extrapolate_u32(BProjectionVariant variant, const uint32 *history, const BProjectionSeries *series,
+                                                    uint32 series_count, uint32 required_projection, uint32 *out_projection);
+
+/*
+Summary: extrapolates a batch of int64 series with exact integer arithmetic.
+Description:
+  Uses the same batch layout and validation as blaze_projection_extrapolate_u32.
+  Rounds halfway cases away from zero and saturates to the int64 range.
+  Retains every input bit, including near the type's limits.
+Ownership: buffers remain caller-owned; output must not overlap input buffers.
+Errors:
+  NULL buffers assert in developer mode. Returns the projection input errors
+  documented by blaze_projection_extrapolate_u32, leaving output untouched.
+Thread-safety: valid calls are independent; failures follow Nexus's error-pool policy.
+Complexity: O(series_count * required_projection) time and O(1) auxiliary space.
+See: blaze_projection_extrapolate_u32
+*/
+extern NexusError *blaze_projection_extrapolate_i64(BProjectionVariant variant, const int64 *history, const BProjectionSeries *series,
+                                                    uint32 series_count, uint32 required_projection, int64 *out_projection);
+
+/*
+Summary: extrapolates a batch of uint64 series with exact integer arithmetic.
+Description:
+  Uses the same batch layout and validation as blaze_projection_extrapolate_u32.
+  Rounds halfway cases away from zero and saturates to the uint64 range.
+  Retains every input bit, including near the type's limits.
+Ownership: buffers remain caller-owned; output must not overlap input buffers.
+Errors:
+  NULL buffers assert in developer mode. Returns the projection input errors
+  documented by blaze_projection_extrapolate_u32, leaving output untouched.
+Thread-safety: valid calls are independent; failures follow Nexus's error-pool policy.
+Complexity: O(series_count * required_projection) time and O(1) auxiliary space.
+See: blaze_projection_extrapolate_u32
+*/
+extern NexusError *blaze_projection_extrapolate_u64(BProjectionVariant variant, const uint64 *history, const BProjectionSeries *series,
+                                                    uint32 series_count, uint32 required_projection, uint64 *out_projection);
+
+/*
+Summary: extrapolates a batch of uint128 series with exact integer arithmetic.
+Description:
+  Uses the same batch layout and validation as blaze_projection_extrapolate_u32.
+  Rounds halfway cases away from zero and saturates to the uint128 range.
+  Retains every input bit, including near the type's limits.
+Ownership: buffers remain caller-owned; output must not overlap input buffers.
+Errors:
+  NULL buffers assert in developer mode. Returns the projection input errors
+  documented by blaze_projection_extrapolate_u32, leaving output untouched.
+Thread-safety: valid calls are independent; failures follow Nexus's error-pool policy.
+Complexity: O(series_count * required_projection) time and O(1) auxiliary space.
+See: blaze_projection_extrapolate_u32
+*/
+extern NexusError *blaze_projection_extrapolate_u128(BProjectionVariant variant, const uint128 *history, const BProjectionSeries *series,
+                                                     uint32 series_count, uint32 required_projection, uint128 *out_projection);
+
+/*
+Summary: extrapolates a batch of real32 series, retaining fractional results.
+Description:
+  Uses the same batch layout as blaze_projection_extrapolate_u32. The
+  average-change variant uses only each history's first and last observations.
+  Those endpoints must be finite; interior samples are not read. Arithmetic
+  uses real64 and fused multiply-add; output saturates to finite real32 bounds.
+  A constant series preserves its final observation, including signed zero.
+Ownership: buffers remain caller-owned; output must not overlap input buffers.
+Errors:
+  NULL buffers assert in developer mode. Returns the projection input errors
+  documented by blaze_projection_extrapolate_u32, plus
+  GLOBAL_BLAZE_ERROR_PROJECTION_NONFINITE_HISTORY for NaN or infinite endpoints.
+  Validation of the complete batch precedes all output writes.
+Thread-safety: valid calls are independent; failures follow Nexus's error-pool policy.
+Complexity: O(series_count * required_projection) time and O(1) auxiliary space.
+See: blaze_projection_extrapolate_u32
+*/
+extern NexusError *blaze_projection_extrapolate_f32(BProjectionVariant variant, const real32 *history, const BProjectionSeries *series,
+                                                    uint32 series_count, uint32 required_projection, real32 *out_projection);
+
+/*
+Summary: extrapolates a batch of real64 series, retaining fractional results.
+Description:
+  Uses the same batch layout as blaze_projection_extrapolate_u32. The
+  average-change variant uses only each history's first and last observations.
+  Those endpoints must be finite; interior samples are not read. Arithmetic
+  uses real64 and fused multiply-add; output saturates to finite real64 bounds.
+  A constant series preserves its final observation, including signed zero.
+Ownership: buffers remain caller-owned; output must not overlap input buffers.
+Errors:
+  NULL buffers assert in developer mode. Returns the projection input errors
+  documented by blaze_projection_extrapolate_u32, plus
+  GLOBAL_BLAZE_ERROR_PROJECTION_NONFINITE_HISTORY for NaN or infinite endpoints.
+  Validation of the complete batch precedes all output writes.
+Thread-safety: valid calls are independent; failures follow Nexus's error-pool policy.
+Complexity: O(series_count * required_projection) time and O(1) auxiliary space.
+See: blaze_projection_extrapolate_u32
+*/
+extern NexusError *blaze_projection_extrapolate_f64(BProjectionVariant variant, const real64 *history, const BProjectionSeries *series,
+                                                    uint32 series_count, uint32 required_projection, real64 *out_projection);
+
+/*
+Summary: extrapolates f_real series using the including translation unit's precision.
+Description: aliases the fixed-precision operation without changing the library ABI.
+See: blaze_projection_extrapolate_f32, blaze_projection_extrapolate_f64
+*/
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+#  define blaze_projection_extrapolate blaze_projection_extrapolate_f64
+#else
+#  define blaze_projection_extrapolate blaze_projection_extrapolate_f32
+#endif
+
+/*
+Summary: extrapolates native-width signed integer series without narrowing.
+See: blaze_projection_extrapolate_i32, blaze_projection_extrapolate_i64
+*/
+#if NEXUS_ARCHITECTURE_IS_64_BIT
+#  define blaze_projection_extrapolate_ilarge blaze_projection_extrapolate_i64
+#else
+#  define blaze_projection_extrapolate_ilarge blaze_projection_extrapolate_i32
+#endif
+
+/*
+Summary: extrapolates native-width unsigned integer series without narrowing.
+See: blaze_projection_extrapolate_u32, blaze_projection_extrapolate_u64
+*/
+#if NEXUS_ARCHITECTURE_IS_64_BIT
+#  define blaze_projection_extrapolate_ularge blaze_projection_extrapolate_u64
+#else
+#  define blaze_projection_extrapolate_ularge blaze_projection_extrapolate_u32
+#endif
+
+/* -------------------------------------------------------------------------- */
 /* COMPLEX                                                                    */
 /* -------------------------------------------------------------------------- */
 

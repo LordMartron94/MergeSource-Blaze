@@ -4400,6 +4400,8 @@ Description:
   Perlin and value initialization set a repeat period of 256 on every axis;
   _period is meaningful for those two kinds only.
   The Perlin gradient table still occupies 6 KiB of the union's storage.
+  The private _seed supplies dimension-dependent gradient streams without
+  a retained 256-by-dimensions gradient table. Existing 3D sampling is unchanged.
 Fields: kind  selected by initialization; callers may inspect but must not edit
 Ownership: owns no heap resources and retains no borrowed pointers; no destroy
   operation is required. Caller keeps the storage alive while sampling.
@@ -4408,7 +4410,8 @@ Thread-safety: initialization, reinitialization and the *_set functions require
   sampling.
 */
 typedef struct BNoiseGenerator {
-  uint8 _permutation_table[256];
+  uint8  _permutation_table[256];
+  uint64 _seed; /* Dimension-dependent gradient stream; initialized by every initializer. */
 
   BNoiseGeneratorKind kind;
   union {
@@ -4700,9 +4703,45 @@ Summary: typed input, callback, search, and composed-value errors for noise APIs
   X(BLAZE_ERROR_NOISE_INVALID_COMPOSITION, (uint32)BNEC_INPUT, 11u, library, facility)                                                               \
   X(BLAZE_ERROR_NOISE_VALUE_RANGE, (uint32)BNEC_VALUE, 12u, library, facility)                                                                       \
   X(BLAZE_ERROR_NOISE_INVALID_GRID, (uint32)BNEC_INPUT, 13u, library, facility)                                                                      \
-  X(BLAZE_ERROR_NOISE_OUTPUT_CAPACITY, (uint32)BNEC_INPUT, 14u, library, facility)
+  X(BLAZE_ERROR_NOISE_OUTPUT_CAPACITY, (uint32)BNEC_INPUT, 14u, library, facility)                                                                   \
+  X(BLAZE_ERROR_NOISE_INVALID_SITES, (uint32)BNEC_INPUT, 15u, library, facility)                                                                     \
+  X(BLAZE_ERROR_NOISE_INVALID_DIMENSION, (uint32)BNEC_INPUT, 16u, library, facility)                                                                 \
+  X(BLAZE_ERROR_NOISE_WORKSPACE_CAPACITY, (uint32)BNEC_INPUT, 17u, library, facility)
 
 NEXUS_ERROR_FACILITY_DEFINE(BNoiseError, BLAZE_ERROR_LIBRARY_IDENTIFIER, BLAZE_ERROR_NOISE_FACILITY, BLAZE_NOISE_ERROR_LIST)
+
+/*
+Summary: rasterizes a 2D Euclidean Voronoi diagram from explicit pixel sites.
+Description:
+  Writes the nearest site's zero-based input index at y*width + x. Squared
+  distances use exact 64-bit integer arithmetic. Equal distances choose the
+  lowest input index, including duplicate sites. A rectangle whose corners
+  choose the same site is filled without querying its interior: Euclidean
+  nearest-site regions are convex. Other rectangles subdivide, including
+  one-pixel-wide strips. Output doubles as a corner cache; no heap allocation
+  or caller workspace is needed. The explicit-site field is distinct from
+  the seeded, unbounded 3D noise generators.
+  Nonempty dimensions are at most INT32_MAX_VAL; sites lie inside the image.
+  A zero width or height succeeds without reading sites or writing output.
+Params: sites  site_count borrowed integer pixel positions
+  site_count  positive for a nonempty image; duplicates are permitted
+  out_site_indices  output_capacity uint32 elements; NULL only if empty
+  output_capacity  available elements, not bytes
+Ownership: retains nothing. Output must not alias sites.
+Errors:
+  NULL nonempty arrays assert. Oversized dimensions, product or output byte
+  size return GLOBAL_BLAZE_ERROR_NOISE_INVALID_GRID. Empty/oversized site
+  arrays or out-of-image sites return GLOBAL_BLAZE_ERROR_NOISE_INVALID_SITES.
+  Insufficient capacity returns GLOBAL_BLAZE_ERROR_NOISE_OUTPUT_CAPACITY.
+  Output remains untouched on every failure.
+Thread-safety: safe with immutable sites and caller-exclusive output.
+Complexity: O(width*height*site_count) worst-case, with fewer site searches in
+  coherent regions; O(width*height + site_count) best-case. Fixed 1504-byte
+  rectangle stack; no allocation or I/O.
+See: blaze_noise_voronoi_generate, adr/0002-adaptive-voronoi-diagrams
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_voronoi_diagram_generate(const BVector2i32 *sites, uint32 site_count, uint32 width, uint32 height,
+                                                                        uint32 *out_site_indices, uint_large output_capacity);
 
 /*
 Summary: initializes one-point-per-cell 3D Voronoi noise from a seed.
@@ -4874,6 +4913,279 @@ Errors:
 Thread-safety: requires exclusive access to generator.
 */
 NEXUS_NODISCARD extern NexusError *blaze_noise_period_set(BNoiseGenerator *generator, uint32 period_x, uint32 period_y, uint32 period_z);
+
+/* -------------------------------------------------------------------------- */
+/* DIMENSIONAL NOISE                                                          */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: caller-owned scratch arrays shared by all N-dimensional samplers.
+Description:
+  Query counts with blaze_noise_workspace_requirements_get. Capacities are
+  element counts, not bytes; bind both arrays explicitly before use. Samplers
+  overwrite scratch without relying on initial contents. There is no fixed
+  dimension cap: requests fail only when dimension/storage arithmetic cannot
+  be represented. Time complexity can still make large dimensions impractical.
+Ownership: borrows both arrays for each call; no allocation or retention.
+Thread-safety: each concurrent sample needs exclusive workspace arrays.
+*/
+typedef struct BNoiseWorkspace {
+  real64    *real_values;
+  uint_large real_capacity;
+  int64     *integer_values;
+  uint_large integer_capacity;
+} BNoiseWorkspace;
+
+/*
+Summary: computes scratch element counts for every N-dimensional noise family.
+Params: out_real_count, out_integer_count  required distinct outputs; zero on failure
+Ownership: no retention or transfer.
+Errors: NULL or identical outputs assert. Zero dimensions or unrepresentable
+  scratch byte sizes return GLOBAL_BLAZE_ERROR_NOISE_INVALID_DIMENSION.
+Complexity: O(1); currently 12*dimensions reals and 3*dimensions integers.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_workspace_requirements_get(uint_large dimensions, uint_large *out_real_count,
+                                                                          uint_large *out_integer_count);
+
+/*
+Summary: the sampling contract shared by dimensional lattice and Simplex APIs.
+Description:
+  Generate true dimensional fields, rather than 3D slices. At dimension 3,
+  lattice and Simplex samplers reproduce the existing scalar API exactly.
+  New dimensional entry points return NexusError plus an output value.
+  All coordinates must be finite. Perlin/value periods use the generator's
+  first three axis periods; subsequent axes repeat every 256 lattice units.
+  Original Perlin uses seed/hash-derived normalized hypercube gradients;
+  improved Perlin uses signed gradients with one zero component (signs only
+  in 1D). Neither gradient family claims isotropy in arbitrary dimensions.
+  Simplex ranks offsets in a regular N-simplex and visits dimensions+1
+  corners, with radial support squared 0.5 and scale 32 outside 1D/3D.
+  In 1D it uses the ordinary integer lattice, support squared 1 and scale 2.
+  The existing 3D Simplex kernel retains support squared 0.6. High-dimensional
+  Simplex support can leave zero-valued regions; values are not normalized.
+Params: generator  borrowed state initialized for the selected algorithm
+  coordinates  dimensions borrowed real64 coordinates
+  workspace  exclusive scratch meeting blaze_noise_workspace_requirements_get
+  out_value  required output; unchanged on failure; must not alias any input
+Ownership: nothing is retained; scratch must not alias inputs or output.
+Errors:
+  NULL pointers/arrays, uninitialized or wrong-kind state assert. Invalid
+  dimensions return GLOBAL_BLAZE_ERROR_NOISE_INVALID_DIMENSION, insufficient
+  scratch returns GLOBAL_BLAZE_ERROR_NOISE_WORKSPACE_CAPACITY, and non-finite
+  coordinates or unrepresentable Simplex skew return
+  GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE. RNG failures propagate.
+Thread-safety: generator is read-only; workspace/output must be exclusive.
+Complexity: lattice O(dimensions*2^dimensions), Simplex O(dimensions^2);
+  O(dimensions) scratch, no algorithm-owned allocation or I/O. Nexus RNG and
+  error calls inherit lazy diagnostic setup. The callback type is also usable
+  to select a dimensional sampler without per-coordinate dispatch.
+*/
+typedef NexusError *BNoiseSampleNdFunction(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
+                                           BNoiseWorkspace *workspace, real64 *out_value);
+
+/*
+Summary: samples perlin noise in runtime-selected dimensions.
+Description: follows BNoiseSampleNdFunction, including its errors and ownership.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_perlin_generate_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
+                                                                  BNoiseWorkspace *workspace, real64 *out_value);
+
+/*
+Summary: samples native 1D perlin noise using fixed stack scratch.
+Description: follows blaze_noise_perlin_generate_nd at dimension 1;
+  the same pointer/state assertions and coordinate errors apply.
+Params: out_value  borrowed output; unchanged on failure
+Ownership: borrows generator/output; retains nothing.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_perlin_generate_1d(const BNoiseGenerator *generator, real64 x, real64 *out_value);
+
+/*
+Summary: samples native 2D perlin noise using fixed stack scratch.
+Description: follows blaze_noise_perlin_generate_nd at dimension 2;
+  the same pointer/state assertions and coordinate errors apply.
+Params: out_value  borrowed output; unchanged on failure
+Ownership: borrows generator/output; retains nothing.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_perlin_generate_2d(const BNoiseGenerator *generator, real64 x, real64 y, real64 *out_value);
+
+/*
+Summary: samples perlin improved noise in runtime-selected dimensions.
+Description: follows BNoiseSampleNdFunction, including its errors and ownership.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_perlin_improved_generate_nd(const BNoiseGenerator *generator, const real64 *coordinates,
+                                                                           uint_large dimensions, BNoiseWorkspace *workspace, real64 *out_value);
+
+/*
+Summary: samples native 1D perlin improved noise using fixed stack scratch.
+Description: follows blaze_noise_perlin_improved_generate_nd at dimension 1;
+  the same pointer/state assertions and coordinate errors apply.
+Params: out_value  borrowed output; unchanged on failure
+Ownership: borrows generator/output; retains nothing.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_perlin_improved_generate_1d(const BNoiseGenerator *generator, real64 x, real64 *out_value);
+
+/*
+Summary: samples native 2D perlin improved noise using fixed stack scratch.
+Description: follows blaze_noise_perlin_improved_generate_nd at dimension 2;
+  the same pointer/state assertions and coordinate errors apply.
+Params: out_value  borrowed output; unchanged on failure
+Ownership: borrows generator/output; retains nothing.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_perlin_improved_generate_2d(const BNoiseGenerator *generator, real64 x, real64 y, real64 *out_value);
+
+/*
+Summary: samples simplex noise in runtime-selected dimensions.
+Description: follows BNoiseSampleNdFunction, including its errors and ownership.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_simplex_generate_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
+                                                                   BNoiseWorkspace *workspace, real64 *out_value);
+
+/*
+Summary: samples native 1D simplex noise using fixed stack scratch.
+Description: follows blaze_noise_simplex_generate_nd at dimension 1;
+  the same pointer/state assertions and coordinate errors apply.
+Params: out_value  borrowed output; unchanged on failure
+Ownership: borrows generator/output; retains nothing.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_simplex_generate_1d(const BNoiseGenerator *generator, real64 x, real64 *out_value);
+
+/*
+Summary: samples native 2D simplex noise using fixed stack scratch.
+Description: follows blaze_noise_simplex_generate_nd at dimension 2;
+  the same pointer/state assertions and coordinate errors apply.
+Params: out_value  borrowed output; unchanged on failure
+Ownership: borrows generator/output; retains nothing.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_simplex_generate_2d(const BNoiseGenerator *generator, real64 x, real64 y, real64 *out_value);
+
+/*
+Summary: samples value noise in runtime-selected dimensions.
+Description: follows BNoiseSampleNdFunction, including its errors and ownership.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_value_generate_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
+                                                                 BNoiseWorkspace *workspace, real64 *out_value);
+
+/*
+Summary: samples native 1D value noise using fixed stack scratch.
+Description: follows blaze_noise_value_generate_nd at dimension 1;
+  the same pointer/state assertions and coordinate errors apply.
+Params: out_value  borrowed output; unchanged on failure
+Ownership: borrows generator/output; retains nothing.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_value_generate_1d(const BNoiseGenerator *generator, real64 x, real64 *out_value);
+
+/*
+Summary: samples native 2D value noise using fixed stack scratch.
+Description: follows blaze_noise_value_generate_nd at dimension 2;
+  the same pointer/state assertions and coordinate errors apply.
+Params: out_value  borrowed output; unchanged on failure
+Ownership: borrows generator/output; retains nothing.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_value_generate_2d(const BNoiseGenerator *generator, real64 x, real64 y, real64 *out_value);
+
+/*
+Summary: an N-dimensional Voronoi feature; displacement storage is separate.
+Description: ordering and identifiers follow BNoiseVoronoiFeature.
+Ownership: plain caller-owned values; no retained pointers.
+*/
+typedef struct BNoiseVoronoiFeatureNd {
+  real64 distance;
+  uint64 identifier;
+} BNoiseVoronoiFeatureNd;
+
+/*
+Summary: evaluates an N-dimensional custom metric or conservative box bound.
+Description:
+  A point callback receives signed displacements. A lower-bound callback
+  receives nonnegative minimum absolute displacements and must bound EVERY
+  signed vector with at least those absolute components. Return a finite,
+  nonnegative value in consistent units, as BNoiseDistanceLowerBoundFunction.
+Params: displacements  dimensions borrowed values, valid only during the call
+  user_data  borrowed context; may be NULL
+Returns: distance or lower bound, according to the callback's role.
+Ownership: retains nothing; must not modify displacements or workspace.
+Thread-safety: callback/context govern concurrent use.
+*/
+typedef real64 BNoiseDistanceNdFunction(const real64 *displacements, uint_large dimensions, void *user_data);
+
+/*
+Summary: searches seeded Voronoi/Worley features with an N-dimensional metric.
+Description:
+  Both generator variants, jitter, rank ordering, tie order, cell hashing and
+  search proofs follow the existing 3D APIs. At dimension 3 the same callback
+  metric and radius reproduce the old search. Displacements are rank-major:
+  out_displacements[rank*dimensions + axis]. No dimension cap is imposed.
+  Each shell visits O((2*radius+1)^dimensions) cells in the worst case.
+Params: coordinates  dimensions borrowed finite positions with int64 floors
+  distance, lower_bound  required borrowed callbacks
+  user_data  borrowed callback context; may be NULL
+  max_search_radius  [1, INT32_MAX_VAL-1]; caller's explicit search budget
+  feature_count  [1, BLAZE_NOISE_VORONOI_RANK_MAX]
+  out_features  feature_count borrowed outputs; unchanged on failure
+  out_displacements  displacement_capacity real64 elements; unchanged on failure
+  workspace  exclusive scratch from blaze_noise_workspace_requirements_get
+Ownership: retains nothing; outputs, inputs and workspace must not alias.
+Errors:
+  NULL required storage/callbacks or uninitialized/wrong-kind generator assert.
+  Dimension/workspace errors follow BNoiseSampleNdFunction. Invalid ranks,
+  radius, coordinates/margins, callback results and exhausted search return
+  the same typed noise errors as blaze_noise_voronoi_generate_custom.
+  Insufficient displacement capacity returns
+  GLOBAL_BLAZE_ERROR_NOISE_OUTPUT_CAPACITY. No partial feature set is written.
+Thread-safety: generator is read-only; callbacks and scratch govern concurrency.
+Complexity: exponential cell search, O(dimensions*feature_count) storage.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_voronoi_generate_custom_nd(const BNoiseGenerator *generator, const real64 *coordinates,
+                                                                          uint_large dimensions, BNoiseDistanceNdFunction *distance,
+                                                                          BNoiseDistanceNdFunction *lower_bound, void *user_data,
+                                                                          uint32 max_search_radius, uint32 feature_count,
+                                                                          BNoiseVoronoiFeatureNd *out_features, real64 *out_displacements,
+                                                                          uint_large displacement_capacity, BNoiseWorkspace *workspace);
+
+/*
+Summary: searches N-dimensional Voronoi/Worley with a built-in distance.
+Description:
+  Uses blaze_noise_voronoi_generate_custom_nd's storage, search budget and
+  failure contract. Euclidean comparisons stay squared until final output.
+  Dimension 3 reproduces the existing sampler when the budget suffices.
+Params: minkowski_exponent  finite p >= 1 only for BNDM_MINKOWSKI
+Ownership: all pointers are borrowed; nothing is retained.
+Errors: invalid distance/exponent returns GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE;
+  all other assertions and errors follow blaze_noise_voronoi_generate_custom_nd.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_voronoi_generate_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
+                                                                   BNoiseDistanceMethod distance_method, real64 minkowski_exponent,
+                                                                   uint32 max_search_radius, uint32 feature_count,
+                                                                   BNoiseVoronoiFeatureNd *out_features, real64 *out_displacements,
+                                                                   uint_large displacement_capacity, BNoiseWorkspace *workspace);
+
+/*
+Summary: searches native 1D Voronoi/Worley with fixed stack scratch.
+Description: uses blaze_noise_voronoi_generate_nd with radius dimensions+rank.
+  Writes BNoiseVoronoiFeature values with unused displacement axes zero.
+Params: generator  borrowed Voronoi or original-Worley state
+  out_features  feature_count outputs; unchanged on failure; must not alias state
+Ownership: retains nothing; no caller scratch is needed.
+Errors: pointer/state assertions, invalid metric/exponent/rank and coordinate
+  errors follow blaze_noise_voronoi_generate_nd.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_voronoi_generate_1d(const BNoiseGenerator *generator, real64 x, BNoiseDistanceMethod distance_method,
+                                                                   real64 minkowski_exponent, uint32 feature_count,
+                                                                   BNoiseVoronoiFeature *out_features);
+
+/*
+Summary: searches native 2D Voronoi/Worley with fixed stack scratch.
+Description: uses blaze_noise_voronoi_generate_nd with radius dimensions+rank.
+  Writes BNoiseVoronoiFeature values with unused displacement axes zero.
+Params: generator  borrowed Voronoi or original-Worley state
+  out_features  feature_count outputs; unchanged on failure; must not alias state
+Ownership: retains nothing; no caller scratch is needed.
+Errors: pointer/state assertions, invalid metric/exponent/rank and coordinate
+  errors follow blaze_noise_voronoi_generate_nd.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_voronoi_generate_2d(const BNoiseGenerator *generator, real64 x, real64 y,
+                                                                   BNoiseDistanceMethod distance_method, real64 minkowski_exponent,
+                                                                   uint32 feature_count, BNoiseVoronoiFeature *out_features);
 
 /* -------------------------------------------------------------------------- */
 /* NOISE COMPOSITION                                                          */

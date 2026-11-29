@@ -509,3 +509,102 @@ composition fusion.
 `blaze_noise_source_make`; all four fields must be initialized before copying
 a source into a layer. See the proposed decision record
 [0001. Noise batch and grid sampling](adr/0001-noise-batch-and-grid-sampling.md).
+
+### Adaptive diagrams from explicit sites
+
+`blaze_noise_voronoi_diagram_generate` rasterizes a finite set of integer
+`BVector2i32` sites into caller-owned `uint32` site indices. The output is
+row-major, with X varying fastest. Ties and duplicate positions select the
+lowest input index. No site is silently discarded: a nonempty image requires
+at least one site, all sites must lie inside it, and each dimension is at most
+`INT32_MAX_VAL`. Invalid input leaves the entire output unchanged.
+
+This is a separate 2D Euclidean diagram utility, inspired by the subdivision
+idea in [Alyce Osbourne's gist](https://gist.github.com/AlyceOsbourne/38d3a11cff5799438123764856b961b2/14d4c4e0d0e13b78dd7d6336a5fa45bb91f68ab0).
+It does not change the seeded, unbounded Voronoi/Worley fields. A rectangle
+whose corner queries agree can be filled with that site; otherwise it is
+subdivided. The output also caches queried corners, so no pixel searches the
+site list twice. An iterative traversal uses a fixed 1504-byte stack, including
+for one-row/one-column and odd-sized images. Squared distances use exact
+64-bit integer arithmetic. No heap workspace or floating-point distance is
+needed.
+
+Corner agreement is a proof for Euclidean nearest-site labels because
+pairwise squared-distance differences are affine. It is not a general proof
+for the gist's other metrics. For example, Chebyshev sites `(3,3)` and `(4,3)`
+can give the first site all four corners of `[0,6] x [0,6]`, while the second
+site wins at `(4,3)`. This API therefore exposes Euclidean labels only.
+
+The opt-in `blaze_voronoi_diagram_benchmark` target compares adaptive and
+exhaustive rasterization of identical sites, including output equality checks.
+See [benchmark instructions and measurements](benchmarks/README.md) and the
+proposed decision [0002. Adaptive Voronoi diagrams](adr/0002-adaptive-voronoi-diagrams.md).
+
+### Native 1D, 2D and runtime N-dimensional noise
+
+Perlin, improved Perlin, value, Simplex and both Voronoi distributions now have
+`*_generate_1d`, `*_generate_2d` and `*_generate_nd` entry points. These are native
+dimensional fields; they do not set unused 3D coordinates to zero. The existing
+`*_generate` functions and composition sources remain 3D. N-dimensional Perlin,
+improved Perlin, value and Simplex at dimension 3 reproduce their existing 3D
+functions exactly; Voronoi reproduces the existing features, metrics, traversal
+ties and identifiers with an adequate search budget.
+
+New dimensional functions return `NexusError *` and write outputs only on
+success. The native 1D/2D functions supply fixed stack scratch. N-dimensional
+functions take a borrowed coordinate array, its runtime dimension count, and a
+caller-owned `BNoiseWorkspace`. There is no compile-time dimension ceiling.
+Call `blaze_noise_workspace_requirements_get` once when configuring a workload;
+it returns counts for the real64 and int64 scratch arrays and checks byte-size
+overflow. Allocate or reserve those arrays outside the sampling loop, assign
+all four workspace fields, and reuse them for every sample. One workspace
+serves every algorithm: currently 12 reals and 3 integers per dimension,
+including storage for the maximum eight Voronoi ranks. Concurrent samples need
+distinct scratch arrays.
+
+```c
+static NexusError *sample_four_dimensions(const BNoiseGenerator *generator,
+                                          const real64 coordinates[4],
+                                          real64 *out_value) {
+  real64 reals[48];
+  int64 integers[12];
+  BNoiseWorkspace workspace;
+
+  workspace.real_values = reals;
+  workspace.real_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+
+  return blaze_noise_perlin_improved_generate_nd(generator, coordinates, 4U,
+                                                  &workspace, out_value);
+}
+```
+
+Perlin/value preserve configured periods on the first three axes; later axes
+repeat every 256 lattice units. Original Perlin uses normalized, deterministic
+hypercube gradients outside 3D, with no retained dimension-sized gradient table;
+improved Perlin uses signed components with one zero component, or a sign in
+1D. These gradient distributions are not advertised as isotropic. Perlin/value
+need O(N*2^N) work in general, so a large dimension count can be expensive even
+when scratch fits. Axes whose interpolation weight is exactly zero or one
+avoid redundant corners; 65-dimensional integer-lattice fixtures exercise
+support beyond a machine-word corner mask.
+
+Simplex uses O(N^2) work and N+1 corners. The general kernel uses conservative
+squared support 0.5 and scale 32, with a separate 1D lattice kernel; the original
+3D kernel keeps its existing support and scale. High-dimensional compact
+support can leave zero-valued regions. No common amplitude normalization is
+promised. Overflow while skewing extreme finite coordinates is a returned
+coordinate-range error.
+
+Voronoi/Worley `_nd` sampling takes an explicit `max_search_radius` because
+cell-search cost grows exponentially with N. Exhausting it returns a search
+error without an approximate result. Supply `feature_count` output
+`BNoiseVoronoiFeatureNd` records plus a separate real64 displacement array,
+rank-major with `feature_count*N` elements. Built-in metrics and custom distance
+and conservative-bound callbacks support any runtime dimension. Native 1D/2D
+functions use the existing feature type with unused displacement axes zero.
+
+`BNoiseGenerator` retains one additional private seed word for dimensional
+gradients; consumers must rebuild. See the proposed decision
+[0003. Runtime-dimensional noise sampling](adr/0003-runtime-dimensional-noise-sampling.md).

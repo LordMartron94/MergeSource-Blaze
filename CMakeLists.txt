@@ -22,7 +22,15 @@ endif()
 
 add_library(Blaze::Blaze ALIAS blaze)
 
+add_executable(blaze_voronoi_diagram_benchmark EXCLUDE_FROM_ALL benchmarks/b_voronoi_diagram_benchmark.c)
+target_link_libraries(blaze_voronoi_diagram_benchmark PRIVATE MergeSource::Options Blaze::Blaze)
+
 if(BUILD_TESTING)
+    add_executable(blaze_noise_nd_tests tests/b_noise_nd_tests.c)
+    target_link_libraries(blaze_noise_nd_tests PRIVATE MergeSource::Options Blaze::Blaze)
+    add_test(NAME blaze_noise_nd_tests COMMAND blaze_noise_nd_tests)
+    set_tests_properties(blaze_noise_nd_tests PROPERTIES TIMEOUT 30)
+
     add_executable(blaze_projection_tests tests/b_projection_tests.c)
     target_link_libraries(blaze_projection_tests PRIVATE MergeSource::Options Blaze::Blaze)
     add_test(NAME blaze_projection_tests COMMAND blaze_projection_tests)
@@ -36,6 +44,10 @@ if(BUILD_TESTING)
     target_link_libraries(blaze_projection_32bit_alias_tests PRIVATE MergeSource::Options Blaze::Blaze)
     target_compile_definitions(blaze_projection_32bit_alias_tests PRIVATE NEXUS_FORCE_32_BIT=1)
     add_test(NAME blaze_projection_32bit_alias_tests COMMAND blaze_projection_32bit_alias_tests)
+
+    add_executable(blaze_voronoi_diagram_tests tests/b_voronoi_diagram_tests.c)
+    target_link_libraries(blaze_voronoi_diagram_tests PRIVATE MergeSource::Options Blaze::Blaze)
+    add_test(NAME blaze_voronoi_diagram_tests COMMAND blaze_voronoi_diagram_tests)
 
     add_executable(blaze_noise_tests tests/b_noise_tests.c)
     target_link_libraries(blaze_noise_tests PRIVATE MergeSource::Options Blaze::Blaze)

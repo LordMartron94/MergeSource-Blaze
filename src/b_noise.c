@@ -70,6 +70,7 @@ void blaze_noise_perlin_initialize(BNoiseGenerator *generator, uint64 seed) {
 
   generator->_initialized = FALSE;
   generator->kind         = BNGK_PERLIN;
+  generator->_seed        = seed;
   nexus_random_generator_initialize_splitmix64(&random_generator, seed);
 
   for (permutation_index = 0; permutation_index < 256U; permutation_index++) {
@@ -306,6 +307,7 @@ void blaze_noise_simplex_initialize(BNoiseGenerator *generator, uint64 seed) {
 
   generator->_initialized = FALSE;
   generator->kind         = BNGK_SIMPLEX;
+  generator->_seed        = seed;
   nexus_random_generator_initialize_splitmix64(&random_generator, seed);
 
   for (permutation_index = 0; permutation_index < 256U; permutation_index++) {
@@ -470,6 +472,7 @@ void blaze_noise_value_initialize(BNoiseGenerator *generator, uint64 seed) {
 
   generator->_initialized = FALSE;
   generator->kind         = BNGK_VALUE;
+  generator->_seed        = seed;
   nexus_random_generator_initialize_splitmix64(&random_generator, seed);
 
   for (permutation_index = 0; permutation_index < 256U; permutation_index++) {
@@ -760,6 +763,7 @@ void blaze_noise_voronoi_initialize(BNoiseGenerator *generator, uint64 seed) {
 
   generator->_initialized                           = FALSE;
   generator->kind                                   = BNGK_VORONOI;
+  generator->_seed                                  = seed;
   generator->_noise_generator_data._voronoi._seed   = seed;
   generator->_noise_generator_data._voronoi._jitter = 1.0;
   generator->_initialized                           = TRUE;
@@ -778,6 +782,7 @@ NexusError *blaze_noise_voronoi_original_initialize(BNoiseGenerator *generator, 
 
   generator->_initialized                           = FALSE;
   generator->kind                                   = BNGK_VORONOI_ORIGINAL;
+  generator->_seed                                  = seed;
   generator->_noise_generator_data._voronoi._seed   = seed;
   generator->_noise_generator_data._voronoi._jitter = 1.0;
   probability                                       = blaze_numerics_expf64(-mean_feature_count);
@@ -978,6 +983,1068 @@ NexusError *blaze_noise_voronoi_generate_custom(const BNoiseGenerator *generator
   }
 
   return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT, "%s", "Voronoi search limit reached before proving the nearest features");
+}
+
+/* -------------------------------------------------------------------------- */
+/* EXPLICIT-SITE VORONOI DIAGRAMS                                              */
+/* -------------------------------------------------------------------------- */
+
+typedef struct BNoiseVoronoiRectangle {
+  uint32 x_begin;
+  uint32 y_begin;
+  uint32 x_end;
+  uint32 y_end;
+} BNoiseVoronoiRectangle;
+
+NexusError *blaze_noise_voronoi_diagram_generate(const BVector2i32 *sites, uint32 site_count, uint32 width, uint32 height, uint32 *out_site_indices,
+                                                 uint_large output_capacity) {
+  BNoiseVoronoiRectangle stack[94];
+  BNoiseVoronoiRectangle rectangle;
+  uint_large             pixel_count;
+  uint_large             pixel;
+  uint32                 pending;
+  uint32                 site;
+  uint32                 winner;
+  uint32                 first_winner;
+  uint32                 corner;
+  uint32                 corner_count;
+  uint32                 x;
+  uint32                 y;
+  uint32                 x_parts;
+  uint32                 y_parts;
+  uint32                 x_part;
+  uint32                 y_part;
+  uint32                 middle_x;
+  uint32                 middle_y;
+  int64                  dx;
+  int64                  dy;
+  uint64                 distance;
+  uint64                 best_distance;
+
+  NEXUS_PROGRAM_PRECONDITION(width == 0U || height == 0U || sites != NULL, "Nonempty Voronoi sites must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(width == 0U || height == 0U || out_site_indices != NULL, "Nonempty Voronoi output must not be NULL");
+
+  if (width == 0U || height == 0U) {
+    return NEXUS_PROGRAM_ERROR_SUCCESS();
+  }
+
+  if (width > (uint32)INT32_MAX_VAL || height > (uint32)INT32_MAX_VAL || (uint_large)width > UINT_LARGE_MAX_VAL / (uint_large)height) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_GRID, "%s", "Voronoi image dimensions exceed the exact integer range");
+  }
+
+  pixel_count = (uint_large)width * (uint_large)height;
+
+  if (pixel_count > UINT_LARGE_MAX_VAL / NEXUS_SIZEOF(*out_site_indices)) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_GRID, "%s", "Voronoi image byte size overflows");
+  }
+
+  if (pixel_count > output_capacity) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_OUTPUT_CAPACITY, "%s", "Voronoi image exceeds output capacity");
+  }
+
+  if (site_count == 0U || (uint_large)site_count > UINT_LARGE_MAX_VAL / NEXUS_SIZEOF(*sites)) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_SITES, "%s", "Voronoi site array is empty or too large");
+  }
+
+  for (site = 0U; site < site_count; site++) {
+    if (sites[site].x < 0 || sites[site].y < 0 || (uint32)sites[site].x >= width || (uint32)sites[site].y >= height) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_SITES, "%s", "Voronoi site lies outside the image");
+    }
+  }
+
+  /* No valid site index equals this sentinel, even when site_count is UINT32_MAX. */
+  for (pixel = 0U; pixel < pixel_count; pixel++) {
+    out_site_indices[pixel] = UINT32_MAX_VAL;
+  }
+
+  stack[0].x_begin = 0U;
+  stack[0].y_begin = 0U;
+  stack[0].x_end   = width;
+  stack[0].y_end   = height;
+  pending          = 1U;
+
+  while (pending != 0U) {
+    rectangle    = stack[--pending];
+    x_parts      = rectangle.x_end - rectangle.x_begin > 1U ? 2U : 1U;
+    y_parts      = rectangle.y_end - rectangle.y_begin > 1U ? 2U : 1U;
+    corner_count = x_parts * y_parts;
+    first_winner = UINT32_MAX_VAL;
+
+    for (corner = 0U; corner < corner_count; corner++) {
+      x      = corner % x_parts == 0U ? rectangle.x_begin : rectangle.x_end - 1U;
+      y      = corner / x_parts == 0U ? rectangle.y_begin : rectangle.y_end - 1U;
+      pixel  = ((uint_large)y * (uint_large)width) + (uint_large)x;
+      winner = out_site_indices[pixel];
+
+      if (winner == UINT32_MAX_VAL) {
+        best_distance = UINT64_MAX_VAL;
+
+        for (site = 0U; site < site_count; site++) {
+          dx       = (int64)x - (int64)sites[site].x;
+          dy       = (int64)y - (int64)sites[site].y;
+          distance = (uint64)(dx * dx) + (uint64)(dy * dy);
+
+          if (distance < best_distance) {
+            best_distance = distance;
+            winner        = site;
+          }
+        }
+
+        out_site_indices[pixel] = winner;
+      }
+
+      if (corner == 0U) {
+        first_winner = winner;
+      } else if (winner != first_winner) {
+        break;
+      }
+    }
+
+    if (corner == corner_count) {
+      /* Pairwise squared-distance differences are affine; corner agreement
+         proves the same winner throughout this rectangle, including ties. */
+      for (y = rectangle.y_begin; y < rectangle.y_end; y++) {
+        pixel = ((uint_large)y * (uint_large)width) + (uint_large)rectangle.x_begin;
+
+        for (x = rectangle.x_begin; x < rectangle.x_end; x++) {
+          out_site_indices[pixel++] = first_winner;
+        }
+      }
+    } else {
+      middle_x = rectangle.x_begin + ((rectangle.x_end - rectangle.x_begin) / 2U);
+      middle_y = rectangle.y_begin + ((rectangle.y_end - rectangle.y_begin) / 2U);
+
+      for (y_part = 0U; y_part < y_parts; y_part++) {
+        for (x_part = 0U; x_part < x_parts; x_part++) {
+          /* At most 31 levels, three pending siblings per level, plus root. */
+          NEXUS_PROGRAM_INVARIANT(pending < NEXUS_ARRAY_SIZE_ELEMENTS(stack), "Voronoi rectangle stack bound was exceeded");
+          stack[pending].x_begin = x_part == 0U ? rectangle.x_begin : middle_x;
+          stack[pending].x_end   = x_parts == 1U || x_part != 0U ? rectangle.x_end : middle_x;
+          stack[pending].y_begin = y_part == 0U ? rectangle.y_begin : middle_y;
+          stack[pending].y_end   = y_parts == 1U || y_part != 0U ? rectangle.y_end : middle_y;
+          pending++;
+        }
+      }
+    }
+  }
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+/* -------------------------------------------------------------------------- */
+/* DIMENSIONAL NOISE                                                          */
+/* -------------------------------------------------------------------------- */
+
+NexusError *blaze_noise_workspace_requirements_get(uint_large dimensions, uint_large *out_real_count, uint_large *out_integer_count) {
+  NEXUS_PROGRAM_PRECONDITION(out_real_count != NULL && out_integer_count != NULL, "Noise workspace count outputs must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(out_real_count != out_integer_count, "Noise workspace count outputs must be distinct");
+
+  *out_real_count    = 0U;
+  *out_integer_count = 0U;
+
+  if (dimensions == 0U || dimensions > UINT_LARGE_MAX_VAL / (12U * NEXUS_SIZEOF(real64)) ||
+      dimensions > UINT_LARGE_MAX_VAL / (3U * NEXUS_SIZEOF(int64))) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_DIMENSION, "%s", "Noise dimension or scratch byte size is unrepresentable");
+  }
+
+  *out_real_count    = 12U * dimensions;
+  *out_integer_count = 3U * dimensions;
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+static NexusError *b_noise_nd_workspace_validate(const real64 *coordinates, uint_large dimensions, BNoiseWorkspace *workspace) {
+  NexusError *error;
+  uint_large  real_count;
+  uint_large  integer_count;
+  uint_large  axis;
+
+  NEXUS_PROGRAM_PRECONDITION(coordinates != NULL, "Noise coordinates must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(workspace != NULL, "Noise workspace must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(workspace->real_values != NULL && workspace->integer_values != NULL, "Noise workspace arrays must not be NULL");
+
+  error = blaze_noise_workspace_requirements_get(dimensions, &real_count, &integer_count);
+
+  if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+    return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+  }
+
+  if (workspace->real_capacity < real_count || workspace->integer_capacity < integer_count) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_WORKSPACE_CAPACITY, "%s", "Noise workspace arrays are too small");
+  }
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    if (!b_noise_is_finite(coordinates[axis])) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE, "%s", "Noise coordinates must be finite");
+    }
+  }
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+/* A fixed stream per lattice gradient avoids a dimension-sized retained table. */
+static NexusError *b_noise_nd_gradient_dot(uint64 seed, uint8 hash, const real64 *displacements, uint_large dimensions, boolean improved,
+                                           real64 *out_dot) {
+  NexusRandomGenerator random;
+  NexusError          *error;
+  uint_large           axis;
+  uint_large           zero_axis;
+  uint64               draw;
+  real64               component;
+  real64               norm;
+  real64               dot;
+
+  nexus_random_generator_initialize_splitmix64(&random, seed ^ ((uint64)hash * 0x9e3779b97f4a7c15ULL) ^ (uint64)dimensions);
+  zero_axis = dimensions;
+
+  if (improved && dimensions > 1U) {
+    error = nexus_random_generator_uint64_get(&random, &draw);
+
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+    }
+
+    zero_axis = (uint_large)(draw % (uint64)dimensions);
+  }
+
+  norm = 0.0;
+  dot  = 0.0;
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    error = nexus_random_generator_real64_get(&random, &component);
+
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+    }
+
+    if (improved) {
+      component = component < 0.5 ? -1.0 : 1.0;
+
+      if (axis == zero_axis) {
+        component = 0.0;
+      }
+    } else {
+      component = (2.0 * component) - 1.0;
+    }
+
+    norm += component * component;
+    dot += component * displacements[axis];
+  }
+
+  if (!improved) {
+    dot = norm > 0.0 ? dot / blaze_numerics_sqrtf64(norm) : displacements[0];
+  }
+
+  *out_dot = dot;
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+static NexusError *b_noise_lattice_sample_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions, boolean improved,
+                                             BNoiseWorkspace *workspace, real64 *out_value) {
+  NexusError *error;
+  real64     *fractions;
+  real64     *fades;
+  real64     *displacements;
+  int64      *lower;
+  int64      *upper;
+  int64      *bits;
+  uint_large  axis;
+  uint32      period;
+  uint32      lattice[2];
+  uint8       hash;
+  real64      weight;
+  real64      fade;
+  real64      contribution;
+  real64      result;
+
+  NEXUS_PROGRAM_PRECONDITION(out_value != NULL, "Noise output must not be NULL");
+
+  error = b_noise_nd_workspace_validate(coordinates, dimensions, workspace);
+
+  if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+    return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+  }
+
+  if (dimensions == 3U) {
+    if (generator->kind == BNGK_VALUE) {
+      *out_value = blaze_noise_value_generate(generator, coordinates[0], coordinates[1], coordinates[2]);
+    } else {
+      *out_value = improved ? blaze_noise_perlin_improved_generate(generator, coordinates[0], coordinates[1], coordinates[2])
+                            : blaze_noise_perlin_generate(generator, coordinates[0], coordinates[1], coordinates[2]);
+    }
+
+    return NEXUS_PROGRAM_ERROR_SUCCESS();
+  }
+
+  fractions     = workspace->real_values;
+  fades         = fractions + dimensions;
+  displacements = fades + dimensions;
+  lower         = workspace->integer_values;
+  upper         = lower + dimensions;
+  bits          = upper + dimensions;
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    period          = axis < 3U ? generator->_period[axis] : 256U;
+    fractions[axis] = b_noise_lattice_axis_split(coordinates[axis], period, lattice);
+    lower[axis]     = (int64)lattice[0];
+    upper[axis]     = (int64)lattice[1];
+    bits[axis]      = 0;
+    fade            = fractions[axis];
+
+    if (generator->kind == BNGK_VALUE && generator->_noise_generator_data._value._interpolation == BNI_LINEAR) {
+      fades[axis] = fade;
+    } else if ((generator->kind == BNGK_VALUE && generator->_noise_generator_data._value._interpolation == BNI_CUBIC) ||
+               (generator->kind == BNGK_PERLIN && !improved)) {
+      fades[axis] = fade * fade * (3.0 - (2.0 * fade));
+    } else {
+      fades[axis] = fade * fade * fade * ((fade * ((6.0 * fade) - 15.0)) + 10.0);
+    }
+
+    bits[axis] = fades[axis] == 1.0 ? 1 : 0;
+  }
+
+  result       = 0.0;
+  contribution = 0.0;
+
+  for (;;) {
+    hash   = 0U;
+    weight = 1.0;
+
+    for (axis = 0U; axis < dimensions; axis++) {
+      hash = generator->_permutation_table[((uint32)hash + (uint32)(bits[axis] != 0 ? upper[axis] : lower[axis])) & 255U];
+      weight *= bits[axis] != 0 ? fades[axis] : 1.0 - fades[axis];
+      displacements[axis] = fractions[axis] - (real64)bits[axis];
+    }
+
+    if (generator->kind == BNGK_VALUE) {
+      contribution = generator->_noise_generator_data._value._value_table[hash];
+    } else {
+      error = b_noise_nd_gradient_dot(generator->_seed, hash, displacements, dimensions, improved, &contribution);
+
+      if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+        return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+      }
+    }
+
+    result += weight * contribution;
+
+    /* Fixed interpolation weights need only one corner on that axis. The
+       arbitrary-length odometer also avoids a machine-word corner cap. */
+    for (axis = 0U; axis < dimensions; axis++) {
+      if (fades[axis] == 0.0 || fades[axis] == 1.0) {
+        continue;
+      }
+
+      bits[axis] = bits[axis] == 0 ? 1 : 0;
+
+      if (bits[axis] != 0) {
+        break;
+      }
+    }
+
+    if (axis == dimensions) {
+      break;
+    }
+  }
+
+  *out_value = result;
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+NexusError *blaze_noise_perlin_generate_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
+                                           BNoiseWorkspace *workspace, real64 *out_value) {
+  NEXUS_PROGRAM_PRECONDITION(generator != NULL, "Noise generator must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(generator->_initialized && generator->kind == BNGK_PERLIN, "Noise generator state does not match sampler");
+
+  return b_noise_lattice_sample_nd(generator, coordinates, dimensions, FALSE, workspace, out_value);
+}
+
+NexusError *blaze_noise_perlin_improved_generate_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
+                                                    BNoiseWorkspace *workspace, real64 *out_value) {
+  NEXUS_PROGRAM_PRECONDITION(generator != NULL, "Noise generator must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(generator->_initialized && generator->kind == BNGK_PERLIN, "Noise generator state does not match sampler");
+
+  return b_noise_lattice_sample_nd(generator, coordinates, dimensions, TRUE, workspace, out_value);
+}
+
+NexusError *blaze_noise_value_generate_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
+                                          BNoiseWorkspace *workspace, real64 *out_value) {
+  NEXUS_PROGRAM_PRECONDITION(generator != NULL, "Noise generator must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(generator->_initialized && generator->kind == BNGK_VALUE, "Noise generator state does not match sampler");
+
+  return b_noise_lattice_sample_nd(generator, coordinates, dimensions, FALSE, workspace, out_value);
+}
+
+NexusError *blaze_noise_simplex_generate_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
+                                            BNoiseWorkspace *workspace, real64 *out_value) {
+  NexusError *error;
+  real64     *origin;
+  real64     *displacements;
+  int64      *lattice;
+  int64      *ranks;
+  uint_large  axis;
+  uint_large  other;
+  uint_large  corner;
+  uint8       hash;
+  uint32      index;
+  real64      root;
+  real64      skew_factor;
+  real64      unskew_factor;
+  real64      skew;
+  real64      unskew;
+  real64      floor_value;
+  real64      wrapped;
+  real64      attenuation;
+  real64      dot;
+  real64      result;
+  boolean     step;
+
+  NEXUS_PROGRAM_PRECONDITION(generator != NULL, "Simplex generator must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(generator->_initialized && generator->kind == BNGK_SIMPLEX, "Simplex generator state does not match sampler");
+  NEXUS_PROGRAM_PRECONDITION(out_value != NULL, "Noise output must not be NULL");
+
+  error = b_noise_nd_workspace_validate(coordinates, dimensions, workspace);
+
+  if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+    return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+  }
+
+  if (dimensions == 3U) {
+    *out_value = blaze_noise_simplex_generate(generator, coordinates[0], coordinates[1], coordinates[2]);
+
+    return NEXUS_PROGRAM_ERROR_SUCCESS();
+  }
+
+  origin        = workspace->real_values;
+  displacements = origin + dimensions;
+  lattice       = workspace->integer_values;
+  ranks         = lattice + dimensions;
+  root          = blaze_numerics_sqrtf64((real64)dimensions + 1.0);
+  skew_factor   = dimensions == 1U ? 0.0 : 1.0 / (root + 1.0);
+  unskew_factor = skew_factor / root;
+  skew          = 0.0;
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    skew += coordinates[axis] * skew_factor;
+  }
+
+  unskew = 0.0;
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    floor_value = blaze_numerics_floorf64(coordinates[axis] + skew);
+
+    if (!b_noise_is_finite(floor_value)) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE, "%s", "Simplex skew exceeds the finite coordinate range");
+    }
+
+    origin[axis] = coordinates[axis] - floor_value;
+    unskew += floor_value * unskew_factor;
+    wrapped       = blaze_numerics_fmodf64(floor_value, 256.0);
+    lattice[axis] = (int64)(wrapped < 0.0 ? wrapped + 256.0 : wrapped);
+  }
+
+  if (!b_noise_is_finite(unskew)) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE, "%s", "Simplex unskew exceeds the finite coordinate range");
+  }
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    origin[axis] += unskew;
+  }
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    ranks[axis] = 0;
+
+    for (other = 0U; other < dimensions; other++) {
+      if (origin[axis] > origin[other] || (origin[axis] == origin[other] && axis < other)) {
+        ranks[axis]++;
+      }
+    }
+  }
+
+  result = 0.0;
+  dot    = 0.0;
+
+  for (corner = 0U; corner <= dimensions; corner++) {
+    hash        = 0U;
+    attenuation = dimensions == 1U ? 1.0 : 0.5;
+
+    for (axis = 0U; axis < dimensions; axis++) {
+      step                = (uint_large)ranks[axis] >= dimensions - corner;
+      index               = ((uint32)lattice[axis] + (step ? 1U : 0U)) & 255U;
+      hash                = generator->_permutation_table[((uint32)hash + index) & 255U];
+      displacements[axis] = (origin[axis] - (step ? 1.0 : 0.0)) + ((real64)corner * unskew_factor);
+      attenuation -= displacements[axis] * displacements[axis];
+    }
+
+    if (attenuation > 0.0) {
+      error = b_noise_nd_gradient_dot(generator->_seed, hash, displacements, dimensions, FALSE, &dot);
+
+      if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+        return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+      }
+
+      attenuation *= attenuation;
+      result += attenuation * attenuation * dot;
+    }
+  }
+
+  *out_value = (dimensions == 1U ? 2.0 : 32.0) * result;
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+NexusError *blaze_noise_perlin_generate_1d(const BNoiseGenerator *generator, real64 x, real64 *out_value) {
+  real64          coordinates[1];
+  real64          reals[12];
+  int64           integers[3];
+  BNoiseWorkspace workspace;
+
+  coordinates[0]             = x;
+  workspace.real_values      = reals;
+  workspace.real_capacity    = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values   = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+
+  return blaze_noise_perlin_generate_nd(generator, coordinates, 1U, &workspace, out_value);
+}
+
+NexusError *blaze_noise_perlin_generate_2d(const BNoiseGenerator *generator, real64 x, real64 y, real64 *out_value) {
+  real64          coordinates[2];
+  real64          reals[24];
+  int64           integers[6];
+  BNoiseWorkspace workspace;
+
+  coordinates[0]             = x;
+  coordinates[1]             = y;
+  workspace.real_values      = reals;
+  workspace.real_capacity    = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values   = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+
+  return blaze_noise_perlin_generate_nd(generator, coordinates, 2U, &workspace, out_value);
+}
+
+NexusError *blaze_noise_perlin_improved_generate_1d(const BNoiseGenerator *generator, real64 x, real64 *out_value) {
+  real64          coordinates[1];
+  real64          reals[12];
+  int64           integers[3];
+  BNoiseWorkspace workspace;
+
+  coordinates[0]             = x;
+  workspace.real_values      = reals;
+  workspace.real_capacity    = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values   = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+
+  return blaze_noise_perlin_improved_generate_nd(generator, coordinates, 1U, &workspace, out_value);
+}
+
+NexusError *blaze_noise_perlin_improved_generate_2d(const BNoiseGenerator *generator, real64 x, real64 y, real64 *out_value) {
+  real64          coordinates[2];
+  real64          reals[24];
+  int64           integers[6];
+  BNoiseWorkspace workspace;
+
+  coordinates[0]             = x;
+  coordinates[1]             = y;
+  workspace.real_values      = reals;
+  workspace.real_capacity    = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values   = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+
+  return blaze_noise_perlin_improved_generate_nd(generator, coordinates, 2U, &workspace, out_value);
+}
+
+NexusError *blaze_noise_simplex_generate_1d(const BNoiseGenerator *generator, real64 x, real64 *out_value) {
+  real64          coordinates[1];
+  real64          reals[12];
+  int64           integers[3];
+  BNoiseWorkspace workspace;
+
+  coordinates[0]             = x;
+  workspace.real_values      = reals;
+  workspace.real_capacity    = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values   = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+
+  return blaze_noise_simplex_generate_nd(generator, coordinates, 1U, &workspace, out_value);
+}
+
+NexusError *blaze_noise_simplex_generate_2d(const BNoiseGenerator *generator, real64 x, real64 y, real64 *out_value) {
+  real64          coordinates[2];
+  real64          reals[24];
+  int64           integers[6];
+  BNoiseWorkspace workspace;
+
+  coordinates[0]             = x;
+  coordinates[1]             = y;
+  workspace.real_values      = reals;
+  workspace.real_capacity    = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values   = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+
+  return blaze_noise_simplex_generate_nd(generator, coordinates, 2U, &workspace, out_value);
+}
+
+NexusError *blaze_noise_value_generate_1d(const BNoiseGenerator *generator, real64 x, real64 *out_value) {
+  real64          coordinates[1];
+  real64          reals[12];
+  int64           integers[3];
+  BNoiseWorkspace workspace;
+
+  coordinates[0]             = x;
+  workspace.real_values      = reals;
+  workspace.real_capacity    = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values   = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+
+  return blaze_noise_value_generate_nd(generator, coordinates, 1U, &workspace, out_value);
+}
+
+NexusError *blaze_noise_value_generate_2d(const BNoiseGenerator *generator, real64 x, real64 y, real64 *out_value) {
+  real64          coordinates[2];
+  real64          reals[24];
+  int64           integers[6];
+  BNoiseWorkspace workspace;
+
+  coordinates[0]             = x;
+  coordinates[1]             = y;
+  workspace.real_values      = reals;
+  workspace.real_capacity    = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values   = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+
+  return blaze_noise_value_generate_nd(generator, coordinates, 2U, &workspace, out_value);
+}
+
+static real64 b_noise_voronoi_metric_distance_nd(const real64 *displacements, uint_large dimensions, void *user_data) {
+  const BNoiseVoronoiMetric *metric;
+  uint_large                 axis;
+  real64                     absolute;
+  real64                     maximum;
+  real64                     sum;
+
+  metric  = (const BNoiseVoronoiMetric *)user_data;
+  maximum = 0.0;
+  sum     = 0.0;
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    absolute = blaze_numerics_fabsf64(displacements[axis]);
+
+    if (metric->method == BNDM_SQUARED_EUCLIDEAN) {
+      sum += absolute * absolute;
+    } else if (metric->method == BNDM_MANHATTAN) {
+      sum += absolute;
+    } else {
+      maximum = absolute > maximum ? absolute : maximum;
+    }
+  }
+
+  if (metric->method == BNDM_SQUARED_EUCLIDEAN || metric->method == BNDM_MANHATTAN) {
+    return sum;
+  }
+
+  if (metric->method == BNDM_CHEBYSHEV || maximum == 0.0) {
+    return maximum;
+  }
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    sum += blaze_numerics_powf64(blaze_numerics_fabsf64(displacements[axis]) / maximum, metric->minkowski_exponent);
+  }
+
+  return maximum * blaze_numerics_powf64(sum, 1.0 / metric->minkowski_exponent);
+}
+
+NexusError *blaze_noise_voronoi_generate_custom_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
+                                                   BNoiseDistanceNdFunction *distance, BNoiseDistanceNdFunction *lower_bound, void *user_data,
+                                                   uint32 max_search_radius, uint32 feature_count, BNoiseVoronoiFeatureNd *out_features,
+                                                   real64 *out_displacements, uint_large displacement_capacity, BNoiseWorkspace *workspace) {
+  BNoiseVoronoiFeatureNd features[BLAZE_NOISE_VORONOI_RANK_MAX];
+  BNoiseVoronoiFeatureNd candidate;
+  NexusRandomGenerator   random;
+  NexusError            *error;
+  real64                *fractions;
+  real64                *minima;
+  real64                *candidate_displacements;
+  real64                *stored_displacements;
+  int64                 *origin;
+  int64                 *offsets;
+  byte                  *cell_key;
+  uint_large             axis;
+  uint_large             carry;
+  uint_large             displacement_count;
+  uint32                 search_radius;
+  uint32                 byte_index;
+  uint32                 found_count;
+  uint32                 point_count;
+  uint32                 point_index;
+  uint32                 slot;
+  uint32                 rank;
+  uint32                 side;
+  uint64                 word;
+  uint64                 seed;
+  int64                  radius;
+  int64                  last_step;
+  real64                 floor_coordinate;
+  real64                 jitter;
+  real64                 feature_low;
+  real64                 feature_high;
+  real64                 bound;
+  real64                 outside_bound;
+  real64                 draw;
+  boolean                visit;
+  boolean                done;
+
+  NEXUS_PROGRAM_PRECONDITION(generator != NULL, "Voronoi generator must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(generator->_initialized && (generator->kind == BNGK_VORONOI || generator->kind == BNGK_VORONOI_ORIGINAL),
+                             "Voronoi generator state does not match sampler");
+  NEXUS_PROGRAM_PRECONDITION(distance != NULL && lower_bound != NULL, "Voronoi metric callbacks must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(out_features != NULL && out_displacements != NULL, "Voronoi feature outputs must not be NULL");
+
+  error = b_noise_nd_workspace_validate(coordinates, dimensions, workspace);
+
+  if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+    return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+  }
+
+  if (max_search_radius == 0U || max_search_radius >= (uint32)INT32_MAX_VAL) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_SEARCH_LIMIT, "%s", "Voronoi search radius is outside its range");
+  }
+
+  if (feature_count == 0U || feature_count > BLAZE_NOISE_VORONOI_RANK_MAX) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_FEATURE_COUNT, "%s", "Voronoi feature count is outside its range");
+  }
+
+  displacement_count = dimensions * (uint_large)feature_count;
+
+  if (displacement_count > displacement_capacity) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_OUTPUT_CAPACITY, "%s", "Voronoi displacement output is too small");
+  }
+
+  fractions               = workspace->real_values;
+  minima                  = fractions + dimensions;
+  candidate_displacements = minima + dimensions;
+  stored_displacements    = candidate_displacements + dimensions;
+  origin                  = workspace->integer_values;
+  offsets                 = origin + dimensions;
+  cell_key                = (byte *)(offsets + dimensions);
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    if (!(coordinates[axis] >= -9223372036854775808.0 && coordinates[axis] < 9223372036854775808.0)) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE, "%s", "Voronoi coordinate has no int64 floor");
+    }
+
+    floor_coordinate = blaze_numerics_floorf64(coordinates[axis]);
+    origin[axis]     = (int64)floor_coordinate;
+    fractions[axis]  = coordinates[axis] - floor_coordinate;
+    minima[axis]     = 0.0;
+
+    if (origin[axis] < INT64_MIN_VAL + (int64)max_search_radius || origin[axis] > INT64_MAX_VAL - (int64)max_search_radius) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE, "%s", "Voronoi coordinate lacks search margin");
+    }
+  }
+
+  jitter       = generator->kind == BNGK_VORONOI ? generator->_noise_generator_data._voronoi._jitter : 1.0;
+  feature_low  = 0.5 - (0.5 * jitter);
+  feature_high = 0.5 + (0.5 * jitter);
+  found_count  = 0U;
+
+  for (search_radius = 0U; search_radius <= max_search_radius; search_radius++) {
+    radius = (int64)search_radius;
+
+    for (axis = 0U; axis < dimensions; axis++) {
+      offsets[axis] = -radius;
+    }
+
+    done = FALSE;
+
+    while (!done) {
+      /* Interior prefixes visit only the two last-axis shell faces. */
+      last_step = radius == 0 ? 1 : 2 * radius;
+
+      for (axis = 0U; axis + 1U < dimensions; axis++) {
+        if (offsets[axis] == -radius || offsets[axis] == radius) {
+          last_step = 1;
+          break;
+        }
+      }
+
+      visit = TRUE;
+
+      if (found_count == feature_count) {
+        for (axis = 0U; axis < dimensions; axis++) {
+          minima[axis] = b_noise_voronoi_axis_minimum(offsets[axis], fractions[axis], feature_low, feature_high);
+        }
+
+        bound = lower_bound(minima, dimensions, user_data);
+
+        if (!(bound >= 0.0 && bound <= REAL64_MAX_VAL)) {
+          return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE_RESULT, "%s", "Voronoi cell bound is invalid");
+        }
+
+        visit = bound < features[feature_count - 1U].distance;
+      }
+
+      if (visit) {
+        /* int64 scratch's final third is a canonical byte-key buffer. */
+        for (axis = 0U; axis < dimensions; axis++) {
+          word = (uint64)(origin[axis] + offsets[axis]);
+
+          for (byte_index = 0U; byte_index < 8U; byte_index++) {
+            cell_key[(axis * 8U) + byte_index] = (byte)(word >> (byte_index * 8U));
+          }
+        }
+
+        seed = nexus_hash_xxh3_64_seeded(cell_key, dimensions * 8U, generator->_noise_generator_data._voronoi._seed);
+        nexus_random_generator_initialize_splitmix64(&random, seed);
+        point_count = 1U;
+
+        if (generator->kind == BNGK_VORONOI_ORIGINAL) {
+          error = nexus_random_generator_real64_get(&random, &draw);
+
+          if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+            return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+          }
+
+          while (point_count < 9U && draw >= generator->_noise_generator_data._voronoi._count_cdf[point_count - 1U]) {
+            point_count++;
+          }
+        }
+
+        for (point_index = 0U; point_index < point_count; point_index++) {
+          for (axis = 0U; axis < dimensions; axis++) {
+            error = nexus_random_generator_real64_get(&random, &draw);
+
+            if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+              return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+            }
+
+            candidate_displacements[axis] = ((real64)offsets[axis] + (0.5 + (jitter * (draw - 0.5)))) - fractions[axis];
+          }
+
+          error = nexus_random_generator_uint64_get(&random, &candidate.identifier);
+
+          if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+            return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+          }
+
+          candidate.distance = distance(candidate_displacements, dimensions, user_data);
+
+          if (!(candidate.distance >= 0.0 && candidate.distance <= REAL64_MAX_VAL)) {
+            return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE_RESULT, "%s", "Voronoi point distance is invalid");
+          }
+
+          slot = found_count;
+
+          if (slot == feature_count) {
+            if (!(candidate.distance < features[slot - 1U].distance)) {
+              continue;
+            }
+
+            slot--;
+          } else {
+            found_count++;
+          }
+
+          while (slot > 0U && candidate.distance < features[slot - 1U].distance) {
+            features[slot] = features[slot - 1U];
+
+            for (axis = 0U; axis < dimensions; axis++) {
+              stored_displacements[((uint_large)slot * dimensions) + axis] = stored_displacements[((uint_large)(slot - 1U) * dimensions) + axis];
+            }
+
+            slot--;
+          }
+
+          features[slot] = candidate;
+
+          for (axis = 0U; axis < dimensions; axis++) {
+            stored_displacements[((uint_large)slot * dimensions) + axis] = candidate_displacements[axis];
+          }
+        }
+      }
+
+      offsets[dimensions - 1U] += last_step;
+
+      for (carry = dimensions; carry > 0U; carry--) {
+        axis = carry - 1U;
+
+        if (offsets[axis] <= radius) {
+          break;
+        }
+
+        offsets[axis] = -radius;
+
+        if (axis == 0U) {
+          done = TRUE;
+        } else {
+          offsets[axis - 1U]++;
+        }
+      }
+    }
+
+    if (found_count == feature_count) {
+      outside_bound = REAL64_MAX_VAL;
+
+      for (axis = 0U; axis < dimensions; axis++) {
+        minima[axis] = 0.0;
+      }
+
+      for (axis = 0U; axis < dimensions; axis++) {
+        for (side = 0U; side < 2U; side++) {
+          minima[axis] = b_noise_voronoi_axis_minimum(side == 0U ? -(radius + 1) : radius + 1, fractions[axis], feature_low, feature_high);
+          bound        = lower_bound(minima, dimensions, user_data);
+
+          if (!(bound >= 0.0 && bound <= REAL64_MAX_VAL)) {
+            return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE_RESULT, "%s", "Voronoi outside bound is invalid");
+          }
+
+          outside_bound = bound < outside_bound ? bound : outside_bound;
+        }
+
+        minima[axis] = 0.0;
+      }
+
+      if (outside_bound >= features[feature_count - 1U].distance) {
+        for (rank = 0U; rank < feature_count; rank++) {
+          out_features[rank] = features[rank];
+        }
+
+        for (axis = 0U; axis < displacement_count; axis++) {
+          out_displacements[axis] = stored_displacements[axis];
+        }
+
+        return NEXUS_PROGRAM_ERROR_SUCCESS();
+      }
+    }
+  }
+
+  return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT, "%s", "Voronoi search budget exhausted before proving the result");
+}
+
+NexusError *blaze_noise_voronoi_generate_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
+                                            BNoiseDistanceMethod distance_method, real64 minkowski_exponent, uint32 max_search_radius,
+                                            uint32 feature_count, BNoiseVoronoiFeatureNd *out_features, real64 *out_displacements,
+                                            uint_large displacement_capacity, BNoiseWorkspace *workspace) {
+  BNoiseVoronoiMetric metric;
+  NexusError         *error;
+  uint32              rank;
+
+  if ((uint32)distance_method >= (uint32)BNDM_COUNT ||
+      (distance_method == BNDM_MINKOWSKI && !(minkowski_exponent >= 1.0 && minkowski_exponent <= REAL64_MAX_VAL))) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE, "%s", "Voronoi metric or exponent is invalid");
+  }
+
+  metric.method             = distance_method == BNDM_EUCLIDEAN ? BNDM_SQUARED_EUCLIDEAN : distance_method;
+  metric.minkowski_exponent = minkowski_exponent;
+  error                     = blaze_noise_voronoi_generate_custom_nd(generator, coordinates, dimensions, b_noise_voronoi_metric_distance_nd,
+                                                                     b_noise_voronoi_metric_distance_nd, &metric, max_search_radius, feature_count, out_features,
+                                                                     out_displacements, displacement_capacity, workspace);
+
+  if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+    return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+  }
+
+  if (distance_method == BNDM_EUCLIDEAN) {
+    for (rank = 0U; rank < feature_count; rank++) {
+      out_features[rank].distance = blaze_numerics_sqrtf64(out_features[rank].distance);
+    }
+  }
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+NexusError *blaze_noise_voronoi_generate_1d(const BNoiseGenerator *generator, real64 x, BNoiseDistanceMethod distance_method,
+                                            real64 minkowski_exponent, uint32 feature_count, BNoiseVoronoiFeature *out_features) {
+  BNoiseVoronoiFeatureNd features[BLAZE_NOISE_VORONOI_RANK_MAX];
+  real64                 displacements[1U * BLAZE_NOISE_VORONOI_RANK_MAX];
+  real64                 coordinates[1];
+  real64                 reals[12];
+  int64                  integers[3];
+  BNoiseWorkspace        workspace;
+  NexusError            *error;
+  uint32                 rank;
+
+  NEXUS_PROGRAM_PRECONDITION(out_features != NULL, "Voronoi feature output must not be NULL");
+
+  if (feature_count == 0U || feature_count > BLAZE_NOISE_VORONOI_RANK_MAX) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_FEATURE_COUNT, "%s", "Voronoi feature count is outside its range");
+  }
+
+  if ((uint32)distance_method >= (uint32)BNDM_COUNT ||
+      (distance_method == BNDM_MINKOWSKI && !(minkowski_exponent >= 1.0 && minkowski_exponent <= REAL64_MAX_VAL))) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE, "%s", "Voronoi metric or exponent is invalid");
+  }
+
+  coordinates[0]             = x;
+  workspace.real_values      = reals;
+  workspace.real_capacity    = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values   = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+  error = blaze_noise_voronoi_generate_nd(generator, coordinates, 1U, distance_method, minkowski_exponent, 1U + feature_count, feature_count,
+                                          features, displacements, NEXUS_ARRAY_SIZE_ELEMENTS(displacements), &workspace);
+
+  if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+    return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+  }
+
+  for (rank = 0U; rank < feature_count; rank++) {
+    out_features[rank].distance       = features[rank].distance;
+    out_features[rank].identifier     = features[rank].identifier;
+    out_features[rank].displacement.x = displacements[(uint_large)rank * 1U];
+    out_features[rank].displacement.y = 0.0;
+    out_features[rank].displacement.z = 0.0;
+  }
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+NexusError *blaze_noise_voronoi_generate_2d(const BNoiseGenerator *generator, real64 x, real64 y, BNoiseDistanceMethod distance_method,
+                                            real64 minkowski_exponent, uint32 feature_count, BNoiseVoronoiFeature *out_features) {
+  BNoiseVoronoiFeatureNd features[BLAZE_NOISE_VORONOI_RANK_MAX];
+  real64                 displacements[2U * BLAZE_NOISE_VORONOI_RANK_MAX];
+  real64                 coordinates[2];
+  real64                 reals[24];
+  int64                  integers[6];
+  BNoiseWorkspace        workspace;
+  NexusError            *error;
+  uint32                 rank;
+
+  NEXUS_PROGRAM_PRECONDITION(out_features != NULL, "Voronoi feature output must not be NULL");
+
+  if (feature_count == 0U || feature_count > BLAZE_NOISE_VORONOI_RANK_MAX) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_FEATURE_COUNT, "%s", "Voronoi feature count is outside its range");
+  }
+
+  if ((uint32)distance_method >= (uint32)BNDM_COUNT ||
+      (distance_method == BNDM_MINKOWSKI && !(minkowski_exponent >= 1.0 && minkowski_exponent <= REAL64_MAX_VAL))) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE, "%s", "Voronoi metric or exponent is invalid");
+  }
+
+  coordinates[0]             = x;
+  coordinates[1]             = y;
+  workspace.real_values      = reals;
+  workspace.real_capacity    = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values   = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+  error = blaze_noise_voronoi_generate_nd(generator, coordinates, 2U, distance_method, minkowski_exponent, 2U + feature_count, feature_count,
+                                          features, displacements, NEXUS_ARRAY_SIZE_ELEMENTS(displacements), &workspace);
+
+  if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+    return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+  }
+
+  for (rank = 0U; rank < feature_count; rank++) {
+    out_features[rank].distance       = features[rank].distance;
+    out_features[rank].identifier     = features[rank].identifier;
+    out_features[rank].displacement.x = displacements[(uint_large)rank * 2U];
+    out_features[rank].displacement.y = displacements[((uint_large)rank * 2U) + 1U];
+    out_features[rank].displacement.z = 0.0;
+  }
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
 }
 
 /* -------------------------------------------------------------------------- */

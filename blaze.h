@@ -4819,7 +4819,9 @@ Errors:
   follow blaze_noise_voronoi_generate_custom.
 Thread-safety: concurrent read-only sampling is safe; no generator mutation.
 Complexity: bounded O(1) work and storage; no workspace allocation or I/O.
-  RNG/error calls inherit Nexus's lazy per-thread diagnostic setup.
+  Cell points are drawn with Nexus's inline SplitMix64, so sampling cannot
+  fail on random draws. Error calls inherit Nexus's lazy per-thread
+  diagnostic setup.
 See: blaze_noise_voronoi_initialize, blaze_noise_voronoi_original_initialize
 */
 NEXUS_NODISCARD extern NexusError *blaze_noise_voronoi_generate(const BNoiseGenerator *generator, real64 x, real64 y, real64 z,
@@ -4854,8 +4856,7 @@ Errors:
   coordinates return GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE; negative or
   non-finite callback outputs return
   GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE_RESULT; unproven results at the
-  cap return GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT. RNG failures propagate
-  with context; none are discarded or panicked here.
+  cap return GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT.
 Thread-safety: generator is read-only; callbacks/context govern concurrent use.
 Complexity: O((2*max_search_radius+1)^3) cell visits, at most nine features per
   cell, O(1) storage. No workspace allocation or I/O; callbacks may add costs.

@@ -1,0 +1,11 @@
+module blaze
+
+import nexus { uint32 }
+
+export type compound BProjectionSeries {
+    parts: [
+        history_start_offset: uint32,
+        history_size: uint32
+    ]
+    alignment: automatic
+}

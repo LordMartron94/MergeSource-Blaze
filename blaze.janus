@@ -1,0 +1,4 @@
+backend c for blaze {
+    include: "<blaze.h>"
+    map type BProjectionSeries: "BProjectionSeries"
+}

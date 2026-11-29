@@ -1233,6 +1233,294 @@ static NEXUS_MAYBE_UNUSED uint128 blaze_numerics_clampu128(uint128 value, uint12
   return value;
 }
 
+/* --- Linear interpolation --- */
+
+/*
+Summary: blaze_numerics_lerp linearly interpolates finite real endpoints.
+Description:
+  Weight zero returns left exactly; weight one returns right exactly,
+  including their zero signs. Weights outside [0, 1] extrapolate without
+  clamping. Equal endpoints return that value for every finite weight.
+  Interpolation stays finite and between the endpoints, even when their
+  difference would overflow. Results are monotonic in weight; rounding may
+  produce plateaus. Extrapolation may overflow to infinity.
+Returns: an approximation to left + weight * (right - left).
+Errors: non-finite endpoints or weight are programmer errors (asserts).
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_numerics_lerp(f_real left, f_real right, f_real weight) {
+  f_real value;
+
+  NEXUS_PROGRAM_PRECONDITION(left >= -F_REAL_MAX && left <= F_REAL_MAX, "Lerp left endpoint must be finite");
+  NEXUS_PROGRAM_PRECONDITION(right >= -F_REAL_MAX && right <= F_REAL_MAX, "Lerp right endpoint must be finite");
+  NEXUS_PROGRAM_PRECONDITION(weight >= -F_REAL_MAX && weight <= F_REAL_MAX, "Lerp weight must be finite");
+
+  if (weight == (f_real)0) {
+    return left;
+  }
+
+  if (weight == (f_real)1) {
+    return right;
+  }
+
+  if (left == right) {
+    return left;
+  }
+
+  /* Weighted endpoints avoid overflowing a difference across zero. */
+  if ((left <= (f_real)0 && right >= (f_real)0) || (left >= (f_real)0 && right <= (f_real)0)) {
+    return (weight * right) + (((f_real)1 - weight) * left);
+  }
+
+  value = left + (weight * (right - left));
+
+  /* Keep rounding near the right endpoint from reversing monotonicity. */
+  if ((weight > (f_real)1) == (right > left)) {
+    return value > right ? value : right;
+  }
+
+  return value < right ? value : right;
+}
+
+/*
+Summary: blaze_numerics_lerpf32 linearly interpolates finite real endpoints.
+Description:
+  Weight zero returns left exactly; weight one returns right exactly,
+  including their zero signs. Weights outside [0, 1] extrapolate without
+  clamping. Equal endpoints return that value for every finite weight.
+  Interpolation stays finite and between the endpoints, even when their
+  difference would overflow. Results are monotonic in weight; rounding may
+  produce plateaus. Extrapolation may overflow to infinity.
+Returns: an approximation to left + weight * (right - left).
+Errors: non-finite endpoints or weight are programmer errors (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_numerics_lerpf32(real32 left, real32 right, real32 weight) {
+  real32 value;
+
+  NEXUS_PROGRAM_PRECONDITION(left >= -REAL32_MAX_VAL && left <= REAL32_MAX_VAL, "Lerp left endpoint must be finite");
+  NEXUS_PROGRAM_PRECONDITION(right >= -REAL32_MAX_VAL && right <= REAL32_MAX_VAL, "Lerp right endpoint must be finite");
+  NEXUS_PROGRAM_PRECONDITION(weight >= -REAL32_MAX_VAL && weight <= REAL32_MAX_VAL, "Lerp weight must be finite");
+
+  if (weight == 0.0F) {
+    return left;
+  }
+
+  if (weight == 1.0F) {
+    return right;
+  }
+
+  if (left == right) {
+    return left;
+  }
+
+  /* Weighted endpoints avoid overflowing a difference across zero. */
+  if ((left <= 0.0F && right >= 0.0F) || (left >= 0.0F && right <= 0.0F)) {
+    return (weight * right) + ((1.0F - weight) * left);
+  }
+
+  value = left + (weight * (right - left));
+
+  /* Keep rounding near the right endpoint from reversing monotonicity. */
+  if ((weight > 1.0F) == (right > left)) {
+    return value > right ? value : right;
+  }
+
+  return value < right ? value : right;
+}
+
+/*
+Summary: blaze_numerics_lerpf64 linearly interpolates finite real endpoints.
+Description:
+  Weight zero returns left exactly; weight one returns right exactly,
+  including their zero signs. Weights outside [0, 1] extrapolate without
+  clamping. Equal endpoints return that value for every finite weight.
+  Interpolation stays finite and between the endpoints, even when their
+  difference would overflow. Results are monotonic in weight; rounding may
+  produce plateaus. Extrapolation may overflow to infinity.
+Returns: an approximation to left + weight * (right - left).
+Errors: non-finite endpoints or weight are programmer errors (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpf64(real64 left, real64 right, real64 weight) {
+  real64 value;
+
+  NEXUS_PROGRAM_PRECONDITION(left >= -REAL64_MAX_VAL && left <= REAL64_MAX_VAL, "Lerp left endpoint must be finite");
+  NEXUS_PROGRAM_PRECONDITION(right >= -REAL64_MAX_VAL && right <= REAL64_MAX_VAL, "Lerp right endpoint must be finite");
+  NEXUS_PROGRAM_PRECONDITION(weight >= -REAL64_MAX_VAL && weight <= REAL64_MAX_VAL, "Lerp weight must be finite");
+
+  if (weight == 0.0) {
+    return left;
+  }
+
+  if (weight == 1.0) {
+    return right;
+  }
+
+  if (left == right) {
+    return left;
+  }
+
+  /* Weighted endpoints avoid overflowing a difference across zero. */
+  if ((left <= 0.0 && right >= 0.0) || (left >= 0.0 && right <= 0.0)) {
+    return (weight * right) + ((1.0 - weight) * left);
+  }
+
+  value = left + (weight * (right - left));
+
+  /* Keep rounding near the right endpoint from reversing monotonicity. */
+  if ((weight > 1.0) == (right > left)) {
+    return value > right ? value : right;
+  }
+
+  return value < right ? value : right;
+}
+
+/*
+Summary: blaze_numerics_lerpi8 interpolates int8 endpoints as real64.
+Description:
+  Endpoints are converted to real64 before interpolation.
+  Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
+Returns: a real64 result retaining fractional interpolation.
+Errors: a non-finite weight is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi8(int8 left, int8 right, real64 weight) {
+  return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
+}
+
+/*
+Summary: blaze_numerics_lerpi16 interpolates int16 endpoints as real64.
+Description:
+  Endpoints are converted to real64 before interpolation.
+  Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
+Returns: a real64 result retaining fractional interpolation.
+Errors: a non-finite weight is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi16(int16 left, int16 right, real64 weight) {
+  return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
+}
+
+/*
+Summary: blaze_numerics_lerpi32 interpolates int32 endpoints as real64.
+Description:
+  Endpoints are converted to real64 before interpolation.
+  Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
+Returns: a real64 result retaining fractional interpolation.
+Errors: a non-finite weight is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi32(int32 left, int32 right, real64 weight) {
+  return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
+}
+
+/*
+Summary: blaze_numerics_lerpi64 interpolates int64 endpoints as real64.
+Description:
+  Endpoints are converted to real64 before interpolation.
+  Values beyond 53 significant binary digits may round on conversion;
+  endpoint and monotonicity guarantees apply to those converted values.
+  Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
+Returns: a real64 result retaining fractional interpolation.
+Errors: a non-finite weight is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi64(int64 left, int64 right, real64 weight) {
+  return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
+}
+
+/*
+Summary: blaze_numerics_lerpu8 interpolates uint8 endpoints as real64.
+Description:
+  Endpoints are converted to real64 before interpolation.
+  Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
+Returns: a real64 result retaining fractional interpolation.
+Errors: a non-finite weight is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu8(uint8 left, uint8 right, real64 weight) {
+  return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
+}
+
+/*
+Summary: blaze_numerics_lerpu16 interpolates uint16 endpoints as real64.
+Description:
+  Endpoints are converted to real64 before interpolation.
+  Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
+Returns: a real64 result retaining fractional interpolation.
+Errors: a non-finite weight is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu16(uint16 left, uint16 right, real64 weight) {
+  return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
+}
+
+/*
+Summary: blaze_numerics_lerpu32 interpolates uint32 endpoints as real64.
+Description:
+  Endpoints are converted to real64 before interpolation.
+  Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
+Returns: a real64 result retaining fractional interpolation.
+Errors: a non-finite weight is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu32(uint32 left, uint32 right, real64 weight) {
+  return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
+}
+
+/*
+Summary: blaze_numerics_lerpu64 interpolates uint64 endpoints as real64.
+Description:
+  Endpoints are converted to real64 before interpolation.
+  Values beyond 53 significant binary digits may round on conversion;
+  endpoint and monotonicity guarantees apply to those converted values.
+  Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
+Returns: a real64 result retaining fractional interpolation.
+Errors: a non-finite weight is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu64(uint64 left, uint64 right, real64 weight) {
+  return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
+}
+
+/*
+Summary: blaze_numerics_lerpilarge interpolates int_large endpoints as real64.
+Description:
+  Endpoints are converted to real64 before interpolation.
+  Values beyond 53 significant binary digits may round on conversion;
+  endpoint and monotonicity guarantees apply to those converted values.
+  Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
+Returns: a real64 result retaining fractional interpolation.
+Errors: a non-finite weight is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpilarge(int_large left, int_large right, real64 weight) {
+  return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
+}
+
+/*
+Summary: blaze_numerics_lerpularge interpolates uint_large endpoints as real64.
+Description:
+  Endpoints are converted to real64 before interpolation.
+  Values beyond 53 significant binary digits may round on conversion;
+  endpoint and monotonicity guarantees apply to those converted values.
+  Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
+Returns: a real64 result retaining fractional interpolation.
+Errors: a non-finite weight is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpularge(uint_large left, uint_large right, real64 weight) {
+  return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
+}
+
+/*
+Summary: blaze_numerics_lerpu128 interpolates uint128 endpoints as real64.
+Description:
+  Endpoints are converted to real64 before interpolation.
+  Values beyond 53 significant binary digits may round on conversion;
+  endpoint and monotonicity guarantees apply to those converted values.
+  Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
+Returns: a real64 result retaining fractional interpolation.
+Errors: a non-finite weight is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu128(uint128 left, uint128 right, real64 weight) {
+  real64 left_real;
+  real64 right_real;
+
+  left_real  = ((real64)left.hi * 18446744073709551616.0) + (real64)left.lo;
+  right_real = ((real64)right.hi * 18446744073709551616.0) + (real64)right.lo;
+
+  return blaze_numerics_lerpf64(left_real, right_real, weight);
+}
+
 /* --- Integer exponent functions --- */
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_ldexp(f_real value, int32 exponent) {
@@ -4051,3 +4339,94 @@ Returns: nonnegative colour difference.
 Errors: a non-opaque colour asserts.
 */
 extern real64 blaze_color_srgb_delta_e_2000_get(uint32 first, uint32 second);
+
+/* -------------------------------------------------------------------------- */
+/* NOISE                                                                      */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: caller-owned state shared by the original and improved 3D Perlin APIs.
+Description:
+  Initialize before sampling. Private fields are exposed only for inline or
+  stack storage; callers must not change them. Contains a complete permutation
+  of 0..255 and 256 normalized real64 gradients. Improved sampling uses fixed
+  edge directions and the permutation; it does not read the gradient table,
+  which occupies an additional 6 KiB.
+  Initialization replaces all prior state and needs no caller-owned RNG.
+Ownership: owns no heap resources and retains no borrowed pointers; no destroy
+  operation is required. Caller keeps the storage alive while sampling.
+Thread-safety: initialization/reinitialization requires exclusive access.
+  An initialized generator supports concurrent read-only sampling.
+*/
+typedef struct BPerlinNoiseGenerator {
+  uint8       _permutation_table[256];
+  BVector3f64 _gradient_table[256];
+
+  boolean _initialized;
+} BPerlinNoiseGenerator;
+
+/*
+Summary: initializes both Perlin algorithms from an explicit deterministic seed.
+Description:
+  Builds and shuffles all 256 permutation entries using local SplitMix64
+  state, discarded after initialization. Rejection sampling draws nonzero
+  points within the unit ball and normalizes them into gradients.
+  All table entries are assigned before the initialized flag is set.
+  The same seed produces the same tables within the same floating-point
+  environment; no system entropy is acquired.
+Params: generator  borrowed output storage; need not be zero-initialized
+Ownership: completed state remains inside generator; no resources to release.
+Errors:
+  NULL generator is a programmer error (asserts). SplitMix64 does not exhaust;
+  any RNG/shuffle failure violates the initialization invariant and panics
+  with its full error chain, including in release builds.
+Thread-safety: caller excludes all other access during initialization.
+Complexity: expected O(256) work; rejection has no fixed retry limit.
+  No workspace allocation; RNG calls inherit lazy per-thread diagnostic setup.
+*/
+extern void blaze_noise_perlin_initialize(BPerlinNoiseGenerator *generator, uint64 seed);
+
+/*
+Summary: samples original 3D Perlin noise using normalized stored gradients.
+Description:
+  Evaluates all eight lattice corners with cubic t*t*(3-2*t) fading and
+  trilinear interpolation. Values and first derivatives are continuous
+  across lattice boundaries; second derivatives can jump. Integer lattice
+  coordinates sample to zero. The field repeats every 256 lattice units
+  along each axis. Returns raw noise, without remapping into [0, 1] or
+  normalizing amplitude to [-1, 1].
+  Floors remain floating-point until offsets are computed, then reduce
+  modulo 256 before integer conversion. Negative and large finite inputs
+  are supported. Input precision can erase fractional detail or make x+256
+  round unexpectedly at large magnitudes; lost coordinate bits are not restored.
+Params: generator  borrowed initialized state; read-only and never advanced
+Returns: a finite deterministic real64 noise value for finite coordinates.
+Ownership: generator remains caller-owned; nothing is retained.
+Errors: NULL/uninitialized generator or non-finite x, y, or z asserts.
+Thread-safety: safe for concurrent sampling of an initialized generator;
+  initialization or external mutation must not overlap sampling.
+Complexity: O(1) time and storage; no allocation or I/O.
+See: blaze_noise_perlin_initialize, blaze_noise_perlin_improved_generate
+*/
+extern real64 blaze_noise_perlin_generate(const BPerlinNoiseGenerator *generator, real64 x, real64 y, real64 z);
+
+/*
+Summary: samples improved 3D Perlin noise using fixed edge gradients.
+Description:
+  Uses the permutation to select signed edge directions, quintic
+  t*t*t*(t*(6*t-15)+10) fading, and trilinear interpolation of all eight
+  corners. Values and first and second derivatives are continuous across
+  lattice boundaries. The random-gradient table is not read.
+  Integer lattice points yield zero; each axis repeats every 256 units.
+  Finite coordinate handling, precision limits, and raw amplitude semantics
+  are the same as blaze_noise_perlin_generate. Cubing uses multiplication.
+Params: generator  borrowed initialized state; read-only and never advanced
+Returns: a finite deterministic real64 noise value for finite coordinates.
+Ownership: generator remains caller-owned; nothing is retained.
+Errors: NULL/uninitialized generator or non-finite x, y, or z asserts.
+Thread-safety: safe for concurrent sampling of an initialized generator;
+  initialization or external mutation must not overlap sampling.
+Complexity: O(1) time and storage; no allocation or I/O.
+See: blaze_noise_perlin_initialize, blaze_noise_perlin_generate
+*/
+extern real64 blaze_noise_perlin_improved_generate(const BPerlinNoiseGenerator *generator, real64 x, real64 y, real64 z);

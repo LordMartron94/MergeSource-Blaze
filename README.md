@@ -20,6 +20,21 @@ value and the sign of an in-range zero. Floating min/max retain the existing
 The existing `blaze_numerics_fmin*` and `blaze_numerics_fmax*` wrappers remain
 available.
 
+`blaze_numerics_lerp(left, right, weight)` interpolates `f_real` values;
+append `f32` or `f64` for a fixed floating precision. The same integer
+suffixes listed above accept integer endpoints and return `real64`, with a
+`real64` weight. Fractional results are preserved. Integer endpoints convert
+to `real64` first; values beyond 53 significant binary digits may round,
+including `uint128` values assembled from their two words.
+
+Inputs must be finite. Weight zero and one reproduce their endpoints,
+including signed zero. Weights in `[0, 1]` stay finite and within the endpoint
+interval; other finite weights extrapolate and may overflow to infinity.
+Weights are not clamped. `blaze_lerp_f32_tests`, `blaze_lerp_f64_tests`, and
+`blaze_lerp_32bit_alias_tests` cover precision, bounds, monotonicity, integer
+fractions, and alias behavior. The last target simulates 32-bit integer
+aliases on the host; it is not a native 32-bit platform test.
+
 `blaze_numerics_f32_tests` and `blaze_numerics_f64_tests` exercise every
 numeric family with both `f_real` precision settings.
 
@@ -146,3 +161,51 @@ backdrop first. `BColorLab` and returned measurements use fixed `real64` precisi
 There are no allocations, I/O or application dependencies in these operations. `blaze_color_tests` checks all 34 of the
 [authors' CIEDE2000 vectors](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/dataNprograms/ciede2000testdata.txt), symmetry,
 WCAG limits, APCA polarity, D65 conversion and compositing. See the public header for contracts and input ranges.
+
+## Noise
+
+`BPerlinNoiseGenerator` owns a 256-entry byte permutation and 256 normalized
+`BVector3f64` gradients. SplitMix64 state is local to initialization and is
+not retained afterward. The generator needs no prior
+zero-initialization or destructor. Initialization overwrites existing state;
+exclude readers while initializing or reinitializing.
+
+```c
+BPerlinNoiseGenerator generator;
+real64 original;
+real64 improved;
+
+blaze_noise_perlin_initialize(&generator, 42U);
+original = blaze_noise_perlin_generate(&generator, -0.25, 1.5, 2.75);
+improved = blaze_noise_perlin_improved_generate(&generator, -0.25, 1.5, 2.75);
+```
+
+Original noise uses normalized random gradients and cubic fading, giving
+continuous values and first derivatives. Improved noise uses fixed signed
+edge directions and quintic fading, giving continuous second derivatives
+as well. Both sample all eight corners, yield zero on integer lattice
+points, and repeat every 256 units along each axis. Values are raw noise;
+they are not remapped into `[0, 1]` or amplitude-normalized to `[-1, 1]`.
+The improved sampler shares the state but does not read the 6 KiB gradient
+table. See [Ken Perlin's improved-noise reference](https://cs.nyu.edu/~perlin/noise/).
+
+Coordinates must be finite. Floating-point floor and modulo reduction
+support negative values and magnitudes beyond the integer types' ranges,
+without an out-of-range float-to-integer cast. Very large inputs can lose
+fractional information before sampling; a requested 256-unit shift can
+also round at such magnitudes. Repeated seeds reproduce tables within the
+same floating-point environment. Initialized state supports concurrent
+read-only sampling, with constant work, no allocation, and no I/O per sample.
+
+The initializer checks every shuffle and RNG result. Its local SplitMix64
+stream does not exhaust; an unexpected failure is an initialization
+invariant violation and panics with the full causal chain in every build.
+The initialized flag is set only after all entries are ready. Null storage,
+uninitialized sampling, and non-finite coordinates are programmer errors
+checked by developer-mode assertions.
+
+`blaze_noise_tests` contains regression cases for complete permutations,
+normalized gradients, seeded replay, eight-corner reference sums, integer
+lattice points, negative and extreme finite inputs, 256-unit periodicity,
+and finite-difference continuity of values/first derivatives and improved
+second derivatives.

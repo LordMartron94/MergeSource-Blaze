@@ -4345,29 +4345,62 @@ extern real64 blaze_color_srgb_delta_e_2000_get(uint32 first, uint32 second);
 /* -------------------------------------------------------------------------- */
 
 /*
-Summary: caller-owned state shared by the original and improved 3D Perlin APIs.
+Summary: identifies the algorithm family stored in BNoiseGenerator.
+Description: initialization selects the kind and any required union member.
+Values:
+  BNGK_PERLIN   original and improved Perlin sampling
+  BNGK_SIMPLEX  Simplex sampling using only the shared permutation
+  BNGK_VALUE    value sampling using a randomized scalar table
+  BNGK_COUNT    kind count sentinel; not an initialized generator kind
+*/
+typedef enum BNoiseGeneratorKind {
+  BNGK_PERLIN,
+  BNGK_SIMPLEX,
+  BNGK_VALUE,
+
+  BNGK_COUNT
+} BNoiseGeneratorKind;
+
+/*
+Summary: caller-owned tagged state for a noise generator.
 Description:
-  Initialize before sampling. Private fields are exposed only for inline or
-  stack storage; callers must not change them. Contains a complete permutation
-  of 0..255 and 256 normalized real64 gradients. Improved sampling uses fixed
-  edge directions and the permutation; it does not read the gradient table,
-  which occupies an additional 6 KiB.
-  Initialization replaces all prior state and needs no caller-owned RNG.
+  Initialize through the intended algorithm's API before sampling. The
+  permutation table is shared state; algorithm-specific data occupies the
+  member of _noise_generator_data selected by kind. Underscored fields are
+  private working storage exposed only for inline or stack allocation.
+  Perlin initialization selects BNGK_PERLIN and fills the _perlin_original
+  union member with 256 normalized real64 gradients. Both Perlin samplers
+  use that kind; improved sampling reads only the shared permutation.
+  Simplex initialization selects BNGK_SIMPLEX and uses no union data.
+  Value initialization selects BNGK_VALUE and fills the _value union member
+  with 256 random real64 scalars in [-1, 1).
+  The Perlin gradient table still occupies 6 KiB of the union's storage.
+Fields: kind  selected by initialization; callers may inspect but must not edit
 Ownership: owns no heap resources and retains no borrowed pointers; no destroy
   operation is required. Caller keeps the storage alive while sampling.
 Thread-safety: initialization/reinitialization requires exclusive access.
   An initialized generator supports concurrent read-only sampling.
 */
-typedef struct BPerlinNoiseGenerator {
-  uint8       _permutation_table[256];
-  BVector3f64 _gradient_table[256];
+typedef struct BNoiseGenerator {
+  uint8 _permutation_table[256];
+
+  BNoiseGeneratorKind kind;
+  union {
+    struct {
+      BVector3f64 _gradient_table[256];
+    } _perlin_original;
+    struct {
+      real64 _value_table[256];
+    } _value;
+  } _noise_generator_data;
 
   boolean _initialized;
-} BPerlinNoiseGenerator;
+} BNoiseGenerator;
 
 /*
-Summary: initializes both Perlin algorithms from an explicit deterministic seed.
+Summary: initializes a BNoiseGenerator for both Perlin sampling algorithms.
 Description:
+  Sets kind to BNGK_PERLIN and activates _noise_generator_data._perlin_original.
   Builds and shuffles all 256 permutation entries using local SplitMix64
   state, discarded after initialization. Rejection sampling draws nonzero
   points within the unit ball and normalizes them into gradients.
@@ -4384,7 +4417,7 @@ Thread-safety: caller excludes all other access during initialization.
 Complexity: expected O(256) work; rejection has no fixed retry limit.
   No workspace allocation; RNG calls inherit lazy per-thread diagnostic setup.
 */
-extern void blaze_noise_perlin_initialize(BPerlinNoiseGenerator *generator, uint64 seed);
+extern void blaze_noise_perlin_initialize(BNoiseGenerator *generator, uint64 seed);
 
 /*
 Summary: samples original 3D Perlin noise using normalized stored gradients.
@@ -4399,16 +4432,17 @@ Description:
   modulo 256 before integer conversion. Negative and large finite inputs
   are supported. Input precision can erase fractional detail or make x+256
   round unexpectedly at large magnitudes; lost coordinate bits are not restored.
-Params: generator  borrowed initialized state; read-only and never advanced
+Params: generator  borrowed initialized BNGK_PERLIN state; never advanced
 Returns: a finite deterministic real64 noise value for finite coordinates.
 Ownership: generator remains caller-owned; nothing is retained.
-Errors: NULL/uninitialized generator or non-finite x, y, or z asserts.
+Errors: NULL/uninitialized generator, a kind other than BNGK_PERLIN,
+  or non-finite x, y, or z asserts.
 Thread-safety: safe for concurrent sampling of an initialized generator;
   initialization or external mutation must not overlap sampling.
 Complexity: O(1) time and storage; no allocation or I/O.
 See: blaze_noise_perlin_initialize, blaze_noise_perlin_improved_generate
 */
-extern real64 blaze_noise_perlin_generate(const BPerlinNoiseGenerator *generator, real64 x, real64 y, real64 z);
+extern real64 blaze_noise_perlin_generate(const BNoiseGenerator *generator, real64 x, real64 y, real64 z);
 
 /*
 Summary: samples improved 3D Perlin noise using fixed edge gradients.
@@ -4420,13 +4454,101 @@ Description:
   Integer lattice points yield zero; each axis repeats every 256 units.
   Finite coordinate handling, precision limits, and raw amplitude semantics
   are the same as blaze_noise_perlin_generate. Cubing uses multiplication.
-Params: generator  borrowed initialized state; read-only and never advanced
+Params: generator  borrowed initialized BNGK_PERLIN state; never advanced
 Returns: a finite deterministic real64 noise value for finite coordinates.
 Ownership: generator remains caller-owned; nothing is retained.
-Errors: NULL/uninitialized generator or non-finite x, y, or z asserts.
+Errors: NULL/uninitialized generator, a kind other than BNGK_PERLIN,
+  or non-finite x, y, or z asserts.
 Thread-safety: safe for concurrent sampling of an initialized generator;
   initialization or external mutation must not overlap sampling.
 Complexity: O(1) time and storage; no allocation or I/O.
 See: blaze_noise_perlin_initialize, blaze_noise_perlin_generate
 */
-extern real64 blaze_noise_perlin_improved_generate(const BPerlinNoiseGenerator *generator, real64 x, real64 y, real64 z);
+extern real64 blaze_noise_perlin_improved_generate(const BNoiseGenerator *generator, real64 x, real64 y, real64 z);
+
+/*
+Summary: initializes a BNoiseGenerator for 3D Simplex sampling.
+Description:
+  Selects BNGK_SIMPLEX and shuffles all 256 permutation entries with local
+  SplitMix64 state. No union member is accessed; gradients are fixed in the
+  sampler. The initialized flag is set only after the permutation is ready.
+  Repeated seeds reproduce the same permutation; no system entropy is used.
+Params: generator  borrowed output storage; need not be zero-initialized
+Ownership: completed state remains inside generator; no resources to release.
+Errors: NULL generator asserts. Any shuffle failure violates the internal
+  non-exhausting SplitMix64 invariant and panics with its full error chain
+  in every build.
+Thread-safety: caller excludes all other access during initialization.
+Complexity: O(256) work; no workspace allocation. RNG calls inherit lazy
+  per-thread diagnostic setup.
+*/
+extern void blaze_noise_simplex_initialize(BNoiseGenerator *generator, uint64 seed);
+
+/*
+Summary: samples 3D Simplex noise at four tetrahedron corners.
+Description:
+  Skews by 1/3, unskews by 1/6, and ranks origin offsets to select the
+  tetrahedron. The shared x-then-y-then-z permutation hash selects one of
+  12 signed edge gradients. Each contribution uses the fourth power of
+  max(0, 0.6 - squared distance); the sum is scaled by 32, without clamping
+  or remapping to [0, 1]. Ordinary Cartesian integer points need not be zero.
+  The permutation period is 256 in skewed lattice coordinates. A Cartesian
+  axis shift of 768 maps to lattice shifts (1024, 256, 256), up to axis
+  order, so each input is reduced modulo 768 before skewing if necessary.
+  This avoids overflow and out-of-range casts for all finite inputs.
+  Floating-point roundoff remains; lost input precision is not restored.
+Params: generator  borrowed initialized BNGK_SIMPLEX state; never advanced
+Returns: a finite deterministic real64 noise value for finite coordinates.
+Ownership: generator remains caller-owned; nothing is retained.
+Errors: NULL/uninitialized generator, a kind other than BNGK_SIMPLEX,
+  or non-finite x, y, or z asserts.
+Thread-safety: safe for concurrent read-only sampling; initialization or
+  external mutation must not overlap sampling.
+Complexity: O(1) time and storage; no allocation or I/O.
+See: blaze_noise_simplex_initialize
+*/
+extern real64 blaze_noise_simplex_generate(const BNoiseGenerator *generator, real64 x, real64 y, real64 z);
+
+/*
+Summary: initializes a BNoiseGenerator for quintic 3D value noise.
+Description:
+  Selects BNGK_VALUE and activates _noise_generator_data._value. A local
+  SplitMix64 stream shuffles all 256 permutation entries, then draws 256
+  real64 lattice values in [-1, 1). No gradient vectors are generated.
+  All entries are assigned before the initialized flag is set. The same
+  seed reproduces tables within the same floating-point environment;
+  no system entropy is used.
+Params: generator  borrowed output storage; need not be zero-initialized
+Ownership: completed state remains inside generator; no resources to release.
+Errors: NULL generator asserts. Unexpected shuffle/RNG failure violates the
+  non-exhausting SplitMix64 invariant and panics with its full error chain
+  in every build.
+Thread-safety: caller excludes all other access during initialization.
+Complexity: O(256) work; no workspace allocation. RNG calls inherit lazy
+  per-thread diagnostic setup.
+*/
+extern void blaze_noise_value_initialize(BNoiseGenerator *generator, uint64 seed);
+
+/*
+Summary: samples 3D value noise with quintic fading and trilinear interpolation.
+Description:
+  Hashes all eight Cartesian lattice corners with the same permutation
+  scheme as Perlin, reads their stored scalars, and interpolates along X,
+  Y, then Z. Quintic t*t*t*(t*(6*t-15)+10) fading gives continuous values
+  and first and second derivatives across cell boundaries.
+  Integer lattice points yield their hashed stored value. Each axis repeats
+  every 256 units. Output stays within the stored corner range, subject to
+  floating-point roundoff; it is not remapped into [0, 1]. Negative and
+  large finite inputs use the same safe floor/modulo scheme and precision
+  limits as blaze_noise_perlin_generate. No gradient union member is read.
+Params: generator  borrowed initialized BNGK_VALUE state; never advanced
+Returns: a finite deterministic real64 noise value for finite coordinates.
+Ownership: generator remains caller-owned; nothing is retained.
+Errors: NULL/uninitialized generator, a kind other than BNGK_VALUE,
+  or non-finite x, y, or z asserts.
+Thread-safety: safe for concurrent read-only sampling; initialization or
+  external mutation must not overlap sampling.
+Complexity: O(1) time and storage; no allocation or I/O.
+See: blaze_noise_value_initialize
+*/
+extern real64 blaze_noise_value_generate(const BNoiseGenerator *generator, real64 x, real64 y, real64 z);

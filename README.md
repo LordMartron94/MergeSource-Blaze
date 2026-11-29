@@ -164,20 +164,37 @@ WCAG limits, APCA polarity, D65 conversion and compositing. See the public heade
 
 ## Noise
 
-`BPerlinNoiseGenerator` owns a 256-entry byte permutation and 256 normalized
-`BVector3f64` gradients. SplitMix64 state is local to initialization and is
-not retained afterward. The generator needs no prior
-zero-initialization or destructor. Initialization overwrites existing state;
-exclude readers while initializing or reinitializing.
+`BNoiseGenerator` stores a shared 256-entry permutation, a `kind` tag, and
+algorithm-specific data in `_noise_generator_data`. The Perlin initializer
+sets `kind` to `BNGK_PERLIN` and fills the `_perlin_original` union member
+with 256 normalized `BVector3f64` gradients. Both Perlin samplers require
+that kind; callers can inspect the tag but must not modify it or private
+storage. Simplex initialization selects `BNGK_SIMPLEX` and uses only the
+permutation. Value initialization selects `BNGK_VALUE` and fills the
+`_value` union member with 256 random `real64` scalars in `[-1, 1)`.
+The union still reserves enough space for the 6 KiB Perlin gradient table;
+the value table uses 2 KiB of that existing storage.
+
+SplitMix64 state is local to initialization and is not retained afterward.
+The generator needs no prior zero-initialization or destructor. Initialization
+overwrites existing state; exclude readers while initializing or reinitializing.
 
 ```c
-BPerlinNoiseGenerator generator;
+BNoiseGenerator generator;
 real64 original;
 real64 improved;
+real64 simplex;
+real64 value;
 
 blaze_noise_perlin_initialize(&generator, 42U);
 original = blaze_noise_perlin_generate(&generator, -0.25, 1.5, 2.75);
 improved = blaze_noise_perlin_improved_generate(&generator, -0.25, 1.5, 2.75);
+
+blaze_noise_simplex_initialize(&generator, 42U);
+simplex = blaze_noise_simplex_generate(&generator, -0.25, 1.5, 2.75);
+
+blaze_noise_value_initialize(&generator, 42U);
+value = blaze_noise_value_generate(&generator, -0.25, 1.5, 2.75);
 ```
 
 Original noise uses normalized random gradients and cubic fading, giving
@@ -189,23 +206,50 @@ they are not remapped into `[0, 1]` or amplitude-normalized to `[-1, 1]`.
 The improved sampler shares the state but does not read the 6 KiB gradient
 table. See [Ken Perlin's improved-noise reference](https://cs.nyu.edu/~perlin/noise/).
 
+Simplex noise skews the coordinates by `1/3`, unskews the lattice by `1/6`,
+and ranks the offsets to select an enclosing tetrahedron. Its four corners
+use 12 fixed signed edge gradients, radial attenuation raised to the fourth
+power, and a final scale of 32. It uses Blaze's existing X-then-Y-then-Z
+permutation hash, and reads no union data. The geometry follows
+[Stefan Gustavson's Simplex Noise Demystified](https://github.com/stegu/perlin-noise/blob/master/simplexnoise.pdf)
+and its [public-domain reference](https://github.com/SRombauts/SimplexNoise/blob/master/references/SimplexNoise.java).
+Cartesian integer coordinates need not yield zero. The 256-unit period is
+in the skewed lattice; 768 units along any Cartesian axis is a period.
+Reducing over that Cartesian period before skewing prevents overflow even
+for extreme finite inputs. Ordinary coordinates skip the modulo calls.
+
+Value noise uses the same eight-corner hash and seven interpolations as
+Perlin, replacing gradient projections with stored lattice scalars. Quintic
+fading makes values and first and second derivatives continuous across cell
+boundaries. Integer lattice coordinates return their hashed stored scalar,
+and each axis repeats every 256 units. Interpolated values remain within
+the corner range, subject to floating-point roundoff. The value table is
+randomized after shuffling, rather than derived from the hash's 256 levels.
+
 Coordinates must be finite. Floating-point floor and modulo reduction
 support negative values and magnitudes beyond the integer types' ranges,
 without an out-of-range float-to-integer cast. Very large inputs can lose
-fractional information before sampling; a requested 256-unit shift can
+fractional information before sampling; a requested periodic shift can
 also round at such magnitudes. Repeated seeds reproduce tables within the
 same floating-point environment. Initialized state supports concurrent
 read-only sampling, with constant work, no allocation, and no I/O per sample.
 
-The initializer checks every shuffle and RNG result. Its local SplitMix64
+Each initializer checks every shuffle and RNG result. Its local SplitMix64
 stream does not exhaust; an unexpected failure is an initialization
 invariant violation and panics with the full causal chain in every build.
 The initialized flag is set only after all entries are ready. Null storage,
-uninitialized sampling, and non-finite coordinates are programmer errors
-checked by developer-mode assertions.
+uninitialized sampling, a generator kind that does not match the sampler, and
+non-finite coordinates are programmer errors checked by developer-mode assertions.
 
 `blaze_noise_tests` contains regression cases for complete permutations,
-normalized gradients, seeded replay, eight-corner reference sums, integer
-lattice points, negative and extreme finite inputs, 256-unit periodicity,
+selection of the Perlin union member, normalized gradients, seeded replay,
+eight-corner reference sums, integer lattice points, negative and extreme
+finite inputs, 256-unit periodicity,
 and finite-difference continuity of values/first derivatives and improved
 second derivatives.
+It also contains Simplex analytic fixtures covering all six tetrahedron
+orderings, seeded replay, finite extreme inputs, and 768-unit Cartesian
+periodicity. Value cases cover table ranges/replay, hashed lattice values,
+an independent weighted-corner reference, 256-unit periodicity, constant
+tables, and first/second derivative continuity. These are authored cases;
+they have not been run for this change.

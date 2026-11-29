@@ -1002,13 +1002,144 @@ static NexusError *b_noise_value_publish(real64 value, real64 *out_value) {
   return NEXUS_PROGRAM_ERROR_SUCCESS();
 }
 
-static BNoiseSource b_noise_source_bind(BNoiseSampleFunction *sample, const void *context) {
-  BNoiseSource source;
+NexusError *blaze_noise_source_generate_batch(BNoiseSource source, const BVector3f64 *coordinates, uint_large count, real64 *out_values,
+                                              uint_large output_capacity, uint_large *out_completed) {
+  NexusError *error;
+  uint_large  index;
+  real64      value;
 
-  source.sample  = sample;
-  source.context = context;
+  NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Noise source must have a sample function");
+  NEXUS_PROGRAM_PRECONDITION(out_completed != NULL, "Noise completion output must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(count == 0U || coordinates != NULL, "Nonempty noise coordinates must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(count == 0U || out_values != NULL, "Nonempty noise output must not be NULL");
 
-  return source;
+  *out_completed = 0U;
+
+  if (count > output_capacity || count > UINT_LARGE_MAX_VAL / NEXUS_SIZEOF(*coordinates) || count > UINT_LARGE_MAX_VAL / NEXUS_SIZEOF(*out_values)) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_OUTPUT_CAPACITY, "%s", "Noise batch exceeds array capacity");
+  }
+
+  if (count == 0U) {
+    return NEXUS_PROGRAM_ERROR_SUCCESS();
+  }
+
+  if (source.sample_batch != NULL) {
+    error = source.sample_batch(source.context, coordinates, count, out_values, out_completed);
+    NEXUS_PROGRAM_POSTCONDITION(*out_completed <= count, "Noise batch kernel completion exceeds count");
+    NEXUS_PROGRAM_POSTCONDITION((error->code == GLOBAL_NEXUS_ERROR_SUCCESS && *out_completed == count) ||
+                                    (error->code != GLOBAL_NEXUS_ERROR_SUCCESS && *out_completed < count),
+                                "Noise batch kernel must report a complete success or an incomplete failure");
+
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+    }
+
+    return error;
+  }
+
+  for (index = 0U; index < count; index++) {
+    error = source.sample(source.context, coordinates[index].x, coordinates[index].y, coordinates[index].z, &value);
+
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+    }
+
+    out_values[index] = value;
+    *out_completed    = index + 1U;
+  }
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+NexusError *blaze_noise_source_generate_grid(BNoiseSource source, const BNoiseGrid *grid, real64 *out_values, uint_large output_capacity,
+                                             uint_large *out_completed) {
+  NexusError *error;
+  uint_large  count;
+  uint_large  x;
+  uint_large  y;
+  uint_large  z;
+  BVector3f64 position;
+  BVector3f64 row_offset;
+  BVector3f64 plane_offset;
+  real64      value;
+
+  NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Noise source must have a sample function");
+  NEXUS_PROGRAM_PRECONDITION(grid != NULL, "Noise grid must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(out_completed != NULL, "Noise completion output must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(grid->width == 0U || grid->height == 0U || grid->depth == 0U || out_values != NULL,
+                             "Nonempty noise output must not be NULL");
+
+  *out_completed = 0U;
+
+  if (grid->width == 0U || grid->height == 0U || grid->depth == 0U) {
+    return NEXUS_PROGRAM_ERROR_SUCCESS();
+  }
+
+  if (grid->width > UINT_LARGE_MAX_VAL / grid->height || grid->width * grid->height > UINT_LARGE_MAX_VAL / grid->depth) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_GRID, "%s", "Noise grid dimensions overflow");
+  }
+
+  count = grid->width * grid->height * grid->depth;
+
+  if (count > UINT_LARGE_MAX_VAL / NEXUS_SIZEOF(*out_values) || !b_noise_coordinates_are_finite(grid->origin.x, grid->origin.y, grid->origin.z) ||
+      !b_noise_coordinates_are_finite(grid->step_x.x, grid->step_x.y, grid->step_x.z) ||
+      !b_noise_coordinates_are_finite(grid->step_y.x, grid->step_y.y, grid->step_y.z) ||
+      !b_noise_coordinates_are_finite(grid->step_z.x, grid->step_z.y, grid->step_z.z)) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_GRID, "%s", "Noise grid vectors or byte size are invalid");
+  }
+
+  if (count > output_capacity) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_OUTPUT_CAPACITY, "%s", "Noise grid exceeds output capacity");
+  }
+
+  if (source.sample_grid != NULL) {
+    error = source.sample_grid(source.context, grid, out_values, out_completed);
+    NEXUS_PROGRAM_POSTCONDITION(*out_completed <= count, "Noise grid kernel completion exceeds count");
+    NEXUS_PROGRAM_POSTCONDITION((error->code == GLOBAL_NEXUS_ERROR_SUCCESS && *out_completed == count) ||
+                                    (error->code != GLOBAL_NEXUS_ERROR_SUCCESS && *out_completed < count),
+                                "Noise grid kernel must report a complete success or an incomplete failure");
+
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+    }
+
+    return error;
+  }
+
+  for (z = 0U; z < grid->depth; z++) {
+    plane_offset.x = (real64)z * grid->step_z.x;
+    plane_offset.y = (real64)z * grid->step_z.y;
+    plane_offset.z = (real64)z * grid->step_z.z;
+
+    for (y = 0U; y < grid->height; y++) {
+      row_offset.x = (real64)y * grid->step_y.x;
+      row_offset.y = (real64)y * grid->step_y.y;
+      row_offset.z = (real64)y * grid->step_y.z;
+
+      for (x = 0U; x < grid->width; x++) {
+        /* Derive each position from its index: no accumulated step drift. */
+        position.x = ((grid->origin.x + ((real64)x * grid->step_x.x)) + row_offset.x) + plane_offset.x;
+        position.y = ((grid->origin.y + ((real64)x * grid->step_x.y)) + row_offset.y) + plane_offset.y;
+        position.z = ((grid->origin.z + ((real64)x * grid->step_x.z)) + row_offset.z) + plane_offset.z;
+        error      = b_noise_coordinates_check(position.x, position.y, position.z);
+
+        if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+          return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+        }
+
+        error = source.sample(source.context, position.x, position.y, position.z, &value);
+
+        if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+          return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+        }
+
+        out_values[*out_completed] = value;
+        (*out_completed)++;
+      }
+    }
+  }
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
 }
 
 static BNoiseSource b_noise_source_bind_generator(BNoiseSampleFunction *sample, const BNoiseGenerator *generator, BNoiseGeneratorKind kind) {
@@ -1017,7 +1148,7 @@ static BNoiseSource b_noise_source_bind_generator(BNoiseSampleFunction *sample, 
   NEXUS_PROGRAM_PRECONDITION(generator->kind == kind, "Noise source generator kind does not match the sampler");
   (void)kind; /* Read only by developer-mode checks. */
 
-  return b_noise_source_bind(sample, generator);
+  return blaze_noise_source_make(sample, generator);
 }
 
 static NexusError *b_noise_source_sample_perlin(const void *context, real64 x, real64 y, real64 z, real64 *out_value) {
@@ -1142,7 +1273,7 @@ BNoiseSource blaze_noise_voronoi_source_make(const BNoiseVoronoiSource *voronoi_
   NEXUS_PROGRAM_PRECONDITION(voronoi_source != NULL, "Voronoi source settings must not be NULL");
   NEXUS_PROGRAM_PRECONDITION(voronoi_source->generator != NULL, "Voronoi source generator must not be NULL");
 
-  return b_noise_source_bind(b_noise_source_sample_voronoi, voronoi_source);
+  return blaze_noise_source_make(b_noise_source_sample_voronoi, voronoi_source);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1352,28 +1483,28 @@ BNoiseSource blaze_noise_transform_source_make(const BNoiseTransform *transform)
   NEXUS_PROGRAM_PRECONDITION(transform != NULL, "Noise transform must not be NULL");
   NEXUS_PROGRAM_PRECONDITION(transform->source.sample != NULL, "Noise transform needs a source");
 
-  return b_noise_source_bind(b_noise_transform_sample, transform);
+  return blaze_noise_source_make(b_noise_transform_sample, transform);
 }
 
 BNoiseSource blaze_noise_fbm_source_make(const BNoiseFbm *fbm) {
   NEXUS_PROGRAM_PRECONDITION(fbm != NULL, "Noise fBm must not be NULL");
   NEXUS_PROGRAM_PRECONDITION(fbm->source.sample != NULL, "Noise fBm needs a source");
 
-  return b_noise_source_bind(b_noise_fbm_sample, fbm);
+  return blaze_noise_source_make(b_noise_fbm_sample, fbm);
 }
 
 BNoiseSource blaze_noise_turbulence_source_make(const BNoiseTurbulence *turbulence) {
   NEXUS_PROGRAM_PRECONDITION(turbulence != NULL, "Noise turbulence must not be NULL");
   NEXUS_PROGRAM_PRECONDITION(turbulence->source.sample != NULL, "Noise turbulence needs a source");
 
-  return b_noise_source_bind(b_noise_turbulence_sample, turbulence);
+  return blaze_noise_source_make(b_noise_turbulence_sample, turbulence);
 }
 
 BNoiseSource blaze_noise_ridged_source_make(const BNoiseRidged *ridged) {
   NEXUS_PROGRAM_PRECONDITION(ridged != NULL, "Ridged noise must not be NULL");
   NEXUS_PROGRAM_PRECONDITION(ridged->source.sample != NULL, "Ridged noise needs a source");
 
-  return b_noise_source_bind(b_noise_ridged_sample, ridged);
+  return blaze_noise_source_make(b_noise_ridged_sample, ridged);
 }
 
 BNoiseSource blaze_noise_warp_source_make(const BNoiseDomainWarp *warp) {
@@ -1381,5 +1512,5 @@ BNoiseSource blaze_noise_warp_source_make(const BNoiseDomainWarp *warp) {
   NEXUS_PROGRAM_PRECONDITION(warp->source.sample != NULL, "Noise warp needs a source");
   NEXUS_PROGRAM_PRECONDITION(warp->warp_source.sample != NULL, "Noise warp needs a warp source");
 
-  return b_noise_source_bind(b_noise_warp_sample, warp);
+  return blaze_noise_source_make(b_noise_warp_sample, warp);
 }

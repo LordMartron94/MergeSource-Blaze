@@ -884,8 +884,7 @@ static void b_noise_test_layers(void) {
   real64           expected;
   real64           signals[3];
 
-  linear.sample  = b_noise_test_linear_sample;
-  linear.context = NULL;
+  linear = blaze_noise_source_make(b_noise_test_linear_sample, NULL);
 
   blaze_noise_transform_initialize(&transform, linear);
   source = blaze_noise_transform_source_make(&transform);
@@ -966,11 +965,9 @@ static void b_noise_test_layer_failures(void) {
   BNoiseDomainWarp warp;
   BNoiseGenerator  generator;
 
-  linear.sample  = b_noise_test_linear_sample;
-  linear.context = NULL;
+  linear = blaze_noise_source_make(b_noise_test_linear_sample, NULL);
   /* Any non-NULL context selects the failing path. */
-  failing.sample  = b_noise_test_linear_sample;
-  failing.context = &failing;
+  failing = blaze_noise_source_make(b_noise_test_linear_sample, &linear);
 
   blaze_noise_transform_initialize(&transform, linear);
   source              = blaze_noise_transform_source_make(&transform);
@@ -1077,6 +1074,280 @@ static void b_noise_test_voronoi_source(void) {
   b_noise_test_expect_failure(source, 0.0, 0.0, 0.0, GLOBAL_BLAZE_ERROR_NOISE_INVALID_COMPOSITION);
 }
 
+/* Compare every path with the scalar reference, including output order. */
+static void b_noise_test_bulk_equivalence(BNoiseSource source) {
+  BNoiseGrid  grid = {{-0.25, 1.5, 2.75}, {0.125, -0.25, 0.0625}, {0.5, 0.25, -0.125}, {-0.125, 0.5, 0.25}, 3U, 2U, 2U};
+  BVector3f64 coordinates[12];
+  real64      values[13];
+  real64      expected[12];
+  uint_large  completed;
+  uint_large  index;
+  uint_large  x;
+  uint_large  y;
+  uint_large  z;
+  NexusError *error;
+
+  index = 0U;
+
+  for (z = 0U; z < grid.depth; z++) {
+    for (y = 0U; y < grid.height; y++) {
+      for (x = 0U; x < grid.width; x++) {
+        coordinates[index].x = ((grid.origin.x + ((real64)x * grid.step_x.x)) + ((real64)y * grid.step_y.x)) + ((real64)z * grid.step_z.x);
+        coordinates[index].y = ((grid.origin.y + ((real64)x * grid.step_x.y)) + ((real64)y * grid.step_y.y)) + ((real64)z * grid.step_z.y);
+        coordinates[index].z = ((grid.origin.z + ((real64)x * grid.step_x.z)) + ((real64)y * grid.step_y.z)) + ((real64)z * grid.step_z.z);
+        error = blaze_noise_source_generate(source, coordinates[index].x, coordinates[index].y, coordinates[index].z, &expected[index]);
+        NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Bulk scalar reference failed");
+        index++;
+      }
+    }
+  }
+
+  values[12] = 123.0;
+  error      = blaze_noise_source_generate_batch(source, coordinates, 12U, values, 13U, &completed);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && completed == 12U, "Noise batch failed");
+
+  for (index = 0U; index < 12U; index++) {
+    NEXUS_PROGRAM_ASSERT_ALWAYS(values[index] == expected[index], "Noise batch differs from scalar sampling");
+    values[index] = 123.0;
+  }
+
+  error = blaze_noise_source_generate_grid(source, &grid, values, 13U, &completed);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && completed == 12U, "Noise grid failed");
+
+  for (index = 0U; index < 12U; index++) {
+    NEXUS_PROGRAM_ASSERT_ALWAYS(values[index] == expected[index], "Noise grid differs from scalar sampling or order");
+  }
+
+  NEXUS_PROGRAM_ASSERT_ALWAYS(values[12] == 123.0, "Bulk generation wrote past its requested output");
+}
+
+static void b_noise_test_bulk_sources(void) {
+  BNoiseGenerator     generator;
+  BNoiseSource        source;
+  BNoiseVoronoiSource voronoi;
+  BNoiseTransform     transform;
+  BNoiseFbm           fbm;
+  BNoiseTurbulence    turbulence;
+  BNoiseRidged        ridged;
+  BNoiseDomainWarp    warp;
+  NexusError         *error;
+
+  blaze_noise_perlin_initialize(&generator, 42U);
+  b_noise_test_bulk_equivalence(blaze_noise_source_make_perlin(&generator));
+  b_noise_test_bulk_equivalence(blaze_noise_source_make_perlin_improved(&generator));
+  blaze_noise_simplex_initialize(&generator, 42U);
+  b_noise_test_bulk_equivalence(blaze_noise_source_make_simplex(&generator));
+  blaze_noise_value_initialize(&generator, 42U);
+  b_noise_test_bulk_equivalence(blaze_noise_source_make_value(&generator));
+  blaze_noise_voronoi_initialize(&generator, 42U);
+  blaze_noise_voronoi_source_initialize(&voronoi, &generator);
+  b_noise_test_bulk_equivalence(blaze_noise_voronoi_source_make(&voronoi));
+  error = blaze_noise_voronoi_original_initialize(&generator, 42U, 3.0);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Original Voronoi initialization failed");
+  b_noise_test_bulk_equivalence(blaze_noise_voronoi_source_make(&voronoi));
+
+  source = blaze_noise_source_make(b_noise_test_linear_sample, NULL);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(source.sample_batch == NULL && source.sample_grid == NULL, "Custom source must initialize optional kernels");
+  b_noise_test_bulk_equivalence(source);
+  blaze_noise_transform_initialize(&transform, source);
+  transform.frequency = 2.0;
+  transform.amplitude = 0.5;
+  b_noise_test_bulk_equivalence(blaze_noise_transform_source_make(&transform));
+  blaze_noise_fbm_initialize(&fbm, source);
+  fbm.octaves = 3U;
+  b_noise_test_bulk_equivalence(blaze_noise_fbm_source_make(&fbm));
+  blaze_noise_turbulence_initialize(&turbulence, source);
+  turbulence.octaves = 3U;
+  b_noise_test_bulk_equivalence(blaze_noise_turbulence_source_make(&turbulence));
+  blaze_noise_ridged_initialize(&ridged, source);
+  ridged.octaves = 3U;
+  b_noise_test_bulk_equivalence(blaze_noise_ridged_source_make(&ridged));
+  blaze_noise_warp_initialize(&warp, blaze_noise_fbm_source_make(&fbm));
+  warp.amplitude = 0.25;
+  b_noise_test_bulk_equivalence(blaze_noise_warp_source_make(&warp));
+}
+
+/* A counted custom kernel with a configurable failure index. */
+typedef struct BNoiseTestBulkContext {
+  uint_large *calls;
+  uint_large  fail_at;
+} BNoiseTestBulkContext;
+
+static NexusError *b_noise_test_bulk_sample(const void *context, real64 x, real64 y, real64 z, real64 *out_value) {
+  const BNoiseTestBulkContext *state = (const BNoiseTestBulkContext *)context;
+
+  (void)y;
+  (void)z;
+
+  if (x == (real64)state->fail_at) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT, "%s", "deliberate scalar failure");
+  }
+
+  *out_value = x;
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+static NexusError *b_noise_test_bulk_batch(const void *context, const BVector3f64 *coordinates, uint_large count, real64 *out_values,
+                                           uint_large *out_completed) {
+  const BNoiseTestBulkContext *state = (const BNoiseTestBulkContext *)context;
+  uint_large                   index;
+
+  (*state->calls)++;
+
+  for (index = 0U; index < count; index++) {
+    if (index == state->fail_at) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT, "%s", "deliberate batch failure");
+    }
+
+    out_values[index] = coordinates[index].x;
+    *out_completed    = index + 1U;
+  }
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+static NexusError *b_noise_test_bulk_grid(const void *context, const BNoiseGrid *grid, real64 *out_values, uint_large *out_completed) {
+  const BNoiseTestBulkContext *state = (const BNoiseTestBulkContext *)context;
+  uint_large                   index;
+
+  (*state->calls)++;
+
+  for (index = 0U; index < grid->width; index++) {
+    if (index == state->fail_at) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT, "%s", "deliberate grid failure");
+    }
+
+    out_values[index] = grid->origin.x + ((real64)index * grid->step_x.x);
+    *out_completed    = index + 1U;
+  }
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+static void b_noise_test_bulk_contracts(void) {
+  BNoiseGrid            grid           = {{0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {0.0, 0.0, 0.0}, {0.0, 0.0, 0.0}, 4U, 1U, 1U};
+  BVector3f64           coordinates[4] = {{0.0, 0.0, 0.0}, {1.0, 0.0, 0.0}, {2.0, 0.0, 0.0}, {3.0, 0.0, 0.0}};
+  uint_large            calls          = 0U;
+  BNoiseTestBulkContext context;
+  BNoiseGenerator       generator;
+  BNoiseSource          source;
+  NexusError           *error;
+  real64                values[4];
+  uint_large            completed;
+  uint_large            index;
+  uint_large            mode;
+
+  context.calls   = &calls;
+  context.fail_at = UINT_LARGE_MAX_VAL;
+  blaze_noise_value_initialize(&generator, 42U);
+  source = blaze_noise_source_make_value(&generator);
+
+  for (index = 0U; index < 4U; index++) {
+    values[index] = 123.0;
+  }
+
+  error = blaze_noise_source_generate_batch(source, coordinates, 4U, values, 3U, &completed);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_OUTPUT_CAPACITY) && completed == 0U,
+                              "Batch capacity failure must complete no samples");
+  error = blaze_noise_source_generate_grid(source, &grid, values, 3U, &completed);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_OUTPUT_CAPACITY) && completed == 0U,
+                              "Grid capacity failure must complete no samples");
+  grid.width  = UINT_LARGE_MAX_VAL;
+  grid.height = 2U;
+  error       = blaze_noise_source_generate_grid(source, &grid, values, 4U, &completed);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_GRID) && completed == 0U,
+                              "Grid dimension overflow must fail");
+  grid.width  = 1U;
+  grid.height = UINT_LARGE_MAX_VAL;
+  grid.depth  = 2U;
+  error       = blaze_noise_source_generate_grid(source, &grid, values, 4U, &completed);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_GRID) && completed == 0U,
+                              "Grid volume overflow must fail");
+  grid.width  = (UINT_LARGE_MAX_VAL / NEXUS_SIZEOF(real64)) + 1U;
+  grid.height = 1U;
+  grid.depth  = 1U;
+  error       = blaze_noise_source_generate_grid(source, &grid, values, 4U, &completed);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_GRID) && completed == 0U,
+                              "Grid byte-size overflow must fail");
+  grid.width    = 4U;
+  grid.step_y.y = blaze_numerics_expf64(1000.0);
+  error         = blaze_noise_source_generate_grid(source, &grid, values, 4U, &completed);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_GRID) && completed == 0U,
+                              "Non-finite grid descriptor must fail");
+
+  for (index = 0U; index < 4U; index++) {
+    NEXUS_PROGRAM_ASSERT_ALWAYS(values[index] == 123.0, "Bulk validation failure changed output");
+  }
+
+  grid.step_y.y = 0.0;
+  grid.step_x.x = REAL64_MAX_VAL;
+  error         = blaze_noise_source_generate_grid(source, &grid, values, 4U, &completed);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE) && completed == 2U,
+                              "Grid coordinate overflow must preserve the completed prefix");
+  NEXUS_PROGRAM_ASSERT_ALWAYS(values[2] == 123.0 && values[3] == 123.0, "Grid overflow changed unfinished output");
+  grid.step_x.x    = 1.0;
+  coordinates[2].x = blaze_numerics_expf64(1000.0);
+  error            = blaze_noise_source_generate_batch(source, coordinates, 4U, values, 4U, &completed);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE) && completed == 2U,
+                              "Batch failure must preserve the completed prefix");
+  NEXUS_PROGRAM_ASSERT_ALWAYS(values[2] == 123.0 && values[3] == 123.0, "Batch failure changed unfinished output");
+  coordinates[2].x = 2.0;
+
+  source              = blaze_noise_source_make(b_noise_test_bulk_sample, &context);
+  source.sample_batch = b_noise_test_bulk_batch;
+  source.sample_grid  = b_noise_test_bulk_grid;
+  error               = blaze_noise_source_generate_batch(source, NULL, 0U, NULL, 0U, &completed);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && completed == 0U && calls == 0U, "Empty batch must not call a kernel");
+
+  for (mode = 0U; mode < 3U; mode++) {
+    grid.width  = mode == 0U ? 0U : UINT_LARGE_MAX_VAL;
+    grid.height = mode == 1U ? 0U : UINT_LARGE_MAX_VAL;
+    grid.depth  = mode == 2U ? 0U : UINT_LARGE_MAX_VAL;
+    error       = blaze_noise_source_generate_grid(source, &grid, NULL, 0U, &completed);
+    NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && completed == 0U && calls == 0U,
+                                "Any zero grid dimension must be an empty request");
+  }
+
+  grid.width  = 4U;
+  grid.height = 1U;
+  grid.depth  = 1U;
+
+  for (mode = 0U; mode < 4U; mode++) {
+    /* Exercise both optimized dispatch and scalar fallback for each API. */
+    source.sample_batch = mode < 2U ? b_noise_test_bulk_batch : NULL;
+    source.sample_grid  = mode < 2U ? b_noise_test_bulk_grid : NULL;
+
+    for (index = 0U; index <= 4U; index++) {
+      uint_large value_index;
+
+      for (value_index = 0U; value_index < 4U; value_index++) {
+        values[value_index] = 123.0;
+      }
+
+      calls           = 0U;
+      context.fail_at = index;
+      nexus_program_errors_pool_reset();
+
+      if (mode == 0U || mode == 2U) {
+        error = blaze_noise_source_generate_batch(source, coordinates, 4U, values, 4U, &completed);
+      } else {
+        error = blaze_noise_source_generate_grid(source, &grid, values, 4U, &completed);
+      }
+
+      NEXUS_PROGRAM_ASSERT_ALWAYS(completed == index && calls == (mode < 2U ? 1U : 0U), "Bulk kernel must be dispatched exactly once");
+      NEXUS_PROGRAM_ASSERT_ALWAYS((index == 4U && error->code == GLOBAL_NEXUS_ERROR_SUCCESS) ||
+                                      (index < 4U && b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT)),
+                                  "Bulk kernel result was not propagated");
+
+      for (value_index = 0U; value_index < 4U; value_index++) {
+        NEXUS_PROGRAM_ASSERT_ALWAYS(values[value_index] == (value_index < index ? (real64)value_index : 123.0),
+                                    "Bulk kernel prefix/suffix contract changed");
+      }
+    }
+  }
+}
+
 int main(void) {
   BNoiseGenerator generator;
   real64          expected;
@@ -1104,6 +1375,9 @@ int main(void) {
   b_noise_test_layer_failures();
   b_noise_test_generator_sources();
   b_noise_test_voronoi_source();
+  b_noise_test_bulk_sources();
+  nexus_program_errors_pool_reset();
+  b_noise_test_bulk_contracts();
 
   return 0;
 }

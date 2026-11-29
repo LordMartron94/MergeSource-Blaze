@@ -372,7 +372,8 @@ at cell faces), `BNI_CUBIC` (continuous first derivatives), or the default
 
 The `*_generate` functions stay plain: one generator, one position. Frequency,
 offsets, octaves and warping are layers around a `BNoiseSource`, which is a
-sample function plus a borrowed context. A layer is a caller-owned struct that
+required scalar sample function, a borrowed context, and optional batch/grid
+kernels. A layer is a caller-owned struct that
 holds its child source, so a composition is a chain of local or static structs
 with no allocation. Build it from the inside out:
 
@@ -394,10 +395,13 @@ static NexusError *sample_terrain(const BNoiseGenerator *perlin, real64 x,
 }
 ```
 
-To sample many positions, build the chain once and call
-`blaze_noise_source_generate` in the loop. Layer fields are read at every
-sample, so editing one takes effect without rebuilding. Every layer and
-borrowed generator must outlive the sources built on it.
+Build the chain once, then use `blaze_noise_source_generate_batch` for an
+array of arbitrary `BVector3f64` positions or `blaze_noise_source_generate_grid`
+for an image, terrain plane or voxel volume. Single-coordinate queries remain
+available through `blaze_noise_source_generate`. Layer fields are read during
+sampling, so editing one takes effect without rebuilding. Every layer and
+borrowed generator must outlive the sources built on it; exclude mutation
+during a sampling call.
 
 | Source or layer | Make with | Result |
 |---|---|---|
@@ -417,7 +421,8 @@ Octaves are limited to `BLAZE_NOISE_OCTAVE_COUNT_MAX` (32). Ridged
 `persistence` plays the role of `lacunarity^-H`.
 
 A user function with the `BNoiseSampleFunction` signature composes like a
-built-in one:
+built-in one. Bind it with `blaze_noise_source_make(height_gradient, &slope)`;
+this explicitly initializes both optional kernels to NULL:
 
 ```c
 static NexusError *height_gradient(const void *context, real64 x, real64 y,
@@ -449,3 +454,58 @@ wrapped around a warp pays all four on every octave.
 `blaze_noise_tests` checks the Voronoi search against an exhaustive reference
 (both variants, every metric, ranks, jitter) and covers tiling, interpolation,
 each layer against hand-computed values, and the typed failures.
+
+### Batch and grid sampling
+
+The bulk entry points take caller-owned packed `real64` output, its capacity
+in elements, and a required `uint_large *out_completed`. Success completes the
+entire request. Failure stops at the first failed sample: the completed prefix
+is valid, and every unfinished element remains untouched. Buffer capacity and
+grid metadata failures complete zero samples without writing values. Empty
+requests succeed without invoking any callback and allow NULL array pointers.
+No full-image temporary or heap workspace is allocated.
+
+A grid stores an origin and three coordinate step vectors, allowing negative
+steps, anisotropic grids, rotated planes and volumes. X varies fastest, then
+Y, then Z. Use depth 1 for a texture, and height/depth 1 for a line. Any zero
+dimension makes the request empty. Positions are derived from indices rather
+than repeatedly adding steps, avoiding accumulated coordinate drift.
+
+```c
+static NexusError *generate_texture(const BNoiseGenerator *generator,
+                                    real64 *pixels, uint_large capacity,
+                                    uint_large *out_completed) {
+  BNoiseGrid grid = {{-2.0, -2.0, 0.0},
+                     {0.01, 0.0, 0.0},
+                     {0.0, 0.01, 0.0},
+                     {0.0, 0.0, 0.0},
+                     512U, 512U, 1U};
+  BNoiseSource source;
+
+  source = blaze_noise_source_make_perlin_improved(generator);
+
+  return blaze_noise_source_generate_grid(source, &grid, pixels, capacity,
+                                           out_completed);
+}
+```
+
+For scattered positions, call
+`blaze_noise_source_generate_batch(source, coordinates, count, values, capacity, &completed)`.
+A grid avoids allocating and populating `width*height*depth` coordinate vectors.
+For a 1024 by 1024 texture, that avoids a 24 MiB `BVector3f64` input array.
+
+Custom sources can install `sample_batch` and/or `sample_grid` after calling
+`blaze_noise_source_make`. Bulk kernels must preserve scalar semantics, sample
+order and the completed-prefix contract; the public wrapper checks capacity
+before dispatching once to the kernel. Missing kernels fall back to scalar
+sampling, including for all existing composition layers. Grid fallback uses
+the scalar callback directly and does not materialize positions for the batch
+callback. Built-in sources currently use these scalar fallbacks: this API
+change provides no measured throughput claim, SIMD, lattice caching or
+composition fusion.
+
+`BNoiseSource` has grown, so rebuild consumers. Custom code that assigned only
+`sample` and `context` into uninitialized storage must switch to
+`blaze_noise_source_make`; all four fields must be initialized before copying
+a source into a layer. See the proposed decision record
+[0001. Noise batch and grid sampling](adr/0001-noise-batch-and-grid-sampling.md).

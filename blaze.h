@@ -4698,7 +4698,9 @@ Summary: typed input, callback, search, and composed-value errors for noise APIs
   X(BLAZE_ERROR_NOISE_INVALID_INTERPOLATION, (uint32)BNEC_INPUT, 9u, library, facility)                                                              \
   X(BLAZE_ERROR_NOISE_INVALID_PERIOD, (uint32)BNEC_INPUT, 10u, library, facility)                                                                    \
   X(BLAZE_ERROR_NOISE_INVALID_COMPOSITION, (uint32)BNEC_INPUT, 11u, library, facility)                                                               \
-  X(BLAZE_ERROR_NOISE_VALUE_RANGE, (uint32)BNEC_VALUE, 12u, library, facility)
+  X(BLAZE_ERROR_NOISE_VALUE_RANGE, (uint32)BNEC_VALUE, 12u, library, facility)                                                                       \
+  X(BLAZE_ERROR_NOISE_INVALID_GRID, (uint32)BNEC_INPUT, 13u, library, facility)                                                                      \
+  X(BLAZE_ERROR_NOISE_OUTPUT_CAPACITY, (uint32)BNEC_INPUT, 14u, library, facility)
 
 NEXUS_ERROR_FACILITY_DEFINE(BNoiseError, BLAZE_ERROR_LIBRARY_IDENTIFIER, BLAZE_ERROR_NOISE_FACILITY, BLAZE_NOISE_ERROR_LIST)
 
@@ -4899,12 +4901,76 @@ Thread-safety: concurrent sampling requires a function and context that
 typedef NexusError *BNoiseSampleFunction(const void *context, real64 x, real64 y, real64 z, real64 *out_value);
 
 /*
-Summary: a composable scalar noise field: a sample function and its context.
+Summary: a regular 3D sampling grid, including rotated planes and volumes.
+Description:
+  Position (x, y, z) is evaluated in this order: origin + x*step_x, then
+  + y*step_y, then + z*step_z, component by component in real64 arithmetic.
+  Output index is (z*height + y)*width + x: X varies fastest. Indices are
+  converted to real64; very large indices can lose integer precision.
+  Any zero dimension means an empty grid. Use height/depth of 1 for a line
+  and depth of 1 for a plane. All vectors must be finite for nonempty grids.
+  Steps may be negative or zero; no coordinate array is needed.
+Ownership: plain caller-owned descriptor; nothing is retained.
+*/
+typedef struct BNoiseGrid {
+  BVector3f64 origin;
+  BVector3f64 step_x;
+  BVector3f64 step_y;
+  BVector3f64 step_z;
+
+  uint_large width;
+  uint_large height;
+  uint_large depth;
+} BNoiseGrid;
+
+/*
+Summary: an optional bulk kernel for a composable noise field.
+Description:
+  Implements the same values and order as repeated scalar sampling. Called
+  only for nonempty, validated buffers. Stop at the first failure, leaving
+  a valid prefix of *out_completed values and the entire suffix untouched.
+  Success must set *out_completed to count; failure must set it below count.
+Params: context  borrowed source context; may be NULL
+  coordinates  borrowed array of count positions; do not modify
+  out_values  borrowed array with room for count values
+  out_completed  out; initialized to zero before calling the kernel
+Ownership: retains nothing; output must not alias inputs, context or count.
+Errors: same typed errors as the source's scalar function.
+Thread-safety: same requirements as BNoiseSampleFunction.
+*/
+typedef NexusError *BNoiseSampleBatchFunction(const void *context, const BVector3f64 *coordinates, uint_large count, real64 *out_values,
+                                              uint_large *out_completed);
+
+/*
+Summary: an optional regular-grid kernel for a composable noise field.
+Description:
+  Uses BNoiseGrid coordinate arithmetic and output ordering. Called only
+  for a nonempty grid whose dimensions, finite vectors and output capacity
+  have been validated. Generated coordinates can still overflow: stop with
+  GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE before writing that element.
+  Completion, suffix preservation and scalar equivalence follow
+  BNoiseSampleBatchFunction, with count = width*height*depth.
+Params: context  borrowed source context; may be NULL
+  grid  borrowed descriptor; do not modify
+  out_values  borrowed output with room for the whole grid
+  out_completed  out; initialized to zero before calling the kernel
+Ownership: retains nothing; output must not alias inputs, context or count.
+Errors: coordinate overflow or the source's scalar errors.
+Thread-safety: same requirements as BNoiseSampleFunction.
+*/
+typedef NexusError *BNoiseSampleGridFunction(const void *context, const BNoiseGrid *grid, real64 *out_values, uint_large *out_completed);
+
+/*
+Summary: a composable noise field with scalar and optional bulk kernels.
 Description:
   A small value, copied freely. The context is a generator or a caller-owned
   layer struct, and each layer holds its child source by value, so a
-  composition is a chain of caller-owned structs with no allocation. Build
-  one from the inside out: generator source, then layers around it. Layer
+  composition is a chain of caller-owned structs with no allocation.
+  Construct custom sources with blaze_noise_source_make, then optionally
+  assign sample_batch and sample_grid. NULL bulk kernels select scalar
+  fallback. All fields must be initialized, including the optional ones;
+  assigning only sample/context to uninitialized storage is invalid.
+  Build one from the inside out: generator source, then layers around it. Layer
   parameters are read at every sample, so editing a layer takes effect
   without rebuilding the sources above it. A layer must not appear among its
   own descendants; such a cycle recurses without end.
@@ -4916,7 +4982,24 @@ Thread-safety: concurrent sampling is safe for built-in sources and layers
 typedef struct BNoiseSource {
   BNoiseSampleFunction *sample;
   const void           *context;
+
+  BNoiseSampleBatchFunction *sample_batch;
+  BNoiseSampleGridFunction  *sample_grid;
 } BNoiseSource;
+
+/* Summary: binds a scalar callback/context and explicitly disables bulk kernels. */
+static NEXUS_MAYBE_UNUSED BNoiseSource blaze_noise_source_make(BNoiseSampleFunction *sample, const void *context) {
+  BNoiseSource source;
+
+  NEXUS_PROGRAM_PRECONDITION(sample != NULL, "Noise source must have a sample function");
+
+  source.sample       = sample;
+  source.context      = context;
+  source.sample_batch = NULL;
+  source.sample_grid  = NULL;
+
+  return source;
+}
 
 /* Summary: samples a composed noise field; see BNoiseSampleFunction for errors. */
 static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD NexusError *blaze_noise_source_generate(BNoiseSource source, real64 x, real64 y, real64 z,
@@ -4926,6 +5009,60 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD NexusError *blaze_noise_source_generat
 
   return source.sample(source.context, x, y, z, out_value);
 }
+
+/*
+Summary: generates a packed array of samples from arbitrary coordinates.
+Description:
+  Dispatches once to sample_batch when provided, otherwise calls the scalar
+  callback in input order. Allocates no workspace. An empty batch succeeds
+  without invoking callbacks. Stops on the first failed sample; only the
+  completed prefix is written, including when the callback returns an error.
+Params: coordinates  count positions; may be NULL only when count is zero
+  count  number of samples; both arrays' byte sizes must fit uint_large
+  out_values  room for output_capacity values; NULL only for an empty batch
+  output_capacity  available number of real64 elements
+  out_completed  required output; zero on validation failure
+Ownership: retains nothing. Output arrays and out_completed must not alias
+  one another, coordinates, or any state reachable through source.
+Errors:
+  Missing scalar callback, NULL out_completed or NULL nonempty arrays assert.
+  Insufficient capacity or unrepresentable array byte sizes return
+  GLOBAL_BLAZE_ERROR_NOISE_OUTPUT_CAPACITY without writing output values.
+  Scalar/kernel failures propagate through contained_error.
+Thread-safety: same requirements as BNoiseSource; output is caller-exclusive.
+Complexity: O(count) source evaluations in fallback, O(1) auxiliary storage.
+See: BNoiseSampleBatchFunction, blaze_noise_source_generate_grid
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_source_generate_batch(BNoiseSource source, const BVector3f64 *coordinates, uint_large count,
+                                                                     real64 *out_values, uint_large output_capacity, uint_large *out_completed);
+
+/*
+Summary: generates a packed line, plane or volume without a coordinate buffer.
+Description:
+  Dispatches once to sample_grid when provided, otherwise uses the scalar
+  callback in BNoiseGrid order. No workspace allocation or intermediate
+  image is needed. sample_batch is not used by the grid fallback.
+  Empty grids succeed without invoking callbacks or checking vector values.
+  Stops at the first failed sample, preserving the unfinished output suffix.
+Params: grid  required borrowed descriptor
+  out_values  room for output_capacity values; NULL only for an empty grid
+  output_capacity  available number of real64 elements
+  out_completed  required output; zero on validation failure
+Ownership: retains nothing. Output and out_completed must not alias each
+  other, grid, or any state reachable through source.
+Errors:
+  Missing scalar callback, NULL grid/out_completed or NULL nonempty output
+  asserts. Dimension/product/byte-size overflow or non-finite grid vectors
+  return GLOBAL_BLAZE_ERROR_NOISE_INVALID_GRID. Insufficient capacity returns
+  GLOBAL_BLAZE_ERROR_NOISE_OUTPUT_CAPACITY. Both leave output untouched.
+  Generated-coordinate overflow returns GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE
+  with the completed prefix intact. Source failures propagate with context.
+Thread-safety: same requirements as BNoiseSource; output is caller-exclusive.
+Complexity: O(width*height*depth) source evaluations in fallback, O(1) storage.
+See: BNoiseGrid, BNoiseSampleGridFunction
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_source_generate_grid(BNoiseSource source, const BNoiseGrid *grid, real64 *out_values,
+                                                                    uint_large output_capacity, uint_large *out_completed);
 
 /*
 Summary: wraps a Perlin generator as a source of original Perlin noise.

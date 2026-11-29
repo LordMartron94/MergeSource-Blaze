@@ -175,7 +175,9 @@ permutation. Value initialization selects `BNGK_VALUE` and fills the
 The union still reserves enough space for the 6 KiB Perlin gradient table;
 the value table uses 2 KiB of that existing storage.
 
-SplitMix64 state is local to initialization and is not retained afterward.
+For Perlin, Simplex, and value noise, SplitMix64 state is local to
+initialization. Voronoi creates local streams for the visited cells during
+sampling. No algorithm retains a mutable RNG stream.
 The generator needs no prior zero-initialization or destructor. Initialization
 overwrites existing state; exclude readers while initializing or reinitializing.
 
@@ -201,7 +203,8 @@ Original noise uses normalized random gradients and cubic fading, giving
 continuous values and first derivatives. Improved noise uses fixed signed
 edge directions and quintic fading, giving continuous second derivatives
 as well. Both sample all eight corners, yield zero on integer lattice
-points, and repeat every 256 units along each axis. Values are raw noise;
+points, and repeat every 256 units along each axis (see *Tiling and value
+interpolation* below to shorten that period). Values are raw noise;
 they are not remapped into `[0, 1]` or amplitude-normalized to `[-1, 1]`.
 The improved sampler shares the state but does not read the 6 KiB gradient
 table. See [Ken Perlin's improved-noise reference](https://cs.nyu.edu/~perlin/noise/).
@@ -222,11 +225,11 @@ Value noise uses the same eight-corner hash and seven interpolations as
 Perlin, replacing gradient projections with stored lattice scalars. Quintic
 fading makes values and first and second derivatives continuous across cell
 boundaries. Integer lattice coordinates return their hashed stored scalar,
-and each axis repeats every 256 units. Interpolated values remain within
+and each axis repeats every 256 units by default. Interpolated values remain within
 the corner range, subject to floating-point roundoff. The value table is
 randomized after shuffling, rather than derived from the hash's 256 levels.
 
-Coordinates must be finite. Floating-point floor and modulo reduction
+Perlin, Simplex, and value coordinates must be finite. Floor/modulo reduction
 support negative values and magnitudes beyond the integer types' ranges,
 without an out-of-range float-to-integer cast. Very large inputs can lose
 fractional information before sampling; a requested periodic shift can
@@ -234,7 +237,8 @@ also round at such magnitudes. Repeated seeds reproduce tables within the
 same floating-point environment. Initialized state supports concurrent
 read-only sampling, with constant work, no allocation, and no I/O per sample.
 
-Each initializer checks every shuffle and RNG result. Its local SplitMix64
+The Perlin, Simplex, and value initializers check every shuffle and RNG result.
+Their local SplitMix64
 stream does not exhaust; an unexpected failure is an initialization
 invariant violation and panics with the full causal chain in every build.
 The initialized flag is set only after all entries are ready. Null storage,
@@ -251,5 +255,197 @@ It also contains Simplex analytic fixtures covering all six tetrahedron
 orderings, seeded replay, finite extreme inputs, and 768-unit Cartesian
 periodicity. Value cases cover table ranges/replay, hashed lattice values,
 an independent weighted-corner reference, 256-unit periodicity, constant
-tables, and first/second derivative continuity. These are authored cases;
-they have not been run for this change.
+tables, and first/second derivative continuity.
+
+### Voronoi and original Worley noise
+
+`blaze_noise_voronoi_initialize` selects `BNGK_VORONOI`, with exactly one
+feature point per integer cell. `blaze_noise_voronoi_original_initialize`
+selects `BNGK_VORONOI_ORIGINAL`, with a Poisson-distributed count clamped to
+1–9. Its positive finite mean parameter describes the distribution before
+clamping. [Steven Worley's paper](https://raytracing-bg.net/sites/default/files/cell_tex/worley-illustrated.pdf)
+reports a density of about 4 with that clamp; the example below uses the
+sparser 3. Blaze implements the bounded count distribution with its own hash
+and RNG, not an unbounded process permitting empty cells and not a
+bit-for-bit reproduction of the historical implementation.
+
+Sampling encodes signed 64-bit cell coordinates as three little-endian words,
+hashes them with seeded XXH3-64, and seeds a local SplitMix64 stream. Offsets
+lie in `[0, 1)^3`, and each feature draws its own identifier from the same
+stream. Results depend on seed and position, independently of sampling order.
+No permutation or feature table is stored.
+
+`blaze_noise_voronoi_jitter_set` moves simple-variant features toward their
+cell centers: each offset becomes `0.5 + jitter * (r - 0.5)`. Zero gives a
+regular grid; one, the default, uses the whole cell. Identifiers do not
+change. Jitter does not apply to the original variant, where it would stack a
+cell's Poisson points on one position.
+
+A search returns the `feature_count` nearest features, nearest first, up to
+`BLAZE_NOISE_VORONOI_RANK_MAX` (8). Element `n - 1` is F_n; subtract F1 from
+F2 for the cell-boundary pattern, which is not a geometric boundary distance.
+`BNoiseVoronoiFeature` holds the distance, the identifier, and the
+sample-to-feature displacement in cell units. Equal distances retain traversal
+order. Asking for fewer features searches fewer cells.
+
+```c
+static NexusError *sample_cellular_noise(BNoiseVoronoiFeature out_features[2]) {
+  BNoiseGenerator generator;
+  NexusError *error;
+
+  blaze_noise_voronoi_initialize(&generator, 42U);
+  error = blaze_noise_voronoi_jitter_set(&generator, 0.8);
+  if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+    return error;
+  }
+
+  return blaze_noise_voronoi_generate(&generator, -0.25, 1.5, 2.75,
+                                      BNDM_EUCLIDEAN, 2.0, 2U, out_features);
+}
+```
+
+`BNoiseDistanceMethod` selects `BNDM_EUCLIDEAN`, `BNDM_SQUARED_EUCLIDEAN`,
+`BNDM_MANHATTAN`, `BNDM_CHEBYSHEV`, or `BNDM_MINKOWSKI`. The exponent is used
+only for Minkowski, where it must be finite and at least 1. Euclidean ranking
+uses squared values and takes square roots only for the returned features.
+Scaled Minkowski powers avoid overflow for large exponents.
+
+The search visits concentric integer-cell shells without revisiting cells,
+pruning each cell by the box its features can occupy before generating them.
+Six outside-half-space bounds prove when no unvisited cell can improve the
+last requested rank. The built-in metrics use a radius-five cap: the
+containing cell, its six face neighbors and any edge neighbor give eight
+features within an L1 distance of 5, while cells outside radius five are at
+least 5 away on one axis. All supported Lp norms are bounded above by L1;
+squared Euclidean preserves its norm's ordering. The bounds normally stop the
+search much sooner.
+
+`blaze_noise_voronoi_generate_custom` takes a distance callback, a lower-bound
+callback, shared borrowed context, and a maximum search radius. The bound is
+in the same units as the distance and must hold for every signed displacement
+whose absolute components exceed the given minima. For norms monotone in
+absolute components, one function serves both roles:
+
+```c
+static real64 weighted_distance(real64 displacement_x, real64 displacement_y,
+                                real64 displacement_z, void *user_data) {
+  const real64 *weights = (const real64 *)user_data;
+
+  return weights[0] * blaze_numerics_fabsf64(displacement_x) +
+         weights[1] * blaze_numerics_fabsf64(displacement_y) +
+         weights[2] * blaze_numerics_fabsf64(displacement_z);
+}
+
+static NexusError *sample_weighted_noise(const BNoiseGenerator *generator,
+                                         BNoiseVoronoiFeature *out_nearest) {
+  real64 weights[3] = {2.0, 3.0, 4.0};
+
+  return blaze_noise_voronoi_generate_custom(generator, -0.25, 1.5, 2.75,
+                                             weighted_distance, weighted_distance,
+                                             weights, 8U, 1U, out_nearest);
+}
+```
+
+Rotated or other metrics need a conservative bound valid across all sign
+combinations. A zero bound is valid but may exhaust the requested radius,
+which returns `GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT` without a partial
+result. Incorrect callback bounds cannot be detected generally.
+
+Coordinates must be finite, have floors representable in `int64`, and leave
+the requested radius as margin at both signed limits (five for the built-in
+API). There is no periodic wrap. Output is unchanged on failure. Sampling
+uses fixed stack storage without algorithm-owned allocations or I/O.
+
+### Tiling and value interpolation
+
+`blaze_noise_period_set(&generator, x, y, z)` makes either Perlin sampler or
+value noise repeat after a whole number of lattice units per axis, each in
+`[1, 256]`; initialization uses 256. Lattice indices are wrapped before
+hashing, so the field tiles without a seam. Simplex and Voronoi have no
+configurable period.
+
+`blaze_noise_value_interpolation_set` selects `BNI_LINEAR` (derivatives jump
+at cell faces), `BNI_CUBIC` (continuous first derivatives), or the default
+`BNI_QUINTIC` (continuous second derivatives).
+
+## Noise composition
+
+The `*_generate` functions stay plain: one generator, one position. Frequency,
+offsets, octaves and warping are layers around a `BNoiseSource`, which is a
+sample function plus a borrowed context. A layer is a caller-owned struct that
+holds its child source, so a composition is a chain of local or static structs
+with no allocation. Build it from the inside out:
+
+```c
+static NexusError *sample_terrain(const BNoiseGenerator *perlin, real64 x,
+                                  real64 y, real64 z, real64 *out_height) {
+  BNoiseDomainWarp warp;
+  BNoiseFbm fbm;
+
+  blaze_noise_warp_initialize(&warp, blaze_noise_source_make_perlin_improved(perlin));
+  warp.amplitude = 0.5;
+  warp.frequency = 3.0;
+
+  blaze_noise_fbm_initialize(&fbm, blaze_noise_warp_source_make(&warp));
+  fbm.octaves = 5U;
+
+  return blaze_noise_source_generate(blaze_noise_fbm_source_make(&fbm), x, y, z,
+                                     out_height);
+}
+```
+
+To sample many positions, build the chain once and call
+`blaze_noise_source_generate` in the loop. Layer fields are read at every
+sample, so editing one takes effect without rebuilding. Every layer and
+borrowed generator must outlive the sources built on it.
+
+| Source or layer | Make with | Result |
+|---|---|---|
+| Generators | `blaze_noise_source_make_perlin`, `_perlin_improved`, `_simplex`, `_value` | the matching `*_generate` value |
+| Voronoi | `blaze_noise_voronoi_source_make` | F_n, F2 − F1, or a per-region value in `[0, 1)`; built-in or custom metric |
+| `BNoiseTransform` | `blaze_noise_transform_source_make` | `amplitude * N(frequency * R p + spatial_offset) + bias` |
+| `BNoiseFbm` | `blaze_noise_fbm_source_make` | `amplitude * sum r^i N(f L^i p)`, divided by `sum r^i` when `normalized` |
+| `BNoiseTurbulence` | `blaze_noise_turbulence_source_make` | the same sum over `abs(N)` |
+| `BNoiseRidged` | `blaze_noise_ridged_source_make` | Musgrave's ridged multifractal with `ridge_offset` and `gain` |
+| `BNoiseDomainWarp` | `blaze_noise_warp_source_make` | `N(p + amplitude * W(frequency * p))` |
+
+Each layer has a `blaze_noise_*_initialize` function that fills its defaults;
+call it before changing fields. Transform and fBm start as identities,
+turbulence as one octave of `abs(N)`, and warp with zero amplitude, with its
+source supplying its own displacement.
+Octaves are limited to `BLAZE_NOISE_OCTAVE_COUNT_MAX` (32). Ridged
+`persistence` plays the role of `lacunarity^-H`.
+
+A user function with the `BNoiseSampleFunction` signature composes like a
+built-in one:
+
+```c
+static NexusError *height_gradient(const void *context, real64 x, real64 y,
+                                   real64 z, real64 *out_value) {
+  const real64 *slope = (const real64 *)context;
+
+  (void)x;
+  (void)z;
+  *out_value = *slope * y;
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+```
+
+Sampling returns a `NexusError`; test success with
+`error->code == GLOBAL_NEXUS_ERROR_SUCCESS`. Layers forward a child's failure,
+so the outermost code of a failure is usually `GLOBAL_NEXUS_ERROR_FORWARD`
+and the originating code (coordinate range, value range, invalid composition,
+or a Voronoi search error) sits along `contained_error`. Non-finite
+coordinates reaching a generator source are an error rather than the assertion
+the plain samplers raise.
+
+Each layer adds one indirect call, and octaves multiply the child's cost. A
+domain warp takes three warp-source samples plus one source sample. The
+default warp source is the source itself, so a self-warped fBm evaluates that
+fBm four times; set `warp_source` to a cheaper field when that matters. An fBm
+wrapped around a warp pays all four on every octave.
+
+`blaze_noise_tests` checks the Voronoi search against an exhaustive reference
+(both variants, every metric, ranks, jitter) and covers tiling, interpolation,
+each layer against hand-computed values, and the typed failures.

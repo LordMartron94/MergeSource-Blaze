@@ -4351,15 +4351,35 @@ Values:
   BNGK_PERLIN   original and improved Perlin sampling
   BNGK_SIMPLEX  Simplex sampling using only the shared permutation
   BNGK_VALUE    value sampling using a randomized scalar table
+  BNGK_VORONOI  one feature point per integer cell
+  BNGK_VORONOI_ORIGINAL  Poisson counts clamped to 1..9 per cell
   BNGK_COUNT    kind count sentinel; not an initialized generator kind
 */
 typedef enum BNoiseGeneratorKind {
   BNGK_PERLIN,
   BNGK_SIMPLEX,
   BNGK_VALUE,
+  BNGK_VORONOI,
+  BNGK_VORONOI_ORIGINAL,
 
   BNGK_COUNT
 } BNoiseGeneratorKind;
+
+/*
+Summary: selects how value noise blends the eight lattice values of a cell.
+Values:
+  BNI_LINEAR   weight t; continuous values, derivatives jump at cell faces
+  BNI_CUBIC    weight t*t*(3-2t); continuous first derivatives
+  BNI_QUINTIC  weight t*t*t*(t*(6t-15)+10); continuous second derivatives
+  BNI_COUNT    sentinel; not an interpolation
+*/
+typedef enum BNoiseInterpolation {
+  BNI_LINEAR,
+  BNI_CUBIC,
+  BNI_QUINTIC,
+
+  BNI_COUNT
+} BNoiseInterpolation;
 
 /*
 Summary: caller-owned tagged state for a noise generator.
@@ -4373,13 +4393,19 @@ Description:
   use that kind; improved sampling reads only the shared permutation.
   Simplex initialization selects BNGK_SIMPLEX and uses no union data.
   Value initialization selects BNGK_VALUE and fills the _value union member
-  with 256 random real64 scalars in [-1, 1).
+  with 256 random real64 scalars in [-1, 1) and quintic interpolation.
+  Both Voronoi variants use _voronoi seed state; the simple variant also
+  stores its feature jitter, and the original variant eight cumulative count
+  probabilities. Neither uses permutations.
+  Perlin and value initialization set a repeat period of 256 on every axis;
+  _period is meaningful for those two kinds only.
   The Perlin gradient table still occupies 6 KiB of the union's storage.
 Fields: kind  selected by initialization; callers may inspect but must not edit
 Ownership: owns no heap resources and retains no borrowed pointers; no destroy
   operation is required. Caller keeps the storage alive while sampling.
-Thread-safety: initialization/reinitialization requires exclusive access.
-  An initialized generator supports concurrent read-only sampling.
+Thread-safety: initialization, reinitialization and the *_set functions require
+  exclusive access. A configured generator supports concurrent read-only
+  sampling.
 */
 typedef struct BNoiseGenerator {
   uint8 _permutation_table[256];
@@ -4390,10 +4416,17 @@ typedef struct BNoiseGenerator {
       BVector3f64 _gradient_table[256];
     } _perlin_original;
     struct {
-      real64 _value_table[256];
+      real64              _value_table[256];
+      BNoiseInterpolation _interpolation;
     } _value;
+    struct {
+      uint64 _seed;
+      real64 _jitter;
+      real64 _count_cdf[8];
+    } _voronoi;
   } _noise_generator_data;
 
+  uint16  _period[3];
   boolean _initialized;
 } BNoiseGenerator;
 
@@ -4426,12 +4459,14 @@ Description:
   trilinear interpolation. Values and first derivatives are continuous
   across lattice boundaries; second derivatives can jump. Integer lattice
   coordinates sample to zero. The field repeats every 256 lattice units
-  along each axis. Returns raw noise, without remapping into [0, 1] or
-  normalizing amplitude to [-1, 1].
+  along each axis unless blaze_noise_period_set shortens an axis. Returns
+  raw noise, without remapping into [0, 1] or normalizing amplitude to
+  [-1, 1].
   Floors remain floating-point until offsets are computed, then reduce
-  modulo 256 before integer conversion. Negative and large finite inputs
-  are supported. Input precision can erase fractional detail or make x+256
-  round unexpectedly at large magnitudes; lost coordinate bits are not restored.
+  modulo the axis period before integer conversion. Negative and large finite
+  inputs are supported. Input precision can erase fractional detail or make
+  x+period round unexpectedly at large magnitudes; lost coordinate bits are
+  not restored.
 Params: generator  borrowed initialized BNGK_PERLIN state; never advanced
 Returns: a finite deterministic real64 noise value for finite coordinates.
 Ownership: generator remains caller-owned; nothing is retained.
@@ -4451,7 +4486,8 @@ Description:
   t*t*t*(t*(6*t-15)+10) fading, and trilinear interpolation of all eight
   corners. Values and first and second derivatives are continuous across
   lattice boundaries. The random-gradient table is not read.
-  Integer lattice points yield zero; each axis repeats every 256 units.
+  Integer lattice points yield zero; each axis repeats every 256 units, or
+  after the shorter period set by blaze_noise_period_set.
   Finite coordinate handling, precision limits, and raw amplitude semantics
   are the same as blaze_noise_perlin_generate. Cubing uses multiplication.
 Params: generator  borrowed initialized BNGK_PERLIN state; never advanced
@@ -4510,11 +4546,12 @@ See: blaze_noise_simplex_initialize
 extern real64 blaze_noise_simplex_generate(const BNoiseGenerator *generator, real64 x, real64 y, real64 z);
 
 /*
-Summary: initializes a BNoiseGenerator for quintic 3D value noise.
+Summary: initializes a BNoiseGenerator for 3D value noise.
 Description:
   Selects BNGK_VALUE and activates _noise_generator_data._value. A local
   SplitMix64 stream shuffles all 256 permutation entries, then draws 256
   real64 lattice values in [-1, 1). No gradient vectors are generated.
+  Interpolation starts as BNI_QUINTIC and every axis period as 256.
   All entries are assigned before the initialized flag is set. The same
   seed reproduces tables within the same floating-point environment;
   no system entropy is used.
@@ -4530,17 +4567,19 @@ Complexity: O(256) work; no workspace allocation. RNG calls inherit lazy
 extern void blaze_noise_value_initialize(BNoiseGenerator *generator, uint64 seed);
 
 /*
-Summary: samples 3D value noise with quintic fading and trilinear interpolation.
+Summary: samples 3D value noise with the generator's interpolation weights.
 Description:
   Hashes all eight Cartesian lattice corners with the same permutation
   scheme as Perlin, reads their stored scalars, and interpolates along X,
-  Y, then Z. Quintic t*t*t*(t*(6*t-15)+10) fading gives continuous values
-  and first and second derivatives across cell boundaries.
+  Y, then Z. The default quintic weight t*t*t*(t*(6*t-15)+10) gives
+  continuous values and first and second derivatives across cell boundaries;
+  blaze_noise_value_interpolation_set selects cheaper, less smooth weights.
   Integer lattice points yield their hashed stored value. Each axis repeats
-  every 256 units. Output stays within the stored corner range, subject to
-  floating-point roundoff; it is not remapped into [0, 1]. Negative and
-  large finite inputs use the same safe floor/modulo scheme and precision
-  limits as blaze_noise_perlin_generate. No gradient union member is read.
+  every 256 units, or after the shorter period set by blaze_noise_period_set.
+  Output stays within the stored corner range, subject to floating-point
+  roundoff; it is not remapped into [0, 1]. Negative and large finite inputs
+  use the same safe floor/modulo scheme and precision limits as
+  blaze_noise_perlin_generate. No gradient union member is read.
 Params: generator  borrowed initialized BNGK_VALUE state; never advanced
 Returns: a finite deterministic real64 noise value for finite coordinates.
 Ownership: generator remains caller-owned; nothing is retained.
@@ -4552,3 +4591,732 @@ Complexity: O(1) time and storage; no allocation or I/O.
 See: blaze_noise_value_initialize
 */
 extern real64 blaze_noise_value_generate(const BNoiseGenerator *generator, real64 x, real64 y, real64 z);
+
+/*
+Summary: selects a built-in distance for Voronoi sampling.
+Values:
+  BNDM_EUCLIDEAN          square root of the sum of squared displacements
+  BNDM_SQUARED_EUCLIDEAN  sum of squared displacements; outputs stay squared
+  BNDM_MANHATTAN          sum of absolute displacements
+  BNDM_CHEBYSHEV          maximum absolute displacement
+  BNDM_MINKOWSKI          Lp norm with a finite exponent p >= 1
+  BNDM_COUNT              sentinel; not a distance method
+*/
+typedef enum BNoiseDistanceMethod {
+  BNDM_EUCLIDEAN,
+  BNDM_SQUARED_EUCLIDEAN,
+  BNDM_MANHATTAN,
+  BNDM_CHEBYSHEV,
+  BNDM_MINKOWSKI,
+
+  BNDM_COUNT
+} BNoiseDistanceMethod;
+
+/*
+Summary: evaluates a custom distance from sample to feature point.
+Description:
+  Displacements are signed, in cell units. Return a deterministic finite,
+  nonnegative distance, in the same units as the lower-bound callback.
+Params: user_data  borrowed context; may be NULL; never retained
+Returns: distance used directly for ordering and returned without rescaling.
+Ownership: no ownership transfer; callback and context live through sampling.
+Thread-safety: concurrent sampling requires a thread-safe callback/context.
+*/
+typedef real64 BNoiseDistanceFunction(real64 displacement_x, real64 displacement_y, real64 displacement_z, void *user_data);
+
+/*
+Summary: bounds a custom distance over an unbounded set of displacements.
+Description:
+  Inputs are finite, nonnegative minimum absolute displacements. Return a
+  finite, nonnegative lower bound valid for EVERY signed displacement with
+  abs(dx) >= minimum_x, abs(dy) >= minimum_y, abs(dz) >= minimum_z.
+  This covers all sign combinations, not just the positive octant. For a
+  norm monotone in absolute components, evaluating that norm on the three
+  minima is a valid bound. Rotated/other metrics must provide their own
+  conservative bound. Incorrect bounds can omit nearer points and cannot
+  be detected generally. A bound of zero is valid but may prevent completion.
+Params: user_data  the same borrowed context passed to the distance callback
+Returns: a lower bound in the custom distance's units.
+Ownership: nothing is retained or transferred.
+Thread-safety: concurrent sampling requires a thread-safe callback/context.
+*/
+typedef real64 BNoiseDistanceLowerBoundFunction(real64 minimum_x, real64 minimum_y, real64 minimum_z, void *user_data);
+
+/*
+Summary: the largest number of nearest features one Voronoi search returns.
+*/
+#define BLAZE_NOISE_VORONOI_RANK_MAX 8U
+
+/*
+Summary: one feature point found by a Voronoi search.
+Description:
+  A search returns features ordered nearest first, so element n-1 is F_n and
+  distances satisfy F1 <= F2 <= ... in the selected distance's units. F2-F1
+  gives the cell-boundary pattern; it is not the geometric distance to a
+  boundary. displacement points from the sample to the feature, in cell units.
+  identifier is a pseudorandom 64-bit value drawn with the feature: constant
+  across that feature's region, stable for a seed, and not collision-free.
+  Equal distances keep the first feature visited by the deterministic
+  center-out traversal.
+Ownership: plain caller-owned values; no pointers or resources.
+*/
+typedef struct BNoiseVoronoiFeature {
+  real64      distance;
+  uint64      identifier;
+  BVector3f64 displacement;
+} BNoiseVoronoiFeature;
+
+/*
+Summary: the NOIS facility for noise input, callback, and search failures.
+*/
+#define BLAZE_ERROR_NOISE_FACILITY NEXUS_PROGRAM_ERROR_FACILITY_IDENTIFIER_CREATE((uint32)'N', (uint32)'O', (uint32)'I', (uint32)'S')
+
+/*
+Summary: categories of recoverable noise-generation failures.
+*/
+typedef enum BNoiseErrorCategory {
+  BNEC_INPUT,
+  BNEC_CALLBACK,
+  BNEC_SEARCH,
+  BNEC_VALUE,
+
+  BNEC_COUNT
+} BNoiseErrorCategory;
+
+/*
+Summary: typed input, callback, search, and composed-value errors for noise APIs.
+*/
+#define BLAZE_NOISE_ERROR_LIST(X, library, facility)                                                                                                 \
+  X(BLAZE_ERROR_NOISE_INVALID_DISTANCE, (uint32)BNEC_INPUT, 1u, library, facility)                                                                   \
+  X(BLAZE_ERROR_NOISE_INVALID_DENSITY, (uint32)BNEC_INPUT, 2u, library, facility)                                                                    \
+  X(BLAZE_ERROR_NOISE_COORDINATE_RANGE, (uint32)BNEC_INPUT, 3u, library, facility)                                                                   \
+  X(BLAZE_ERROR_NOISE_INVALID_SEARCH_LIMIT, (uint32)BNEC_INPUT, 4u, library, facility)                                                               \
+  X(BLAZE_ERROR_NOISE_INVALID_DISTANCE_RESULT, (uint32)BNEC_CALLBACK, 5u, library, facility)                                                         \
+  X(BLAZE_ERROR_NOISE_SEARCH_LIMIT, (uint32)BNEC_SEARCH, 6u, library, facility)                                                                      \
+  X(BLAZE_ERROR_NOISE_INVALID_FEATURE_COUNT, (uint32)BNEC_INPUT, 7u, library, facility)                                                              \
+  X(BLAZE_ERROR_NOISE_INVALID_JITTER, (uint32)BNEC_INPUT, 8u, library, facility)                                                                     \
+  X(BLAZE_ERROR_NOISE_INVALID_INTERPOLATION, (uint32)BNEC_INPUT, 9u, library, facility)                                                              \
+  X(BLAZE_ERROR_NOISE_INVALID_PERIOD, (uint32)BNEC_INPUT, 10u, library, facility)                                                                    \
+  X(BLAZE_ERROR_NOISE_INVALID_COMPOSITION, (uint32)BNEC_INPUT, 11u, library, facility)                                                               \
+  X(BLAZE_ERROR_NOISE_VALUE_RANGE, (uint32)BNEC_VALUE, 12u, library, facility)
+
+NEXUS_ERROR_FACILITY_DEFINE(BNoiseError, BLAZE_ERROR_LIBRARY_IDENTIFIER, BLAZE_ERROR_NOISE_FACILITY, BLAZE_NOISE_ERROR_LIST)
+
+/*
+Summary: initializes one-point-per-cell 3D Voronoi noise from a seed.
+Description:
+  Selects BNGK_VORONOI and stores the seed and a jitter of 1 in _voronoi.
+  Each integer cell hashes its signed 64-bit coordinates, encoded as
+  little-endian words, with seeded XXH3-64. That cell hash seeds local
+  SplitMix64, which produces one feature offset in [0, 1)^3 followed by the
+  feature identifier. blaze_noise_voronoi_jitter_set pulls offsets toward
+  the cell center. No RNG, permutation, or feature table is retained.
+  Reinitialization replaces the active algorithm.
+Params: generator  borrowed output storage; need not be zero-initialized
+Ownership: no heap resources; no destroy operation is needed.
+Errors: NULL generator asserts.
+Thread-safety: initialization requires exclusive access to generator.
+Complexity: O(1); no allocation or I/O.
+*/
+extern void blaze_noise_voronoi_initialize(BNoiseGenerator *generator, uint64 seed);
+
+/*
+Summary: initializes Worley's original clamped-Poisson 3D Voronoi variant.
+Description:
+  Selects BNGK_VORONOI_ORIGINAL. Each cell derives its own SplitMix64 stream
+  as in the simple variant. Its first draw selects a Poisson count clamped
+  to 1..9; subsequent draws place that many independent offsets in [0, 1)^3,
+  each followed by its identifier. Jitter does not apply: pulling Poisson
+  points toward the center would stack them on one position.
+  mean_feature_count is the Poisson mean BEFORE clamping, not the resulting
+  mean density. Worley reports using about 4; 3 gives a sparser field. Eight
+  cumulative probabilities are computed once; no sampling-time exp or count
+  table allocation is needed. This follows the paper's practical clamped
+  variant, not an unbounded Poisson process with empty cells, or its
+  historical RNG.
+Params: generator  borrowed output storage; unchanged on failure
+Returns: Nexus success or a typed noise error; caller must inspect it.
+Ownership: no heap resources; no destroy operation is needed.
+Errors: NULL generator asserts. Nonpositive/non-finite mean returns
+  GLOBAL_BLAZE_ERROR_NOISE_INVALID_DENSITY.
+Thread-safety: initialization requires exclusive access to generator.
+Complexity: O(1) time and storage; no workspace allocation or I/O.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_voronoi_original_initialize(BNoiseGenerator *generator, uint64 seed, real64 mean_feature_count);
+
+/*
+Summary: finds the nearest Voronoi features using an enum-selected distance.
+Description:
+  Writes F1..F_feature_count, nearest first, for either Voronoi variant.
+  Searches outward from the containing cell, pruning cells by the box their
+  feature can occupy (narrowed by jitter). Terminates only when every
+  unvisited cell is too far to improve the last requested rank, so asking
+  for fewer ranks searches fewer cells.
+  Euclidean comparisons use squared distances and take square roots only for
+  the returned features. Squared Euclidean returns squared units. Minkowski
+  uses scaled powers to avoid overflow for large exponents.
+  Both distributions place at least one point in every cell. For all listed
+  metrics with p >= 1 and every rank up to BLAZE_NOISE_VORONOI_RANK_MAX, a
+  radius-five cap suffices; search usually stops sooner.
+  Coordinates must have signed-64-bit floors with five cells of margin on
+  each side. Negative coordinates are supported; no periodic wrap is added.
+  Input precision lost at large magnitudes cannot be recovered.
+Params: generator  borrowed initialized Voronoi or original-Voronoi state
+  minkowski_exponent  finite p >= 1 for BNDM_MINKOWSKI; otherwise ignored
+  feature_count  ranks to find, in [1, BLAZE_NOISE_VORONOI_RANK_MAX]
+  out_features  borrowed output of feature_count elements; must not alias
+    generator; unchanged on failure
+Ownership: nothing is retained; output contains only values.
+Errors:
+  NULL storage, uninitialized state, or another generator kind asserts.
+  Invalid method/exponent returns GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE.
+  Every other failure comes from the underlying search and arrives wrapped in
+  a forwarding marker, with its code along the contained_error chain: a
+  feature_count outside its range is
+  GLOBAL_BLAZE_ERROR_NOISE_INVALID_FEATURE_COUNT, non-finite or out-of-range
+  coordinates are GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE, and the rest
+  follow blaze_noise_voronoi_generate_custom.
+Thread-safety: concurrent read-only sampling is safe; no generator mutation.
+Complexity: bounded O(1) work and storage; no workspace allocation or I/O.
+  RNG/error calls inherit Nexus's lazy per-thread diagnostic setup.
+See: blaze_noise_voronoi_initialize, blaze_noise_voronoi_original_initialize
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_voronoi_generate(const BNoiseGenerator *generator, real64 x, real64 y, real64 z,
+                                                                BNoiseDistanceMethod distance_method, real64 minkowski_exponent, uint32 feature_count,
+                                                                BNoiseVoronoiFeature *out_features);
+
+/*
+Summary: finds the nearest Voronoi features using a custom distance and bound.
+Description:
+  Uses the same deterministic features and center-out search as the built-in
+  API, with distances returned directly in the callbacks' units. Both
+  callbacks are required. Per-cell and outside-shell bounds prove the global
+  F1..F_feature_count result; a fixed radius alone is not assumed sufficient
+  for arbitrary metrics. No approximate or partial result is returned on
+  exhaustion.
+  max_search_radius is in [1, INT32_MAX_VAL-1], measured in integer cells.
+  Floors must fit int64 and leave that many cells of margin at both limits.
+  A valid but weak bound, including a constant zero, may exhaust the limit.
+Params: generator  borrowed initialized Voronoi or original-Voronoi state
+  distance  borrowed callback; signed sample-to-feature displacements
+  lower_bound  borrowed callback satisfying BNoiseDistanceLowerBoundFunction
+  user_data  borrowed context for both callbacks; may be NULL; not retained
+  feature_count  ranks to find, in [1, BLAZE_NOISE_VORONOI_RANK_MAX]
+  out_features  borrowed output of feature_count elements; must not alias
+    generator or context; unchanged on failure
+Ownership: callbacks/context need remain alive only during this call.
+Errors:
+  NULL required storage/callbacks, uninitialized state, or another kind asserts.
+  Invalid radius returns GLOBAL_BLAZE_ERROR_NOISE_INVALID_SEARCH_LIMIT;
+  a feature_count outside its range returns
+  GLOBAL_BLAZE_ERROR_NOISE_INVALID_FEATURE_COUNT; non-finite or out-of-range
+  coordinates return GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE; negative or
+  non-finite callback outputs return
+  GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE_RESULT; unproven results at the
+  cap return GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT. RNG failures propagate
+  with context; none are discarded or panicked here.
+Thread-safety: generator is read-only; callbacks/context govern concurrent use.
+Complexity: O((2*max_search_radius+1)^3) cell visits, at most nine features per
+  cell, O(1) storage. No workspace allocation or I/O; callbacks may add costs.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_voronoi_generate_custom(const BNoiseGenerator *generator, real64 x, real64 y, real64 z,
+                                                                       BNoiseDistanceFunction           *distance,
+                                                                       BNoiseDistanceLowerBoundFunction *lower_bound, void *user_data,
+                                                                       uint32 max_search_radius, uint32 feature_count,
+                                                                       BNoiseVoronoiFeature *out_features);
+
+/*
+Summary: sets how far simple Voronoi features may stray from their cell center.
+Description:
+  Each feature offset becomes 0.5 + jitter*(r - 0.5) for its random offset r.
+  At 0 every feature sits at its cell center, giving a regular grid; at 1,
+  the initialization default, features occupy the whole cell. Identifiers do
+  not change. The search narrows its bounds to match, so smaller jitter
+  prunes more cells.
+Params: jitter  in [0, 1]
+Errors:
+  NULL, uninitialized, or non-BNGK_VORONOI state asserts. A jitter outside
+  [0, 1] returns GLOBAL_BLAZE_ERROR_NOISE_INVALID_JITTER and leaves the
+  generator unchanged.
+Thread-safety: requires exclusive access to generator.
+See: blaze_noise_voronoi_initialize
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_voronoi_jitter_set(BNoiseGenerator *generator, real64 jitter);
+
+/*
+Summary: selects the interpolation weights of a value noise generator.
+Description: initialization selects BNI_QUINTIC. Lattice values are unchanged.
+Errors:
+  NULL, uninitialized, or non-BNGK_VALUE state asserts. An unknown
+  interpolation returns GLOBAL_BLAZE_ERROR_NOISE_INVALID_INTERPOLATION and
+  leaves the generator unchanged.
+Thread-safety: requires exclusive access to generator.
+See: blaze_noise_value_initialize
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_value_interpolation_set(BNoiseGenerator *generator, BNoiseInterpolation interpolation);
+
+/*
+Summary: makes Perlin or value noise tile after a whole number of lattice units.
+Description:
+  The field satisfies N(p + period) = N(p) along each axis, to floating-point
+  roundoff, by wrapping lattice indices before hashing. Initialization uses
+  256, the largest period the permutation table supports. Applies to both
+  Perlin samplers of a BNGK_PERLIN generator and to value noise. Simplex and
+  Voronoi generators have no configurable period.
+  A period of 1 makes every lattice corner on that axis identical.
+Params: period_x, period_y, period_z  each in [1, 256]
+Errors:
+  NULL, uninitialized, or any other generator kind asserts. A period outside
+  [1, 256] returns GLOBAL_BLAZE_ERROR_NOISE_INVALID_PERIOD and leaves the
+  generator unchanged.
+Thread-safety: requires exclusive access to generator.
+*/
+NEXUS_NODISCARD extern NexusError *blaze_noise_period_set(BNoiseGenerator *generator, uint32 period_x, uint32 period_y, uint32 period_z);
+
+/* -------------------------------------------------------------------------- */
+/* NOISE COMPOSITION                                                          */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: the sampling signature every composable noise field implements.
+Description:
+  Writes the field's value at (x, y, z) to out_value. Layers reach their
+  child through this signature, so a user-written function composes exactly
+  like a built-in one. Return NEXUS_PROGRAM_ERROR_SUCCESS() after writing the
+  value, or a failure without writing it.
+Params: context  the source's borrowed context; meaning is the function's own
+  out_value  written only on success
+Ownership: borrows context for the call; retains nothing.
+Errors:
+  implementation-defined typed errors. Test success with
+  error->code == GLOBAL_NEXUS_ERROR_SUCCESS. Layers pass a failure upward
+  with NEXUS_PROGRAM_ERRORS_FORWARD, so the outermost code of a failure is
+  usually GLOBAL_NEXUS_ERROR_FORWARD; the codes named by the built-in
+  sources and layers below sit along its contained_error chain.
+Thread-safety: concurrent sampling requires a function and context that
+  support concurrent reads.
+*/
+typedef NexusError *BNoiseSampleFunction(const void *context, real64 x, real64 y, real64 z, real64 *out_value);
+
+/*
+Summary: a composable scalar noise field: a sample function and its context.
+Description:
+  A small value, copied freely. The context is a generator or a caller-owned
+  layer struct, and each layer holds its child source by value, so a
+  composition is a chain of caller-owned structs with no allocation. Build
+  one from the inside out: generator source, then layers around it. Layer
+  parameters are read at every sample, so editing a layer takes effect
+  without rebuilding the sources above it. A layer must not appear among its
+  own descendants; such a cycle recurses without end.
+Ownership: borrows context, which must outlive every sample taken through
+  this source or through any layer built on it.
+Thread-safety: concurrent sampling is safe for built-in sources and layers
+  while nobody modifies a generator or layer struct in the chain.
+*/
+typedef struct BNoiseSource {
+  BNoiseSampleFunction *sample;
+  const void           *context;
+} BNoiseSource;
+
+/* Summary: samples a composed noise field; see BNoiseSampleFunction for errors. */
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD NexusError *blaze_noise_source_generate(BNoiseSource source, real64 x, real64 y, real64 z,
+                                                                                  real64 *out_value) {
+  NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Noise source must have a sample function");
+  NEXUS_PROGRAM_PRECONDITION(out_value != NULL, "Noise output must not be NULL");
+
+  return source.sample(source.context, x, y, z, out_value);
+}
+
+/*
+Summary: wraps a Perlin generator as a source of original Perlin noise.
+Description:
+  Sampling matches blaze_noise_perlin_generate, except that non-finite
+  coordinates, which a composition can produce, are returned as errors.
+Params: generator  borrowed initialized BNGK_PERLIN state
+Returns: a source whose context is generator.
+Ownership: borrows generator for the lifetime of the source.
+Errors:
+  NULL, uninitialized, or non-BNGK_PERLIN state asserts. Sampling returns
+  GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE for non-finite coordinates.
+*/
+extern BNoiseSource blaze_noise_source_make_perlin(const BNoiseGenerator *generator);
+
+/*
+Summary: wraps a Perlin generator as a source of improved Perlin noise.
+Description: as blaze_noise_source_make_perlin, using the improved sampler.
+Params: generator  borrowed initialized BNGK_PERLIN state
+Returns: a source whose context is generator.
+Ownership: borrows generator for the lifetime of the source.
+Errors:
+  NULL, uninitialized, or non-BNGK_PERLIN state asserts. Sampling returns
+  GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE for non-finite coordinates.
+*/
+extern BNoiseSource blaze_noise_source_make_perlin_improved(const BNoiseGenerator *generator);
+
+/*
+Summary: wraps a Simplex generator as a noise source.
+Description: as blaze_noise_source_make_perlin, using the Simplex sampler.
+Params: generator  borrowed initialized BNGK_SIMPLEX state
+Returns: a source whose context is generator.
+Ownership: borrows generator for the lifetime of the source.
+Errors:
+  NULL, uninitialized, or non-BNGK_SIMPLEX state asserts. Sampling returns
+  GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE for non-finite coordinates.
+*/
+extern BNoiseSource blaze_noise_source_make_simplex(const BNoiseGenerator *generator);
+
+/*
+Summary: wraps a value noise generator as a noise source.
+Description: as blaze_noise_source_make_perlin, using the value sampler.
+Params: generator  borrowed initialized BNGK_VALUE state
+Returns: a source whose context is generator.
+Ownership: borrows generator for the lifetime of the source.
+Errors:
+  NULL, uninitialized, or non-BNGK_VALUE state asserts. Sampling returns
+  GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE for non-finite coordinates.
+*/
+extern BNoiseSource blaze_noise_source_make_value(const BNoiseGenerator *generator);
+
+/*
+Summary: selects the scalar a Voronoi source derives from its feature search.
+Values:
+  BNVO_DISTANCE       F_rank, the distance to the rank-th nearest feature
+  BNVO_DIFFERENCE     F2 - F1; rank is ignored
+  BNVO_FEATURE_VALUE  the rank-th feature's identifier mapped to [0, 1),
+    constant across that feature's region
+  BNVO_COUNT          sentinel; not an output
+*/
+typedef enum BNoiseVoronoiOutput {
+  BNVO_DISTANCE,
+  BNVO_DIFFERENCE,
+  BNVO_FEATURE_VALUE,
+
+  BNVO_COUNT
+} BNoiseVoronoiOutput;
+
+/*
+Summary: caller-owned settings that turn a Voronoi search into a scalar field.
+Description:
+  Fill with blaze_noise_voronoi_source_initialize, then change fields. With
+  distance NULL the built-in distance_method is used and the three remaining
+  custom fields are ignored. A non-NULL distance selects the custom search,
+  which also needs lower_bound and max_search_radius.
+Fields:
+  generator           an initialized Voronoi or original-Voronoi generator
+  output              which scalar to derive; default BNVO_DISTANCE
+  rank                1 for F1 (default) up to BLAZE_NOISE_VORONOI_RANK_MAX
+  distance_method     default BNDM_EUCLIDEAN
+  minkowski_exponent  used by BNDM_MINKOWSKI only; default 2
+  distance            custom distance, or NULL (default)
+  lower_bound         bound for the custom distance; default NULL
+  user_data           context for both callbacks; default NULL
+  max_search_radius   custom search limit in cells; default 8
+Ownership: borrows generator and user_data while sources built on it are used.
+*/
+typedef struct BNoiseVoronoiSource {
+  const BNoiseGenerator *generator;
+  BNoiseVoronoiOutput    output;
+  uint32                 rank;
+
+  BNoiseDistanceMethod distance_method;
+  real64               minkowski_exponent;
+
+  BNoiseDistanceFunction           *distance;
+  BNoiseDistanceLowerBoundFunction *lower_bound;
+  void                             *user_data;
+  uint32                            max_search_radius;
+} BNoiseVoronoiSource;
+
+/* Summary: fills a Voronoi source with Euclidean F1 defaults. */
+static NEXUS_MAYBE_UNUSED void blaze_noise_voronoi_source_initialize(BNoiseVoronoiSource *voronoi_source, const BNoiseGenerator *generator) {
+  NEXUS_PROGRAM_PRECONDITION(voronoi_source != NULL, "Voronoi source settings must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(generator != NULL, "Voronoi source generator must not be NULL");
+
+  voronoi_source->generator          = generator;
+  voronoi_source->output             = BNVO_DISTANCE;
+  voronoi_source->rank               = 1U;
+  voronoi_source->distance_method    = BNDM_EUCLIDEAN;
+  voronoi_source->minkowski_exponent = 2.0;
+  voronoi_source->distance           = NULL;
+  voronoi_source->lower_bound        = NULL;
+  voronoi_source->user_data          = NULL;
+  voronoi_source->max_search_radius  = 8U;
+}
+
+/*
+Summary: wraps Voronoi source settings as a noise source.
+Params: voronoi_source  borrowed settings, read at every sample
+Returns: a source whose context is voronoi_source.
+Ownership: borrows voronoi_source and everything it points to.
+Errors:
+  NULL settings or generator asserts, as do an uninitialized or non-Voronoi
+  generator and a custom distance without a lower bound, when sampled.
+  Sampling returns GLOBAL_BLAZE_ERROR_NOISE_INVALID_COMPOSITION for an
+  unknown output, GLOBAL_BLAZE_ERROR_NOISE_INVALID_FEATURE_COUNT for a rank
+  outside its range, and otherwise the errors of
+  blaze_noise_voronoi_generate or blaze_noise_voronoi_generate_custom.
+*/
+extern BNoiseSource blaze_noise_voronoi_source_make(const BNoiseVoronoiSource *voronoi_source);
+
+/*
+Summary: rotates, scales and offsets coordinates, then scales and shifts values.
+Description:
+  Evaluates amplitude * N(frequency * R p + spatial_offset) + bias, where R is
+  the 3x3 matrix whose rows are rotation_rows. R is applied as given; supply
+  an orthonormal matrix for a pure rotation. Higher frequency makes smaller
+  features. spatial_offset is in the child's coordinate space.
+Fields:
+  source          the field being transformed
+  rotation_rows   rows of R; default identity
+  spatial_offset  added after rotation and frequency; default zero
+  frequency       coordinate multiplier; default 1
+  amplitude       value multiplier; default 1
+  bias            added to the value; default 0
+Ownership: holds source by value and borrows its context.
+*/
+typedef struct BNoiseTransform {
+  BNoiseSource source;
+
+  BVector3f64 rotation_rows[3];
+  BVector3f64 spatial_offset;
+  real64      frequency;
+
+  real64 amplitude;
+  real64 bias;
+} BNoiseTransform;
+
+/* Summary: fills a transform that leaves source unchanged. */
+static NEXUS_MAYBE_UNUSED void blaze_noise_transform_initialize(BNoiseTransform *transform, BNoiseSource source) {
+  NEXUS_PROGRAM_PRECONDITION(transform != NULL, "Noise transform must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Noise transform needs a source");
+
+  transform->source           = source;
+  transform->rotation_rows[0] = blaze_vector3f64_make(1.0, 0.0, 0.0);
+  transform->rotation_rows[1] = blaze_vector3f64_make(0.0, 1.0, 0.0);
+  transform->rotation_rows[2] = blaze_vector3f64_make(0.0, 0.0, 1.0);
+  transform->spatial_offset   = blaze_vector3f64_make(0.0, 0.0, 0.0);
+  transform->frequency        = 1.0;
+  transform->amplitude        = 1.0;
+  transform->bias             = 0.0;
+}
+
+/*
+Summary: wraps a transform as a noise source.
+Params: transform  borrowed layer, read at every sample
+Returns: a source whose context is transform.
+Ownership: borrows transform.
+Errors:
+  NULL transform or a transform without a source asserts. Sampling returns
+  GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE if the transformed coordinates
+  are not finite, GLOBAL_BLAZE_ERROR_NOISE_VALUE_RANGE if the result is not
+  finite, and otherwise the child's errors.
+*/
+extern BNoiseSource blaze_noise_transform_source_make(const BNoiseTransform *transform);
+
+/*
+Summary: the largest octave count a fractal layer accepts.
+*/
+#define BLAZE_NOISE_OCTAVE_COUNT_MAX 32U
+
+/*
+Summary: fractal Brownian motion: octaves of one source at rising frequency.
+Description:
+  With f = frequency, L = lacunarity and r = persistence, sums
+  r^i * N(f L^i p) for i in [0, octaves), then multiplies by amplitude. When
+  normalized, the sum is first divided by the sum of r^i, which keeps the
+  child's bounds (scaled by amplitude) whatever the octave count; it does not
+  remap any generator into [0, 1]. Octaves are sampled at the same origin,
+  so lattice noise that is zero at integer points stays zero at p = 0.
+Fields:
+  source       the field being layered
+  octaves      in [1, BLAZE_NOISE_OCTAVE_COUNT_MAX]; default 1
+  frequency    first octave's coordinate multiplier; default 1
+  amplitude    overall value multiplier; default 1
+  lacunarity   frequency ratio between octaves; default 2
+  persistence  weight ratio between octaves, >= 0; default 0.5
+  normalized   divide by the total weight; default TRUE
+Ownership: holds source by value and borrows its context.
+*/
+typedef struct BNoiseFbm {
+  BNoiseSource source;
+  uint32       octaves;
+
+  real64 frequency;
+  real64 amplitude;
+  real64 lacunarity;
+  real64 persistence;
+
+  boolean normalized;
+} BNoiseFbm;
+
+/*
+Summary: fBm over magnitudes: layers |N| instead of N, creasing at zeros.
+Description: parameters and weighting are exactly those of BNoiseFbm.
+*/
+typedef BNoiseFbm BNoiseTurbulence;
+
+/* Summary: fills a single-octave fBm over source with lacunarity 2, persistence 0.5. */
+static NEXUS_MAYBE_UNUSED void blaze_noise_fbm_initialize(BNoiseFbm *fbm, BNoiseSource source) {
+  NEXUS_PROGRAM_PRECONDITION(fbm != NULL, "Noise fBm must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Noise fBm needs a source");
+
+  fbm->source      = source;
+  fbm->octaves     = 1U;
+  fbm->frequency   = 1.0;
+  fbm->amplitude   = 1.0;
+  fbm->lacunarity  = 2.0;
+  fbm->persistence = 0.5;
+  fbm->normalized  = TRUE;
+}
+
+/* Summary: fills turbulence with the defaults of blaze_noise_fbm_initialize. */
+static NEXUS_MAYBE_UNUSED void blaze_noise_turbulence_initialize(BNoiseTurbulence *turbulence, BNoiseSource source) {
+  blaze_noise_fbm_initialize(turbulence, source);
+}
+
+/*
+Summary: wraps an fBm layer as a noise source.
+Params: fbm  borrowed layer, read at every sample
+Returns: a source whose context is fbm.
+Ownership: borrows fbm.
+Errors:
+  NULL layer or a layer without a source asserts. Sampling returns
+  GLOBAL_BLAZE_ERROR_NOISE_INVALID_COMPOSITION for an octave count outside
+  its range or a negative or non-finite persistence,
+  GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE when an octave's coordinates are
+  not finite, GLOBAL_BLAZE_ERROR_NOISE_VALUE_RANGE for a non-finite result,
+  and otherwise the child's errors.
+Complexity: one child sample per octave; no allocation.
+*/
+extern BNoiseSource blaze_noise_fbm_source_make(const BNoiseFbm *fbm);
+
+/*
+Summary: wraps a turbulence layer as a noise source.
+Params: turbulence  borrowed layer, read at every sample
+Returns: a source whose context is turbulence.
+Ownership: borrows turbulence.
+Errors: as blaze_noise_fbm_source_make.
+Complexity: one child sample per octave; no allocation.
+*/
+extern BNoiseSource blaze_noise_turbulence_source_make(const BNoiseTurbulence *turbulence);
+
+/*
+Summary: Musgrave's ridged multifractal over any source.
+Description:
+  The first octave's signal is (ridge_offset - |N(f p)|)^2. Each later signal
+  is (ridge_offset - |N(f L^i p)|)^2 multiplied by the previous signal times
+  gain, clamped to [0, 1], so detail gathers on existing ridges. The result
+  sums persistence^i times signal i, then multiplies by amplitude; when
+  normalized it is first divided by the sum of persistence^i. persistence
+  corresponds to lacunarity^-H in Musgrave's formulation.
+  ridge_offset near 1 puts sharp ridges where a child spanning [-1, 1]
+  crosses zero. The result is nonnegative for nonnegative amplitude.
+Fields:
+  source        the field being layered
+  octaves       in [1, BLAZE_NOISE_OCTAVE_COUNT_MAX]; default 1
+  frequency     first octave's coordinate multiplier; default 1
+  amplitude     overall value multiplier; default 1
+  lacunarity    frequency ratio between octaves; default 2
+  persistence   weight ratio between octaves, >= 0; default 0.5
+  ridge_offset  level the magnitude is subtracted from; default 1
+  gain          feedback from one signal into the next; default 2
+  normalized    divide by the total weight; default TRUE
+Ownership: holds source by value and borrows its context.
+*/
+typedef struct BNoiseRidged {
+  BNoiseSource source;
+  uint32       octaves;
+
+  real64 frequency;
+  real64 amplitude;
+  real64 lacunarity;
+  real64 persistence;
+
+  real64 ridge_offset;
+  real64 gain;
+
+  boolean normalized;
+} BNoiseRidged;
+
+/* Summary: fills a single-octave ridged multifractal with offset 1 and gain 2. */
+static NEXUS_MAYBE_UNUSED void blaze_noise_ridged_initialize(BNoiseRidged *ridged, BNoiseSource source) {
+  NEXUS_PROGRAM_PRECONDITION(ridged != NULL, "Ridged noise must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Ridged noise needs a source");
+
+  ridged->source       = source;
+  ridged->octaves      = 1U;
+  ridged->frequency    = 1.0;
+  ridged->amplitude    = 1.0;
+  ridged->lacunarity   = 2.0;
+  ridged->persistence  = 0.5;
+  ridged->ridge_offset = 1.0;
+  ridged->gain         = 2.0;
+  ridged->normalized   = TRUE;
+}
+
+/*
+Summary: wraps a ridged multifractal layer as a noise source.
+Params: ridged  borrowed layer, read at every sample
+Returns: a source whose context is ridged.
+Ownership: borrows ridged.
+Errors:
+  as blaze_noise_fbm_source_make; a non-finite ridge_offset or gain surfaces
+  as GLOBAL_BLAZE_ERROR_NOISE_VALUE_RANGE when it reaches the result.
+Complexity: one child sample per octave; no allocation.
+*/
+extern BNoiseSource blaze_noise_ridged_source_make(const BNoiseRidged *ridged);
+
+/*
+Summary: domain warping: displaces the sample point by a second noise field.
+Description:
+  Builds a displacement vector W from three samples of warp_source at
+  frequency * p + component_offsets[axis], then samples source at
+  p + amplitude * W. The distinct offsets decorrelate the components. A
+  warp_source whose values do not average zero, such as a Voronoi distance,
+  also shifts the whole domain; give it a bias through a transform to center
+  it. Initialization makes the source warp itself.
+Fields:
+  source             the field sampled at the displaced point
+  warp_source        the field supplying displacement components
+  component_offsets  sampling offset per displacement axis
+  amplitude          displacement strength; default 0, which changes nothing
+  frequency          coordinate multiplier of warp_source; default 1
+Ownership: holds both sources by value and borrows their contexts.
+*/
+typedef struct BNoiseDomainWarp {
+  BNoiseSource source;
+  BNoiseSource warp_source;
+
+  BVector3f64 component_offsets[3];
+  real64      amplitude;
+  real64      frequency;
+} BNoiseDomainWarp;
+
+/* Summary: fills a zero-strength self-warp of source with decorrelating offsets. */
+static NEXUS_MAYBE_UNUSED void blaze_noise_warp_initialize(BNoiseDomainWarp *warp, BNoiseSource source) {
+  NEXUS_PROGRAM_PRECONDITION(warp != NULL, "Noise warp must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Noise warp needs a source");
+
+  /* Non-integer, so lattice noise is not sampled at its zeros at the origin. */
+  warp->source               = source;
+  warp->warp_source          = source;
+  warp->component_offsets[0] = blaze_vector3f64_make(19.19, 47.77, 101.31);
+  warp->component_offsets[1] = blaze_vector3f64_make(73.13, 11.71, 37.37);
+  warp->component_offsets[2] = blaze_vector3f64_make(53.53, 89.89, 5.57);
+  warp->amplitude            = 0.0;
+  warp->frequency            = 1.0;
+}
+
+/*
+Summary: wraps a domain warp as a noise source.
+Params: warp  borrowed layer, read at every sample
+Returns: a source whose context is warp.
+Ownership: borrows warp.
+Errors:
+  NULL layer or a layer missing either source asserts. Sampling returns
+  GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE when a warp or displaced
+  coordinate is not finite, and otherwise either child's errors. The final
+  value is the child's own.
+Complexity: three warp samples and one source sample; no allocation.
+*/
+extern BNoiseSource blaze_noise_warp_source_make(const BNoiseDomainWarp *warp);

@@ -388,6 +388,695 @@ static void b_noise_test_value(void) {
                               "A constant value table must produce constant noise");
 }
 
+static real64 b_noise_test_voronoi_weighted_distance(real64 displacement_x, real64 displacement_y, real64 displacement_z, void *user_data) {
+  const real64 *weights;
+
+  weights = (const real64 *)user_data;
+
+  return (weights[0] * blaze_numerics_fabsf64(displacement_x)) + (weights[1] * blaze_numerics_fabsf64(displacement_y)) +
+         (weights[2] * blaze_numerics_fabsf64(displacement_z));
+}
+
+static real64 b_noise_test_voronoi_zero_bound(real64 minimum_x, real64 minimum_y, real64 minimum_z, void *user_data) {
+  (void)minimum_x;
+  (void)minimum_y;
+  (void)minimum_z;
+  (void)user_data;
+
+  return 0.0;
+}
+
+static real64 b_noise_test_voronoi_invalid_distance(real64 displacement_x, real64 displacement_y, real64 displacement_z, void *user_data) {
+  (void)displacement_x;
+  (void)displacement_y;
+  (void)displacement_z;
+  (void)user_data;
+
+  return -1.0;
+}
+
+/* Forwarding callers wrap a failure in markers, so the originating code sits along the causal chain. */
+static boolean b_noise_test_error_contains(const NexusError *error, NexusErrorCode code) {
+  while (error != NULL) {
+    if (error->code == code) {
+      return TRUE;
+    }
+
+    error = error->contained_error;
+  }
+
+  return FALSE;
+}
+
+typedef BNoiseVoronoiFeature BNoiseTestVoronoiRanks[BLAZE_NOISE_VORONOI_RANK_MAX];
+
+/* Exhaustive cube traversal, no shell bounds or pruning; ranks every metric at once. */
+static void b_noise_test_voronoi_reference(const BNoiseGenerator *generator, real64 x, real64 y, real64 z,
+                                           BNoiseTestVoronoiRanks expected[BNDM_COUNT + 1]) {
+  real64               floor_coordinates[3];
+  real64               fractions[3];
+  real64               random_offsets[3];
+  real64               displacements[3];
+  real64               distances[BNDM_COUNT + 1];
+  real64               jitter;
+  real64               count_draw;
+  real64               absolute_x;
+  real64               absolute_y;
+  real64               absolute_z;
+  int64                cell[3];
+  int32                offsets[3];
+  uint32               found_counts[BNDM_COUNT + 1];
+  uint32               method;
+  uint32               axis;
+  uint32               byte_index;
+  uint32               point_count;
+  uint32               point_index;
+  uint32               slot;
+  uint8                key[24];
+  uint64               coordinate_word;
+  uint64               cell_seed;
+  BNoiseVoronoiFeature candidate;
+  NexusRandomGenerator random_generator;
+  NexusError          *error;
+
+  floor_coordinates[0] = blaze_numerics_floorf64(x);
+  floor_coordinates[1] = blaze_numerics_floorf64(y);
+  floor_coordinates[2] = blaze_numerics_floorf64(z);
+  fractions[0]         = x - floor_coordinates[0];
+  fractions[1]         = y - floor_coordinates[1];
+  fractions[2]         = z - floor_coordinates[2];
+  jitter               = generator->kind == BNGK_VORONOI ? generator->_noise_generator_data._voronoi._jitter : 1.0;
+  nexus_memory_bytes_clear(expected, NEXUS_SIZEOF(BNoiseTestVoronoiRanks) * (uint_large)(BNDM_COUNT + 1));
+
+  for (method = 0; method <= (uint32)BNDM_COUNT; method++) {
+    found_counts[method] = 0U;
+  }
+
+  /* Radius seven covers rank eight of the weighted metric as well as every built-in norm. */
+  for (offsets[0] = -7; offsets[0] <= 7; offsets[0]++) {
+    for (offsets[1] = -7; offsets[1] <= 7; offsets[1]++) {
+      for (offsets[2] = -7; offsets[2] <= 7; offsets[2]++) {
+        for (axis = 0; axis < 3U; axis++) {
+          cell[axis]      = (int64)floor_coordinates[axis] + offsets[axis];
+          coordinate_word = (uint64)cell[axis];
+
+          for (byte_index = 0; byte_index < 8U; byte_index++) {
+            key[(axis * 8U) + byte_index] = (uint8)(coordinate_word & 255U);
+            coordinate_word >>= 8U;
+          }
+        }
+
+        cell_seed = nexus_hash_xxh3_64_seeded(key, NEXUS_SIZEOF(key), generator->_noise_generator_data._voronoi._seed);
+        nexus_random_generator_initialize_splitmix64(&random_generator, cell_seed);
+        point_count = 1U;
+
+        if (generator->kind == BNGK_VORONOI_ORIGINAL) {
+          error = nexus_random_generator_real64_get(&random_generator, &count_draw);
+          NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Reference count draw failed");
+
+          for (point_index = 0; point_index < 8U; point_index++) {
+            if (count_draw < generator->_noise_generator_data._voronoi._count_cdf[point_index]) {
+              break;
+            }
+
+            point_count++;
+          }
+        }
+
+        for (point_index = 0; point_index < point_count; point_index++) {
+          for (axis = 0; axis < 3U; axis++) {
+            error = nexus_random_generator_real64_get(&random_generator, &random_offsets[axis]);
+            NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Reference offset draw failed");
+            displacements[axis] = ((real64)offsets[axis] + (0.5 + (jitter * (random_offsets[axis] - 0.5)))) - fractions[axis];
+          }
+
+          error = nexus_random_generator_uint64_get(&random_generator, &candidate.identifier);
+          NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Reference identifier draw failed");
+          candidate.displacement            = blaze_vector3f64_make(displacements[0], displacements[1], displacements[2]);
+          absolute_x                        = blaze_numerics_fabsf64(displacements[0]);
+          absolute_y                        = blaze_numerics_fabsf64(displacements[1]);
+          absolute_z                        = blaze_numerics_fabsf64(displacements[2]);
+          distances[BNDM_SQUARED_EUCLIDEAN] = blaze_vector3f64_dot(candidate.displacement, candidate.displacement);
+          distances[BNDM_EUCLIDEAN]         = blaze_numerics_sqrtf64(distances[BNDM_SQUARED_EUCLIDEAN]);
+          distances[BNDM_MANHATTAN]         = absolute_x + absolute_y + absolute_z;
+          distances[BNDM_CHEBYSHEV]         = absolute_x > absolute_y ? absolute_x : absolute_y;
+          distances[BNDM_CHEBYSHEV]         = distances[BNDM_CHEBYSHEV] > absolute_z ? distances[BNDM_CHEBYSHEV] : absolute_z;
+          distances[BNDM_MINKOWSKI]         = blaze_numerics_powf64(
+              (absolute_x * absolute_x * absolute_x) + (absolute_y * absolute_y * absolute_y) + (absolute_z * absolute_z * absolute_z), 1.0 / 3.0);
+          distances[BNDM_COUNT] = (2.0 * absolute_x) + (3.0 * absolute_y) + (4.0 * absolute_z);
+
+          for (method = 0; method <= (uint32)BNDM_COUNT; method++) {
+            candidate.distance = distances[method];
+            slot               = found_counts[method];
+
+            if (slot == BLAZE_NOISE_VORONOI_RANK_MAX) {
+              if (!(candidate.distance < expected[method][slot - 1U].distance)) {
+                continue;
+              }
+
+              slot--;
+            } else {
+              found_counts[method]++;
+            }
+
+            while (slot > 0U && candidate.distance < expected[method][slot - 1U].distance) {
+              expected[method][slot] = expected[method][slot - 1U];
+              slot--;
+            }
+
+            expected[method][slot] = candidate;
+          }
+        }
+      }
+    }
+  }
+}
+
+/* Identifiers are skipped for a regular grid, where equal distances make the tie order significant. */
+static void b_noise_test_voronoi_match(const BNoiseVoronoiFeature *actual, const BNoiseVoronoiFeature *expected, uint32 feature_count,
+                                       boolean compare_identifiers) {
+  uint32 rank;
+
+  for (rank = 0; rank < feature_count; rank++) {
+    NEXUS_PROGRAM_ASSERT_ALWAYS(blaze_numerics_fabsf64(actual[rank].distance - expected[rank].distance) < 2.0e-12,
+                                "Pruned Voronoi search differs from the exhaustive reference");
+    NEXUS_PROGRAM_ASSERT_ALWAYS(rank == 0U || actual[rank - 1U].distance <= actual[rank].distance, "Voronoi distances are not ordered");
+
+    if (compare_identifiers) {
+      NEXUS_PROGRAM_ASSERT_ALWAYS(actual[rank].identifier == expected[rank].identifier,
+                                  "Voronoi feature identifiers differ from the exhaustive reference");
+    }
+  }
+}
+
+static void b_noise_test_voronoi_search(const BNoiseGenerator *generator, boolean compare_identifiers) {
+  static const real64    points[][3] = {{0.3125, 0.4375, 0.6875}, {-0.25, -1.5625, 2.75}, {255.875, 256.1875, -255.625}};
+  static const uint32    counts[]    = {1U, 2U, 3U, BLAZE_NOISE_VORONOI_RANK_MAX};
+  real64                 weights[3]  = {2.0, 3.0, 4.0};
+  BNoiseTestVoronoiRanks expected[BNDM_COUNT + 1];
+  BNoiseTestVoronoiRanks actual;
+  NexusError            *error;
+  uint32                 method;
+  uint_large             point_index;
+  uint_large             count_index;
+
+  for (point_index = 0; point_index < NEXUS_ARRAY_SIZE_ELEMENTS(points); point_index++) {
+    b_noise_test_voronoi_reference(generator, points[point_index][0], points[point_index][1], points[point_index][2], expected);
+
+    for (count_index = 0; count_index < NEXUS_ARRAY_SIZE_ELEMENTS(counts); count_index++) {
+      for (method = 0; method < (uint32)BNDM_COUNT; method++) {
+        error = blaze_noise_voronoi_generate(generator, points[point_index][0], points[point_index][1], points[point_index][2],
+                                             (BNoiseDistanceMethod)method, 3.0, counts[count_index], actual);
+        NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Built-in Voronoi search failed");
+        b_noise_test_voronoi_match(actual, expected[method], counts[count_index], compare_identifiers);
+      }
+
+      error = blaze_noise_voronoi_generate_custom(generator, points[point_index][0], points[point_index][1], points[point_index][2],
+                                                  b_noise_test_voronoi_weighted_distance, b_noise_test_voronoi_weighted_distance, weights, 10U,
+                                                  counts[count_index], actual);
+      NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Custom Voronoi search failed");
+      b_noise_test_voronoi_match(actual, expected[BNDM_COUNT], counts[count_index], compare_identifiers);
+    }
+  }
+}
+
+static void b_noise_test_voronoi(void) {
+  static const uint64    seeds[]    = {0U, UINT64_MAX_VAL};
+  static const real64    jitters[]  = {1.0, 0.5, 0.0};
+  real64                 weights[3] = {2.0, 3.0, 4.0};
+  BNoiseGenerator        generator;
+  BNoiseTestVoronoiRanks actual;
+  BNoiseTestVoronoiRanks replay;
+  NexusError            *error;
+  uint32                 count_index;
+  uint32                 rank;
+  uint32                 other_rank;
+  uint_large             seed_index;
+  uint_large             jitter_index;
+
+  for (seed_index = 0; seed_index < NEXUS_ARRAY_SIZE_ELEMENTS(seeds); seed_index++) {
+    for (jitter_index = 0; jitter_index < NEXUS_ARRAY_SIZE_ELEMENTS(jitters); jitter_index++) {
+      blaze_noise_voronoi_initialize(&generator, seeds[seed_index]);
+      NEXUS_PROGRAM_ASSERT_ALWAYS(generator.kind == BNGK_VORONOI && generator._initialized, "Simple Voronoi initialization failed");
+      error = blaze_noise_voronoi_jitter_set(&generator, jitters[jitter_index]);
+      NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "A jitter in range was rejected");
+      b_noise_test_voronoi_search(&generator, jitters[jitter_index] > 0.0);
+    }
+
+    error = blaze_noise_voronoi_original_initialize(&generator, seeds[seed_index], 3.0);
+    NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Original Voronoi initialization failed");
+    NEXUS_PROGRAM_ASSERT_ALWAYS(generator.kind == BNGK_VORONOI_ORIGINAL && generator._initialized, "Original Voronoi kind is incorrect");
+    NEXUS_PROGRAM_ASSERT_ALWAYS(blaze_numerics_fabsf64(generator._noise_generator_data._voronoi._count_cdf[0] - (4.0 * blaze_numerics_expf64(-3.0))) <
+                                    1.0e-14,
+                                "Poisson zero/one probabilities were not folded together");
+
+    for (count_index = 1U; count_index < 8U; count_index++) {
+      NEXUS_PROGRAM_ASSERT_ALWAYS(generator._noise_generator_data._voronoi._count_cdf[count_index] >=
+                                          generator._noise_generator_data._voronoi._count_cdf[count_index - 1U] &&
+                                      generator._noise_generator_data._voronoi._count_cdf[count_index] < 1.0,
+                                  "Clamped Poisson CDF is invalid");
+    }
+
+    b_noise_test_voronoi_search(&generator, TRUE);
+  }
+
+  /* Features sharing a cell must not receive related identifiers. */
+  error = blaze_noise_voronoi_generate(&generator, 0.3125, -0.4375, 0.6875, BNDM_EUCLIDEAN, 2.0, BLAZE_NOISE_VORONOI_RANK_MAX, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Original Voronoi identifier sample failed");
+
+  for (rank = 0; rank < BLAZE_NOISE_VORONOI_RANK_MAX; rank++) {
+    for (other_rank = rank + 1U; other_rank < BLAZE_NOISE_VORONOI_RANK_MAX; other_rank++) {
+      NEXUS_PROGRAM_ASSERT_ALWAYS((actual[rank].identifier >> 32U) != (actual[other_rank].identifier >> 32U),
+                                  "Voronoi identifiers are not independent in their high bits");
+    }
+  }
+
+  error = blaze_noise_voronoi_generate(&generator, -1.0 - 1.0e-6, 0.3125, -0.6875, BNDM_EUCLIDEAN, 2.0, 2U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Voronoi left boundary sample failed");
+  error = blaze_noise_voronoi_generate(&generator, -1.0 + 1.0e-6, 0.3125, -0.6875, BNDM_EUCLIDEAN, 2.0, 2U, replay);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS &&
+                                  blaze_numerics_fabsf64(actual[0].distance - replay[0].distance) <= 2.1e-6 &&
+                                  blaze_numerics_fabsf64(actual[1].distance - replay[1].distance) <= 2.1e-6,
+                              "Voronoi distances jump across a negative cell boundary");
+
+  error = blaze_noise_voronoi_generate(&generator, 0.3125, -0.4375, 0.6875, BNDM_MANHATTAN, 2.0, 2U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Manhattan sample failed");
+  error = blaze_noise_voronoi_generate(&generator, 0.3125, -0.4375, 0.6875, BNDM_MINKOWSKI, 1.0, 2U, replay);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS &&
+                                  blaze_numerics_fabsf64(actual[0].distance - replay[0].distance) < 1.0e-12 &&
+                                  blaze_numerics_fabsf64(actual[1].distance - replay[1].distance) < 1.0e-12,
+                              "Minkowski p=1 differs from Manhattan");
+  error = blaze_noise_voronoi_generate(&generator, 0.3125, -0.4375, 0.6875, BNDM_CHEBYSHEV, 2.0, 2U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Chebyshev sample failed");
+  error = blaze_noise_voronoi_generate(&generator, 0.3125, -0.4375, 0.6875, BNDM_MINKOWSKI, REAL64_MAX_VAL, 2U, replay);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && actual[0].distance == replay[0].distance &&
+                                  actual[1].distance == replay[1].distance,
+                              "Very large Minkowski exponent should approach Chebyshev without overflow");
+
+  actual[0].distance = 123.0;
+  error              = blaze_noise_voronoi_original_initialize(&generator, 7U, 0.0);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_DENSITY) &&
+                                  generator.kind == BNGK_VORONOI_ORIGINAL && generator._noise_generator_data._voronoi._seed == UINT64_MAX_VAL,
+                              "Invalid Poisson density changed generator state");
+  error = blaze_noise_voronoi_generate(&generator, 0.0, 0.0, 0.0, BNDM_COUNT, 2.0, 1U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE), "Invalid metric must fail");
+  error = blaze_noise_voronoi_generate(&generator, 0.0, 0.0, 0.0, BNDM_MINKOWSKI, 0.5, 1U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE),
+                              "Minkowski exponent below one must fail");
+  error = blaze_noise_voronoi_generate(&generator, 0.0, 0.0, 0.0, BNDM_EUCLIDEAN, 2.0, 0U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_FEATURE_COUNT), "Zero features must fail");
+  error = blaze_noise_voronoi_generate(&generator, 0.0, 0.0, 0.0, BNDM_EUCLIDEAN, 2.0, BLAZE_NOISE_VORONOI_RANK_MAX + 1U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_FEATURE_COUNT), "Too many features must fail");
+  error = blaze_noise_voronoi_generate(&generator, REAL64_MAX_VAL, 0.0, 0.0, BNDM_EUCLIDEAN, 2.0, 1U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE),
+                              "Out-of-range Voronoi coordinate must fail");
+  error = blaze_noise_voronoi_generate(&generator, -9223372036854775808.0, 0.0, 0.0, BNDM_EUCLIDEAN, 2.0, 1U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE),
+                              "Search margin must protect signed cell addition");
+  error = blaze_noise_voronoi_generate_custom(&generator, 0.0, 0.0, 0.0, b_noise_test_voronoi_weighted_distance,
+                                              b_noise_test_voronoi_weighted_distance, weights, 0U, 1U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_SEARCH_LIMIT), "Zero search radius must fail");
+  error = blaze_noise_voronoi_generate_custom(&generator, 0.0, 0.0, 0.0, b_noise_test_voronoi_invalid_distance,
+                                              b_noise_test_voronoi_weighted_distance, weights, 2U, 2U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE_RESULT),
+                              "Negative custom distance must fail");
+  error = blaze_noise_voronoi_generate_custom(&generator, 0.0, 0.0, 0.0, b_noise_test_voronoi_weighted_distance,
+                                              b_noise_test_voronoi_invalid_distance, weights, 2U, 2U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE_RESULT),
+                              "Negative custom bound must fail");
+  error = blaze_noise_voronoi_generate_custom(&generator, 0.0, 0.0, 0.0, b_noise_test_voronoi_weighted_distance, b_noise_test_voronoi_zero_bound,
+                                              weights, 1U, 2U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT) && actual[0].distance == 123.0,
+                              "Unproven custom search must fail without publishing a partial result");
+
+  error = blaze_noise_voronoi_original_initialize(&generator, 7U, REAL64_MAX_VAL);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && generator._noise_generator_data._voronoi._count_cdf[7] == 0.0,
+                              "Extreme Poisson mean must clamp to nine features without overflow");
+  error = blaze_noise_voronoi_generate(&generator, -0.25, 0.5, -0.75, BNDM_EUCLIDEAN, 2.0, 2U, actual);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && actual[0].distance <= actual[1].distance,
+                              "Dense clamped-Poisson sampling failed");
+}
+
+static void b_noise_test_voronoi_jitter(void) {
+  BNoiseGenerator      generator;
+  BNoiseVoronoiFeature nearest;
+  NexusError          *error;
+
+  blaze_noise_voronoi_initialize(&generator, 11U);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(generator._noise_generator_data._voronoi._jitter == 1.0, "Initialization must use full jitter");
+  error = blaze_noise_voronoi_jitter_set(&generator, 0.0);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Zero jitter was rejected");
+  error = blaze_noise_voronoi_generate(&generator, -2.6875, 4.1875, 0.5625, BNDM_EUCLIDEAN, 2.0, 1U, &nearest);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && nearest.displacement.x == 0.1875 && nearest.displacement.y == 0.3125 &&
+                                  nearest.displacement.z == -0.0625,
+                              "Zero jitter must place the nearest feature at the containing cell center");
+
+  error = blaze_noise_voronoi_jitter_set(&generator, -0.1);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_JITTER), "Negative jitter must fail");
+  error = blaze_noise_voronoi_jitter_set(&generator, 1.5);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_JITTER), "Jitter above one must fail");
+  NEXUS_PROGRAM_ASSERT_ALWAYS(generator._noise_generator_data._voronoi._jitter == 0.0, "Rejected jitter changed generator state");
+}
+
+static void b_noise_test_value_interpolation(void) {
+  static const real64 offsets[3] = {0.25, 0.75, 0.375};
+  BNoiseGenerator     generator;
+  NexusError         *error;
+  real64              weights[3];
+  real64              offset;
+  real64              expected;
+  real64              term;
+  uint32              mode;
+  uint32              axis;
+  uint32              corner;
+
+  blaze_noise_value_initialize(&generator, 42U);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(generator._noise_generator_data._value._interpolation == BNI_QUINTIC, "Value noise must default to quintic");
+
+  for (mode = 0; mode < (uint32)BNI_COUNT; mode++) {
+    error = blaze_noise_value_interpolation_set(&generator, (BNoiseInterpolation)mode);
+    NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "A known interpolation was rejected");
+
+    for (axis = 0; axis < 3U; axis++) {
+      offset = offsets[axis];
+
+      if (mode == (uint32)BNI_LINEAR) {
+        weights[axis] = offset;
+      } else if (mode == (uint32)BNI_CUBIC) {
+        weights[axis] = (3.0 * offset * offset) - (2.0 * offset * offset * offset);
+      } else {
+        weights[axis] =
+            (6.0 * offset * offset * offset * offset * offset) - (15.0 * offset * offset * offset * offset) + (10.0 * offset * offset * offset);
+      }
+    }
+
+    expected = 0.0;
+
+    /* Integer samples return the stored corner whatever the interpolation. */
+    for (corner = 0; corner < 8U; corner++) {
+      term = blaze_noise_value_generate(&generator, 2.0 + (real64)(corner & 1U), 3.0 + (real64)((corner >> 1U) & 1U),
+                                        4.0 + (real64)((corner >> 2U) & 1U));
+      term *= (corner & 1U) != 0U ? weights[0] : 1.0 - weights[0];
+      term *= (corner & 2U) != 0U ? weights[1] : 1.0 - weights[1];
+      term *= (corner & 4U) != 0U ? weights[2] : 1.0 - weights[2];
+      expected += term;
+    }
+
+    NEXUS_PROGRAM_ASSERT_ALWAYS(blaze_numerics_fabsf64(blaze_noise_value_generate(&generator, 2.25, 3.75, 4.375) - expected) < 1.0e-12,
+                                "Value interpolation differs from the weighted-corner reference");
+  }
+
+  error = blaze_noise_value_interpolation_set(&generator, BNI_COUNT);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_INTERPOLATION) &&
+                                  generator._noise_generator_data._value._interpolation == BNI_QUINTIC,
+                              "An unknown interpolation must fail without changing state");
+}
+
+static void b_noise_test_period_field(BNoiseGenerator *generator, BNoiseTestSampleFunction *sample) {
+  static const real64 points[][3] = {{0.3125, 0.4375, 0.6875}, {-9.25, 13.5625, -0.8125}, {3.9375, 4.0625, 6.5}};
+  NexusError         *error;
+  real64              reference;
+  real64              before;
+  uint_large          point_index;
+
+  before = sample(generator, -9.25, 513.5625, 0.8125);
+  error  = blaze_noise_period_set(generator, 256U, 256U, 256U);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && sample(generator, -9.25, 513.5625, 0.8125) == before,
+                              "The default period must be 256");
+  error = blaze_noise_period_set(generator, 4U, 5U, 7U);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "A period in range was rejected");
+
+  for (point_index = 0; point_index < NEXUS_ARRAY_SIZE_ELEMENTS(points); point_index++) {
+    reference = sample(generator, points[point_index][0], points[point_index][1], points[point_index][2]);
+    NEXUS_PROGRAM_ASSERT_ALWAYS(
+        blaze_numerics_fabsf64(sample(generator, points[point_index][0] + 4.0, points[point_index][1], points[point_index][2]) - reference) < 1.0e-12,
+        "Noise does not tile along x");
+    NEXUS_PROGRAM_ASSERT_ALWAYS(
+        blaze_numerics_fabsf64(sample(generator, points[point_index][0], points[point_index][1] - 5.0, points[point_index][2]) - reference) < 1.0e-12,
+        "Noise does not tile along y");
+    NEXUS_PROGRAM_ASSERT_ALWAYS(
+        blaze_numerics_fabsf64(sample(generator, points[point_index][0], points[point_index][1], points[point_index][2] + 7.0) - reference) < 1.0e-12,
+        "Noise does not tile along z");
+  }
+
+  NEXUS_PROGRAM_ASSERT_ALWAYS(
+      blaze_numerics_fabsf64(sample(generator, 4.0 - 1.0e-7, 0.3125, 0.625) - sample(generator, 4.0 + 1.0e-7, 0.3125, 0.625)) < 1.0e-5,
+      "Noise jumps across the periodic seam");
+  error = blaze_noise_period_set(generator, 0U, 5U, 7U);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_PERIOD), "A zero period must fail");
+  error = blaze_noise_period_set(generator, 4U, 5U, 257U);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, GLOBAL_BLAZE_ERROR_NOISE_INVALID_PERIOD), "A period above 256 must fail");
+  NEXUS_PROGRAM_ASSERT_ALWAYS(generator->_period[0] == 4U && generator->_period[1] == 5U && generator->_period[2] == 7U,
+                              "A rejected period changed generator state");
+}
+
+static void b_noise_test_period(void) {
+  BNoiseGenerator generator;
+
+  blaze_noise_perlin_initialize(&generator, 5U);
+  b_noise_test_period_field(&generator, blaze_noise_perlin_generate);
+  blaze_noise_perlin_initialize(&generator, 5U);
+  b_noise_test_period_field(&generator, blaze_noise_perlin_improved_generate);
+  blaze_noise_value_initialize(&generator, 5U);
+  b_noise_test_period_field(&generator, blaze_noise_value_generate);
+}
+
+/* A transparent field, x + 2y + 3z, for hand-checking layers; a non-NULL context makes it fail instead. */
+static NexusError *b_noise_test_linear_sample(const void *context, real64 x, real64 y, real64 z, real64 *out_value) {
+  if (context != NULL) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT, "%s", "deliberate child failure");
+  }
+
+  *out_value = x + (2.0 * y) + (3.0 * z);
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+static void b_noise_test_expect_value(BNoiseSource source, real64 x, real64 y, real64 z, real64 expected) {
+  NexusError *error;
+  real64      value;
+
+  value = 0.0;
+  error = blaze_noise_source_generate(source, x, y, z, &value);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && blaze_numerics_fabsf64(value - expected) < 1.0e-9,
+                              "Composed noise differs from the hand-computed value");
+}
+
+static void b_noise_test_expect_failure(BNoiseSource source, real64 x, real64 y, real64 z, NexusErrorCode code) {
+  NexusError *error;
+  real64      value;
+
+  value = 123.0;
+  error = blaze_noise_source_generate(source, x, y, z, &value);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code != GLOBAL_NEXUS_ERROR_SUCCESS && value == 123.0, "A failed sample must not publish a value");
+  NEXUS_PROGRAM_ASSERT_ALWAYS(b_noise_test_error_contains(error, code), "Composed noise reported the wrong failure");
+}
+
+static void b_noise_test_layers(void) {
+  BNoiseSource     linear;
+  BNoiseSource     source;
+  BNoiseTransform  transform;
+  BNoiseFbm        fbm;
+  BNoiseTurbulence turbulence;
+  BNoiseRidged     ridged;
+  BNoiseDomainWarp warp;
+  BVector3f64      displacement;
+  real64           expected;
+  real64           signals[3];
+
+  linear.sample  = b_noise_test_linear_sample;
+  linear.context = NULL;
+
+  blaze_noise_transform_initialize(&transform, linear);
+  source = blaze_noise_transform_source_make(&transform);
+  b_noise_test_expect_value(source, 1.0, 2.0, 3.0, 14.0);
+  transform.frequency      = 2.0;
+  transform.spatial_offset = blaze_vector3f64_make(1.0, 2.0, 3.0);
+  transform.amplitude      = 3.0;
+  transform.bias           = -1.0;
+  /* 3 * N(2p + offset) - 1 with 2p + offset = (3, 6, 9). */
+  b_noise_test_expect_value(source, 1.0, 2.0, 3.0, 125.0);
+  blaze_noise_transform_initialize(&transform, linear);
+  transform.rotation_rows[0] = blaze_vector3f64_make(0.0, -1.0, 0.0);
+  transform.rotation_rows[1] = blaze_vector3f64_make(1.0, 0.0, 0.0);
+  /* A quarter turn about z maps (1, 2, 3) to (-2, 1, 3). */
+  b_noise_test_expect_value(source, 1.0, 2.0, 3.0, 9.0);
+
+  blaze_noise_fbm_initialize(&fbm, linear);
+  source = blaze_noise_fbm_source_make(&fbm);
+  b_noise_test_expect_value(source, 1.0, 2.0, 3.0, 14.0);
+  /* Editing a layer after making its source takes effect. */
+  fbm.octaves     = 3U;
+  fbm.frequency   = 0.5;
+  fbm.lacunarity  = 3.0;
+  fbm.persistence = 0.25;
+  fbm.amplitude   = 2.0;
+  fbm.normalized  = FALSE;
+  expected        = 2.0 * 14.0 * 0.5 * (1.0 + 0.75 + 0.5625);
+  b_noise_test_expect_value(source, 1.0, 2.0, 3.0, expected);
+  fbm.normalized = TRUE;
+  b_noise_test_expect_value(source, 1.0, 2.0, 3.0, expected / 1.3125);
+
+  blaze_noise_turbulence_initialize(&turbulence, linear);
+  turbulence.octaves     = 3U;
+  turbulence.frequency   = 0.5;
+  turbulence.lacunarity  = 3.0;
+  turbulence.persistence = 0.25;
+  turbulence.amplitude   = 2.0;
+  b_noise_test_expect_value(blaze_noise_turbulence_source_make(&turbulence), -1.0, -2.0, -3.0, expected / 1.3125);
+
+  blaze_noise_ridged_initialize(&ridged, linear);
+  ridged.octaves    = 3U;
+  ridged.gain       = 0.5;
+  ridged.normalized = FALSE;
+  /* Octave values 0.125, 0.25, 0.5; each signal is gated by the previous signal times gain. */
+  signals[0] = 0.875 * 0.875;
+  signals[1] = 0.75 * 0.75 * (signals[0] * 0.5);
+  signals[2] = 0.5 * 0.5 * (signals[1] * 0.5);
+  expected   = signals[0] + (0.5 * signals[1]) + (0.25 * signals[2]);
+  source     = blaze_noise_ridged_source_make(&ridged);
+  b_noise_test_expect_value(source, 0.125, 0.0, 0.0, expected);
+  ridged.normalized = TRUE;
+  b_noise_test_expect_value(source, 0.125, 0.0, 0.0, expected / 1.75);
+  /* Feedback above one clamps, so the second signal is ungated. */
+  ridged.gain    = 8.0;
+  ridged.octaves = 2U;
+  b_noise_test_expect_value(source, 0.125, 0.0, 0.0, (signals[0] + (0.5 * 0.5625)) / 1.5);
+
+  blaze_noise_warp_initialize(&warp, linear);
+  source = blaze_noise_warp_source_make(&warp);
+  b_noise_test_expect_value(source, 1.0, 2.0, 3.0, 14.0);
+  warp.amplitude = 0.5;
+  warp.frequency = 2.0;
+  /* The linear self-warp samples N(2p + offset) once per displacement axis. */
+  displacement.x = 28.0 + warp.component_offsets[0].x + (2.0 * warp.component_offsets[0].y) + (3.0 * warp.component_offsets[0].z);
+  displacement.y = 28.0 + warp.component_offsets[1].x + (2.0 * warp.component_offsets[1].y) + (3.0 * warp.component_offsets[1].z);
+  displacement.z = 28.0 + warp.component_offsets[2].x + (2.0 * warp.component_offsets[2].y) + (3.0 * warp.component_offsets[2].z);
+  expected       = 14.0 + (0.5 * (displacement.x + (2.0 * displacement.y) + (3.0 * displacement.z)));
+  b_noise_test_expect_value(source, 1.0, 2.0, 3.0, expected);
+}
+
+static void b_noise_test_layer_failures(void) {
+  BNoiseSource     linear;
+  BNoiseSource     failing;
+  BNoiseSource     source;
+  BNoiseTransform  transform;
+  BNoiseFbm        fbm;
+  BNoiseRidged     ridged;
+  BNoiseDomainWarp warp;
+  BNoiseGenerator  generator;
+
+  linear.sample  = b_noise_test_linear_sample;
+  linear.context = NULL;
+  /* Any non-NULL context selects the failing path. */
+  failing.sample  = b_noise_test_linear_sample;
+  failing.context = &failing;
+
+  blaze_noise_transform_initialize(&transform, linear);
+  source              = blaze_noise_transform_source_make(&transform);
+  transform.frequency = REAL64_MAX_VAL;
+  b_noise_test_expect_failure(source, 2.0, 0.0, 0.0, GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE);
+  transform.frequency = 1.0;
+  transform.amplitude = REAL64_MAX_VAL;
+  b_noise_test_expect_failure(source, 1.0, 2.0, 3.0, GLOBAL_BLAZE_ERROR_NOISE_VALUE_RANGE);
+  transform.amplitude = 1.0;
+  transform.source    = failing;
+  b_noise_test_expect_failure(source, 1.0, 2.0, 3.0, GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT);
+
+  blaze_noise_fbm_initialize(&fbm, linear);
+  source      = blaze_noise_fbm_source_make(&fbm);
+  fbm.octaves = 0U;
+  b_noise_test_expect_failure(source, 1.0, 2.0, 3.0, GLOBAL_BLAZE_ERROR_NOISE_INVALID_COMPOSITION);
+  fbm.octaves = BLAZE_NOISE_OCTAVE_COUNT_MAX + 1U;
+  b_noise_test_expect_failure(source, 1.0, 2.0, 3.0, GLOBAL_BLAZE_ERROR_NOISE_INVALID_COMPOSITION);
+  fbm.octaves     = 2U;
+  fbm.persistence = -1.0;
+  b_noise_test_expect_failure(source, 1.0, 2.0, 3.0, GLOBAL_BLAZE_ERROR_NOISE_INVALID_COMPOSITION);
+  fbm.persistence = 0.5;
+  fbm.source      = failing;
+  b_noise_test_expect_failure(source, 1.0, 2.0, 3.0, GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT);
+
+  blaze_noise_ridged_initialize(&ridged, failing);
+  b_noise_test_expect_failure(blaze_noise_ridged_source_make(&ridged), 1.0, 2.0, 3.0, GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT);
+
+  blaze_noise_warp_initialize(&warp, linear);
+  source           = blaze_noise_warp_source_make(&warp);
+  warp.warp_source = failing;
+  b_noise_test_expect_failure(source, 1.0, 2.0, 3.0, GLOBAL_BLAZE_ERROR_NOISE_SEARCH_LIMIT);
+
+  /* Generator sources report non-finite coordinates instead of asserting. */
+  blaze_noise_perlin_initialize(&generator, 1U);
+  b_noise_test_expect_failure(blaze_noise_source_make_perlin(&generator), blaze_numerics_expf64(1000.0), 0.0, 0.0,
+                              GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE);
+}
+
+static void b_noise_test_generator_sources(void) {
+  BNoiseGenerator  perlin;
+  BNoiseGenerator  simplex;
+  BNoiseGenerator  value;
+  BNoiseTransform  transform;
+  BNoiseDomainWarp warp;
+  BNoiseFbm        fbm;
+
+  blaze_noise_perlin_initialize(&perlin, 3U);
+  blaze_noise_simplex_initialize(&simplex, 3U);
+  blaze_noise_value_initialize(&value, 3U);
+
+  b_noise_test_expect_value(blaze_noise_source_make_perlin(&perlin), 0.3125, -1.4375, 2.6875,
+                            blaze_noise_perlin_generate(&perlin, 0.3125, -1.4375, 2.6875));
+  b_noise_test_expect_value(blaze_noise_source_make_simplex(&simplex), 0.3125, -1.4375, 2.6875,
+                            blaze_noise_simplex_generate(&simplex, 0.3125, -1.4375, 2.6875));
+  b_noise_test_expect_value(blaze_noise_source_make_value(&value), 0.3125, -1.4375, 2.6875,
+                            blaze_noise_value_generate(&value, 0.3125, -1.4375, 2.6875));
+
+  /* A chain of neutral layers must reproduce its generator. */
+  blaze_noise_transform_initialize(&transform, blaze_noise_source_make_perlin_improved(&perlin));
+  blaze_noise_warp_initialize(&warp, blaze_noise_transform_source_make(&transform));
+  blaze_noise_fbm_initialize(&fbm, blaze_noise_warp_source_make(&warp));
+  b_noise_test_expect_value(blaze_noise_fbm_source_make(&fbm), 0.3125, -1.4375, 2.6875,
+                            blaze_noise_perlin_improved_generate(&perlin, 0.3125, -1.4375, 2.6875));
+}
+
+static void b_noise_test_voronoi_source(void) {
+  real64               weights[3] = {2.0, 3.0, 4.0};
+  BNoiseGenerator      generator;
+  BNoiseVoronoiSource  settings;
+  BNoiseVoronoiFeature features[3];
+  BNoiseSource         source;
+  NexusError          *error;
+
+  blaze_noise_voronoi_initialize(&generator, 21U);
+  blaze_noise_voronoi_source_initialize(&settings, &generator);
+  source = blaze_noise_voronoi_source_make(&settings);
+  error  = blaze_noise_voronoi_generate(&generator, 0.3125, -1.4375, 2.6875, BNDM_EUCLIDEAN, 2.0, 3U, features);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Voronoi source reference failed");
+
+  b_noise_test_expect_value(source, 0.3125, -1.4375, 2.6875, features[0].distance);
+  settings.rank = 3U;
+  b_noise_test_expect_value(source, 0.3125, -1.4375, 2.6875, features[2].distance);
+  settings.output = BNVO_DIFFERENCE;
+  b_noise_test_expect_value(source, 0.3125, -1.4375, 2.6875, features[1].distance - features[0].distance);
+  settings.output = BNVO_FEATURE_VALUE;
+  b_noise_test_expect_value(source, 0.3125, -1.4375, 2.6875, (real64)(features[2].identifier >> 11U) / 9007199254740992.0);
+
+  settings.output      = BNVO_DISTANCE;
+  settings.distance    = b_noise_test_voronoi_weighted_distance;
+  settings.lower_bound = b_noise_test_voronoi_weighted_distance;
+  settings.user_data   = weights;
+  error                = blaze_noise_voronoi_generate_custom(&generator, 0.3125, -1.4375, 2.6875, b_noise_test_voronoi_weighted_distance,
+                                                             b_noise_test_voronoi_weighted_distance, weights, 8U, 3U, features);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Custom Voronoi source reference failed");
+  b_noise_test_expect_value(source, 0.3125, -1.4375, 2.6875, features[2].distance);
+
+  settings.rank = 0U;
+  b_noise_test_expect_failure(source, 0.0, 0.0, 0.0, GLOBAL_BLAZE_ERROR_NOISE_INVALID_FEATURE_COUNT);
+  settings.rank = BLAZE_NOISE_VORONOI_RANK_MAX + 1U;
+  b_noise_test_expect_failure(source, 0.0, 0.0, 0.0, GLOBAL_BLAZE_ERROR_NOISE_INVALID_FEATURE_COUNT);
+  settings.rank   = 1U;
+  settings.output = BNVO_COUNT;
+  b_noise_test_expect_failure(source, 0.0, 0.0, 0.0, GLOBAL_BLAZE_ERROR_NOISE_INVALID_COMPOSITION);
+}
+
 int main(void) {
   BNoiseGenerator generator;
   real64          expected;
@@ -407,6 +1096,14 @@ int main(void) {
   b_noise_test_boundaries(&generator, blaze_noise_perlin_improved_generate, TRUE);
   b_noise_test_simplex();
   b_noise_test_value();
+  b_noise_test_voronoi();
+  b_noise_test_voronoi_jitter();
+  b_noise_test_value_interpolation();
+  b_noise_test_period();
+  b_noise_test_layers();
+  b_noise_test_layer_failures();
+  b_noise_test_generator_sources();
+  b_noise_test_voronoi_source();
 
   return 0;
 }

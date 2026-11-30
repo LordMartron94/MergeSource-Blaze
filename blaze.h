@@ -5261,6 +5261,119 @@ B_RECT(BVector2u64, BVector2u64, Vector2u64)
 
 #undef B_RECT
 
+/*
+Summary: a 2D affine transform, mapping (x, y) to
+  (xx * x + xy * y + tx, yx * x + yy * y + ty).
+Fields:
+  xx, yx  where the x axis goes
+  xy, yy  where the y axis goes
+  tx, ty  where the origin goes
+*/
+typedef struct BAffine2f32 {
+  real32 xx;
+  real32 yx;
+  real32 xy;
+  real32 yy;
+  real32 tx;
+  real32 ty;
+} BAffine2f32;
+
+/* Summary: a transform from its axes and origin. */
+static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_make(real32 xx, real32 yx, real32 xy, real32 yy, real32 tx, real32 ty) {
+  BAffine2f32 result;
+
+  result.xx = xx;
+  result.yx = yx;
+  result.xy = xy;
+  result.yy = yy;
+  result.tx = tx;
+  result.ty = ty;
+
+  return result;
+}
+
+/* Summary: the transform that changes nothing. */
+static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_identity_make(void) {
+  return blaze_affine2f32_make(1.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F);
+}
+
+/* Summary: moves points by (x, y). */
+static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_translation_make(real32 x, real32 y) {
+  return blaze_affine2f32_make(1.0F, 0.0F, 0.0F, 1.0F, x, y);
+}
+
+/* Summary: scales about the origin by x and y. */
+static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_scale_make(real32 x, real32 y) {
+  return blaze_affine2f32_make(x, 0.0F, 0.0F, y, 0.0F, 0.0F);
+}
+
+/* Summary: turns about the origin by radians, from the x axis towards the y axis. */
+static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_rotation_make(real32 radians) {
+  real32 cosine;
+  real32 sine;
+
+  cosine = blaze_numerics_cosf32(radians);
+  sine   = blaze_numerics_sinf32(radians);
+
+  return blaze_affine2f32_make(cosine, sine, -sine, cosine, 0.0F, 0.0F);
+}
+
+/* Summary: the transform applying inner first and then outer. */
+static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_multiply(BAffine2f32 outer, BAffine2f32 inner) {
+  return blaze_affine2f32_make((outer.xx * inner.xx) + (outer.xy * inner.yx), (outer.yx * inner.xx) + (outer.yy * inner.yx),
+                               (outer.xx * inner.xy) + (outer.xy * inner.yy), (outer.yx * inner.xy) + (outer.yy * inner.yy),
+                               (outer.xx * inner.tx) + (outer.xy * inner.ty) + outer.tx, (outer.yx * inner.tx) + (outer.yy * inner.ty) + outer.ty);
+}
+
+/* Summary: where a transform takes a point. */
+static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_point_apply(BAffine2f32 transform, BVector2f32 point) {
+  return blaze_vector2f32_make((transform.xx * point.x) + (transform.xy * point.y) + transform.tx,
+                               (transform.yx * point.x) + (transform.yy * point.y) + transform.ty);
+}
+
+/* Summary: where a transform takes a direction, which translation does not move. */
+static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_vector_apply(BAffine2f32 transform, BVector2f32 vector) {
+  return blaze_vector2f32_make((transform.xx * vector.x) + (transform.xy * vector.y), (transform.yx * vector.x) + (transform.yy * vector.y));
+}
+
+/* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
+static NEXUS_MAYBE_UNUSED real32 blaze_affine2f32_determinant_get(BAffine2f32 transform) {
+  return (transform.xx * transform.yy) - (transform.xy * transform.yx);
+}
+
+/*
+Summary: the transform undoing another.
+Params: out  out; written only on success
+Returns: FALSE when the transform flattens the plane or its determinant is not
+  finite.
+Errors: a NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_affine2f32_invert(BAffine2f32 transform, BAffine2f32 *out) {
+  real32 determinant;
+  real32 inverse;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "affine inversion needs an output");
+
+  determinant = blaze_affine2f32_determinant_get(transform);
+
+  /* A zero, infinite or undefined determinant fails both comparisons or gives no finite reciprocal. */
+  if (!(determinant > 0.0F || determinant < 0.0F)) {
+    return FALSE;
+  }
+
+  inverse = 1.0F / determinant;
+
+  if (!(inverse > -REAL32_MAX_VAL && inverse < REAL32_MAX_VAL) || inverse == 0.0F) {
+    return FALSE;
+  }
+
+  *out = blaze_affine2f32_make(transform.yy * inverse, -transform.yx * inverse, -transform.xy * inverse, transform.xx * inverse,
+                               ((transform.xy * transform.ty) - (transform.yy * transform.tx)) * inverse,
+                               ((transform.yx * transform.tx) - (transform.xx * transform.ty)) * inverse);
+
+  return TRUE;
+}
+
 /* -------------------------------------------------------------------------- */
 /* COLOR                                                                      */
 /* -------------------------------------------------------------------------- */

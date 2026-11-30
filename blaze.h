@@ -2077,12 +2077,32 @@ intermediate overflow and underflow. Values own no resources or shared state.
 */
 
 /*
-Summary: 2D vector with f_real components.
+Summary: a 2D vector with the selected component type.
 */
-typedef struct BVector2f {
-  f_real x;
-  f_real y;
-} BVector2f;
+#define B_VECTOR2(component_type, label)                                                                                                             \
+  typedef struct BVector2##label {                                                                                                                   \
+    component_type x;                                                                                                                                \
+    component_type y;                                                                                                                                \
+  } BVector2##label;
+
+/* Floating-point vectors. */
+B_VECTOR2(f_real, f)
+B_VECTOR2(real32, f32)
+B_VECTOR2(real64, f64)
+
+/* Signed integer vectors. */
+B_VECTOR2(int8, i8)
+B_VECTOR2(int16, i16)
+B_VECTOR2(int32, i32)
+B_VECTOR2(int64, i64)
+
+/* Unsigned integer vectors. */
+B_VECTOR2(uint8, u8)
+B_VECTOR2(uint16, u16)
+B_VECTOR2(uint32, u32)
+B_VECTOR2(uint64, u64)
+
+#undef B_VECTOR2
 
 /*
 Summary: construct a BVector2f from its components.
@@ -2213,14 +2233,6 @@ static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_magnitude(BVector2f vector) {
 }
 
 /*
-Summary: 2D vector with real32 components.
-*/
-typedef struct BVector2f32 {
-  real32 x;
-  real32 y;
-} BVector2f32;
-
-/*
 Summary: construct a BVector2f32 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_make(real32 x_value, real32 y_value) {
@@ -2349,14 +2361,6 @@ static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_magnitude(BVector2f32 vector) 
 }
 
 /*
-Summary: 2D vector with real64 components.
-*/
-typedef struct BVector2f64 {
-  real64 x;
-  real64 y;
-} BVector2f64;
-
-/*
 Summary: construct a BVector2f64 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_make(real64 x_value, real64 y_value) {
@@ -2483,14 +2487,6 @@ Summary: compute the Euclidean length of a BVector2f64.
 static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_magnitude(BVector2f64 vector) {
   return blaze_numerics_hypotf64(vector.x, vector.y);
 }
-
-/*
-Summary: 2D vector with int8 components.
-*/
-typedef struct BVector2i8 {
-  int8 x;
-  int8 y;
-} BVector2i8;
 
 /*
 Summary: construct a BVector2i8 from its components.
@@ -2626,14 +2622,6 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector2i8_magnitude(BVector2i8 vector) {
 }
 
 /*
-Summary: 2D vector with int16 components.
-*/
-typedef struct BVector2i16 {
-  int16 x;
-  int16 y;
-} BVector2i16;
-
-/*
 Summary: construct a BVector2i16 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_make(int16 x_value, int16 y_value) {
@@ -2765,14 +2753,6 @@ Summary: compute the Euclidean length of a BVector2i16.
 static NEXUS_MAYBE_UNUSED real64 blaze_vector2i16_magnitude(BVector2i16 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
-
-/*
-Summary: 2D vector with int32 components.
-*/
-typedef struct BVector2i32 {
-  int32 x;
-  int32 y;
-} BVector2i32;
 
 /*
 Summary: construct a BVector2i32 from its components.
@@ -2908,14 +2888,6 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector2i32_magnitude(BVector2i32 vector) 
 }
 
 /*
-Summary: 2D vector with int64 components.
-*/
-typedef struct BVector2i64 {
-  int64 x;
-  int64 y;
-} BVector2i64;
-
-/*
 Summary: construct a BVector2i64 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_make(int64 x_value, int64 y_value) {
@@ -3049,14 +3021,6 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector2i64_magnitude(BVector2i64 vector) 
 }
 
 /*
-Summary: 2D vector with uint8 components.
-*/
-typedef struct BVector2u8 {
-  uint8 x;
-  uint8 y;
-} BVector2u8;
-
-/*
 Summary: construct a BVector2u8 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_make(uint8 x_value, uint8 y_value) {
@@ -3183,14 +3147,6 @@ Summary: compute the Euclidean length of a BVector2u8.
 static NEXUS_MAYBE_UNUSED real64 blaze_vector2u8_magnitude(BVector2u8 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
-
-/*
-Summary: 2D vector with uint16 components.
-*/
-typedef struct BVector2u16 {
-  uint16 x;
-  uint16 y;
-} BVector2u16;
 
 /*
 Summary: construct a BVector2u16 from its components.
@@ -3321,14 +3277,6 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector2u16_magnitude(BVector2u16 vector) 
 }
 
 /*
-Summary: 2D vector with uint32 components.
-*/
-typedef struct BVector2u32 {
-  uint32 x;
-  uint32 y;
-} BVector2u32;
-
-/*
 Summary: construct a BVector2u32 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_make(uint32 x_value, uint32 y_value) {
@@ -3455,14 +3403,6 @@ Summary: compute the Euclidean length of a BVector2u32.
 static NEXUS_MAYBE_UNUSED real64 blaze_vector2u32_magnitude(BVector2u32 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
-
-/*
-Summary: 2D vector with uint64 components.
-*/
-typedef struct BVector2u64 {
-  uint64 x;
-  uint64 y;
-} BVector2u64;
 
 /*
 Summary: construct a BVector2u64 from its components.
@@ -3593,13 +3533,33 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector2u64_magnitude(BVector2u64 vector) 
 }
 
 /*
-Summary: 3D vector with f_real components.
+Summary: a 3D vector with the selected component type.
 */
-typedef struct BVector3f {
-  f_real x;
-  f_real y;
-  f_real z;
-} BVector3f;
+#define B_VECTOR3(component_type, label)                                                                                                             \
+  typedef struct BVector3##label {                                                                                                                   \
+    component_type x;                                                                                                                                \
+    component_type y;                                                                                                                                \
+    component_type z;                                                                                                                                \
+  } BVector3##label;
+
+/* Floating-point vectors. */
+B_VECTOR3(f_real, f)
+B_VECTOR3(real32, f32)
+B_VECTOR3(real64, f64)
+
+/* Signed integer vectors. */
+B_VECTOR3(int8, i8)
+B_VECTOR3(int16, i16)
+B_VECTOR3(int32, i32)
+B_VECTOR3(int64, i64)
+
+/* Unsigned integer vectors. */
+B_VECTOR3(uint8, u8)
+B_VECTOR3(uint16, u16)
+B_VECTOR3(uint32, u32)
+B_VECTOR3(uint64, u64)
+
+#undef B_VECTOR3
 
 /*
 Summary: construct a BVector3f from its components.
@@ -3739,15 +3699,6 @@ static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_magnitude(BVector3f vector) {
 }
 
 /*
-Summary: 3D vector with real32 components.
-*/
-typedef struct BVector3f32 {
-  real32 x;
-  real32 y;
-  real32 z;
-} BVector3f32;
-
-/*
 Summary: construct a BVector3f32 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_make(real32 x_value, real32 y_value, real32 z_value) {
@@ -3885,15 +3836,6 @@ static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_magnitude(BVector3f32 vector) 
 }
 
 /*
-Summary: 3D vector with real64 components.
-*/
-typedef struct BVector3f64 {
-  real64 x;
-  real64 y;
-  real64 z;
-} BVector3f64;
-
-/*
 Summary: construct a BVector3f64 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_make(real64 x_value, real64 y_value, real64 z_value) {
@@ -4029,15 +3971,6 @@ Summary: compute the Euclidean length of a BVector3f64.
 static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_magnitude(BVector3f64 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(vector.x, vector.y), vector.z);
 }
-
-/*
-Summary: 3D vector with int8 components.
-*/
-typedef struct BVector3i8 {
-  int8 x;
-  int8 y;
-  int8 z;
-} BVector3i8;
 
 /*
 Summary: construct a BVector3i8 from its components.
@@ -4184,15 +4117,6 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector3i8_magnitude(BVector3i8 vector) {
 }
 
 /*
-Summary: 3D vector with int16 components.
-*/
-typedef struct BVector3i16 {
-  int16 x;
-  int16 y;
-  int16 z;
-} BVector3i16;
-
-/*
 Summary: construct a BVector3i16 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_make(int16 x_value, int16 y_value, int16 z_value) {
@@ -4335,15 +4259,6 @@ Summary: compute the Euclidean length of a BVector3i16.
 static NEXUS_MAYBE_UNUSED real64 blaze_vector3i16_magnitude(BVector3i16 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
 }
-
-/*
-Summary: 3D vector with int32 components.
-*/
-typedef struct BVector3i32 {
-  int32 x;
-  int32 y;
-  int32 z;
-} BVector3i32;
 
 /*
 Summary: construct a BVector3i32 from its components.
@@ -4490,15 +4405,6 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector3i32_magnitude(BVector3i32 vector) 
 }
 
 /*
-Summary: 3D vector with int64 components.
-*/
-typedef struct BVector3i64 {
-  int64 x;
-  int64 y;
-  int64 z;
-} BVector3i64;
-
-/*
 Summary: construct a BVector3i64 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_make(int64 x_value, int64 y_value, int64 z_value) {
@@ -4643,15 +4549,6 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector3i64_magnitude(BVector3i64 vector) 
 }
 
 /*
-Summary: 3D vector with uint8 components.
-*/
-typedef struct BVector3u8 {
-  uint8 x;
-  uint8 y;
-  uint8 z;
-} BVector3u8;
-
-/*
 Summary: construct a BVector3u8 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_make(uint8 x_value, uint8 y_value, uint8 z_value) {
@@ -4787,15 +4684,6 @@ Summary: compute the Euclidean length of a BVector3u8.
 static NEXUS_MAYBE_UNUSED real64 blaze_vector3u8_magnitude(BVector3u8 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
 }
-
-/*
-Summary: 3D vector with uint16 components.
-*/
-typedef struct BVector3u16 {
-  uint16 x;
-  uint16 y;
-  uint16 z;
-} BVector3u16;
 
 /*
 Summary: construct a BVector3u16 from its components.
@@ -4935,15 +4823,6 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector3u16_magnitude(BVector3u16 vector) 
 }
 
 /*
-Summary: 3D vector with uint32 components.
-*/
-typedef struct BVector3u32 {
-  uint32 x;
-  uint32 y;
-  uint32 z;
-} BVector3u32;
-
-/*
 Summary: construct a BVector3u32 from its components.
 */
 static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_make(uint32 x_value, uint32 y_value, uint32 z_value) {
@@ -5079,15 +4958,6 @@ Summary: compute the Euclidean length of a BVector3u32.
 static NEXUS_MAYBE_UNUSED real64 blaze_vector3u32_magnitude(BVector3u32 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
 }
-
-/*
-Summary: 3D vector with uint64 components.
-*/
-typedef struct BVector3u64 {
-  uint64 x;
-  uint64 y;
-  uint64 z;
-} BVector3u64;
 
 /*
 Summary: construct a BVector3u64 from its components.
@@ -5269,16 +5139,30 @@ could express neither mirroring nor the inverse of a translation. Integer
 arithmetic wraps, as it does for integer vectors.
 */
 /*
-Summary: a 2D affine transform with f_real components.
+Summary: a 2D affine transform with the selected component type.
 */
-typedef struct BAffine2f {
-  f_real xx;
-  f_real yx;
-  f_real xy;
-  f_real yy;
-  f_real tx;
-  f_real ty;
-} BAffine2f;
+#define B_AFFINE2(component_type, label)                                                                                                             \
+  typedef struct BAffine2##label {                                                                                                                   \
+    component_type xx;                                                                                                                               \
+    component_type yx;                                                                                                                               \
+    component_type xy;                                                                                                                               \
+    component_type yy;                                                                                                                               \
+    component_type tx;                                                                                                                               \
+    component_type ty;                                                                                                                               \
+  } BAffine2##label;
+
+/* Floating-point affine transforms. */
+B_AFFINE2(f_real, f)
+B_AFFINE2(real32, f32)
+B_AFFINE2(real64, f64)
+
+/* Signed integer affine transforms. */
+B_AFFINE2(int8, i8)
+B_AFFINE2(int16, i16)
+B_AFFINE2(int32, i32)
+B_AFFINE2(int64, i64)
+
+#undef B_AFFINE2
 
 /* Summary: a transform from its axes and origin. */
 static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_make(f_real xx, f_real yx, f_real xy, f_real yy, f_real tx, f_real ty) {
@@ -5385,18 +5269,6 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2f_invert(BAffine2f transform, BAf
   return TRUE;
 }
 
-/*
-Summary: a 2D affine transform with real32 components.
-*/
-typedef struct BAffine2f32 {
-  real32 xx;
-  real32 yx;
-  real32 xy;
-  real32 yy;
-  real32 tx;
-  real32 ty;
-} BAffine2f32;
-
 /* Summary: a transform from its axes and origin. */
 static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_make(real32 xx, real32 yx, real32 xy, real32 yy, real32 tx, real32 ty) {
   BAffine2f32 result;
@@ -5501,18 +5373,6 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2f32_invert(BAffine2f32 transform,
 
   return TRUE;
 }
-
-/*
-Summary: a 2D affine transform with real64 components.
-*/
-typedef struct BAffine2f64 {
-  real64 xx;
-  real64 yx;
-  real64 xy;
-  real64 yy;
-  real64 tx;
-  real64 ty;
-} BAffine2f64;
 
 /* Summary: a transform from its axes and origin. */
 static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_make(real64 xx, real64 yx, real64 xy, real64 yy, real64 tx, real64 ty) {
@@ -5619,18 +5479,6 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2f64_invert(BAffine2f64 transform,
   return TRUE;
 }
 
-/*
-Summary: a 2D affine transform with int8 components.
-*/
-typedef struct BAffine2i8 {
-  int8 xx;
-  int8 yx;
-  int8 xy;
-  int8 yy;
-  int8 tx;
-  int8 ty;
-} BAffine2i8;
-
 /* Summary: a transform from its axes and origin. */
 static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_make(int8 xx, int8 yx, int8 xy, int8 yy, int8 tx, int8 ty) {
   BAffine2i8 result;
@@ -5721,18 +5569,6 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2i8_invert(BAffine2i8 transform, B
 
   return TRUE;
 }
-
-/*
-Summary: a 2D affine transform with int16 components.
-*/
-typedef struct BAffine2i16 {
-  int16 xx;
-  int16 yx;
-  int16 xy;
-  int16 yy;
-  int16 tx;
-  int16 ty;
-} BAffine2i16;
 
 /* Summary: a transform from its axes and origin. */
 static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_make(int16 xx, int16 yx, int16 xy, int16 yy, int16 tx, int16 ty) {
@@ -5825,18 +5661,6 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2i16_invert(BAffine2i16 transform,
   return TRUE;
 }
 
-/*
-Summary: a 2D affine transform with int32 components.
-*/
-typedef struct BAffine2i32 {
-  int32 xx;
-  int32 yx;
-  int32 xy;
-  int32 yy;
-  int32 tx;
-  int32 ty;
-} BAffine2i32;
-
 /* Summary: a transform from its axes and origin. */
 static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_make(int32 xx, int32 yx, int32 xy, int32 yy, int32 tx, int32 ty) {
   BAffine2i32 result;
@@ -5924,18 +5748,6 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2i32_invert(BAffine2i32 transform,
 
   return TRUE;
 }
-
-/*
-Summary: a 2D affine transform with int64 components.
-*/
-typedef struct BAffine2i64 {
-  int64 xx;
-  int64 yx;
-  int64 xy;
-  int64 yy;
-  int64 tx;
-  int64 ty;
-} BAffine2i64;
 
 /* Summary: a transform from its axes and origin. */
 static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_make(int64 xx, int64 yx, int64 xy, int64 yy, int64 tx, int64 ty) {

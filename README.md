@@ -93,7 +93,8 @@ and numeric-semantics decisions as a draft for Mr. Hoorn to finalize.
 
 ## Vectors
 
-Two- and three-component vectors use `BVector2<suffix>` and `BVector3<suffix>`:
+Two-, three-, and four-component vectors use `BVector2<suffix>`,
+`BVector3<suffix>`, and `BVector4<suffix>`:
 
 - `f`: Nexus's configurable `f_real`.
 - `f32` / `f64`: `real32` / `real64`.
@@ -102,8 +103,8 @@ Two- and three-component vectors use `BVector2<suffix>` and `BVector3<suffix>`:
 
 Each family provides `make`, `add`, `subtract`, `multiply`, `divide`,
 `add_scalar`, `subtract_scalar`, `multiply_scalar`, `divide_scalar`,
-`dot`, and `magnitude`, prefixed with `blaze_vector2<suffix>_` or
-`blaze_vector3<suffix>_`. Arithmetic returns a new value. Vector multiplication
+`dot`, and `magnitude`, prefixed with `blaze_vector2<suffix>_`,
+`blaze_vector3<suffix>_`, or `blaze_vector4<suffix>_`. Arithmetic returns a new value. Vector multiplication
 and division operate componentwise; scalar operations place the scalar on the
 right and apply it to each component.
 
@@ -137,6 +138,209 @@ its compass directions and uses `BVector3f64` for movement actions.
 
 With CMake testing enabled, `blaze_vectors_f32_tests` and
 `blaze_vectors_f64_tests` exercise both `f_real` precision settings.
+
+All dimensions also provide `magnitude_squared`, `distance`, componentwise
+`min`, `max`, `clamp`, and `lerp`. Integer interpolation returns a floating
+`BVector<N>f64`, following scalar integer interpolation. Signed and floating
+vectors provide `negate`; 2D/3D variants provide signed `cross`. Floating
+variants provide `normalize` and `reflect` about a unit normal. Normalize
+scales before computing the length, so large or subnormal finite inputs can
+be normalized without first overflowing or underflowing their squared norm.
+It returns `FALSE` for zero or non-finite inputs and preserves the output.
+
+## Matrices and quaternions
+
+`BMatrix2<suffix>`, `BMatrix3<suffix>`, and `BMatrix4<suffix>` cover every
+vector scalar suffix. Their `elements[row][column]` arrays are contiguous
+and row-major. Matrices act on column vectors: `multiply(a,b,out)` applies
+`b` first, matching affine composition. Every operation uses borrowed
+pointers; output may alias either operand. No heap storage is used.
+
+Each `blaze_matrix<N><suffix>_` family supplies `zero_make`, `identity_make`,
+`add`, `subtract`, `multiply_scalar`, `multiply`, `transpose`, `vector_apply`,
+`trace_get`, and `determinant_get`. Fixed-size arithmetic is expanded in the
+header; input matrices pass through pointers rather than large value copies.
+The determinant is an algebraic expansion in component arithmetic. Signed
+intermediates must be representable; unsigned arithmetic wraps. Floating
+determinants can overflow or lose accuracy through cancellation.
+
+Floating matrices also provide `solve` and `invert`. Partial pivoting and
+bounded stack storage handle every right-hand side using one elimination,
+including all columns of an inverse. Failure returns `FALSE`, preserving the
+output, for a singular matrix, non-finite input, or arithmetic overflow.
+There is no arbitrary epsilon cutoff that rejects every sufficiently small
+matrix. A successful solve is not a condition-number guarantee; check the
+residual and conditioning when the application needs that assurance. Prefer
+`solve` to constructing an inverse merely to solve one system.
+The matrix implementations share `src/b_matrices.c`; types and fixed-size
+header operations retain their typed API names.
+
+### Runtime-sized matrices
+
+`BMatrixNd<suffix>` is a mutable view and `BMatrixNdConst<suffix>` a read-only
+view, for every existing scalar suffix. Dimensions are positive runtime
+row/column counts, so these cover rectangular M×K and K×N products as well as
+arbitrary square sizes. A view borrows an actual scalar array; the caller
+keeps that storage alive throughout every use.
+
+`blaze_matrixnd<suffix>_view_make` and `const_view_make` take the array,
+row/column counts, row stride in elements, and accessible capacity in elements.
+They check dimensions, capacity and span arithmetic before committing the
+descriptor. `read_view_get` projects a mutable view into a read-only one.
+Rows can contain padding; operations preserve it. There is no implicit
+allocation, resize, or storage ownership transfer.
+
+The runtime families provide `fill`, `identity_set`, `add`, `subtract`,
+`multiply_scalar`, `multiply`, `transpose`, and `trace_get`. Multiplication
+checks the M×K / K×N / M×N shapes and walks rows with a reused left coefficient.
+Out-of-place transpose uses 32×32 tiles. Exact in-place square transpose is
+supported. Elementwise output may exactly alias an input; partial overlaps
+are rejected. Multiplication requires a separate output span. Overlap tests
+conservatively include padding, and shape/overlap failures leave output alone.
+
+Floating runtime families also provide `workspace_count_get`, `solve`,
+`invert`, and `determinant_get`. Solve accepts multiple right-hand sides as
+an N×R read view and an N×R output view. Partial pivoting works in packed
+copies in caller-provided scratch; outputs can alias inputs and are committed
+only on success. Scratch must be disjoint from every input/output span.
+`workspace_count_get(N, R, &count)` reports required scalar elements:
+
+- N² + N×R for solve.
+- 2×N² for inverse, using R = N.
+- N² for determinant, using R = 0.
+
+No decomposition allocates or recurses. Determinants use a normalized
+mantissa/exponent product so small and large pivots do not prematurely zero
+or overflow an otherwise representable result. Singular determinants return
+zero successfully; singular solves/inverses return `BMS_SINGULAR`. Other
+statuses distinguish invalid descriptors, shape mismatch, insufficient
+workspace, forbidden overlap, and non-finite input/arithmetic. Ordinary
+floating elementwise/multiply operations retain the component's IEEE behavior;
+the decomposition operations explicitly reject non-finite values.
+
+```c
+BMatrix3f64 transform;
+BVector3f64 point;
+BVector3f64 mapped;
+
+blaze_matrix3f64_identity_make(&transform);
+transform.elements[0][2] = 5.0;
+point = blaze_vector3f64_make(2.0, 3.0, 1.0);
+blaze_matrix3f64_vector_apply(&transform, &point, &mapped);
+```
+
+`BQuaternionf`, `BQuaternionf32`, and `BQuaternionf64` provide Hamilton
+quaternions with imaginary `x/y/z` and real `w`. Their families provide
+`make`, `identity_make`, `conjugate`, `dot`, `multiply`, `normalize`,
+`axis_angle_make`, and `vector_apply`. Axis-angle input uses radians and a
+nonzero axis, normalized internally. Applying a quaternion requires a unit
+quaternion. Composition applies the right operand first.
+
+New configurable-precision APIs dispatch in the header to fixed `f32` or
+`f64` implementations. A client's `NEXUS_FLOAT_DOUBLE_PRECISION` setting
+therefore need not match the shared library's default. Matrix and calculus
+`f` types alias the corresponding fixed-width storage; existing vector types
+retain their original definitions.
+
+## Polynomials and calculus
+
+`blaze_numerics_midpoint`, `midpointf32`, and `midpointf64` average finite
+endpoints without prematurely overflowing a sum or halving subnormal values.
+The calculus routines use them for interval centers, and compute half-widths
+from the endpoint difference whenever that difference is representable.
+
+Polynomial coefficient arrays use ascending powers: `[1, 2, 3]` represents
+`1 + 2*x + 3*x*x`. The `blaze_polynomial_` family provides `evaluate`,
+`derivative_evaluate`, `derivative_get`, `antiderivative_get`, and
+`integral_between`, with unsuffixed `f_real` and `f32`/`f64` suffixes.
+Coefficient differentiation and antiderivatives are algebraic rules, subject
+to floating rounding. They permit in-place transformation when the caller
+provides enough space. A constant derivative still has one zero coefficient;
+an antiderivative needs one extra slot. Horner evaluation costs O(count)
+time and constant additional storage. Definite integration subtracts two
+Horner antiderivatives; close bounds or cancellation may lose accuracy.
+
+The `blaze_calculus_` family uses the same floating suffixes and owns its
+algorithms. It uses existing scalar square-root/arithmetic primitives, but
+does not call an external differentiation, integration, or root solver.
+
+- `differentiate`: first or second central differences with Richardson
+  extrapolation, roundoff estimates, and at most 12 refinement levels.
+- `integrate`: adaptive embedded Gauss–Kronrod 7/15 quadrature on finite
+  intervals. A caller-owned max-error heap chooses the next split in
+  O(log workspace_count), without allocation or recursive stack growth.
+  Reversed bounds negate the result; equal bounds need no evaluations.
+- `root_find`: safeguarded secant iterations interleaved with bisection.
+  A continuous function and an initial sign-changing bracket are required.
+
+The callback returns the selected scalar and accepts a borrowed context.
+Each call takes explicit absolute/relative tolerances and an evaluation
+budget, and writes a `BCalculusResult<suffix>` containing the best completed
+value, estimated absolute error, evaluation count, and refinement count.
+`BMathStatus` distinguishes success, invalid arguments, non-finite values,
+work limits, roundoff, and a missing root bracket. Failure does not masquerade
+as convergence. The result is initialized even when no sample is possible.
+Integration requires caller-owned `BCalculusInterval<suffix>` entries.
+
+```c
+static real64 square(real64 x, const void *context) {
+  (void)context;
+
+  return x * x;
+}
+
+/* In the caller: */
+BCalculusIntervalf64 workspace[128];
+BCalculusResultf64 integral;
+BMathStatus status;
+
+status = blaze_calculus_integratef64(square, NULL, 0.0, 1.0,
+                                    1e-10, 1e-10, 10000U,
+                                    &integral, workspace, 128U);
+```
+
+These are numerical estimates, not certified error bounds. Smoothness,
+adequate sampling, conditioning, and floating precision constrain their
+reliability. Undetected narrow peaks and discontinuities can fool adaptive
+quadrature; split known difficult locations yourself. Extremely tight
+tolerances can produce `BMS_ROUNDOFF` or `BMS_LIMIT`. Generic symbolic
+expression manipulation, infinite-interval quadrature, and arbitrary-size
+matrix decompositions are separate future systems.
+Quadrature nodes lie inside the interval in exact arithmetic; floating
+rounding can place a sample on an endpoint of a very small interval.
+
+The methods are informed by [LAPACK's partial-pivoting LU](https://www.netlib.org/lapack/explore-html/db/d04/group__getrf.html),
+[GSL's differentiation discussion](https://www.gnu.org/software/gsl/doc/html/diff.html),
+and [adaptive Gauss–Kronrod integration](https://www.gnu.org/software/gsl/doc/html/integration.html).
+
+### Independent mathematical checks
+
+`blaze_math_f32_tests` and `blaze_math_f64_tests` cover every matrix scalar,
+both configurable precisions, analytic calculus identities, singularities,
+in-place operations, and work limits. Existing Blaze tests remain enabled.
+
+`tests/math_reference.py` calls Blaze through a test-only shared bridge and
+compares randomized matrices with NumPy/LAPACK, quaternion rotations with
+SciPy, integration with SciPy/QUADPACK and mpmath, derivatives with 70-digit
+mpmath, roots with SciPy Brent solving, and polynomials with NumPy. It also
+checks non-finite values, zero vectors, extreme scales, budgets, and output
+preservation. Reference packages are never linked into Blaze.
+Runtime checks include padded rectangular matrices, tile boundaries,
+in-place transposes, multiple-RHS solves, runtime inverses/determinants,
+scaled determinant products, descriptor overflow, and transactional failures.
+
+From the MergeSource root, with NumPy, SciPy, and mpmath installed in the
+chosen Python environment:
+
+```sh
+cmake --build build/Debug --parallel 2 --target blaze_math_reference_bridge
+python3 libs/blaze/tests/math_reference.py build/Debug/lib/libblaze_math_reference_bridge.so
+```
+
+`blaze_math_benchmark` compares the expanded 4×4 floating multiply with a
+fixed-loop implementation, including the same checksum cost. Build it in
+Release, run it outside correctness tests, and retain all rounds. It is a
+focused kernel measurement, not a claim about whole-application performance.
 
 ## Colour
 

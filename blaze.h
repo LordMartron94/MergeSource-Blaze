@@ -1910,6 +1910,54 @@ See: blaze_projection_extrapolate_u32, blaze_projection_extrapolate_u64
 #  define blaze_projection_extrapolate_ularge blaze_projection_extrapolate_u32
 #endif
 
+/*
+Summary: average two finite f_real values without premature overflow or underflow.
+Returns: their floating midpoint, within the closed endpoint interval.
+Errors: non-finite endpoints assert.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_numerics_midpoint(f_real left, f_real right) {
+  NEXUS_PROGRAM_PRECONDITION(left >= -F_REAL_MAX && left <= F_REAL_MAX && right >= -F_REAL_MAX && right <= F_REAL_MAX,
+                             "Midpoint endpoints must be finite");
+
+  if (blaze_numerics_fabs(left) > (F_REAL_MAX * 0.5F) || blaze_numerics_fabs(right) > (F_REAL_MAX * 0.5F)) {
+    return (left * 0.5F) + (right * 0.5F);
+  }
+
+  return (left + right) * 0.5F;
+}
+
+/*
+Summary: average two finite real32 values without premature overflow or underflow.
+Returns: their floating midpoint, within the closed endpoint interval.
+Errors: non-finite endpoints assert.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_numerics_midpointf32(real32 left, real32 right) {
+  NEXUS_PROGRAM_PRECONDITION(left >= -REAL32_MAX_VAL && left <= REAL32_MAX_VAL && right >= -REAL32_MAX_VAL && right <= REAL32_MAX_VAL,
+                             "Midpoint endpoints must be finite");
+
+  if (blaze_numerics_fabsf32(left) > (REAL32_MAX_VAL * 0.5F) || blaze_numerics_fabsf32(right) > (REAL32_MAX_VAL * 0.5F)) {
+    return (left * 0.5F) + (right * 0.5F);
+  }
+
+  return (left + right) * 0.5F;
+}
+
+/*
+Summary: average two finite real64 values without premature overflow or underflow.
+Returns: their floating midpoint, within the closed endpoint interval.
+Errors: non-finite endpoints assert.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_midpointf64(real64 left, real64 right) {
+  NEXUS_PROGRAM_PRECONDITION(left >= -REAL64_MAX_VAL && left <= REAL64_MAX_VAL && right >= -REAL64_MAX_VAL && right <= REAL64_MAX_VAL,
+                             "Midpoint endpoints must be finite");
+
+  if (blaze_numerics_fabsf64(left) > (REAL64_MAX_VAL * 0.5F) || blaze_numerics_fabsf64(right) > (REAL64_MAX_VAL * 0.5F)) {
+    return (left * 0.5F) + (right * 0.5F);
+  }
+
+  return (left + right) * 0.5F;
+}
+
 /* -------------------------------------------------------------------------- */
 /* COMPLEX                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -5865,6 +5913,13551 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2i64_invert(BAffine2i64 transform,
                                ((transform.yx * transform.tx) - (transform.xx * transform.ty)) * determinant);
 
   return TRUE;
+}
+
+/* -------------------------------------------------------------------------- */
+/* VECTOR OPERATIONS AND FOUR-COMPONENT VECTORS                                */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: fixed vector arithmetic across all component primitives.
+Description:
+  Integer arithmetic follows the existing vector representability contract.
+  Unsigned operations wrap modulo the component width. Integer distances
+  convert to real64 before subtraction; 64-bit values may lose low bits.
+  Normalization is available for floating components and leaves output
+  unchanged for zero or non-finite vectors. Distances and lengths can
+  overflow when the mathematical result exceeds the return type.
+*/
+/*
+Summary: BVector4 values with the selected component type.
+*/
+#define B_VECTOR4(component_type, label)                                                                                                             \
+  typedef struct BVector4##label {                                                                                                                   \
+    component_type x;                                                                                                                                \
+    component_type y;                                                                                                                                \
+    component_type z;                                                                                                                                \
+    component_type w;                                                                                                                                \
+  } BVector4##label;
+
+B_VECTOR4(f_real, f)
+B_VECTOR4(real32, f32)
+B_VECTOR4(real64, f64)
+B_VECTOR4(int8, i8)
+B_VECTOR4(int16, i16)
+B_VECTOR4(int32, i32)
+B_VECTOR4(int64, i64)
+B_VECTOR4(uint8, u8)
+B_VECTOR4(uint16, u16)
+B_VECTOR4(uint32, u32)
+B_VECTOR4(uint64, u64)
+
+#undef B_VECTOR4
+
+/*
+Summary: compute the squared length of BVector2f.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_magnitude_squared(BVector2f vector) {
+  return blaze_vector2f_dot(vector, vector);
+}
+
+/*
+Summary: compute the signed 2D cross product of BVector2f values.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_cross(BVector2f a, BVector2f b) {
+  return ((a.x * b.y) - (a.y * b.x));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector2f values.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_distance(BVector2f a, BVector2f b) {
+  return blaze_numerics_hypot((a.x - b.x), (a.y - b.y));
+}
+
+/*
+Summary: interpolate BVector2f components.
+Errors: non-finite components or weight assert as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_lerp(BVector2f a, BVector2f b, f_real weight) {
+  return blaze_vector2f_make(blaze_numerics_lerp(a.x, b.x, weight), blaze_numerics_lerp(a.y, b.y, weight));
+}
+
+/*
+Summary: normalize BVector2f without overflowing its length.
+Returns: FALSE for zero or non-finite input, preserving out.
+Ownership: out is borrowed for the call.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2f_normalize(BVector2f vector, BVector2f *out) {
+  f_real    scale;
+  f_real    length;
+  BVector2f scaled;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  scale = 0;
+
+  if (!(vector.x >= -F_REAL_MAX && vector.x <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabs(vector.x) > scale) {
+    scale = blaze_numerics_fabs(vector.x);
+  }
+
+  if (!(vector.y >= -F_REAL_MAX && vector.y <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabs(vector.y) > scale) {
+    scale = blaze_numerics_fabs(vector.y);
+  }
+
+  if (scale == 0) {
+    return FALSE;
+  }
+
+  scaled = blaze_vector2f_make(vector.x / scale, vector.y / scale);
+  length = blaze_numerics_sqrt((scaled.x * scaled.x) + (scaled.y * scaled.y));
+  *out   = blaze_vector2f_make(scaled.x / length, scaled.y / length);
+
+  return TRUE;
+}
+
+/*
+Summary: compute the squared length of BVector2f32.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_magnitude_squared(BVector2f32 vector) {
+  return blaze_vector2f32_dot(vector, vector);
+}
+
+/*
+Summary: compute the signed 2D cross product of BVector2f32 values.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_cross(BVector2f32 a, BVector2f32 b) {
+  return ((a.x * b.y) - (a.y * b.x));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector2f32 values.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_distance(BVector2f32 a, BVector2f32 b) {
+  return blaze_numerics_hypotf32((a.x - b.x), (a.y - b.y));
+}
+
+/*
+Summary: interpolate BVector2f32 components.
+Errors: non-finite components or weight assert as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_lerp(BVector2f32 a, BVector2f32 b, real32 weight) {
+  return blaze_vector2f32_make(blaze_numerics_lerpf32(a.x, b.x, weight), blaze_numerics_lerpf32(a.y, b.y, weight));
+}
+
+/*
+Summary: normalize BVector2f32 without overflowing its length.
+Returns: FALSE for zero or non-finite input, preserving out.
+Ownership: out is borrowed for the call.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2f32_normalize(BVector2f32 vector, BVector2f32 *out) {
+  real32      scale;
+  real32      length;
+  BVector2f32 scaled;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  scale = 0;
+
+  if (!(vector.x >= -REAL32_MAX_VAL && vector.x <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf32(vector.x) > scale) {
+    scale = blaze_numerics_fabsf32(vector.x);
+  }
+
+  if (!(vector.y >= -REAL32_MAX_VAL && vector.y <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf32(vector.y) > scale) {
+    scale = blaze_numerics_fabsf32(vector.y);
+  }
+
+  if (scale == 0) {
+    return FALSE;
+  }
+
+  scaled = blaze_vector2f32_make(vector.x / scale, vector.y / scale);
+  length = blaze_numerics_sqrtf32((scaled.x * scaled.x) + (scaled.y * scaled.y));
+  *out   = blaze_vector2f32_make(scaled.x / length, scaled.y / length);
+
+  return TRUE;
+}
+
+/*
+Summary: compute the squared length of BVector2f64.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_magnitude_squared(BVector2f64 vector) {
+  return blaze_vector2f64_dot(vector, vector);
+}
+
+/*
+Summary: compute the signed 2D cross product of BVector2f64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_cross(BVector2f64 a, BVector2f64 b) {
+  return ((a.x * b.y) - (a.y * b.x));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector2f64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_distance(BVector2f64 a, BVector2f64 b) {
+  return blaze_numerics_hypotf64((a.x - b.x), (a.y - b.y));
+}
+
+/*
+Summary: interpolate BVector2f64 components.
+Errors: non-finite components or weight assert as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_lerp(BVector2f64 a, BVector2f64 b, real64 weight) {
+  return blaze_vector2f64_make(blaze_numerics_lerpf64(a.x, b.x, weight), blaze_numerics_lerpf64(a.y, b.y, weight));
+}
+
+/*
+Summary: normalize BVector2f64 without overflowing its length.
+Returns: FALSE for zero or non-finite input, preserving out.
+Ownership: out is borrowed for the call.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2f64_normalize(BVector2f64 vector, BVector2f64 *out) {
+  real64      scale;
+  real64      length;
+  BVector2f64 scaled;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  scale = 0;
+
+  if (!(vector.x >= -REAL64_MAX_VAL && vector.x <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf64(vector.x) > scale) {
+    scale = blaze_numerics_fabsf64(vector.x);
+  }
+
+  if (!(vector.y >= -REAL64_MAX_VAL && vector.y <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf64(vector.y) > scale) {
+    scale = blaze_numerics_fabsf64(vector.y);
+  }
+
+  if (scale == 0) {
+    return FALSE;
+  }
+
+  scaled = blaze_vector2f64_make(vector.x / scale, vector.y / scale);
+  length = blaze_numerics_sqrtf64((scaled.x * scaled.x) + (scaled.y * scaled.y));
+  *out   = blaze_vector2f64_make(scaled.x / length, scaled.y / length);
+
+  return TRUE;
+}
+
+/*
+Summary: compute the squared length of BVector2i8.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_vector2i8_magnitude_squared(BVector2i8 vector) {
+  return blaze_vector2i8_dot(vector, vector);
+}
+
+/*
+Summary: compute the signed 2D cross product of BVector2i8 values.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_vector2i8_cross(BVector2i8 a, BVector2i8 b) {
+  return (int8)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector2i8 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2i8_distance(BVector2i8 a, BVector2i8 b) {
+  return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
+}
+
+/*
+Summary: compute the squared length of BVector2i16.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_vector2i16_magnitude_squared(BVector2i16 vector) {
+  return blaze_vector2i16_dot(vector, vector);
+}
+
+/*
+Summary: compute the signed 2D cross product of BVector2i16 values.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_vector2i16_cross(BVector2i16 a, BVector2i16 b) {
+  return (int16)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector2i16 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2i16_distance(BVector2i16 a, BVector2i16 b) {
+  return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
+}
+
+/*
+Summary: compute the squared length of BVector2i32.
+*/
+static NEXUS_MAYBE_UNUSED int32 blaze_vector2i32_magnitude_squared(BVector2i32 vector) {
+  return blaze_vector2i32_dot(vector, vector);
+}
+
+/*
+Summary: compute the signed 2D cross product of BVector2i32 values.
+*/
+static NEXUS_MAYBE_UNUSED int32 blaze_vector2i32_cross(BVector2i32 a, BVector2i32 b) {
+  return (int32)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector2i32 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2i32_distance(BVector2i32 a, BVector2i32 b) {
+  return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
+}
+
+/*
+Summary: compute the squared length of BVector2i64.
+*/
+static NEXUS_MAYBE_UNUSED int64 blaze_vector2i64_magnitude_squared(BVector2i64 vector) {
+  return blaze_vector2i64_dot(vector, vector);
+}
+
+/*
+Summary: compute the signed 2D cross product of BVector2i64 values.
+*/
+static NEXUS_MAYBE_UNUSED int64 blaze_vector2i64_cross(BVector2i64 a, BVector2i64 b) {
+  return ((a.x * b.y) - (a.y * b.x));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector2i64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2i64_distance(BVector2i64 a, BVector2i64 b) {
+  return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
+}
+
+/*
+Summary: compute the squared length of BVector2u8.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_vector2u8_magnitude_squared(BVector2u8 vector) {
+  return blaze_vector2u8_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector2u8 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2u8_distance(BVector2u8 a, BVector2u8 b) {
+  return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
+}
+
+/*
+Summary: compute the squared length of BVector2u16.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_vector2u16_magnitude_squared(BVector2u16 vector) {
+  return blaze_vector2u16_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector2u16 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2u16_distance(BVector2u16 a, BVector2u16 b) {
+  return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
+}
+
+/*
+Summary: compute the squared length of BVector2u32.
+*/
+static NEXUS_MAYBE_UNUSED uint32 blaze_vector2u32_magnitude_squared(BVector2u32 vector) {
+  return blaze_vector2u32_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector2u32 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2u32_distance(BVector2u32 a, BVector2u32 b) {
+  return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
+}
+
+/*
+Summary: compute the squared length of BVector2u64.
+*/
+static NEXUS_MAYBE_UNUSED uint64 blaze_vector2u64_magnitude_squared(BVector2u64 vector) {
+  return blaze_vector2u64_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector2u64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2u64_distance(BVector2u64 a, BVector2u64 b) {
+  return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
+}
+
+/*
+Summary: compute the squared length of BVector3f.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_magnitude_squared(BVector3f vector) {
+  return blaze_vector3f_dot(vector, vector);
+}
+
+/*
+Summary: compute the 3D cross product of BVector3f values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_cross(BVector3f a, BVector3f b) {
+  return blaze_vector3f_make(((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector3f values.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_distance(BVector3f a, BVector3f b) {
+  return blaze_numerics_hypot(blaze_numerics_hypot((a.x - b.x), (a.y - b.y)), (a.z - b.z));
+}
+
+/*
+Summary: interpolate BVector3f components.
+Errors: non-finite components or weight assert as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_lerp(BVector3f a, BVector3f b, f_real weight) {
+  return blaze_vector3f_make(blaze_numerics_lerp(a.x, b.x, weight), blaze_numerics_lerp(a.y, b.y, weight), blaze_numerics_lerp(a.z, b.z, weight));
+}
+
+/*
+Summary: normalize BVector3f without overflowing its length.
+Returns: FALSE for zero or non-finite input, preserving out.
+Ownership: out is borrowed for the call.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3f_normalize(BVector3f vector, BVector3f *out) {
+  f_real    scale;
+  f_real    length;
+  BVector3f scaled;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  scale = 0;
+
+  if (!(vector.x >= -F_REAL_MAX && vector.x <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabs(vector.x) > scale) {
+    scale = blaze_numerics_fabs(vector.x);
+  }
+
+  if (!(vector.y >= -F_REAL_MAX && vector.y <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabs(vector.y) > scale) {
+    scale = blaze_numerics_fabs(vector.y);
+  }
+
+  if (!(vector.z >= -F_REAL_MAX && vector.z <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabs(vector.z) > scale) {
+    scale = blaze_numerics_fabs(vector.z);
+  }
+
+  if (scale == 0) {
+    return FALSE;
+  }
+
+  scaled = blaze_vector3f_make(vector.x / scale, vector.y / scale, vector.z / scale);
+  length = blaze_numerics_sqrt((scaled.x * scaled.x) + (scaled.y * scaled.y) + (scaled.z * scaled.z));
+  *out   = blaze_vector3f_make(scaled.x / length, scaled.y / length, scaled.z / length);
+
+  return TRUE;
+}
+
+/*
+Summary: compute the squared length of BVector3f32.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_magnitude_squared(BVector3f32 vector) {
+  return blaze_vector3f32_dot(vector, vector);
+}
+
+/*
+Summary: compute the 3D cross product of BVector3f32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_cross(BVector3f32 a, BVector3f32 b) {
+  return blaze_vector3f32_make(((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector3f32 values.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_distance(BVector3f32 a, BVector3f32 b) {
+  return blaze_numerics_hypotf32(blaze_numerics_hypotf32((a.x - b.x), (a.y - b.y)), (a.z - b.z));
+}
+
+/*
+Summary: interpolate BVector3f32 components.
+Errors: non-finite components or weight assert as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_lerp(BVector3f32 a, BVector3f32 b, real32 weight) {
+  return blaze_vector3f32_make(blaze_numerics_lerpf32(a.x, b.x, weight), blaze_numerics_lerpf32(a.y, b.y, weight),
+                               blaze_numerics_lerpf32(a.z, b.z, weight));
+}
+
+/*
+Summary: normalize BVector3f32 without overflowing its length.
+Returns: FALSE for zero or non-finite input, preserving out.
+Ownership: out is borrowed for the call.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3f32_normalize(BVector3f32 vector, BVector3f32 *out) {
+  real32      scale;
+  real32      length;
+  BVector3f32 scaled;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  scale = 0;
+
+  if (!(vector.x >= -REAL32_MAX_VAL && vector.x <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf32(vector.x) > scale) {
+    scale = blaze_numerics_fabsf32(vector.x);
+  }
+
+  if (!(vector.y >= -REAL32_MAX_VAL && vector.y <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf32(vector.y) > scale) {
+    scale = blaze_numerics_fabsf32(vector.y);
+  }
+
+  if (!(vector.z >= -REAL32_MAX_VAL && vector.z <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf32(vector.z) > scale) {
+    scale = blaze_numerics_fabsf32(vector.z);
+  }
+
+  if (scale == 0) {
+    return FALSE;
+  }
+
+  scaled = blaze_vector3f32_make(vector.x / scale, vector.y / scale, vector.z / scale);
+  length = blaze_numerics_sqrtf32((scaled.x * scaled.x) + (scaled.y * scaled.y) + (scaled.z * scaled.z));
+  *out   = blaze_vector3f32_make(scaled.x / length, scaled.y / length, scaled.z / length);
+
+  return TRUE;
+}
+
+/*
+Summary: compute the squared length of BVector3f64.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_magnitude_squared(BVector3f64 vector) {
+  return blaze_vector3f64_dot(vector, vector);
+}
+
+/*
+Summary: compute the 3D cross product of BVector3f64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_cross(BVector3f64 a, BVector3f64 b) {
+  return blaze_vector3f64_make(((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector3f64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_distance(BVector3f64 a, BVector3f64 b) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64((a.x - b.x), (a.y - b.y)), (a.z - b.z));
+}
+
+/*
+Summary: interpolate BVector3f64 components.
+Errors: non-finite components or weight assert as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_lerp(BVector3f64 a, BVector3f64 b, real64 weight) {
+  return blaze_vector3f64_make(blaze_numerics_lerpf64(a.x, b.x, weight), blaze_numerics_lerpf64(a.y, b.y, weight),
+                               blaze_numerics_lerpf64(a.z, b.z, weight));
+}
+
+/*
+Summary: normalize BVector3f64 without overflowing its length.
+Returns: FALSE for zero or non-finite input, preserving out.
+Ownership: out is borrowed for the call.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3f64_normalize(BVector3f64 vector, BVector3f64 *out) {
+  real64      scale;
+  real64      length;
+  BVector3f64 scaled;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  scale = 0;
+
+  if (!(vector.x >= -REAL64_MAX_VAL && vector.x <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf64(vector.x) > scale) {
+    scale = blaze_numerics_fabsf64(vector.x);
+  }
+
+  if (!(vector.y >= -REAL64_MAX_VAL && vector.y <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf64(vector.y) > scale) {
+    scale = blaze_numerics_fabsf64(vector.y);
+  }
+
+  if (!(vector.z >= -REAL64_MAX_VAL && vector.z <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf64(vector.z) > scale) {
+    scale = blaze_numerics_fabsf64(vector.z);
+  }
+
+  if (scale == 0) {
+    return FALSE;
+  }
+
+  scaled = blaze_vector3f64_make(vector.x / scale, vector.y / scale, vector.z / scale);
+  length = blaze_numerics_sqrtf64((scaled.x * scaled.x) + (scaled.y * scaled.y) + (scaled.z * scaled.z));
+  *out   = blaze_vector3f64_make(scaled.x / length, scaled.y / length, scaled.z / length);
+
+  return TRUE;
+}
+
+/*
+Summary: compute the squared length of BVector3i8.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_vector3i8_magnitude_squared(BVector3i8 vector) {
+  return blaze_vector3i8_dot(vector, vector);
+}
+
+/*
+Summary: compute the 3D cross product of BVector3i8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_cross(BVector3i8 a, BVector3i8 b) {
+  return blaze_vector3i8_make((int8)(((int64)a.y * (int64)b.z) - ((int64)a.z * (int64)b.y)),
+                              (int8)(((int64)a.z * (int64)b.x) - ((int64)a.x * (int64)b.z)),
+                              (int8)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x)));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector3i8 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3i8_distance(BVector3i8 a, BVector3i8 b) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
+}
+
+/*
+Summary: compute the squared length of BVector3i16.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_vector3i16_magnitude_squared(BVector3i16 vector) {
+  return blaze_vector3i16_dot(vector, vector);
+}
+
+/*
+Summary: compute the 3D cross product of BVector3i16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_cross(BVector3i16 a, BVector3i16 b) {
+  return blaze_vector3i16_make((int16)(((int64)a.y * (int64)b.z) - ((int64)a.z * (int64)b.y)),
+                               (int16)(((int64)a.z * (int64)b.x) - ((int64)a.x * (int64)b.z)),
+                               (int16)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x)));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector3i16 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3i16_distance(BVector3i16 a, BVector3i16 b) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
+}
+
+/*
+Summary: compute the squared length of BVector3i32.
+*/
+static NEXUS_MAYBE_UNUSED int32 blaze_vector3i32_magnitude_squared(BVector3i32 vector) {
+  return blaze_vector3i32_dot(vector, vector);
+}
+
+/*
+Summary: compute the 3D cross product of BVector3i32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_cross(BVector3i32 a, BVector3i32 b) {
+  return blaze_vector3i32_make((int32)(((int64)a.y * (int64)b.z) - ((int64)a.z * (int64)b.y)),
+                               (int32)(((int64)a.z * (int64)b.x) - ((int64)a.x * (int64)b.z)),
+                               (int32)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x)));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector3i32 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3i32_distance(BVector3i32 a, BVector3i32 b) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
+}
+
+/*
+Summary: compute the squared length of BVector3i64.
+*/
+static NEXUS_MAYBE_UNUSED int64 blaze_vector3i64_magnitude_squared(BVector3i64 vector) {
+  return blaze_vector3i64_dot(vector, vector);
+}
+
+/*
+Summary: compute the 3D cross product of BVector3i64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_cross(BVector3i64 a, BVector3i64 b) {
+  return blaze_vector3i64_make(((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)));
+}
+
+/*
+Summary: compute the Euclidean distance between BVector3i64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3i64_distance(BVector3i64 a, BVector3i64 b) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
+}
+
+/*
+Summary: compute the squared length of BVector3u8.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_vector3u8_magnitude_squared(BVector3u8 vector) {
+  return blaze_vector3u8_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector3u8 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3u8_distance(BVector3u8 a, BVector3u8 b) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
+}
+
+/*
+Summary: compute the squared length of BVector3u16.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_vector3u16_magnitude_squared(BVector3u16 vector) {
+  return blaze_vector3u16_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector3u16 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3u16_distance(BVector3u16 a, BVector3u16 b) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
+}
+
+/*
+Summary: compute the squared length of BVector3u32.
+*/
+static NEXUS_MAYBE_UNUSED uint32 blaze_vector3u32_magnitude_squared(BVector3u32 vector) {
+  return blaze_vector3u32_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector3u32 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3u32_distance(BVector3u32 a, BVector3u32 b) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
+}
+
+/*
+Summary: compute the squared length of BVector3u64.
+*/
+static NEXUS_MAYBE_UNUSED uint64 blaze_vector3u64_magnitude_squared(BVector3u64 vector) {
+  return blaze_vector3u64_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector3u64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3u64_distance(BVector3u64 a, BVector3u64 b) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
+}
+
+/*
+Summary: construct a BVector4f.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_make(f_real x, f_real y, f_real z, f_real w) {
+  BVector4f result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: add BVector4f components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_add(BVector4f a, BVector4f b) {
+  return blaze_vector4f_make((a.x + b.x), (a.y + b.y), (a.z + b.z), (a.w + b.w));
+}
+
+/*
+Summary: add BVector4f components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_add_scalar(BVector4f a, f_real b) {
+  return blaze_vector4f_make((a.x + b), (a.y + b), (a.z + b), (a.w + b));
+}
+
+/*
+Summary: subtract BVector4f components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_subtract(BVector4f a, BVector4f b) {
+  return blaze_vector4f_make((a.x - b.x), (a.y - b.y), (a.z - b.z), (a.w - b.w));
+}
+
+/*
+Summary: subtract BVector4f components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_subtract_scalar(BVector4f a, f_real b) {
+  return blaze_vector4f_make((a.x - b), (a.y - b), (a.z - b), (a.w - b));
+}
+
+/*
+Summary: multiply BVector4f components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_multiply(BVector4f a, BVector4f b) {
+  return blaze_vector4f_make((a.x * b.x), (a.y * b.y), (a.z * b.z), (a.w * b.w));
+}
+
+/*
+Summary: multiply BVector4f components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_multiply_scalar(BVector4f a, f_real b) {
+  return blaze_vector4f_make((a.x * b), (a.y * b), (a.z * b), (a.w * b));
+}
+
+/*
+Summary: divide BVector4f components.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_divide(BVector4f a, BVector4f b) {
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.w != 0, "Vector division by zero");
+
+  return blaze_vector4f_make((a.x / b.x), (a.y / b.y), (a.z / b.z), (a.w / b.w));
+}
+
+/*
+Summary: divide BVector4f components by a scalar.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_divide_scalar(BVector4f a, f_real b) {
+  NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
+
+  return blaze_vector4f_make((a.x / b), (a.y / b), (a.z / b), (a.w / b));
+}
+
+/*
+Summary: compute the dot product of BVector4f values.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_dot(BVector4f a, BVector4f b) {
+  return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
+}
+
+/*
+Summary: compute the Euclidean length of BVector4f.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_magnitude(BVector4f vector) {
+  return blaze_numerics_hypot(blaze_numerics_hypot(blaze_numerics_hypot(vector.x, vector.y), vector.z), vector.w);
+}
+
+/*
+Summary: compute the squared length of BVector4f.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_magnitude_squared(BVector4f vector) {
+  return blaze_vector4f_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector4f values.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_distance(BVector4f a, BVector4f b) {
+  return blaze_numerics_hypot(blaze_numerics_hypot(blaze_numerics_hypot((a.x - b.x), (a.y - b.y)), (a.z - b.z)), (a.w - b.w));
+}
+
+/*
+Summary: interpolate BVector4f components.
+Errors: non-finite components or weight assert as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_lerp(BVector4f a, BVector4f b, f_real weight) {
+  return blaze_vector4f_make(blaze_numerics_lerp(a.x, b.x, weight), blaze_numerics_lerp(a.y, b.y, weight), blaze_numerics_lerp(a.z, b.z, weight),
+                             blaze_numerics_lerp(a.w, b.w, weight));
+}
+
+/*
+Summary: normalize BVector4f without overflowing its length.
+Returns: FALSE for zero or non-finite input, preserving out.
+Ownership: out is borrowed for the call.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4f_normalize(BVector4f vector, BVector4f *out) {
+  f_real    scale;
+  f_real    length;
+  BVector4f scaled;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  scale = 0;
+
+  if (!(vector.x >= -F_REAL_MAX && vector.x <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabs(vector.x) > scale) {
+    scale = blaze_numerics_fabs(vector.x);
+  }
+
+  if (!(vector.y >= -F_REAL_MAX && vector.y <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabs(vector.y) > scale) {
+    scale = blaze_numerics_fabs(vector.y);
+  }
+
+  if (!(vector.z >= -F_REAL_MAX && vector.z <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabs(vector.z) > scale) {
+    scale = blaze_numerics_fabs(vector.z);
+  }
+
+  if (!(vector.w >= -F_REAL_MAX && vector.w <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabs(vector.w) > scale) {
+    scale = blaze_numerics_fabs(vector.w);
+  }
+
+  if (scale == 0) {
+    return FALSE;
+  }
+
+  scaled = blaze_vector4f_make(vector.x / scale, vector.y / scale, vector.z / scale, vector.w / scale);
+  length = blaze_numerics_sqrt((scaled.x * scaled.x) + (scaled.y * scaled.y) + (scaled.z * scaled.z) + (scaled.w * scaled.w));
+  *out   = blaze_vector4f_make(scaled.x / length, scaled.y / length, scaled.z / length, scaled.w / length);
+
+  return TRUE;
+}
+
+/*
+Summary: construct a BVector4f32.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_make(real32 x, real32 y, real32 z, real32 w) {
+  BVector4f32 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: add BVector4f32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_add(BVector4f32 a, BVector4f32 b) {
+  return blaze_vector4f32_make((a.x + b.x), (a.y + b.y), (a.z + b.z), (a.w + b.w));
+}
+
+/*
+Summary: add BVector4f32 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_add_scalar(BVector4f32 a, real32 b) {
+  return blaze_vector4f32_make((a.x + b), (a.y + b), (a.z + b), (a.w + b));
+}
+
+/*
+Summary: subtract BVector4f32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_subtract(BVector4f32 a, BVector4f32 b) {
+  return blaze_vector4f32_make((a.x - b.x), (a.y - b.y), (a.z - b.z), (a.w - b.w));
+}
+
+/*
+Summary: subtract BVector4f32 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_subtract_scalar(BVector4f32 a, real32 b) {
+  return blaze_vector4f32_make((a.x - b), (a.y - b), (a.z - b), (a.w - b));
+}
+
+/*
+Summary: multiply BVector4f32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_multiply(BVector4f32 a, BVector4f32 b) {
+  return blaze_vector4f32_make((a.x * b.x), (a.y * b.y), (a.z * b.z), (a.w * b.w));
+}
+
+/*
+Summary: multiply BVector4f32 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_multiply_scalar(BVector4f32 a, real32 b) {
+  return blaze_vector4f32_make((a.x * b), (a.y * b), (a.z * b), (a.w * b));
+}
+
+/*
+Summary: divide BVector4f32 components.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_divide(BVector4f32 a, BVector4f32 b) {
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.w != 0, "Vector division by zero");
+
+  return blaze_vector4f32_make((a.x / b.x), (a.y / b.y), (a.z / b.z), (a.w / b.w));
+}
+
+/*
+Summary: divide BVector4f32 components by a scalar.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_divide_scalar(BVector4f32 a, real32 b) {
+  NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
+
+  return blaze_vector4f32_make((a.x / b), (a.y / b), (a.z / b), (a.w / b));
+}
+
+/*
+Summary: compute the dot product of BVector4f32 values.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_dot(BVector4f32 a, BVector4f32 b) {
+  return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
+}
+
+/*
+Summary: compute the Euclidean length of BVector4f32.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_magnitude(BVector4f32 vector) {
+  return blaze_numerics_hypotf32(blaze_numerics_hypotf32(blaze_numerics_hypotf32(vector.x, vector.y), vector.z), vector.w);
+}
+
+/*
+Summary: compute the squared length of BVector4f32.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_magnitude_squared(BVector4f32 vector) {
+  return blaze_vector4f32_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector4f32 values.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_distance(BVector4f32 a, BVector4f32 b) {
+  return blaze_numerics_hypotf32(blaze_numerics_hypotf32(blaze_numerics_hypotf32((a.x - b.x), (a.y - b.y)), (a.z - b.z)), (a.w - b.w));
+}
+
+/*
+Summary: interpolate BVector4f32 components.
+Errors: non-finite components or weight assert as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_lerp(BVector4f32 a, BVector4f32 b, real32 weight) {
+  return blaze_vector4f32_make(blaze_numerics_lerpf32(a.x, b.x, weight), blaze_numerics_lerpf32(a.y, b.y, weight),
+                               blaze_numerics_lerpf32(a.z, b.z, weight), blaze_numerics_lerpf32(a.w, b.w, weight));
+}
+
+/*
+Summary: normalize BVector4f32 without overflowing its length.
+Returns: FALSE for zero or non-finite input, preserving out.
+Ownership: out is borrowed for the call.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4f32_normalize(BVector4f32 vector, BVector4f32 *out) {
+  real32      scale;
+  real32      length;
+  BVector4f32 scaled;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  scale = 0;
+
+  if (!(vector.x >= -REAL32_MAX_VAL && vector.x <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf32(vector.x) > scale) {
+    scale = blaze_numerics_fabsf32(vector.x);
+  }
+
+  if (!(vector.y >= -REAL32_MAX_VAL && vector.y <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf32(vector.y) > scale) {
+    scale = blaze_numerics_fabsf32(vector.y);
+  }
+
+  if (!(vector.z >= -REAL32_MAX_VAL && vector.z <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf32(vector.z) > scale) {
+    scale = blaze_numerics_fabsf32(vector.z);
+  }
+
+  if (!(vector.w >= -REAL32_MAX_VAL && vector.w <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf32(vector.w) > scale) {
+    scale = blaze_numerics_fabsf32(vector.w);
+  }
+
+  if (scale == 0) {
+    return FALSE;
+  }
+
+  scaled = blaze_vector4f32_make(vector.x / scale, vector.y / scale, vector.z / scale, vector.w / scale);
+  length = blaze_numerics_sqrtf32((scaled.x * scaled.x) + (scaled.y * scaled.y) + (scaled.z * scaled.z) + (scaled.w * scaled.w));
+  *out   = blaze_vector4f32_make(scaled.x / length, scaled.y / length, scaled.z / length, scaled.w / length);
+
+  return TRUE;
+}
+
+/*
+Summary: construct a BVector4f64.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_make(real64 x, real64 y, real64 z, real64 w) {
+  BVector4f64 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: add BVector4f64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_add(BVector4f64 a, BVector4f64 b) {
+  return blaze_vector4f64_make((a.x + b.x), (a.y + b.y), (a.z + b.z), (a.w + b.w));
+}
+
+/*
+Summary: add BVector4f64 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_add_scalar(BVector4f64 a, real64 b) {
+  return blaze_vector4f64_make((a.x + b), (a.y + b), (a.z + b), (a.w + b));
+}
+
+/*
+Summary: subtract BVector4f64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_subtract(BVector4f64 a, BVector4f64 b) {
+  return blaze_vector4f64_make((a.x - b.x), (a.y - b.y), (a.z - b.z), (a.w - b.w));
+}
+
+/*
+Summary: subtract BVector4f64 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_subtract_scalar(BVector4f64 a, real64 b) {
+  return blaze_vector4f64_make((a.x - b), (a.y - b), (a.z - b), (a.w - b));
+}
+
+/*
+Summary: multiply BVector4f64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_multiply(BVector4f64 a, BVector4f64 b) {
+  return blaze_vector4f64_make((a.x * b.x), (a.y * b.y), (a.z * b.z), (a.w * b.w));
+}
+
+/*
+Summary: multiply BVector4f64 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_multiply_scalar(BVector4f64 a, real64 b) {
+  return blaze_vector4f64_make((a.x * b), (a.y * b), (a.z * b), (a.w * b));
+}
+
+/*
+Summary: divide BVector4f64 components.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_divide(BVector4f64 a, BVector4f64 b) {
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.w != 0, "Vector division by zero");
+
+  return blaze_vector4f64_make((a.x / b.x), (a.y / b.y), (a.z / b.z), (a.w / b.w));
+}
+
+/*
+Summary: divide BVector4f64 components by a scalar.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_divide_scalar(BVector4f64 a, real64 b) {
+  NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
+
+  return blaze_vector4f64_make((a.x / b), (a.y / b), (a.z / b), (a.w / b));
+}
+
+/*
+Summary: compute the dot product of BVector4f64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_dot(BVector4f64 a, BVector4f64 b) {
+  return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
+}
+
+/*
+Summary: compute the Euclidean length of BVector4f64.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_magnitude(BVector4f64 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64(vector.x, vector.y), vector.z), vector.w);
+}
+
+/*
+Summary: compute the squared length of BVector4f64.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_magnitude_squared(BVector4f64 vector) {
+  return blaze_vector4f64_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector4f64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_distance(BVector4f64 a, BVector4f64 b) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((a.x - b.x), (a.y - b.y)), (a.z - b.z)), (a.w - b.w));
+}
+
+/*
+Summary: interpolate BVector4f64 components.
+Errors: non-finite components or weight assert as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_lerp(BVector4f64 a, BVector4f64 b, real64 weight) {
+  return blaze_vector4f64_make(blaze_numerics_lerpf64(a.x, b.x, weight), blaze_numerics_lerpf64(a.y, b.y, weight),
+                               blaze_numerics_lerpf64(a.z, b.z, weight), blaze_numerics_lerpf64(a.w, b.w, weight));
+}
+
+/*
+Summary: normalize BVector4f64 without overflowing its length.
+Returns: FALSE for zero or non-finite input, preserving out.
+Ownership: out is borrowed for the call.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4f64_normalize(BVector4f64 vector, BVector4f64 *out) {
+  real64      scale;
+  real64      length;
+  BVector4f64 scaled;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  scale = 0;
+
+  if (!(vector.x >= -REAL64_MAX_VAL && vector.x <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf64(vector.x) > scale) {
+    scale = blaze_numerics_fabsf64(vector.x);
+  }
+
+  if (!(vector.y >= -REAL64_MAX_VAL && vector.y <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf64(vector.y) > scale) {
+    scale = blaze_numerics_fabsf64(vector.y);
+  }
+
+  if (!(vector.z >= -REAL64_MAX_VAL && vector.z <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf64(vector.z) > scale) {
+    scale = blaze_numerics_fabsf64(vector.z);
+  }
+
+  if (!(vector.w >= -REAL64_MAX_VAL && vector.w <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  if (blaze_numerics_fabsf64(vector.w) > scale) {
+    scale = blaze_numerics_fabsf64(vector.w);
+  }
+
+  if (scale == 0) {
+    return FALSE;
+  }
+
+  scaled = blaze_vector4f64_make(vector.x / scale, vector.y / scale, vector.z / scale, vector.w / scale);
+  length = blaze_numerics_sqrtf64((scaled.x * scaled.x) + (scaled.y * scaled.y) + (scaled.z * scaled.z) + (scaled.w * scaled.w));
+  *out   = blaze_vector4f64_make(scaled.x / length, scaled.y / length, scaled.z / length, scaled.w / length);
+
+  return TRUE;
+}
+
+/*
+Summary: construct a BVector4i8.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_make(int8 x, int8 y, int8 z, int8 w) {
+  BVector4i8 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: add BVector4i8 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_add(BVector4i8 a, BVector4i8 b) {
+  return blaze_vector4i8_make((int8)((int64)a.x + (int64)b.x), (int8)((int64)a.y + (int64)b.y), (int8)((int64)a.z + (int64)b.z),
+                              (int8)((int64)a.w + (int64)b.w));
+}
+
+/*
+Summary: add BVector4i8 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_add_scalar(BVector4i8 a, int8 b) {
+  return blaze_vector4i8_make((int8)((int64)a.x + (int64)b), (int8)((int64)a.y + (int64)b), (int8)((int64)a.z + (int64)b),
+                              (int8)((int64)a.w + (int64)b));
+}
+
+/*
+Summary: subtract BVector4i8 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_subtract(BVector4i8 a, BVector4i8 b) {
+  return blaze_vector4i8_make((int8)((int64)a.x - (int64)b.x), (int8)((int64)a.y - (int64)b.y), (int8)((int64)a.z - (int64)b.z),
+                              (int8)((int64)a.w - (int64)b.w));
+}
+
+/*
+Summary: subtract BVector4i8 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_subtract_scalar(BVector4i8 a, int8 b) {
+  return blaze_vector4i8_make((int8)((int64)a.x - (int64)b), (int8)((int64)a.y - (int64)b), (int8)((int64)a.z - (int64)b),
+                              (int8)((int64)a.w - (int64)b));
+}
+
+/*
+Summary: multiply BVector4i8 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_multiply(BVector4i8 a, BVector4i8 b) {
+  return blaze_vector4i8_make((int8)((int64)a.x * (int64)b.x), (int8)((int64)a.y * (int64)b.y), (int8)((int64)a.z * (int64)b.z),
+                              (int8)((int64)a.w * (int64)b.w));
+}
+
+/*
+Summary: multiply BVector4i8 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_multiply_scalar(BVector4i8 a, int8 b) {
+  return blaze_vector4i8_make((int8)((int64)a.x * (int64)b), (int8)((int64)a.y * (int64)b), (int8)((int64)a.z * (int64)b),
+                              (int8)((int64)a.w * (int64)b));
+}
+
+/*
+Summary: divide BVector4i8 components.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_divide(BVector4i8 a, BVector4i8 b) {
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT8_MIN_VAL && b.x == (int8)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.y == INT8_MIN_VAL && b.y == (int8)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.z == INT8_MIN_VAL && b.z == (int8)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.w != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.w == INT8_MIN_VAL && b.w == (int8)-1), "Signed vector division overflow");
+
+  return blaze_vector4i8_make((int8)((int64)a.x / (int64)b.x), (int8)((int64)a.y / (int64)b.y), (int8)((int64)a.z / (int64)b.z),
+                              (int8)((int64)a.w / (int64)b.w));
+}
+
+/*
+Summary: divide BVector4i8 components by a scalar.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_divide_scalar(BVector4i8 a, int8 b) {
+  NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT8_MIN_VAL && b == (int8)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.y == INT8_MIN_VAL && b == (int8)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.z == INT8_MIN_VAL && b == (int8)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.w == INT8_MIN_VAL && b == (int8)-1), "Signed vector division overflow");
+
+  return blaze_vector4i8_make((int8)((int64)a.x / (int64)b), (int8)((int64)a.y / (int64)b), (int8)((int64)a.z / (int64)b),
+                              (int8)((int64)a.w / (int64)b));
+}
+
+/*
+Summary: compute the dot product of BVector4i8 values.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_vector4i8_dot(BVector4i8 a, BVector4i8 b) {
+  return (int8)(((int64)a.x * (int64)b.x) + ((int64)a.y * (int64)b.y) + ((int64)a.z * (int64)b.z) + ((int64)a.w * (int64)b.w));
+}
+
+/*
+Summary: compute the Euclidean length of BVector4i8.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4i8_magnitude(BVector4i8 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
+                                 (real64)vector.w);
+}
+
+/*
+Summary: compute the squared length of BVector4i8.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_vector4i8_magnitude_squared(BVector4i8 vector) {
+  return blaze_vector4i8_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector4i8 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4i8_distance(BVector4i8 a, BVector4i8 b) {
+  return blaze_numerics_hypotf64(
+      blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
+      ((real64)a.w - (real64)b.w));
+}
+
+/*
+Summary: construct a BVector4i16.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_make(int16 x, int16 y, int16 z, int16 w) {
+  BVector4i16 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: add BVector4i16 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_add(BVector4i16 a, BVector4i16 b) {
+  return blaze_vector4i16_make((int16)((int64)a.x + (int64)b.x), (int16)((int64)a.y + (int64)b.y), (int16)((int64)a.z + (int64)b.z),
+                               (int16)((int64)a.w + (int64)b.w));
+}
+
+/*
+Summary: add BVector4i16 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_add_scalar(BVector4i16 a, int16 b) {
+  return blaze_vector4i16_make((int16)((int64)a.x + (int64)b), (int16)((int64)a.y + (int64)b), (int16)((int64)a.z + (int64)b),
+                               (int16)((int64)a.w + (int64)b));
+}
+
+/*
+Summary: subtract BVector4i16 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_subtract(BVector4i16 a, BVector4i16 b) {
+  return blaze_vector4i16_make((int16)((int64)a.x - (int64)b.x), (int16)((int64)a.y - (int64)b.y), (int16)((int64)a.z - (int64)b.z),
+                               (int16)((int64)a.w - (int64)b.w));
+}
+
+/*
+Summary: subtract BVector4i16 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_subtract_scalar(BVector4i16 a, int16 b) {
+  return blaze_vector4i16_make((int16)((int64)a.x - (int64)b), (int16)((int64)a.y - (int64)b), (int16)((int64)a.z - (int64)b),
+                               (int16)((int64)a.w - (int64)b));
+}
+
+/*
+Summary: multiply BVector4i16 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_multiply(BVector4i16 a, BVector4i16 b) {
+  return blaze_vector4i16_make((int16)((int64)a.x * (int64)b.x), (int16)((int64)a.y * (int64)b.y), (int16)((int64)a.z * (int64)b.z),
+                               (int16)((int64)a.w * (int64)b.w));
+}
+
+/*
+Summary: multiply BVector4i16 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_multiply_scalar(BVector4i16 a, int16 b) {
+  return blaze_vector4i16_make((int16)((int64)a.x * (int64)b), (int16)((int64)a.y * (int64)b), (int16)((int64)a.z * (int64)b),
+                               (int16)((int64)a.w * (int64)b));
+}
+
+/*
+Summary: divide BVector4i16 components.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_divide(BVector4i16 a, BVector4i16 b) {
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT16_MIN_VAL && b.x == (int16)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.y == INT16_MIN_VAL && b.y == (int16)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.z == INT16_MIN_VAL && b.z == (int16)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.w != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.w == INT16_MIN_VAL && b.w == (int16)-1), "Signed vector division overflow");
+
+  return blaze_vector4i16_make((int16)((int64)a.x / (int64)b.x), (int16)((int64)a.y / (int64)b.y), (int16)((int64)a.z / (int64)b.z),
+                               (int16)((int64)a.w / (int64)b.w));
+}
+
+/*
+Summary: divide BVector4i16 components by a scalar.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_divide_scalar(BVector4i16 a, int16 b) {
+  NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT16_MIN_VAL && b == (int16)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.y == INT16_MIN_VAL && b == (int16)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.z == INT16_MIN_VAL && b == (int16)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.w == INT16_MIN_VAL && b == (int16)-1), "Signed vector division overflow");
+
+  return blaze_vector4i16_make((int16)((int64)a.x / (int64)b), (int16)((int64)a.y / (int64)b), (int16)((int64)a.z / (int64)b),
+                               (int16)((int64)a.w / (int64)b));
+}
+
+/*
+Summary: compute the dot product of BVector4i16 values.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_vector4i16_dot(BVector4i16 a, BVector4i16 b) {
+  return (int16)(((int64)a.x * (int64)b.x) + ((int64)a.y * (int64)b.y) + ((int64)a.z * (int64)b.z) + ((int64)a.w * (int64)b.w));
+}
+
+/*
+Summary: compute the Euclidean length of BVector4i16.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4i16_magnitude(BVector4i16 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
+                                 (real64)vector.w);
+}
+
+/*
+Summary: compute the squared length of BVector4i16.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_vector4i16_magnitude_squared(BVector4i16 vector) {
+  return blaze_vector4i16_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector4i16 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4i16_distance(BVector4i16 a, BVector4i16 b) {
+  return blaze_numerics_hypotf64(
+      blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
+      ((real64)a.w - (real64)b.w));
+}
+
+/*
+Summary: construct a BVector4i32.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_make(int32 x, int32 y, int32 z, int32 w) {
+  BVector4i32 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: add BVector4i32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_add(BVector4i32 a, BVector4i32 b) {
+  return blaze_vector4i32_make((int32)((int64)a.x + (int64)b.x), (int32)((int64)a.y + (int64)b.y), (int32)((int64)a.z + (int64)b.z),
+                               (int32)((int64)a.w + (int64)b.w));
+}
+
+/*
+Summary: add BVector4i32 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_add_scalar(BVector4i32 a, int32 b) {
+  return blaze_vector4i32_make((int32)((int64)a.x + (int64)b), (int32)((int64)a.y + (int64)b), (int32)((int64)a.z + (int64)b),
+                               (int32)((int64)a.w + (int64)b));
+}
+
+/*
+Summary: subtract BVector4i32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_subtract(BVector4i32 a, BVector4i32 b) {
+  return blaze_vector4i32_make((int32)((int64)a.x - (int64)b.x), (int32)((int64)a.y - (int64)b.y), (int32)((int64)a.z - (int64)b.z),
+                               (int32)((int64)a.w - (int64)b.w));
+}
+
+/*
+Summary: subtract BVector4i32 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_subtract_scalar(BVector4i32 a, int32 b) {
+  return blaze_vector4i32_make((int32)((int64)a.x - (int64)b), (int32)((int64)a.y - (int64)b), (int32)((int64)a.z - (int64)b),
+                               (int32)((int64)a.w - (int64)b));
+}
+
+/*
+Summary: multiply BVector4i32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_multiply(BVector4i32 a, BVector4i32 b) {
+  return blaze_vector4i32_make((int32)((int64)a.x * (int64)b.x), (int32)((int64)a.y * (int64)b.y), (int32)((int64)a.z * (int64)b.z),
+                               (int32)((int64)a.w * (int64)b.w));
+}
+
+/*
+Summary: multiply BVector4i32 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_multiply_scalar(BVector4i32 a, int32 b) {
+  return blaze_vector4i32_make((int32)((int64)a.x * (int64)b), (int32)((int64)a.y * (int64)b), (int32)((int64)a.z * (int64)b),
+                               (int32)((int64)a.w * (int64)b));
+}
+
+/*
+Summary: divide BVector4i32 components.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_divide(BVector4i32 a, BVector4i32 b) {
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT32_MIN_VAL && b.x == (int32)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.y == INT32_MIN_VAL && b.y == (int32)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.z == INT32_MIN_VAL && b.z == (int32)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.w != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.w == INT32_MIN_VAL && b.w == (int32)-1), "Signed vector division overflow");
+
+  return blaze_vector4i32_make((int32)((int64)a.x / (int64)b.x), (int32)((int64)a.y / (int64)b.y), (int32)((int64)a.z / (int64)b.z),
+                               (int32)((int64)a.w / (int64)b.w));
+}
+
+/*
+Summary: divide BVector4i32 components by a scalar.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_divide_scalar(BVector4i32 a, int32 b) {
+  NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT32_MIN_VAL && b == (int32)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.y == INT32_MIN_VAL && b == (int32)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.z == INT32_MIN_VAL && b == (int32)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.w == INT32_MIN_VAL && b == (int32)-1), "Signed vector division overflow");
+
+  return blaze_vector4i32_make((int32)((int64)a.x / (int64)b), (int32)((int64)a.y / (int64)b), (int32)((int64)a.z / (int64)b),
+                               (int32)((int64)a.w / (int64)b));
+}
+
+/*
+Summary: compute the dot product of BVector4i32 values.
+*/
+static NEXUS_MAYBE_UNUSED int32 blaze_vector4i32_dot(BVector4i32 a, BVector4i32 b) {
+  return (int32)(((int64)a.x * (int64)b.x) + ((int64)a.y * (int64)b.y) + ((int64)a.z * (int64)b.z) + ((int64)a.w * (int64)b.w));
+}
+
+/*
+Summary: compute the Euclidean length of BVector4i32.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4i32_magnitude(BVector4i32 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
+                                 (real64)vector.w);
+}
+
+/*
+Summary: compute the squared length of BVector4i32.
+*/
+static NEXUS_MAYBE_UNUSED int32 blaze_vector4i32_magnitude_squared(BVector4i32 vector) {
+  return blaze_vector4i32_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector4i32 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4i32_distance(BVector4i32 a, BVector4i32 b) {
+  return blaze_numerics_hypotf64(
+      blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
+      ((real64)a.w - (real64)b.w));
+}
+
+/*
+Summary: construct a BVector4i64.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_make(int64 x, int64 y, int64 z, int64 w) {
+  BVector4i64 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: add BVector4i64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_add(BVector4i64 a, BVector4i64 b) {
+  return blaze_vector4i64_make((a.x + b.x), (a.y + b.y), (a.z + b.z), (a.w + b.w));
+}
+
+/*
+Summary: add BVector4i64 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_add_scalar(BVector4i64 a, int64 b) {
+  return blaze_vector4i64_make((a.x + b), (a.y + b), (a.z + b), (a.w + b));
+}
+
+/*
+Summary: subtract BVector4i64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_subtract(BVector4i64 a, BVector4i64 b) {
+  return blaze_vector4i64_make((a.x - b.x), (a.y - b.y), (a.z - b.z), (a.w - b.w));
+}
+
+/*
+Summary: subtract BVector4i64 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_subtract_scalar(BVector4i64 a, int64 b) {
+  return blaze_vector4i64_make((a.x - b), (a.y - b), (a.z - b), (a.w - b));
+}
+
+/*
+Summary: multiply BVector4i64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_multiply(BVector4i64 a, BVector4i64 b) {
+  return blaze_vector4i64_make((a.x * b.x), (a.y * b.y), (a.z * b.z), (a.w * b.w));
+}
+
+/*
+Summary: multiply BVector4i64 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_multiply_scalar(BVector4i64 a, int64 b) {
+  return blaze_vector4i64_make((a.x * b), (a.y * b), (a.z * b), (a.w * b));
+}
+
+/*
+Summary: divide BVector4i64 components.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_divide(BVector4i64 a, BVector4i64 b) {
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT64_MIN_VAL && b.x == (int64)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.y == INT64_MIN_VAL && b.y == (int64)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.z == INT64_MIN_VAL && b.z == (int64)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(b.w != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.w == INT64_MIN_VAL && b.w == (int64)-1), "Signed vector division overflow");
+
+  return blaze_vector4i64_make((a.x / b.x), (a.y / b.y), (a.z / b.z), (a.w / b.w));
+}
+
+/*
+Summary: divide BVector4i64 components by a scalar.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_divide_scalar(BVector4i64 a, int64 b) {
+  NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT64_MIN_VAL && b == (int64)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.y == INT64_MIN_VAL && b == (int64)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.z == INT64_MIN_VAL && b == (int64)-1), "Signed vector division overflow");
+  NEXUS_PROGRAM_PRECONDITION(!(a.w == INT64_MIN_VAL && b == (int64)-1), "Signed vector division overflow");
+
+  return blaze_vector4i64_make((a.x / b), (a.y / b), (a.z / b), (a.w / b));
+}
+
+/*
+Summary: compute the dot product of BVector4i64 values.
+*/
+static NEXUS_MAYBE_UNUSED int64 blaze_vector4i64_dot(BVector4i64 a, BVector4i64 b) {
+  return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
+}
+
+/*
+Summary: compute the Euclidean length of BVector4i64.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4i64_magnitude(BVector4i64 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
+                                 (real64)vector.w);
+}
+
+/*
+Summary: compute the squared length of BVector4i64.
+*/
+static NEXUS_MAYBE_UNUSED int64 blaze_vector4i64_magnitude_squared(BVector4i64 vector) {
+  return blaze_vector4i64_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector4i64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4i64_distance(BVector4i64 a, BVector4i64 b) {
+  return blaze_numerics_hypotf64(
+      blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
+      ((real64)a.w - (real64)b.w));
+}
+
+/*
+Summary: construct a BVector4u8.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_make(uint8 x, uint8 y, uint8 z, uint8 w) {
+  BVector4u8 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: add BVector4u8 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_add(BVector4u8 a, BVector4u8 b) {
+  return blaze_vector4u8_make((uint8)((uint64)a.x + (uint64)b.x), (uint8)((uint64)a.y + (uint64)b.y), (uint8)((uint64)a.z + (uint64)b.z),
+                              (uint8)((uint64)a.w + (uint64)b.w));
+}
+
+/*
+Summary: add BVector4u8 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_add_scalar(BVector4u8 a, uint8 b) {
+  return blaze_vector4u8_make((uint8)((uint64)a.x + (uint64)b), (uint8)((uint64)a.y + (uint64)b), (uint8)((uint64)a.z + (uint64)b),
+                              (uint8)((uint64)a.w + (uint64)b));
+}
+
+/*
+Summary: subtract BVector4u8 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_subtract(BVector4u8 a, BVector4u8 b) {
+  return blaze_vector4u8_make((uint8)((uint64)a.x - (uint64)b.x), (uint8)((uint64)a.y - (uint64)b.y), (uint8)((uint64)a.z - (uint64)b.z),
+                              (uint8)((uint64)a.w - (uint64)b.w));
+}
+
+/*
+Summary: subtract BVector4u8 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_subtract_scalar(BVector4u8 a, uint8 b) {
+  return blaze_vector4u8_make((uint8)((uint64)a.x - (uint64)b), (uint8)((uint64)a.y - (uint64)b), (uint8)((uint64)a.z - (uint64)b),
+                              (uint8)((uint64)a.w - (uint64)b));
+}
+
+/*
+Summary: multiply BVector4u8 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_multiply(BVector4u8 a, BVector4u8 b) {
+  return blaze_vector4u8_make((uint8)((uint64)a.x * (uint64)b.x), (uint8)((uint64)a.y * (uint64)b.y), (uint8)((uint64)a.z * (uint64)b.z),
+                              (uint8)((uint64)a.w * (uint64)b.w));
+}
+
+/*
+Summary: multiply BVector4u8 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_multiply_scalar(BVector4u8 a, uint8 b) {
+  return blaze_vector4u8_make((uint8)((uint64)a.x * (uint64)b), (uint8)((uint64)a.y * (uint64)b), (uint8)((uint64)a.z * (uint64)b),
+                              (uint8)((uint64)a.w * (uint64)b));
+}
+
+/*
+Summary: divide BVector4u8 components.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_divide(BVector4u8 a, BVector4u8 b) {
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.w != 0, "Vector division by zero");
+
+  return blaze_vector4u8_make((uint8)((uint64)a.x / (uint64)b.x), (uint8)((uint64)a.y / (uint64)b.y), (uint8)((uint64)a.z / (uint64)b.z),
+                              (uint8)((uint64)a.w / (uint64)b.w));
+}
+
+/*
+Summary: divide BVector4u8 components by a scalar.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_divide_scalar(BVector4u8 a, uint8 b) {
+  NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
+
+  return blaze_vector4u8_make((uint8)((uint64)a.x / (uint64)b), (uint8)((uint64)a.y / (uint64)b), (uint8)((uint64)a.z / (uint64)b),
+                              (uint8)((uint64)a.w / (uint64)b));
+}
+
+/*
+Summary: compute the dot product of BVector4u8 values.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_vector4u8_dot(BVector4u8 a, BVector4u8 b) {
+  return (uint8)(((uint64)a.x * (uint64)b.x) + ((uint64)a.y * (uint64)b.y) + ((uint64)a.z * (uint64)b.z) + ((uint64)a.w * (uint64)b.w));
+}
+
+/*
+Summary: compute the Euclidean length of BVector4u8.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4u8_magnitude(BVector4u8 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
+                                 (real64)vector.w);
+}
+
+/*
+Summary: compute the squared length of BVector4u8.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_vector4u8_magnitude_squared(BVector4u8 vector) {
+  return blaze_vector4u8_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector4u8 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4u8_distance(BVector4u8 a, BVector4u8 b) {
+  return blaze_numerics_hypotf64(
+      blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
+      ((real64)a.w - (real64)b.w));
+}
+
+/*
+Summary: construct a BVector4u16.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_make(uint16 x, uint16 y, uint16 z, uint16 w) {
+  BVector4u16 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: add BVector4u16 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_add(BVector4u16 a, BVector4u16 b) {
+  return blaze_vector4u16_make((uint16)((uint64)a.x + (uint64)b.x), (uint16)((uint64)a.y + (uint64)b.y), (uint16)((uint64)a.z + (uint64)b.z),
+                               (uint16)((uint64)a.w + (uint64)b.w));
+}
+
+/*
+Summary: add BVector4u16 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_add_scalar(BVector4u16 a, uint16 b) {
+  return blaze_vector4u16_make((uint16)((uint64)a.x + (uint64)b), (uint16)((uint64)a.y + (uint64)b), (uint16)((uint64)a.z + (uint64)b),
+                               (uint16)((uint64)a.w + (uint64)b));
+}
+
+/*
+Summary: subtract BVector4u16 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_subtract(BVector4u16 a, BVector4u16 b) {
+  return blaze_vector4u16_make((uint16)((uint64)a.x - (uint64)b.x), (uint16)((uint64)a.y - (uint64)b.y), (uint16)((uint64)a.z - (uint64)b.z),
+                               (uint16)((uint64)a.w - (uint64)b.w));
+}
+
+/*
+Summary: subtract BVector4u16 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_subtract_scalar(BVector4u16 a, uint16 b) {
+  return blaze_vector4u16_make((uint16)((uint64)a.x - (uint64)b), (uint16)((uint64)a.y - (uint64)b), (uint16)((uint64)a.z - (uint64)b),
+                               (uint16)((uint64)a.w - (uint64)b));
+}
+
+/*
+Summary: multiply BVector4u16 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_multiply(BVector4u16 a, BVector4u16 b) {
+  return blaze_vector4u16_make((uint16)((uint64)a.x * (uint64)b.x), (uint16)((uint64)a.y * (uint64)b.y), (uint16)((uint64)a.z * (uint64)b.z),
+                               (uint16)((uint64)a.w * (uint64)b.w));
+}
+
+/*
+Summary: multiply BVector4u16 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_multiply_scalar(BVector4u16 a, uint16 b) {
+  return blaze_vector4u16_make((uint16)((uint64)a.x * (uint64)b), (uint16)((uint64)a.y * (uint64)b), (uint16)((uint64)a.z * (uint64)b),
+                               (uint16)((uint64)a.w * (uint64)b));
+}
+
+/*
+Summary: divide BVector4u16 components.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_divide(BVector4u16 a, BVector4u16 b) {
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.w != 0, "Vector division by zero");
+
+  return blaze_vector4u16_make((uint16)((uint64)a.x / (uint64)b.x), (uint16)((uint64)a.y / (uint64)b.y), (uint16)((uint64)a.z / (uint64)b.z),
+                               (uint16)((uint64)a.w / (uint64)b.w));
+}
+
+/*
+Summary: divide BVector4u16 components by a scalar.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_divide_scalar(BVector4u16 a, uint16 b) {
+  NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
+
+  return blaze_vector4u16_make((uint16)((uint64)a.x / (uint64)b), (uint16)((uint64)a.y / (uint64)b), (uint16)((uint64)a.z / (uint64)b),
+                               (uint16)((uint64)a.w / (uint64)b));
+}
+
+/*
+Summary: compute the dot product of BVector4u16 values.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_vector4u16_dot(BVector4u16 a, BVector4u16 b) {
+  return (uint16)(((uint64)a.x * (uint64)b.x) + ((uint64)a.y * (uint64)b.y) + ((uint64)a.z * (uint64)b.z) + ((uint64)a.w * (uint64)b.w));
+}
+
+/*
+Summary: compute the Euclidean length of BVector4u16.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4u16_magnitude(BVector4u16 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
+                                 (real64)vector.w);
+}
+
+/*
+Summary: compute the squared length of BVector4u16.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_vector4u16_magnitude_squared(BVector4u16 vector) {
+  return blaze_vector4u16_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector4u16 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4u16_distance(BVector4u16 a, BVector4u16 b) {
+  return blaze_numerics_hypotf64(
+      blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
+      ((real64)a.w - (real64)b.w));
+}
+
+/*
+Summary: construct a BVector4u32.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_make(uint32 x, uint32 y, uint32 z, uint32 w) {
+  BVector4u32 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: add BVector4u32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_add(BVector4u32 a, BVector4u32 b) {
+  return blaze_vector4u32_make((uint32)((uint64)a.x + (uint64)b.x), (uint32)((uint64)a.y + (uint64)b.y), (uint32)((uint64)a.z + (uint64)b.z),
+                               (uint32)((uint64)a.w + (uint64)b.w));
+}
+
+/*
+Summary: add BVector4u32 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_add_scalar(BVector4u32 a, uint32 b) {
+  return blaze_vector4u32_make((uint32)((uint64)a.x + (uint64)b), (uint32)((uint64)a.y + (uint64)b), (uint32)((uint64)a.z + (uint64)b),
+                               (uint32)((uint64)a.w + (uint64)b));
+}
+
+/*
+Summary: subtract BVector4u32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_subtract(BVector4u32 a, BVector4u32 b) {
+  return blaze_vector4u32_make((uint32)((uint64)a.x - (uint64)b.x), (uint32)((uint64)a.y - (uint64)b.y), (uint32)((uint64)a.z - (uint64)b.z),
+                               (uint32)((uint64)a.w - (uint64)b.w));
+}
+
+/*
+Summary: subtract BVector4u32 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_subtract_scalar(BVector4u32 a, uint32 b) {
+  return blaze_vector4u32_make((uint32)((uint64)a.x - (uint64)b), (uint32)((uint64)a.y - (uint64)b), (uint32)((uint64)a.z - (uint64)b),
+                               (uint32)((uint64)a.w - (uint64)b));
+}
+
+/*
+Summary: multiply BVector4u32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_multiply(BVector4u32 a, BVector4u32 b) {
+  return blaze_vector4u32_make((uint32)((uint64)a.x * (uint64)b.x), (uint32)((uint64)a.y * (uint64)b.y), (uint32)((uint64)a.z * (uint64)b.z),
+                               (uint32)((uint64)a.w * (uint64)b.w));
+}
+
+/*
+Summary: multiply BVector4u32 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_multiply_scalar(BVector4u32 a, uint32 b) {
+  return blaze_vector4u32_make((uint32)((uint64)a.x * (uint64)b), (uint32)((uint64)a.y * (uint64)b), (uint32)((uint64)a.z * (uint64)b),
+                               (uint32)((uint64)a.w * (uint64)b));
+}
+
+/*
+Summary: divide BVector4u32 components.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_divide(BVector4u32 a, BVector4u32 b) {
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.w != 0, "Vector division by zero");
+
+  return blaze_vector4u32_make((uint32)((uint64)a.x / (uint64)b.x), (uint32)((uint64)a.y / (uint64)b.y), (uint32)((uint64)a.z / (uint64)b.z),
+                               (uint32)((uint64)a.w / (uint64)b.w));
+}
+
+/*
+Summary: divide BVector4u32 components by a scalar.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_divide_scalar(BVector4u32 a, uint32 b) {
+  NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
+
+  return blaze_vector4u32_make((uint32)((uint64)a.x / (uint64)b), (uint32)((uint64)a.y / (uint64)b), (uint32)((uint64)a.z / (uint64)b),
+                               (uint32)((uint64)a.w / (uint64)b));
+}
+
+/*
+Summary: compute the dot product of BVector4u32 values.
+*/
+static NEXUS_MAYBE_UNUSED uint32 blaze_vector4u32_dot(BVector4u32 a, BVector4u32 b) {
+  return (uint32)(((uint64)a.x * (uint64)b.x) + ((uint64)a.y * (uint64)b.y) + ((uint64)a.z * (uint64)b.z) + ((uint64)a.w * (uint64)b.w));
+}
+
+/*
+Summary: compute the Euclidean length of BVector4u32.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4u32_magnitude(BVector4u32 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
+                                 (real64)vector.w);
+}
+
+/*
+Summary: compute the squared length of BVector4u32.
+*/
+static NEXUS_MAYBE_UNUSED uint32 blaze_vector4u32_magnitude_squared(BVector4u32 vector) {
+  return blaze_vector4u32_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector4u32 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4u32_distance(BVector4u32 a, BVector4u32 b) {
+  return blaze_numerics_hypotf64(
+      blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
+      ((real64)a.w - (real64)b.w));
+}
+
+/*
+Summary: construct a BVector4u64.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_make(uint64 x, uint64 y, uint64 z, uint64 w) {
+  BVector4u64 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: add BVector4u64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_add(BVector4u64 a, BVector4u64 b) {
+  return blaze_vector4u64_make((a.x + b.x), (a.y + b.y), (a.z + b.z), (a.w + b.w));
+}
+
+/*
+Summary: add BVector4u64 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_add_scalar(BVector4u64 a, uint64 b) {
+  return blaze_vector4u64_make((a.x + b), (a.y + b), (a.z + b), (a.w + b));
+}
+
+/*
+Summary: subtract BVector4u64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_subtract(BVector4u64 a, BVector4u64 b) {
+  return blaze_vector4u64_make((a.x - b.x), (a.y - b.y), (a.z - b.z), (a.w - b.w));
+}
+
+/*
+Summary: subtract BVector4u64 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_subtract_scalar(BVector4u64 a, uint64 b) {
+  return blaze_vector4u64_make((a.x - b), (a.y - b), (a.z - b), (a.w - b));
+}
+
+/*
+Summary: multiply BVector4u64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_multiply(BVector4u64 a, BVector4u64 b) {
+  return blaze_vector4u64_make((a.x * b.x), (a.y * b.y), (a.z * b.z), (a.w * b.w));
+}
+
+/*
+Summary: multiply BVector4u64 components by a scalar.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_multiply_scalar(BVector4u64 a, uint64 b) {
+  return blaze_vector4u64_make((a.x * b), (a.y * b), (a.z * b), (a.w * b));
+}
+
+/*
+Summary: divide BVector4u64 components.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_divide(BVector4u64 a, BVector4u64 b) {
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(b.w != 0, "Vector division by zero");
+
+  return blaze_vector4u64_make((a.x / b.x), (a.y / b.y), (a.z / b.z), (a.w / b.w));
+}
+
+/*
+Summary: divide BVector4u64 components by a scalar.
+Errors: zero divisors and signed MIN / -1 assert.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_divide_scalar(BVector4u64 a, uint64 b) {
+  NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
+
+  return blaze_vector4u64_make((a.x / b), (a.y / b), (a.z / b), (a.w / b));
+}
+
+/*
+Summary: compute the dot product of BVector4u64 values.
+*/
+static NEXUS_MAYBE_UNUSED uint64 blaze_vector4u64_dot(BVector4u64 a, BVector4u64 b) {
+  return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
+}
+
+/*
+Summary: compute the Euclidean length of BVector4u64.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4u64_magnitude(BVector4u64 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
+                                 (real64)vector.w);
+}
+
+/*
+Summary: compute the squared length of BVector4u64.
+*/
+static NEXUS_MAYBE_UNUSED uint64 blaze_vector4u64_magnitude_squared(BVector4u64 vector) {
+  return blaze_vector4u64_dot(vector, vector);
+}
+
+/*
+Summary: compute the Euclidean distance between BVector4u64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector4u64_distance(BVector4u64 a, BVector4u64 b) {
+  return blaze_numerics_hypotf64(
+      blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
+      ((real64)a.w - (real64)b.w));
+}
+
+/*
+Summary: negate BVector2f components.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_negate(BVector2f vector) {
+  return blaze_vector2f_make((-vector.x), (-vector.y));
+}
+
+/*
+Summary: take the componentwise min of BVector2f values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_min(BVector2f a, BVector2f b) {
+  return blaze_vector2f_make(blaze_numerics_min(a.x, b.x), blaze_numerics_min(a.y, b.y));
+}
+
+/*
+Summary: take the componentwise max of BVector2f values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_max(BVector2f a, BVector2f b) {
+  return blaze_vector2f_make(blaze_numerics_max(a.x, b.x), blaze_numerics_max(a.y, b.y));
+}
+
+/*
+Summary: clamp BVector2f components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_clamp(BVector2f vector, BVector2f minimum, BVector2f maximum) {
+  return blaze_vector2f_make(blaze_numerics_clamp(vector.x, minimum.x, maximum.x), blaze_numerics_clamp(vector.y, minimum.y, maximum.y));
+}
+
+/*
+Summary: reflect BVector2f about a unit normal.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_reflect(BVector2f vector, BVector2f unit_normal) {
+  return blaze_vector2f_subtract(vector, blaze_vector2f_multiply_scalar(unit_normal, (f_real)2 * blaze_vector2f_dot(vector, unit_normal)));
+}
+
+/*
+Summary: negate BVector2f32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_negate(BVector2f32 vector) {
+  return blaze_vector2f32_make((-vector.x), (-vector.y));
+}
+
+/*
+Summary: take the componentwise min of BVector2f32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_min(BVector2f32 a, BVector2f32 b) {
+  return blaze_vector2f32_make(blaze_numerics_minf32(a.x, b.x), blaze_numerics_minf32(a.y, b.y));
+}
+
+/*
+Summary: take the componentwise max of BVector2f32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_max(BVector2f32 a, BVector2f32 b) {
+  return blaze_vector2f32_make(blaze_numerics_maxf32(a.x, b.x), blaze_numerics_maxf32(a.y, b.y));
+}
+
+/*
+Summary: clamp BVector2f32 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_clamp(BVector2f32 vector, BVector2f32 minimum, BVector2f32 maximum) {
+  return blaze_vector2f32_make(blaze_numerics_clampf32(vector.x, minimum.x, maximum.x), blaze_numerics_clampf32(vector.y, minimum.y, maximum.y));
+}
+
+/*
+Summary: reflect BVector2f32 about a unit normal.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_reflect(BVector2f32 vector, BVector2f32 unit_normal) {
+  return blaze_vector2f32_subtract(vector, blaze_vector2f32_multiply_scalar(unit_normal, (real32)2 * blaze_vector2f32_dot(vector, unit_normal)));
+}
+
+/*
+Summary: negate BVector2f64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_negate(BVector2f64 vector) {
+  return blaze_vector2f64_make((-vector.x), (-vector.y));
+}
+
+/*
+Summary: take the componentwise min of BVector2f64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_min(BVector2f64 a, BVector2f64 b) {
+  return blaze_vector2f64_make(blaze_numerics_minf64(a.x, b.x), blaze_numerics_minf64(a.y, b.y));
+}
+
+/*
+Summary: take the componentwise max of BVector2f64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_max(BVector2f64 a, BVector2f64 b) {
+  return blaze_vector2f64_make(blaze_numerics_maxf64(a.x, b.x), blaze_numerics_maxf64(a.y, b.y));
+}
+
+/*
+Summary: clamp BVector2f64 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_clamp(BVector2f64 vector, BVector2f64 minimum, BVector2f64 maximum) {
+  return blaze_vector2f64_make(blaze_numerics_clampf64(vector.x, minimum.x, maximum.x), blaze_numerics_clampf64(vector.y, minimum.y, maximum.y));
+}
+
+/*
+Summary: reflect BVector2f64 about a unit normal.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_reflect(BVector2f64 vector, BVector2f64 unit_normal) {
+  return blaze_vector2f64_subtract(vector, blaze_vector2f64_multiply_scalar(unit_normal, (real64)2 * blaze_vector2f64_dot(vector, unit_normal)));
+}
+
+/*
+Summary: negate BVector2i8 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_negate(BVector2i8 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT8_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT8_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector2i8_make((int8)(-vector.x), (int8)(-vector.y));
+}
+
+/*
+Summary: take the componentwise min of BVector2i8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_min(BVector2i8 a, BVector2i8 b) {
+  return blaze_vector2i8_make(blaze_numerics_mini8(a.x, b.x), blaze_numerics_mini8(a.y, b.y));
+}
+
+/*
+Summary: take the componentwise max of BVector2i8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_max(BVector2i8 a, BVector2i8 b) {
+  return blaze_vector2i8_make(blaze_numerics_maxi8(a.x, b.x), blaze_numerics_maxi8(a.y, b.y));
+}
+
+/*
+Summary: clamp BVector2i8 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_clamp(BVector2i8 vector, BVector2i8 minimum, BVector2i8 maximum) {
+  return blaze_vector2i8_make(blaze_numerics_clampi8(vector.x, minimum.x, maximum.x), blaze_numerics_clampi8(vector.y, minimum.y, maximum.y));
+}
+
+/*
+Summary: interpolate integer BVector2i8 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i8_lerp(BVector2i8 a, BVector2i8 b, real64 weight) {
+  return blaze_vector2f64_make(blaze_numerics_lerpi8(a.x, b.x, weight), blaze_numerics_lerpi8(a.y, b.y, weight));
+}
+
+/*
+Summary: negate BVector2i16 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_negate(BVector2i16 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT16_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT16_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector2i16_make((int16)(-vector.x), (int16)(-vector.y));
+}
+
+/*
+Summary: take the componentwise min of BVector2i16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_min(BVector2i16 a, BVector2i16 b) {
+  return blaze_vector2i16_make(blaze_numerics_mini16(a.x, b.x), blaze_numerics_mini16(a.y, b.y));
+}
+
+/*
+Summary: take the componentwise max of BVector2i16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_max(BVector2i16 a, BVector2i16 b) {
+  return blaze_vector2i16_make(blaze_numerics_maxi16(a.x, b.x), blaze_numerics_maxi16(a.y, b.y));
+}
+
+/*
+Summary: clamp BVector2i16 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_clamp(BVector2i16 vector, BVector2i16 minimum, BVector2i16 maximum) {
+  return blaze_vector2i16_make(blaze_numerics_clampi16(vector.x, minimum.x, maximum.x), blaze_numerics_clampi16(vector.y, minimum.y, maximum.y));
+}
+
+/*
+Summary: interpolate integer BVector2i16 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i16_lerp(BVector2i16 a, BVector2i16 b, real64 weight) {
+  return blaze_vector2f64_make(blaze_numerics_lerpi16(a.x, b.x, weight), blaze_numerics_lerpi16(a.y, b.y, weight));
+}
+
+/*
+Summary: negate BVector2i32 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_negate(BVector2i32 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT32_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT32_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector2i32_make((-vector.x), (-vector.y));
+}
+
+/*
+Summary: take the componentwise min of BVector2i32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_min(BVector2i32 a, BVector2i32 b) {
+  return blaze_vector2i32_make(blaze_numerics_mini32(a.x, b.x), blaze_numerics_mini32(a.y, b.y));
+}
+
+/*
+Summary: take the componentwise max of BVector2i32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_max(BVector2i32 a, BVector2i32 b) {
+  return blaze_vector2i32_make(blaze_numerics_maxi32(a.x, b.x), blaze_numerics_maxi32(a.y, b.y));
+}
+
+/*
+Summary: clamp BVector2i32 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_clamp(BVector2i32 vector, BVector2i32 minimum, BVector2i32 maximum) {
+  return blaze_vector2i32_make(blaze_numerics_clampi32(vector.x, minimum.x, maximum.x), blaze_numerics_clampi32(vector.y, minimum.y, maximum.y));
+}
+
+/*
+Summary: interpolate integer BVector2i32 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i32_lerp(BVector2i32 a, BVector2i32 b, real64 weight) {
+  return blaze_vector2f64_make(blaze_numerics_lerpi32(a.x, b.x, weight), blaze_numerics_lerpi32(a.y, b.y, weight));
+}
+
+/*
+Summary: negate BVector2i64 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_negate(BVector2i64 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT64_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT64_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector2i64_make((-vector.x), (-vector.y));
+}
+
+/*
+Summary: take the componentwise min of BVector2i64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_min(BVector2i64 a, BVector2i64 b) {
+  return blaze_vector2i64_make(blaze_numerics_mini64(a.x, b.x), blaze_numerics_mini64(a.y, b.y));
+}
+
+/*
+Summary: take the componentwise max of BVector2i64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_max(BVector2i64 a, BVector2i64 b) {
+  return blaze_vector2i64_make(blaze_numerics_maxi64(a.x, b.x), blaze_numerics_maxi64(a.y, b.y));
+}
+
+/*
+Summary: clamp BVector2i64 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_clamp(BVector2i64 vector, BVector2i64 minimum, BVector2i64 maximum) {
+  return blaze_vector2i64_make(blaze_numerics_clampi64(vector.x, minimum.x, maximum.x), blaze_numerics_clampi64(vector.y, minimum.y, maximum.y));
+}
+
+/*
+Summary: interpolate integer BVector2i64 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i64_lerp(BVector2i64 a, BVector2i64 b, real64 weight) {
+  return blaze_vector2f64_make(blaze_numerics_lerpi64(a.x, b.x, weight), blaze_numerics_lerpi64(a.y, b.y, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector2u8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_min(BVector2u8 a, BVector2u8 b) {
+  return blaze_vector2u8_make(blaze_numerics_minu8(a.x, b.x), blaze_numerics_minu8(a.y, b.y));
+}
+
+/*
+Summary: take the componentwise max of BVector2u8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_max(BVector2u8 a, BVector2u8 b) {
+  return blaze_vector2u8_make(blaze_numerics_maxu8(a.x, b.x), blaze_numerics_maxu8(a.y, b.y));
+}
+
+/*
+Summary: clamp BVector2u8 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_clamp(BVector2u8 vector, BVector2u8 minimum, BVector2u8 maximum) {
+  return blaze_vector2u8_make(blaze_numerics_clampu8(vector.x, minimum.x, maximum.x), blaze_numerics_clampu8(vector.y, minimum.y, maximum.y));
+}
+
+/*
+Summary: interpolate integer BVector2u8 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u8_lerp(BVector2u8 a, BVector2u8 b, real64 weight) {
+  return blaze_vector2f64_make(blaze_numerics_lerpu8(a.x, b.x, weight), blaze_numerics_lerpu8(a.y, b.y, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector2u16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_min(BVector2u16 a, BVector2u16 b) {
+  return blaze_vector2u16_make(blaze_numerics_minu16(a.x, b.x), blaze_numerics_minu16(a.y, b.y));
+}
+
+/*
+Summary: take the componentwise max of BVector2u16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_max(BVector2u16 a, BVector2u16 b) {
+  return blaze_vector2u16_make(blaze_numerics_maxu16(a.x, b.x), blaze_numerics_maxu16(a.y, b.y));
+}
+
+/*
+Summary: clamp BVector2u16 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_clamp(BVector2u16 vector, BVector2u16 minimum, BVector2u16 maximum) {
+  return blaze_vector2u16_make(blaze_numerics_clampu16(vector.x, minimum.x, maximum.x), blaze_numerics_clampu16(vector.y, minimum.y, maximum.y));
+}
+
+/*
+Summary: interpolate integer BVector2u16 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u16_lerp(BVector2u16 a, BVector2u16 b, real64 weight) {
+  return blaze_vector2f64_make(blaze_numerics_lerpu16(a.x, b.x, weight), blaze_numerics_lerpu16(a.y, b.y, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector2u32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_min(BVector2u32 a, BVector2u32 b) {
+  return blaze_vector2u32_make(blaze_numerics_minu32(a.x, b.x), blaze_numerics_minu32(a.y, b.y));
+}
+
+/*
+Summary: take the componentwise max of BVector2u32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_max(BVector2u32 a, BVector2u32 b) {
+  return blaze_vector2u32_make(blaze_numerics_maxu32(a.x, b.x), blaze_numerics_maxu32(a.y, b.y));
+}
+
+/*
+Summary: clamp BVector2u32 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_clamp(BVector2u32 vector, BVector2u32 minimum, BVector2u32 maximum) {
+  return blaze_vector2u32_make(blaze_numerics_clampu32(vector.x, minimum.x, maximum.x), blaze_numerics_clampu32(vector.y, minimum.y, maximum.y));
+}
+
+/*
+Summary: interpolate integer BVector2u32 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u32_lerp(BVector2u32 a, BVector2u32 b, real64 weight) {
+  return blaze_vector2f64_make(blaze_numerics_lerpu32(a.x, b.x, weight), blaze_numerics_lerpu32(a.y, b.y, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector2u64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_min(BVector2u64 a, BVector2u64 b) {
+  return blaze_vector2u64_make(blaze_numerics_minu64(a.x, b.x), blaze_numerics_minu64(a.y, b.y));
+}
+
+/*
+Summary: take the componentwise max of BVector2u64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_max(BVector2u64 a, BVector2u64 b) {
+  return blaze_vector2u64_make(blaze_numerics_maxu64(a.x, b.x), blaze_numerics_maxu64(a.y, b.y));
+}
+
+/*
+Summary: clamp BVector2u64 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_clamp(BVector2u64 vector, BVector2u64 minimum, BVector2u64 maximum) {
+  return blaze_vector2u64_make(blaze_numerics_clampu64(vector.x, minimum.x, maximum.x), blaze_numerics_clampu64(vector.y, minimum.y, maximum.y));
+}
+
+/*
+Summary: interpolate integer BVector2u64 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u64_lerp(BVector2u64 a, BVector2u64 b, real64 weight) {
+  return blaze_vector2f64_make(blaze_numerics_lerpu64(a.x, b.x, weight), blaze_numerics_lerpu64(a.y, b.y, weight));
+}
+
+/*
+Summary: negate BVector3f components.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_negate(BVector3f vector) {
+  return blaze_vector3f_make((-vector.x), (-vector.y), (-vector.z));
+}
+
+/*
+Summary: take the componentwise min of BVector3f values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_min(BVector3f a, BVector3f b) {
+  return blaze_vector3f_make(blaze_numerics_min(a.x, b.x), blaze_numerics_min(a.y, b.y), blaze_numerics_min(a.z, b.z));
+}
+
+/*
+Summary: take the componentwise max of BVector3f values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_max(BVector3f a, BVector3f b) {
+  return blaze_vector3f_make(blaze_numerics_max(a.x, b.x), blaze_numerics_max(a.y, b.y), blaze_numerics_max(a.z, b.z));
+}
+
+/*
+Summary: clamp BVector3f components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_clamp(BVector3f vector, BVector3f minimum, BVector3f maximum) {
+  return blaze_vector3f_make(blaze_numerics_clamp(vector.x, minimum.x, maximum.x), blaze_numerics_clamp(vector.y, minimum.y, maximum.y),
+                             blaze_numerics_clamp(vector.z, minimum.z, maximum.z));
+}
+
+/*
+Summary: reflect BVector3f about a unit normal.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_reflect(BVector3f vector, BVector3f unit_normal) {
+  return blaze_vector3f_subtract(vector, blaze_vector3f_multiply_scalar(unit_normal, (f_real)2 * blaze_vector3f_dot(vector, unit_normal)));
+}
+
+/*
+Summary: negate BVector3f32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_negate(BVector3f32 vector) {
+  return blaze_vector3f32_make((-vector.x), (-vector.y), (-vector.z));
+}
+
+/*
+Summary: take the componentwise min of BVector3f32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_min(BVector3f32 a, BVector3f32 b) {
+  return blaze_vector3f32_make(blaze_numerics_minf32(a.x, b.x), blaze_numerics_minf32(a.y, b.y), blaze_numerics_minf32(a.z, b.z));
+}
+
+/*
+Summary: take the componentwise max of BVector3f32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_max(BVector3f32 a, BVector3f32 b) {
+  return blaze_vector3f32_make(blaze_numerics_maxf32(a.x, b.x), blaze_numerics_maxf32(a.y, b.y), blaze_numerics_maxf32(a.z, b.z));
+}
+
+/*
+Summary: clamp BVector3f32 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_clamp(BVector3f32 vector, BVector3f32 minimum, BVector3f32 maximum) {
+  return blaze_vector3f32_make(blaze_numerics_clampf32(vector.x, minimum.x, maximum.x), blaze_numerics_clampf32(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampf32(vector.z, minimum.z, maximum.z));
+}
+
+/*
+Summary: reflect BVector3f32 about a unit normal.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_reflect(BVector3f32 vector, BVector3f32 unit_normal) {
+  return blaze_vector3f32_subtract(vector, blaze_vector3f32_multiply_scalar(unit_normal, (real32)2 * blaze_vector3f32_dot(vector, unit_normal)));
+}
+
+/*
+Summary: negate BVector3f64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_negate(BVector3f64 vector) {
+  return blaze_vector3f64_make((-vector.x), (-vector.y), (-vector.z));
+}
+
+/*
+Summary: take the componentwise min of BVector3f64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_min(BVector3f64 a, BVector3f64 b) {
+  return blaze_vector3f64_make(blaze_numerics_minf64(a.x, b.x), blaze_numerics_minf64(a.y, b.y), blaze_numerics_minf64(a.z, b.z));
+}
+
+/*
+Summary: take the componentwise max of BVector3f64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_max(BVector3f64 a, BVector3f64 b) {
+  return blaze_vector3f64_make(blaze_numerics_maxf64(a.x, b.x), blaze_numerics_maxf64(a.y, b.y), blaze_numerics_maxf64(a.z, b.z));
+}
+
+/*
+Summary: clamp BVector3f64 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_clamp(BVector3f64 vector, BVector3f64 minimum, BVector3f64 maximum) {
+  return blaze_vector3f64_make(blaze_numerics_clampf64(vector.x, minimum.x, maximum.x), blaze_numerics_clampf64(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampf64(vector.z, minimum.z, maximum.z));
+}
+
+/*
+Summary: reflect BVector3f64 about a unit normal.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_reflect(BVector3f64 vector, BVector3f64 unit_normal) {
+  return blaze_vector3f64_subtract(vector, blaze_vector3f64_multiply_scalar(unit_normal, (real64)2 * blaze_vector3f64_dot(vector, unit_normal)));
+}
+
+/*
+Summary: negate BVector3i8 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_negate(BVector3i8 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT8_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT8_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.z != INT8_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector3i8_make((int8)(-vector.x), (int8)(-vector.y), (int8)(-vector.z));
+}
+
+/*
+Summary: take the componentwise min of BVector3i8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_min(BVector3i8 a, BVector3i8 b) {
+  return blaze_vector3i8_make(blaze_numerics_mini8(a.x, b.x), blaze_numerics_mini8(a.y, b.y), blaze_numerics_mini8(a.z, b.z));
+}
+
+/*
+Summary: take the componentwise max of BVector3i8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_max(BVector3i8 a, BVector3i8 b) {
+  return blaze_vector3i8_make(blaze_numerics_maxi8(a.x, b.x), blaze_numerics_maxi8(a.y, b.y), blaze_numerics_maxi8(a.z, b.z));
+}
+
+/*
+Summary: clamp BVector3i8 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_clamp(BVector3i8 vector, BVector3i8 minimum, BVector3i8 maximum) {
+  return blaze_vector3i8_make(blaze_numerics_clampi8(vector.x, minimum.x, maximum.x), blaze_numerics_clampi8(vector.y, minimum.y, maximum.y),
+                              blaze_numerics_clampi8(vector.z, minimum.z, maximum.z));
+}
+
+/*
+Summary: interpolate integer BVector3i8 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i8_lerp(BVector3i8 a, BVector3i8 b, real64 weight) {
+  return blaze_vector3f64_make(blaze_numerics_lerpi8(a.x, b.x, weight), blaze_numerics_lerpi8(a.y, b.y, weight),
+                               blaze_numerics_lerpi8(a.z, b.z, weight));
+}
+
+/*
+Summary: negate BVector3i16 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_negate(BVector3i16 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT16_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT16_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.z != INT16_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector3i16_make((int16)(-vector.x), (int16)(-vector.y), (int16)(-vector.z));
+}
+
+/*
+Summary: take the componentwise min of BVector3i16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_min(BVector3i16 a, BVector3i16 b) {
+  return blaze_vector3i16_make(blaze_numerics_mini16(a.x, b.x), blaze_numerics_mini16(a.y, b.y), blaze_numerics_mini16(a.z, b.z));
+}
+
+/*
+Summary: take the componentwise max of BVector3i16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_max(BVector3i16 a, BVector3i16 b) {
+  return blaze_vector3i16_make(blaze_numerics_maxi16(a.x, b.x), blaze_numerics_maxi16(a.y, b.y), blaze_numerics_maxi16(a.z, b.z));
+}
+
+/*
+Summary: clamp BVector3i16 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_clamp(BVector3i16 vector, BVector3i16 minimum, BVector3i16 maximum) {
+  return blaze_vector3i16_make(blaze_numerics_clampi16(vector.x, minimum.x, maximum.x), blaze_numerics_clampi16(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampi16(vector.z, minimum.z, maximum.z));
+}
+
+/*
+Summary: interpolate integer BVector3i16 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i16_lerp(BVector3i16 a, BVector3i16 b, real64 weight) {
+  return blaze_vector3f64_make(blaze_numerics_lerpi16(a.x, b.x, weight), blaze_numerics_lerpi16(a.y, b.y, weight),
+                               blaze_numerics_lerpi16(a.z, b.z, weight));
+}
+
+/*
+Summary: negate BVector3i32 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_negate(BVector3i32 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT32_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT32_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.z != INT32_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector3i32_make((-vector.x), (-vector.y), (-vector.z));
+}
+
+/*
+Summary: take the componentwise min of BVector3i32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_min(BVector3i32 a, BVector3i32 b) {
+  return blaze_vector3i32_make(blaze_numerics_mini32(a.x, b.x), blaze_numerics_mini32(a.y, b.y), blaze_numerics_mini32(a.z, b.z));
+}
+
+/*
+Summary: take the componentwise max of BVector3i32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_max(BVector3i32 a, BVector3i32 b) {
+  return blaze_vector3i32_make(blaze_numerics_maxi32(a.x, b.x), blaze_numerics_maxi32(a.y, b.y), blaze_numerics_maxi32(a.z, b.z));
+}
+
+/*
+Summary: clamp BVector3i32 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_clamp(BVector3i32 vector, BVector3i32 minimum, BVector3i32 maximum) {
+  return blaze_vector3i32_make(blaze_numerics_clampi32(vector.x, minimum.x, maximum.x), blaze_numerics_clampi32(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampi32(vector.z, minimum.z, maximum.z));
+}
+
+/*
+Summary: interpolate integer BVector3i32 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i32_lerp(BVector3i32 a, BVector3i32 b, real64 weight) {
+  return blaze_vector3f64_make(blaze_numerics_lerpi32(a.x, b.x, weight), blaze_numerics_lerpi32(a.y, b.y, weight),
+                               blaze_numerics_lerpi32(a.z, b.z, weight));
+}
+
+/*
+Summary: negate BVector3i64 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_negate(BVector3i64 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT64_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT64_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.z != INT64_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector3i64_make((-vector.x), (-vector.y), (-vector.z));
+}
+
+/*
+Summary: take the componentwise min of BVector3i64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_min(BVector3i64 a, BVector3i64 b) {
+  return blaze_vector3i64_make(blaze_numerics_mini64(a.x, b.x), blaze_numerics_mini64(a.y, b.y), blaze_numerics_mini64(a.z, b.z));
+}
+
+/*
+Summary: take the componentwise max of BVector3i64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_max(BVector3i64 a, BVector3i64 b) {
+  return blaze_vector3i64_make(blaze_numerics_maxi64(a.x, b.x), blaze_numerics_maxi64(a.y, b.y), blaze_numerics_maxi64(a.z, b.z));
+}
+
+/*
+Summary: clamp BVector3i64 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_clamp(BVector3i64 vector, BVector3i64 minimum, BVector3i64 maximum) {
+  return blaze_vector3i64_make(blaze_numerics_clampi64(vector.x, minimum.x, maximum.x), blaze_numerics_clampi64(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampi64(vector.z, minimum.z, maximum.z));
+}
+
+/*
+Summary: interpolate integer BVector3i64 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i64_lerp(BVector3i64 a, BVector3i64 b, real64 weight) {
+  return blaze_vector3f64_make(blaze_numerics_lerpi64(a.x, b.x, weight), blaze_numerics_lerpi64(a.y, b.y, weight),
+                               blaze_numerics_lerpi64(a.z, b.z, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector3u8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_min(BVector3u8 a, BVector3u8 b) {
+  return blaze_vector3u8_make(blaze_numerics_minu8(a.x, b.x), blaze_numerics_minu8(a.y, b.y), blaze_numerics_minu8(a.z, b.z));
+}
+
+/*
+Summary: take the componentwise max of BVector3u8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_max(BVector3u8 a, BVector3u8 b) {
+  return blaze_vector3u8_make(blaze_numerics_maxu8(a.x, b.x), blaze_numerics_maxu8(a.y, b.y), blaze_numerics_maxu8(a.z, b.z));
+}
+
+/*
+Summary: clamp BVector3u8 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_clamp(BVector3u8 vector, BVector3u8 minimum, BVector3u8 maximum) {
+  return blaze_vector3u8_make(blaze_numerics_clampu8(vector.x, minimum.x, maximum.x), blaze_numerics_clampu8(vector.y, minimum.y, maximum.y),
+                              blaze_numerics_clampu8(vector.z, minimum.z, maximum.z));
+}
+
+/*
+Summary: interpolate integer BVector3u8 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u8_lerp(BVector3u8 a, BVector3u8 b, real64 weight) {
+  return blaze_vector3f64_make(blaze_numerics_lerpu8(a.x, b.x, weight), blaze_numerics_lerpu8(a.y, b.y, weight),
+                               blaze_numerics_lerpu8(a.z, b.z, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector3u16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_min(BVector3u16 a, BVector3u16 b) {
+  return blaze_vector3u16_make(blaze_numerics_minu16(a.x, b.x), blaze_numerics_minu16(a.y, b.y), blaze_numerics_minu16(a.z, b.z));
+}
+
+/*
+Summary: take the componentwise max of BVector3u16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_max(BVector3u16 a, BVector3u16 b) {
+  return blaze_vector3u16_make(blaze_numerics_maxu16(a.x, b.x), blaze_numerics_maxu16(a.y, b.y), blaze_numerics_maxu16(a.z, b.z));
+}
+
+/*
+Summary: clamp BVector3u16 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_clamp(BVector3u16 vector, BVector3u16 minimum, BVector3u16 maximum) {
+  return blaze_vector3u16_make(blaze_numerics_clampu16(vector.x, minimum.x, maximum.x), blaze_numerics_clampu16(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampu16(vector.z, minimum.z, maximum.z));
+}
+
+/*
+Summary: interpolate integer BVector3u16 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u16_lerp(BVector3u16 a, BVector3u16 b, real64 weight) {
+  return blaze_vector3f64_make(blaze_numerics_lerpu16(a.x, b.x, weight), blaze_numerics_lerpu16(a.y, b.y, weight),
+                               blaze_numerics_lerpu16(a.z, b.z, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector3u32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_min(BVector3u32 a, BVector3u32 b) {
+  return blaze_vector3u32_make(blaze_numerics_minu32(a.x, b.x), blaze_numerics_minu32(a.y, b.y), blaze_numerics_minu32(a.z, b.z));
+}
+
+/*
+Summary: take the componentwise max of BVector3u32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_max(BVector3u32 a, BVector3u32 b) {
+  return blaze_vector3u32_make(blaze_numerics_maxu32(a.x, b.x), blaze_numerics_maxu32(a.y, b.y), blaze_numerics_maxu32(a.z, b.z));
+}
+
+/*
+Summary: clamp BVector3u32 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_clamp(BVector3u32 vector, BVector3u32 minimum, BVector3u32 maximum) {
+  return blaze_vector3u32_make(blaze_numerics_clampu32(vector.x, minimum.x, maximum.x), blaze_numerics_clampu32(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampu32(vector.z, minimum.z, maximum.z));
+}
+
+/*
+Summary: interpolate integer BVector3u32 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u32_lerp(BVector3u32 a, BVector3u32 b, real64 weight) {
+  return blaze_vector3f64_make(blaze_numerics_lerpu32(a.x, b.x, weight), blaze_numerics_lerpu32(a.y, b.y, weight),
+                               blaze_numerics_lerpu32(a.z, b.z, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector3u64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_min(BVector3u64 a, BVector3u64 b) {
+  return blaze_vector3u64_make(blaze_numerics_minu64(a.x, b.x), blaze_numerics_minu64(a.y, b.y), blaze_numerics_minu64(a.z, b.z));
+}
+
+/*
+Summary: take the componentwise max of BVector3u64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_max(BVector3u64 a, BVector3u64 b) {
+  return blaze_vector3u64_make(blaze_numerics_maxu64(a.x, b.x), blaze_numerics_maxu64(a.y, b.y), blaze_numerics_maxu64(a.z, b.z));
+}
+
+/*
+Summary: clamp BVector3u64 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_clamp(BVector3u64 vector, BVector3u64 minimum, BVector3u64 maximum) {
+  return blaze_vector3u64_make(blaze_numerics_clampu64(vector.x, minimum.x, maximum.x), blaze_numerics_clampu64(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampu64(vector.z, minimum.z, maximum.z));
+}
+
+/*
+Summary: interpolate integer BVector3u64 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u64_lerp(BVector3u64 a, BVector3u64 b, real64 weight) {
+  return blaze_vector3f64_make(blaze_numerics_lerpu64(a.x, b.x, weight), blaze_numerics_lerpu64(a.y, b.y, weight),
+                               blaze_numerics_lerpu64(a.z, b.z, weight));
+}
+
+/*
+Summary: negate BVector4f components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_negate(BVector4f vector) {
+  return blaze_vector4f_make((-vector.x), (-vector.y), (-vector.z), (-vector.w));
+}
+
+/*
+Summary: take the componentwise min of BVector4f values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_min(BVector4f a, BVector4f b) {
+  return blaze_vector4f_make(blaze_numerics_min(a.x, b.x), blaze_numerics_min(a.y, b.y), blaze_numerics_min(a.z, b.z), blaze_numerics_min(a.w, b.w));
+}
+
+/*
+Summary: take the componentwise max of BVector4f values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_max(BVector4f a, BVector4f b) {
+  return blaze_vector4f_make(blaze_numerics_max(a.x, b.x), blaze_numerics_max(a.y, b.y), blaze_numerics_max(a.z, b.z), blaze_numerics_max(a.w, b.w));
+}
+
+/*
+Summary: clamp BVector4f components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_clamp(BVector4f vector, BVector4f minimum, BVector4f maximum) {
+  return blaze_vector4f_make(blaze_numerics_clamp(vector.x, minimum.x, maximum.x), blaze_numerics_clamp(vector.y, minimum.y, maximum.y),
+                             blaze_numerics_clamp(vector.z, minimum.z, maximum.z), blaze_numerics_clamp(vector.w, minimum.w, maximum.w));
+}
+
+/*
+Summary: reflect BVector4f about a unit normal.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_reflect(BVector4f vector, BVector4f unit_normal) {
+  return blaze_vector4f_subtract(vector, blaze_vector4f_multiply_scalar(unit_normal, (f_real)2 * blaze_vector4f_dot(vector, unit_normal)));
+}
+
+/*
+Summary: negate BVector4f32 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_negate(BVector4f32 vector) {
+  return blaze_vector4f32_make((-vector.x), (-vector.y), (-vector.z), (-vector.w));
+}
+
+/*
+Summary: take the componentwise min of BVector4f32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_min(BVector4f32 a, BVector4f32 b) {
+  return blaze_vector4f32_make(blaze_numerics_minf32(a.x, b.x), blaze_numerics_minf32(a.y, b.y), blaze_numerics_minf32(a.z, b.z),
+                               blaze_numerics_minf32(a.w, b.w));
+}
+
+/*
+Summary: take the componentwise max of BVector4f32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_max(BVector4f32 a, BVector4f32 b) {
+  return blaze_vector4f32_make(blaze_numerics_maxf32(a.x, b.x), blaze_numerics_maxf32(a.y, b.y), blaze_numerics_maxf32(a.z, b.z),
+                               blaze_numerics_maxf32(a.w, b.w));
+}
+
+/*
+Summary: clamp BVector4f32 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_clamp(BVector4f32 vector, BVector4f32 minimum, BVector4f32 maximum) {
+  return blaze_vector4f32_make(blaze_numerics_clampf32(vector.x, minimum.x, maximum.x), blaze_numerics_clampf32(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampf32(vector.z, minimum.z, maximum.z), blaze_numerics_clampf32(vector.w, minimum.w, maximum.w));
+}
+
+/*
+Summary: reflect BVector4f32 about a unit normal.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_reflect(BVector4f32 vector, BVector4f32 unit_normal) {
+  return blaze_vector4f32_subtract(vector, blaze_vector4f32_multiply_scalar(unit_normal, (real32)2 * blaze_vector4f32_dot(vector, unit_normal)));
+}
+
+/*
+Summary: negate BVector4f64 components.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_negate(BVector4f64 vector) {
+  return blaze_vector4f64_make((-vector.x), (-vector.y), (-vector.z), (-vector.w));
+}
+
+/*
+Summary: take the componentwise min of BVector4f64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_min(BVector4f64 a, BVector4f64 b) {
+  return blaze_vector4f64_make(blaze_numerics_minf64(a.x, b.x), blaze_numerics_minf64(a.y, b.y), blaze_numerics_minf64(a.z, b.z),
+                               blaze_numerics_minf64(a.w, b.w));
+}
+
+/*
+Summary: take the componentwise max of BVector4f64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_max(BVector4f64 a, BVector4f64 b) {
+  return blaze_vector4f64_make(blaze_numerics_maxf64(a.x, b.x), blaze_numerics_maxf64(a.y, b.y), blaze_numerics_maxf64(a.z, b.z),
+                               blaze_numerics_maxf64(a.w, b.w));
+}
+
+/*
+Summary: clamp BVector4f64 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_clamp(BVector4f64 vector, BVector4f64 minimum, BVector4f64 maximum) {
+  return blaze_vector4f64_make(blaze_numerics_clampf64(vector.x, minimum.x, maximum.x), blaze_numerics_clampf64(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampf64(vector.z, minimum.z, maximum.z), blaze_numerics_clampf64(vector.w, minimum.w, maximum.w));
+}
+
+/*
+Summary: reflect BVector4f64 about a unit normal.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_reflect(BVector4f64 vector, BVector4f64 unit_normal) {
+  return blaze_vector4f64_subtract(vector, blaze_vector4f64_multiply_scalar(unit_normal, (real64)2 * blaze_vector4f64_dot(vector, unit_normal)));
+}
+
+/*
+Summary: negate BVector4i8 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_negate(BVector4i8 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT8_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT8_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.z != INT8_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.w != INT8_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector4i8_make((int8)(-vector.x), (int8)(-vector.y), (int8)(-vector.z), (int8)(-vector.w));
+}
+
+/*
+Summary: take the componentwise min of BVector4i8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_min(BVector4i8 a, BVector4i8 b) {
+  return blaze_vector4i8_make(blaze_numerics_mini8(a.x, b.x), blaze_numerics_mini8(a.y, b.y), blaze_numerics_mini8(a.z, b.z),
+                              blaze_numerics_mini8(a.w, b.w));
+}
+
+/*
+Summary: take the componentwise max of BVector4i8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_max(BVector4i8 a, BVector4i8 b) {
+  return blaze_vector4i8_make(blaze_numerics_maxi8(a.x, b.x), blaze_numerics_maxi8(a.y, b.y), blaze_numerics_maxi8(a.z, b.z),
+                              blaze_numerics_maxi8(a.w, b.w));
+}
+
+/*
+Summary: clamp BVector4i8 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_clamp(BVector4i8 vector, BVector4i8 minimum, BVector4i8 maximum) {
+  return blaze_vector4i8_make(blaze_numerics_clampi8(vector.x, minimum.x, maximum.x), blaze_numerics_clampi8(vector.y, minimum.y, maximum.y),
+                              blaze_numerics_clampi8(vector.z, minimum.z, maximum.z), blaze_numerics_clampi8(vector.w, minimum.w, maximum.w));
+}
+
+/*
+Summary: interpolate integer BVector4i8 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i8_lerp(BVector4i8 a, BVector4i8 b, real64 weight) {
+  return blaze_vector4f64_make(blaze_numerics_lerpi8(a.x, b.x, weight), blaze_numerics_lerpi8(a.y, b.y, weight),
+                               blaze_numerics_lerpi8(a.z, b.z, weight), blaze_numerics_lerpi8(a.w, b.w, weight));
+}
+
+/*
+Summary: negate BVector4i16 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_negate(BVector4i16 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT16_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT16_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.z != INT16_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.w != INT16_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector4i16_make((int16)(-vector.x), (int16)(-vector.y), (int16)(-vector.z), (int16)(-vector.w));
+}
+
+/*
+Summary: take the componentwise min of BVector4i16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_min(BVector4i16 a, BVector4i16 b) {
+  return blaze_vector4i16_make(blaze_numerics_mini16(a.x, b.x), blaze_numerics_mini16(a.y, b.y), blaze_numerics_mini16(a.z, b.z),
+                               blaze_numerics_mini16(a.w, b.w));
+}
+
+/*
+Summary: take the componentwise max of BVector4i16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_max(BVector4i16 a, BVector4i16 b) {
+  return blaze_vector4i16_make(blaze_numerics_maxi16(a.x, b.x), blaze_numerics_maxi16(a.y, b.y), blaze_numerics_maxi16(a.z, b.z),
+                               blaze_numerics_maxi16(a.w, b.w));
+}
+
+/*
+Summary: clamp BVector4i16 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_clamp(BVector4i16 vector, BVector4i16 minimum, BVector4i16 maximum) {
+  return blaze_vector4i16_make(blaze_numerics_clampi16(vector.x, minimum.x, maximum.x), blaze_numerics_clampi16(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampi16(vector.z, minimum.z, maximum.z), blaze_numerics_clampi16(vector.w, minimum.w, maximum.w));
+}
+
+/*
+Summary: interpolate integer BVector4i16 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i16_lerp(BVector4i16 a, BVector4i16 b, real64 weight) {
+  return blaze_vector4f64_make(blaze_numerics_lerpi16(a.x, b.x, weight), blaze_numerics_lerpi16(a.y, b.y, weight),
+                               blaze_numerics_lerpi16(a.z, b.z, weight), blaze_numerics_lerpi16(a.w, b.w, weight));
+}
+
+/*
+Summary: negate BVector4i32 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_negate(BVector4i32 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT32_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT32_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.z != INT32_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.w != INT32_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector4i32_make((-vector.x), (-vector.y), (-vector.z), (-vector.w));
+}
+
+/*
+Summary: take the componentwise min of BVector4i32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_min(BVector4i32 a, BVector4i32 b) {
+  return blaze_vector4i32_make(blaze_numerics_mini32(a.x, b.x), blaze_numerics_mini32(a.y, b.y), blaze_numerics_mini32(a.z, b.z),
+                               blaze_numerics_mini32(a.w, b.w));
+}
+
+/*
+Summary: take the componentwise max of BVector4i32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_max(BVector4i32 a, BVector4i32 b) {
+  return blaze_vector4i32_make(blaze_numerics_maxi32(a.x, b.x), blaze_numerics_maxi32(a.y, b.y), blaze_numerics_maxi32(a.z, b.z),
+                               blaze_numerics_maxi32(a.w, b.w));
+}
+
+/*
+Summary: clamp BVector4i32 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_clamp(BVector4i32 vector, BVector4i32 minimum, BVector4i32 maximum) {
+  return blaze_vector4i32_make(blaze_numerics_clampi32(vector.x, minimum.x, maximum.x), blaze_numerics_clampi32(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampi32(vector.z, minimum.z, maximum.z), blaze_numerics_clampi32(vector.w, minimum.w, maximum.w));
+}
+
+/*
+Summary: interpolate integer BVector4i32 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i32_lerp(BVector4i32 a, BVector4i32 b, real64 weight) {
+  return blaze_vector4f64_make(blaze_numerics_lerpi32(a.x, b.x, weight), blaze_numerics_lerpi32(a.y, b.y, weight),
+                               blaze_numerics_lerpi32(a.z, b.z, weight), blaze_numerics_lerpi32(a.w, b.w, weight));
+}
+
+/*
+Summary: negate BVector4i64 components.
+Errors: a signed minimum component asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_negate(BVector4i64 vector) {
+  NEXUS_PROGRAM_PRECONDITION(vector.x != INT64_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.y != INT64_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.z != INT64_MIN_VAL, "Vector negation must be representable");
+  NEXUS_PROGRAM_PRECONDITION(vector.w != INT64_MIN_VAL, "Vector negation must be representable");
+
+  return blaze_vector4i64_make((-vector.x), (-vector.y), (-vector.z), (-vector.w));
+}
+
+/*
+Summary: take the componentwise min of BVector4i64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_min(BVector4i64 a, BVector4i64 b) {
+  return blaze_vector4i64_make(blaze_numerics_mini64(a.x, b.x), blaze_numerics_mini64(a.y, b.y), blaze_numerics_mini64(a.z, b.z),
+                               blaze_numerics_mini64(a.w, b.w));
+}
+
+/*
+Summary: take the componentwise max of BVector4i64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_max(BVector4i64 a, BVector4i64 b) {
+  return blaze_vector4i64_make(blaze_numerics_maxi64(a.x, b.x), blaze_numerics_maxi64(a.y, b.y), blaze_numerics_maxi64(a.z, b.z),
+                               blaze_numerics_maxi64(a.w, b.w));
+}
+
+/*
+Summary: clamp BVector4i64 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_clamp(BVector4i64 vector, BVector4i64 minimum, BVector4i64 maximum) {
+  return blaze_vector4i64_make(blaze_numerics_clampi64(vector.x, minimum.x, maximum.x), blaze_numerics_clampi64(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampi64(vector.z, minimum.z, maximum.z), blaze_numerics_clampi64(vector.w, minimum.w, maximum.w));
+}
+
+/*
+Summary: interpolate integer BVector4i64 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i64_lerp(BVector4i64 a, BVector4i64 b, real64 weight) {
+  return blaze_vector4f64_make(blaze_numerics_lerpi64(a.x, b.x, weight), blaze_numerics_lerpi64(a.y, b.y, weight),
+                               blaze_numerics_lerpi64(a.z, b.z, weight), blaze_numerics_lerpi64(a.w, b.w, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector4u8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_min(BVector4u8 a, BVector4u8 b) {
+  return blaze_vector4u8_make(blaze_numerics_minu8(a.x, b.x), blaze_numerics_minu8(a.y, b.y), blaze_numerics_minu8(a.z, b.z),
+                              blaze_numerics_minu8(a.w, b.w));
+}
+
+/*
+Summary: take the componentwise max of BVector4u8 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_max(BVector4u8 a, BVector4u8 b) {
+  return blaze_vector4u8_make(blaze_numerics_maxu8(a.x, b.x), blaze_numerics_maxu8(a.y, b.y), blaze_numerics_maxu8(a.z, b.z),
+                              blaze_numerics_maxu8(a.w, b.w));
+}
+
+/*
+Summary: clamp BVector4u8 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_clamp(BVector4u8 vector, BVector4u8 minimum, BVector4u8 maximum) {
+  return blaze_vector4u8_make(blaze_numerics_clampu8(vector.x, minimum.x, maximum.x), blaze_numerics_clampu8(vector.y, minimum.y, maximum.y),
+                              blaze_numerics_clampu8(vector.z, minimum.z, maximum.z), blaze_numerics_clampu8(vector.w, minimum.w, maximum.w));
+}
+
+/*
+Summary: interpolate integer BVector4u8 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u8_lerp(BVector4u8 a, BVector4u8 b, real64 weight) {
+  return blaze_vector4f64_make(blaze_numerics_lerpu8(a.x, b.x, weight), blaze_numerics_lerpu8(a.y, b.y, weight),
+                               blaze_numerics_lerpu8(a.z, b.z, weight), blaze_numerics_lerpu8(a.w, b.w, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector4u16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_min(BVector4u16 a, BVector4u16 b) {
+  return blaze_vector4u16_make(blaze_numerics_minu16(a.x, b.x), blaze_numerics_minu16(a.y, b.y), blaze_numerics_minu16(a.z, b.z),
+                               blaze_numerics_minu16(a.w, b.w));
+}
+
+/*
+Summary: take the componentwise max of BVector4u16 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_max(BVector4u16 a, BVector4u16 b) {
+  return blaze_vector4u16_make(blaze_numerics_maxu16(a.x, b.x), blaze_numerics_maxu16(a.y, b.y), blaze_numerics_maxu16(a.z, b.z),
+                               blaze_numerics_maxu16(a.w, b.w));
+}
+
+/*
+Summary: clamp BVector4u16 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_clamp(BVector4u16 vector, BVector4u16 minimum, BVector4u16 maximum) {
+  return blaze_vector4u16_make(blaze_numerics_clampu16(vector.x, minimum.x, maximum.x), blaze_numerics_clampu16(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampu16(vector.z, minimum.z, maximum.z), blaze_numerics_clampu16(vector.w, minimum.w, maximum.w));
+}
+
+/*
+Summary: interpolate integer BVector4u16 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u16_lerp(BVector4u16 a, BVector4u16 b, real64 weight) {
+  return blaze_vector4f64_make(blaze_numerics_lerpu16(a.x, b.x, weight), blaze_numerics_lerpu16(a.y, b.y, weight),
+                               blaze_numerics_lerpu16(a.z, b.z, weight), blaze_numerics_lerpu16(a.w, b.w, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector4u32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_min(BVector4u32 a, BVector4u32 b) {
+  return blaze_vector4u32_make(blaze_numerics_minu32(a.x, b.x), blaze_numerics_minu32(a.y, b.y), blaze_numerics_minu32(a.z, b.z),
+                               blaze_numerics_minu32(a.w, b.w));
+}
+
+/*
+Summary: take the componentwise max of BVector4u32 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_max(BVector4u32 a, BVector4u32 b) {
+  return blaze_vector4u32_make(blaze_numerics_maxu32(a.x, b.x), blaze_numerics_maxu32(a.y, b.y), blaze_numerics_maxu32(a.z, b.z),
+                               blaze_numerics_maxu32(a.w, b.w));
+}
+
+/*
+Summary: clamp BVector4u32 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_clamp(BVector4u32 vector, BVector4u32 minimum, BVector4u32 maximum) {
+  return blaze_vector4u32_make(blaze_numerics_clampu32(vector.x, minimum.x, maximum.x), blaze_numerics_clampu32(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampu32(vector.z, minimum.z, maximum.z), blaze_numerics_clampu32(vector.w, minimum.w, maximum.w));
+}
+
+/*
+Summary: interpolate integer BVector4u32 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u32_lerp(BVector4u32 a, BVector4u32 b, real64 weight) {
+  return blaze_vector4f64_make(blaze_numerics_lerpu32(a.x, b.x, weight), blaze_numerics_lerpu32(a.y, b.y, weight),
+                               blaze_numerics_lerpu32(a.z, b.z, weight), blaze_numerics_lerpu32(a.w, b.w, weight));
+}
+
+/*
+Summary: take the componentwise min of BVector4u64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_min(BVector4u64 a, BVector4u64 b) {
+  return blaze_vector4u64_make(blaze_numerics_minu64(a.x, b.x), blaze_numerics_minu64(a.y, b.y), blaze_numerics_minu64(a.z, b.z),
+                               blaze_numerics_minu64(a.w, b.w));
+}
+
+/*
+Summary: take the componentwise max of BVector4u64 values.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_max(BVector4u64 a, BVector4u64 b) {
+  return blaze_vector4u64_make(blaze_numerics_maxu64(a.x, b.x), blaze_numerics_maxu64(a.y, b.y), blaze_numerics_maxu64(a.z, b.z),
+                               blaze_numerics_maxu64(a.w, b.w));
+}
+
+/*
+Summary: clamp BVector4u64 components to their bounds.
+Errors: a reversed component bound asserts as in scalar clamp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_clamp(BVector4u64 vector, BVector4u64 minimum, BVector4u64 maximum) {
+  return blaze_vector4u64_make(blaze_numerics_clampu64(vector.x, minimum.x, maximum.x), blaze_numerics_clampu64(vector.y, minimum.y, maximum.y),
+                               blaze_numerics_clampu64(vector.z, minimum.z, maximum.z), blaze_numerics_clampu64(vector.w, minimum.w, maximum.w));
+}
+
+/*
+Summary: interpolate integer BVector4u64 components into real64.
+Description: 64-bit endpoints may round when converted to real64.
+Errors: non-finite weight asserts as in scalar lerp.
+*/
+static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u64_lerp(BVector4u64 a, BVector4u64 b, real64 weight) {
+  return blaze_vector4f64_make(blaze_numerics_lerpu64(a.x, b.x, weight), blaze_numerics_lerpu64(a.y, b.y, weight),
+                               blaze_numerics_lerpu64(a.z, b.z, weight), blaze_numerics_lerpu64(a.w, b.w, weight));
+}
+
+/* -------------------------------------------------------------------------- */
+/* FIXED SQUARE MATRICES                                                       */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: row-major square matrices acting on column vectors.
+Description:
+  elements[row][column] stores one scalar. multiply(a,b) applies b first.
+  Every pointer is borrowed for the call; outputs may alias inputs.
+  Arithmetic and determinant intermediates must be representable for
+  signed components; unsigned arithmetic is modulo the component width.
+  Floating formulas follow component precision and can overflow or lose
+  accuracy through cancellation. Solves use partial pivoting separately.
+  All operations use bounded stack storage and perform no allocation.
+Errors: NULL input or output pointers assert.
+*/
+/*
+Summary: BMatrix2 values with the selected component type.
+*/
+#define B_MATRIX2(component_type, label)                                                                                                             \
+  typedef struct BMatrix2##label {                                                                                                                   \
+    component_type elements[2][2];                                                                                                                   \
+  } BMatrix2##label;
+
+B_MATRIX2(real32, f32)
+B_MATRIX2(real64, f64)
+B_MATRIX2(int8, i8)
+B_MATRIX2(int16, i16)
+B_MATRIX2(int32, i32)
+B_MATRIX2(int64, i64)
+B_MATRIX2(uint8, u8)
+B_MATRIX2(uint16, u16)
+B_MATRIX2(uint32, u32)
+B_MATRIX2(uint64, u64)
+
+#undef B_MATRIX2
+
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+typedef BMatrix2f64 BMatrix2f;
+#else
+typedef BMatrix2f32 BMatrix2f;
+#endif
+
+/*
+Summary: construct the zero BMatrix2f.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f_zero_make(BMatrix2f *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix2f.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f_identity_make(BMatrix2f *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+}
+
+/*
+Summary: add BMatrix2f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f_add(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out) {
+  BMatrix2f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((f_real)a->elements[0][0] + (f_real)b->elements[0][0]);
+  result.elements[0][1] = ((f_real)a->elements[0][1] + (f_real)b->elements[0][1]);
+  result.elements[1][0] = ((f_real)a->elements[1][0] + (f_real)b->elements[1][0]);
+  result.elements[1][1] = ((f_real)a->elements[1][1] + (f_real)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix2f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f_subtract(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out) {
+  BMatrix2f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((f_real)a->elements[0][0] - (f_real)b->elements[0][0]);
+  result.elements[0][1] = ((f_real)a->elements[0][1] - (f_real)b->elements[0][1]);
+  result.elements[1][0] = ((f_real)a->elements[1][0] - (f_real)b->elements[1][0]);
+  result.elements[1][1] = ((f_real)a->elements[1][1] - (f_real)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix2f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f_multiply_scalar(const BMatrix2f *a, f_real scalar, BMatrix2f *out) {
+  BMatrix2f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((f_real)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((f_real)a->elements[0][1] * scalar);
+  result.elements[1][0] = ((f_real)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((f_real)a->elements[1][1] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix2f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f_multiply(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out) {
+  BMatrix2f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((f_real)a->elements[0][0] * (f_real)b->elements[0][0]) + ((f_real)a->elements[0][1] * (f_real)b->elements[1][0]));
+  result.elements[0][1] = (((f_real)a->elements[0][0] * (f_real)b->elements[0][1]) + ((f_real)a->elements[0][1] * (f_real)b->elements[1][1]));
+  result.elements[1][0] = (((f_real)a->elements[1][0] * (f_real)b->elements[0][0]) + ((f_real)a->elements[1][1] * (f_real)b->elements[1][0]));
+  result.elements[1][1] = (((f_real)a->elements[1][0] * (f_real)b->elements[0][1]) + ((f_real)a->elements[1][1] * (f_real)b->elements[1][1]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix2f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f_transpose(const BMatrix2f *a, BMatrix2f *out) {
+  BMatrix2f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (f_real)(a->elements[0][0]);
+  result.elements[0][1] = (f_real)(a->elements[1][0]);
+  result.elements[1][0] = (f_real)(a->elements[0][1]);
+  result.elements[1][1] = (f_real)(a->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix2f.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_matrix2f_trace_get(const BMatrix2f *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((f_real)matrix->elements[0][0] + (f_real)matrix->elements[1][1]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix2f.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_matrix2f_determinant_get(const BMatrix2f *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (((f_real)matrix->elements[0][0] * (f_real)matrix->elements[1][1]) - ((f_real)matrix->elements[0][1] * (f_real)matrix->elements[1][0]));
+}
+
+/*
+Summary: apply BMatrix2f to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f_vector_apply(const BMatrix2f *matrix, const BVector2f *vector, BVector2f *out) {
+  BVector2f result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((f_real)matrix->elements[0][0] * (f_real)vector->x) + ((f_real)matrix->elements[0][1] * (f_real)vector->y));
+  result.y = (((f_real)matrix->elements[1][0] * (f_real)vector->x) + ((f_real)matrix->elements[1][1] * (f_real)vector->y));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix2f32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_zero_make(BMatrix2f32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix2f32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_identity_make(BMatrix2f32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+}
+
+/*
+Summary: add BMatrix2f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_add(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out) {
+  BMatrix2f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real32)a->elements[0][0] + (real32)b->elements[0][0]);
+  result.elements[0][1] = ((real32)a->elements[0][1] + (real32)b->elements[0][1]);
+  result.elements[1][0] = ((real32)a->elements[1][0] + (real32)b->elements[1][0]);
+  result.elements[1][1] = ((real32)a->elements[1][1] + (real32)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix2f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_subtract(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out) {
+  BMatrix2f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real32)a->elements[0][0] - (real32)b->elements[0][0]);
+  result.elements[0][1] = ((real32)a->elements[0][1] - (real32)b->elements[0][1]);
+  result.elements[1][0] = ((real32)a->elements[1][0] - (real32)b->elements[1][0]);
+  result.elements[1][1] = ((real32)a->elements[1][1] - (real32)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix2f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_multiply_scalar(const BMatrix2f32 *a, real32 scalar, BMatrix2f32 *out) {
+  BMatrix2f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((real32)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((real32)a->elements[0][1] * scalar);
+  result.elements[1][0] = ((real32)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((real32)a->elements[1][1] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix2f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_multiply(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out) {
+  BMatrix2f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((real32)a->elements[0][0] * (real32)b->elements[0][0]) + ((real32)a->elements[0][1] * (real32)b->elements[1][0]));
+  result.elements[0][1] = (((real32)a->elements[0][0] * (real32)b->elements[0][1]) + ((real32)a->elements[0][1] * (real32)b->elements[1][1]));
+  result.elements[1][0] = (((real32)a->elements[1][0] * (real32)b->elements[0][0]) + ((real32)a->elements[1][1] * (real32)b->elements[1][0]));
+  result.elements[1][1] = (((real32)a->elements[1][0] * (real32)b->elements[0][1]) + ((real32)a->elements[1][1] * (real32)b->elements[1][1]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix2f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_transpose(const BMatrix2f32 *a, BMatrix2f32 *out) {
+  BMatrix2f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (real32)(a->elements[0][0]);
+  result.elements[0][1] = (real32)(a->elements[1][0]);
+  result.elements[1][0] = (real32)(a->elements[0][1]);
+  result.elements[1][1] = (real32)(a->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix2f32.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_matrix2f32_trace_get(const BMatrix2f32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((real32)matrix->elements[0][0] + (real32)matrix->elements[1][1]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix2f32.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_matrix2f32_determinant_get(const BMatrix2f32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (((real32)matrix->elements[0][0] * (real32)matrix->elements[1][1]) - ((real32)matrix->elements[0][1] * (real32)matrix->elements[1][0]));
+}
+
+/*
+Summary: apply BMatrix2f32 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_vector_apply(const BMatrix2f32 *matrix, const BVector2f32 *vector, BVector2f32 *out) {
+  BVector2f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((real32)matrix->elements[0][0] * (real32)vector->x) + ((real32)matrix->elements[0][1] * (real32)vector->y));
+  result.y = (((real32)matrix->elements[1][0] * (real32)vector->x) + ((real32)matrix->elements[1][1] * (real32)vector->y));
+
+  *out = result;
+}
+
+/*
+Summary: solve a BMatrix2f32 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix2f32_solve(const BMatrix2f32 *matrix, const BVector2f32 *right, BVector2f32 *out);
+
+/*
+Summary: invert a BMatrix2f32 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix2f32_invert(const BMatrix2f32 *matrix, BMatrix2f32 *out);
+
+/*
+Summary: construct the zero BMatrix2f64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_zero_make(BMatrix2f64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix2f64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_identity_make(BMatrix2f64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+}
+
+/*
+Summary: add BMatrix2f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_add(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out) {
+  BMatrix2f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real64)a->elements[0][0] + (real64)b->elements[0][0]);
+  result.elements[0][1] = ((real64)a->elements[0][1] + (real64)b->elements[0][1]);
+  result.elements[1][0] = ((real64)a->elements[1][0] + (real64)b->elements[1][0]);
+  result.elements[1][1] = ((real64)a->elements[1][1] + (real64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix2f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_subtract(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out) {
+  BMatrix2f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real64)a->elements[0][0] - (real64)b->elements[0][0]);
+  result.elements[0][1] = ((real64)a->elements[0][1] - (real64)b->elements[0][1]);
+  result.elements[1][0] = ((real64)a->elements[1][0] - (real64)b->elements[1][0]);
+  result.elements[1][1] = ((real64)a->elements[1][1] - (real64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix2f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_multiply_scalar(const BMatrix2f64 *a, real64 scalar, BMatrix2f64 *out) {
+  BMatrix2f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((real64)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((real64)a->elements[0][1] * scalar);
+  result.elements[1][0] = ((real64)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((real64)a->elements[1][1] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix2f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_multiply(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out) {
+  BMatrix2f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((real64)a->elements[0][0] * (real64)b->elements[0][0]) + ((real64)a->elements[0][1] * (real64)b->elements[1][0]));
+  result.elements[0][1] = (((real64)a->elements[0][0] * (real64)b->elements[0][1]) + ((real64)a->elements[0][1] * (real64)b->elements[1][1]));
+  result.elements[1][0] = (((real64)a->elements[1][0] * (real64)b->elements[0][0]) + ((real64)a->elements[1][1] * (real64)b->elements[1][0]));
+  result.elements[1][1] = (((real64)a->elements[1][0] * (real64)b->elements[0][1]) + ((real64)a->elements[1][1] * (real64)b->elements[1][1]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix2f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_transpose(const BMatrix2f64 *a, BMatrix2f64 *out) {
+  BMatrix2f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (real64)(a->elements[0][0]);
+  result.elements[0][1] = (real64)(a->elements[1][0]);
+  result.elements[1][0] = (real64)(a->elements[0][1]);
+  result.elements[1][1] = (real64)(a->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix2f64.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_matrix2f64_trace_get(const BMatrix2f64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((real64)matrix->elements[0][0] + (real64)matrix->elements[1][1]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix2f64.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_matrix2f64_determinant_get(const BMatrix2f64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (((real64)matrix->elements[0][0] * (real64)matrix->elements[1][1]) - ((real64)matrix->elements[0][1] * (real64)matrix->elements[1][0]));
+}
+
+/*
+Summary: apply BMatrix2f64 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_vector_apply(const BMatrix2f64 *matrix, const BVector2f64 *vector, BVector2f64 *out) {
+  BVector2f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((real64)matrix->elements[0][0] * (real64)vector->x) + ((real64)matrix->elements[0][1] * (real64)vector->y));
+  result.y = (((real64)matrix->elements[1][0] * (real64)vector->x) + ((real64)matrix->elements[1][1] * (real64)vector->y));
+
+  *out = result;
+}
+
+/*
+Summary: solve a BMatrix2f64 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix2f64_solve(const BMatrix2f64 *matrix, const BVector2f64 *right, BVector2f64 *out);
+
+/*
+Summary: invert a BMatrix2f64 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix2f64_invert(const BMatrix2f64 *matrix, BMatrix2f64 *out);
+
+/*
+Summary: construct the zero BMatrix2i8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_zero_make(BMatrix2i8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix2i8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_identity_make(BMatrix2i8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+}
+
+/*
+Summary: add BMatrix2i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_add(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out) {
+  BMatrix2i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int8)((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = (int8)((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[1][0] = (int8)((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = (int8)((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix2i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_subtract(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out) {
+  BMatrix2i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int8)((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = (int8)((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[1][0] = (int8)((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = (int8)((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix2i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_multiply_scalar(const BMatrix2i8 *a, int8 scalar, BMatrix2i8 *out) {
+  BMatrix2i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int8)((int64)a->elements[0][0] * (int64)scalar);
+  result.elements[0][1] = (int8)((int64)a->elements[0][1] * (int64)scalar);
+  result.elements[1][0] = (int8)((int64)a->elements[1][0] * (int64)scalar);
+  result.elements[1][1] = (int8)((int64)a->elements[1][1] * (int64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix2i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_multiply(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out) {
+  BMatrix2i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int8)(((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]));
+  result.elements[0][1] = (int8)(((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]));
+  result.elements[1][0] = (int8)(((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]));
+  result.elements[1][1] = (int8)(((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix2i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_transpose(const BMatrix2i8 *a, BMatrix2i8 *out) {
+  BMatrix2i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int8)(a->elements[0][0]);
+  result.elements[0][1] = (int8)(a->elements[1][0]);
+  result.elements[1][0] = (int8)(a->elements[0][1]);
+  result.elements[1][1] = (int8)(a->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix2i8.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_matrix2i8_trace_get(const BMatrix2i8 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int8)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix2i8.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_matrix2i8_determinant_get(const BMatrix2i8 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int8)(((int64)matrix->elements[0][0] * (int64)matrix->elements[1][1]) - ((int64)matrix->elements[0][1] * (int64)matrix->elements[1][0]));
+}
+
+/*
+Summary: apply BMatrix2i8 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_vector_apply(const BMatrix2i8 *matrix, const BVector2i8 *vector, BVector2i8 *out) {
+  BVector2i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (int8)(((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y));
+  result.y = (int8)(((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix2i16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_zero_make(BMatrix2i16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix2i16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_identity_make(BMatrix2i16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+}
+
+/*
+Summary: add BMatrix2i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_add(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out) {
+  BMatrix2i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int16)((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = (int16)((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[1][0] = (int16)((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = (int16)((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix2i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_subtract(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out) {
+  BMatrix2i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int16)((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = (int16)((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[1][0] = (int16)((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = (int16)((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix2i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_multiply_scalar(const BMatrix2i16 *a, int16 scalar, BMatrix2i16 *out) {
+  BMatrix2i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int16)((int64)a->elements[0][0] * (int64)scalar);
+  result.elements[0][1] = (int16)((int64)a->elements[0][1] * (int64)scalar);
+  result.elements[1][0] = (int16)((int64)a->elements[1][0] * (int64)scalar);
+  result.elements[1][1] = (int16)((int64)a->elements[1][1] * (int64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix2i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_multiply(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out) {
+  BMatrix2i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int16)(((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]));
+  result.elements[0][1] = (int16)(((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]));
+  result.elements[1][0] = (int16)(((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]));
+  result.elements[1][1] = (int16)(((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix2i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_transpose(const BMatrix2i16 *a, BMatrix2i16 *out) {
+  BMatrix2i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int16)(a->elements[0][0]);
+  result.elements[0][1] = (int16)(a->elements[1][0]);
+  result.elements[1][0] = (int16)(a->elements[0][1]);
+  result.elements[1][1] = (int16)(a->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix2i16.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_matrix2i16_trace_get(const BMatrix2i16 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int16)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix2i16.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_matrix2i16_determinant_get(const BMatrix2i16 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int16)(((int64)matrix->elements[0][0] * (int64)matrix->elements[1][1]) - ((int64)matrix->elements[0][1] * (int64)matrix->elements[1][0]));
+}
+
+/*
+Summary: apply BMatrix2i16 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_vector_apply(const BMatrix2i16 *matrix, const BVector2i16 *vector, BVector2i16 *out) {
+  BVector2i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (int16)(((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y));
+  result.y = (int16)(((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix2i32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_zero_make(BMatrix2i32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix2i32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_identity_make(BMatrix2i32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+}
+
+/*
+Summary: add BMatrix2i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_add(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out) {
+  BMatrix2i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int32)((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = (int32)((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[1][0] = (int32)((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = (int32)((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix2i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_subtract(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out) {
+  BMatrix2i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int32)((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = (int32)((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[1][0] = (int32)((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = (int32)((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix2i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_multiply_scalar(const BMatrix2i32 *a, int32 scalar, BMatrix2i32 *out) {
+  BMatrix2i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int32)((int64)a->elements[0][0] * (int64)scalar);
+  result.elements[0][1] = (int32)((int64)a->elements[0][1] * (int64)scalar);
+  result.elements[1][0] = (int32)((int64)a->elements[1][0] * (int64)scalar);
+  result.elements[1][1] = (int32)((int64)a->elements[1][1] * (int64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix2i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_multiply(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out) {
+  BMatrix2i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int32)(((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]));
+  result.elements[0][1] = (int32)(((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]));
+  result.elements[1][0] = (int32)(((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]));
+  result.elements[1][1] = (int32)(((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix2i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_transpose(const BMatrix2i32 *a, BMatrix2i32 *out) {
+  BMatrix2i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int32)(a->elements[0][0]);
+  result.elements[0][1] = (int32)(a->elements[1][0]);
+  result.elements[1][0] = (int32)(a->elements[0][1]);
+  result.elements[1][1] = (int32)(a->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix2i32.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int32 blaze_matrix2i32_trace_get(const BMatrix2i32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int32)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix2i32.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int32 blaze_matrix2i32_determinant_get(const BMatrix2i32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int32)(((int64)matrix->elements[0][0] * (int64)matrix->elements[1][1]) - ((int64)matrix->elements[0][1] * (int64)matrix->elements[1][0]));
+}
+
+/*
+Summary: apply BMatrix2i32 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_vector_apply(const BMatrix2i32 *matrix, const BVector2i32 *vector, BVector2i32 *out) {
+  BVector2i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (int32)(((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y));
+  result.y = (int32)(((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix2i64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_zero_make(BMatrix2i64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix2i64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_identity_make(BMatrix2i64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+}
+
+/*
+Summary: add BMatrix2i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_add(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out) {
+  BMatrix2i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = ((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[1][0] = ((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = ((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix2i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_subtract(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out) {
+  BMatrix2i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = ((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[1][0] = ((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = ((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix2i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_multiply_scalar(const BMatrix2i64 *a, int64 scalar, BMatrix2i64 *out) {
+  BMatrix2i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((int64)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((int64)a->elements[0][1] * scalar);
+  result.elements[1][0] = ((int64)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((int64)a->elements[1][1] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix2i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_multiply(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out) {
+  BMatrix2i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]));
+  result.elements[0][1] = (((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]));
+  result.elements[1][0] = (((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]));
+  result.elements[1][1] = (((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix2i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_transpose(const BMatrix2i64 *a, BMatrix2i64 *out) {
+  BMatrix2i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int64)(a->elements[0][0]);
+  result.elements[0][1] = (int64)(a->elements[1][0]);
+  result.elements[1][0] = (int64)(a->elements[0][1]);
+  result.elements[1][1] = (int64)(a->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix2i64.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int64 blaze_matrix2i64_trace_get(const BMatrix2i64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix2i64.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int64 blaze_matrix2i64_determinant_get(const BMatrix2i64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (((int64)matrix->elements[0][0] * (int64)matrix->elements[1][1]) - ((int64)matrix->elements[0][1] * (int64)matrix->elements[1][0]));
+}
+
+/*
+Summary: apply BMatrix2i64 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_vector_apply(const BMatrix2i64 *matrix, const BVector2i64 *vector, BVector2i64 *out) {
+  BVector2i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y));
+  result.y = (((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix2u8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_zero_make(BMatrix2u8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix2u8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_identity_make(BMatrix2u8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+}
+
+/*
+Summary: add BMatrix2u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_add(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out) {
+  BMatrix2u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint8)((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint8)((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[1][0] = (uint8)((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint8)((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix2u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_subtract(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out) {
+  BMatrix2u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint8)((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint8)((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[1][0] = (uint8)((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint8)((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix2u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_multiply_scalar(const BMatrix2u8 *a, uint8 scalar, BMatrix2u8 *out) {
+  BMatrix2u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint8)((uint64)a->elements[0][0] * (uint64)scalar);
+  result.elements[0][1] = (uint8)((uint64)a->elements[0][1] * (uint64)scalar);
+  result.elements[1][0] = (uint8)((uint64)a->elements[1][0] * (uint64)scalar);
+  result.elements[1][1] = (uint8)((uint64)a->elements[1][1] * (uint64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix2u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_multiply(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out) {
+  BMatrix2u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint8)(((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]));
+  result.elements[0][1] = (uint8)(((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]));
+  result.elements[1][0] = (uint8)(((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]));
+  result.elements[1][1] = (uint8)(((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix2u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_transpose(const BMatrix2u8 *a, BMatrix2u8 *out) {
+  BMatrix2u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint8)(a->elements[0][0]);
+  result.elements[0][1] = (uint8)(a->elements[1][0]);
+  result.elements[1][0] = (uint8)(a->elements[0][1]);
+  result.elements[1][1] = (uint8)(a->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix2u8.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_matrix2u8_trace_get(const BMatrix2u8 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint8)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix2u8.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_matrix2u8_determinant_get(const BMatrix2u8 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint8)(((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][1]) -
+                 ((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][0]));
+}
+
+/*
+Summary: apply BMatrix2u8 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_vector_apply(const BMatrix2u8 *matrix, const BVector2u8 *vector, BVector2u8 *out) {
+  BVector2u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (uint8)(((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y));
+  result.y = (uint8)(((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix2u16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_zero_make(BMatrix2u16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix2u16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_identity_make(BMatrix2u16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+}
+
+/*
+Summary: add BMatrix2u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_add(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out) {
+  BMatrix2u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint16)((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint16)((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[1][0] = (uint16)((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint16)((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix2u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_subtract(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out) {
+  BMatrix2u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint16)((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint16)((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[1][0] = (uint16)((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint16)((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix2u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_multiply_scalar(const BMatrix2u16 *a, uint16 scalar, BMatrix2u16 *out) {
+  BMatrix2u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint16)((uint64)a->elements[0][0] * (uint64)scalar);
+  result.elements[0][1] = (uint16)((uint64)a->elements[0][1] * (uint64)scalar);
+  result.elements[1][0] = (uint16)((uint64)a->elements[1][0] * (uint64)scalar);
+  result.elements[1][1] = (uint16)((uint64)a->elements[1][1] * (uint64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix2u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_multiply(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out) {
+  BMatrix2u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint16)(((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]));
+  result.elements[0][1] = (uint16)(((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]));
+  result.elements[1][0] = (uint16)(((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]));
+  result.elements[1][1] = (uint16)(((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix2u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_transpose(const BMatrix2u16 *a, BMatrix2u16 *out) {
+  BMatrix2u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint16)(a->elements[0][0]);
+  result.elements[0][1] = (uint16)(a->elements[1][0]);
+  result.elements[1][0] = (uint16)(a->elements[0][1]);
+  result.elements[1][1] = (uint16)(a->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix2u16.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_matrix2u16_trace_get(const BMatrix2u16 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint16)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix2u16.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_matrix2u16_determinant_get(const BMatrix2u16 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint16)(((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][1]) -
+                  ((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][0]));
+}
+
+/*
+Summary: apply BMatrix2u16 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_vector_apply(const BMatrix2u16 *matrix, const BVector2u16 *vector, BVector2u16 *out) {
+  BVector2u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (uint16)(((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y));
+  result.y = (uint16)(((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix2u32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_zero_make(BMatrix2u32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix2u32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_identity_make(BMatrix2u32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+}
+
+/*
+Summary: add BMatrix2u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_add(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out) {
+  BMatrix2u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint32)((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint32)((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[1][0] = (uint32)((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint32)((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix2u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_subtract(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out) {
+  BMatrix2u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint32)((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint32)((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[1][0] = (uint32)((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint32)((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix2u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_multiply_scalar(const BMatrix2u32 *a, uint32 scalar, BMatrix2u32 *out) {
+  BMatrix2u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint32)((uint64)a->elements[0][0] * (uint64)scalar);
+  result.elements[0][1] = (uint32)((uint64)a->elements[0][1] * (uint64)scalar);
+  result.elements[1][0] = (uint32)((uint64)a->elements[1][0] * (uint64)scalar);
+  result.elements[1][1] = (uint32)((uint64)a->elements[1][1] * (uint64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix2u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_multiply(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out) {
+  BMatrix2u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint32)(((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]));
+  result.elements[0][1] = (uint32)(((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]));
+  result.elements[1][0] = (uint32)(((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]));
+  result.elements[1][1] = (uint32)(((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix2u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_transpose(const BMatrix2u32 *a, BMatrix2u32 *out) {
+  BMatrix2u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint32)(a->elements[0][0]);
+  result.elements[0][1] = (uint32)(a->elements[1][0]);
+  result.elements[1][0] = (uint32)(a->elements[0][1]);
+  result.elements[1][1] = (uint32)(a->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix2u32.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint32 blaze_matrix2u32_trace_get(const BMatrix2u32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint32)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix2u32.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint32 blaze_matrix2u32_determinant_get(const BMatrix2u32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint32)(((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][1]) -
+                  ((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][0]));
+}
+
+/*
+Summary: apply BMatrix2u32 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_vector_apply(const BMatrix2u32 *matrix, const BVector2u32 *vector, BVector2u32 *out) {
+  BVector2u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (uint32)(((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y));
+  result.y = (uint32)(((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix2u64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_zero_make(BMatrix2u64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix2u64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_identity_make(BMatrix2u64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+}
+
+/*
+Summary: add BMatrix2u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_add(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out) {
+  BMatrix2u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = ((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[1][0] = ((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = ((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix2u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_subtract(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out) {
+  BMatrix2u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = ((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[1][0] = ((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = ((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix2u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_multiply_scalar(const BMatrix2u64 *a, uint64 scalar, BMatrix2u64 *out) {
+  BMatrix2u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((uint64)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((uint64)a->elements[0][1] * scalar);
+  result.elements[1][0] = ((uint64)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((uint64)a->elements[1][1] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix2u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_multiply(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out) {
+  BMatrix2u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]));
+  result.elements[0][1] = (((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]));
+  result.elements[1][0] = (((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]));
+  result.elements[1][1] = (((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix2u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_transpose(const BMatrix2u64 *a, BMatrix2u64 *out) {
+  BMatrix2u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint64)(a->elements[0][0]);
+  result.elements[0][1] = (uint64)(a->elements[1][0]);
+  result.elements[1][0] = (uint64)(a->elements[0][1]);
+  result.elements[1][1] = (uint64)(a->elements[1][1]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix2u64.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint64 blaze_matrix2u64_trace_get(const BMatrix2u64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix2u64.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint64 blaze_matrix2u64_determinant_get(const BMatrix2u64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][1]) - ((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][0]));
+}
+
+/*
+Summary: apply BMatrix2u64 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_vector_apply(const BMatrix2u64 *matrix, const BVector2u64 *vector, BVector2u64 *out) {
+  BVector2u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y));
+  result.y = (((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y));
+
+  *out = result;
+}
+
+/*
+Summary: BMatrix3 values with the selected component type.
+*/
+#define B_MATRIX3(component_type, label)                                                                                                             \
+  typedef struct BMatrix3##label {                                                                                                                   \
+    component_type elements[3][3];                                                                                                                   \
+  } BMatrix3##label;
+
+B_MATRIX3(real32, f32)
+B_MATRIX3(real64, f64)
+B_MATRIX3(int8, i8)
+B_MATRIX3(int16, i16)
+B_MATRIX3(int32, i32)
+B_MATRIX3(int64, i64)
+B_MATRIX3(uint8, u8)
+B_MATRIX3(uint16, u16)
+B_MATRIX3(uint32, u32)
+B_MATRIX3(uint64, u64)
+
+#undef B_MATRIX3
+
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+typedef BMatrix3f64 BMatrix3f;
+#else
+typedef BMatrix3f32 BMatrix3f;
+#endif
+
+/*
+Summary: construct the zero BMatrix3f.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f_zero_make(BMatrix3f *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix3f.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f_identity_make(BMatrix3f *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+}
+
+/*
+Summary: add BMatrix3f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f_add(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out) {
+  BMatrix3f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((f_real)a->elements[0][0] + (f_real)b->elements[0][0]);
+  result.elements[0][1] = ((f_real)a->elements[0][1] + (f_real)b->elements[0][1]);
+  result.elements[0][2] = ((f_real)a->elements[0][2] + (f_real)b->elements[0][2]);
+  result.elements[1][0] = ((f_real)a->elements[1][0] + (f_real)b->elements[1][0]);
+  result.elements[1][1] = ((f_real)a->elements[1][1] + (f_real)b->elements[1][1]);
+  result.elements[1][2] = ((f_real)a->elements[1][2] + (f_real)b->elements[1][2]);
+  result.elements[2][0] = ((f_real)a->elements[2][0] + (f_real)b->elements[2][0]);
+  result.elements[2][1] = ((f_real)a->elements[2][1] + (f_real)b->elements[2][1]);
+  result.elements[2][2] = ((f_real)a->elements[2][2] + (f_real)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix3f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f_subtract(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out) {
+  BMatrix3f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((f_real)a->elements[0][0] - (f_real)b->elements[0][0]);
+  result.elements[0][1] = ((f_real)a->elements[0][1] - (f_real)b->elements[0][1]);
+  result.elements[0][2] = ((f_real)a->elements[0][2] - (f_real)b->elements[0][2]);
+  result.elements[1][0] = ((f_real)a->elements[1][0] - (f_real)b->elements[1][0]);
+  result.elements[1][1] = ((f_real)a->elements[1][1] - (f_real)b->elements[1][1]);
+  result.elements[1][2] = ((f_real)a->elements[1][2] - (f_real)b->elements[1][2]);
+  result.elements[2][0] = ((f_real)a->elements[2][0] - (f_real)b->elements[2][0]);
+  result.elements[2][1] = ((f_real)a->elements[2][1] - (f_real)b->elements[2][1]);
+  result.elements[2][2] = ((f_real)a->elements[2][2] - (f_real)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix3f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f_multiply_scalar(const BMatrix3f *a, f_real scalar, BMatrix3f *out) {
+  BMatrix3f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((f_real)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((f_real)a->elements[0][1] * scalar);
+  result.elements[0][2] = ((f_real)a->elements[0][2] * scalar);
+  result.elements[1][0] = ((f_real)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((f_real)a->elements[1][1] * scalar);
+  result.elements[1][2] = ((f_real)a->elements[1][2] * scalar);
+  result.elements[2][0] = ((f_real)a->elements[2][0] * scalar);
+  result.elements[2][1] = ((f_real)a->elements[2][1] * scalar);
+  result.elements[2][2] = ((f_real)a->elements[2][2] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix3f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f_multiply(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out) {
+  BMatrix3f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((f_real)a->elements[0][0] * (f_real)b->elements[0][0]) + ((f_real)a->elements[0][1] * (f_real)b->elements[1][0]) +
+                           ((f_real)a->elements[0][2] * (f_real)b->elements[2][0]));
+  result.elements[0][1] = (((f_real)a->elements[0][0] * (f_real)b->elements[0][1]) + ((f_real)a->elements[0][1] * (f_real)b->elements[1][1]) +
+                           ((f_real)a->elements[0][2] * (f_real)b->elements[2][1]));
+  result.elements[0][2] = (((f_real)a->elements[0][0] * (f_real)b->elements[0][2]) + ((f_real)a->elements[0][1] * (f_real)b->elements[1][2]) +
+                           ((f_real)a->elements[0][2] * (f_real)b->elements[2][2]));
+  result.elements[1][0] = (((f_real)a->elements[1][0] * (f_real)b->elements[0][0]) + ((f_real)a->elements[1][1] * (f_real)b->elements[1][0]) +
+                           ((f_real)a->elements[1][2] * (f_real)b->elements[2][0]));
+  result.elements[1][1] = (((f_real)a->elements[1][0] * (f_real)b->elements[0][1]) + ((f_real)a->elements[1][1] * (f_real)b->elements[1][1]) +
+                           ((f_real)a->elements[1][2] * (f_real)b->elements[2][1]));
+  result.elements[1][2] = (((f_real)a->elements[1][0] * (f_real)b->elements[0][2]) + ((f_real)a->elements[1][1] * (f_real)b->elements[1][2]) +
+                           ((f_real)a->elements[1][2] * (f_real)b->elements[2][2]));
+  result.elements[2][0] = (((f_real)a->elements[2][0] * (f_real)b->elements[0][0]) + ((f_real)a->elements[2][1] * (f_real)b->elements[1][0]) +
+                           ((f_real)a->elements[2][2] * (f_real)b->elements[2][0]));
+  result.elements[2][1] = (((f_real)a->elements[2][0] * (f_real)b->elements[0][1]) + ((f_real)a->elements[2][1] * (f_real)b->elements[1][1]) +
+                           ((f_real)a->elements[2][2] * (f_real)b->elements[2][1]));
+  result.elements[2][2] = (((f_real)a->elements[2][0] * (f_real)b->elements[0][2]) + ((f_real)a->elements[2][1] * (f_real)b->elements[1][2]) +
+                           ((f_real)a->elements[2][2] * (f_real)b->elements[2][2]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix3f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f_transpose(const BMatrix3f *a, BMatrix3f *out) {
+  BMatrix3f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (f_real)(a->elements[0][0]);
+  result.elements[0][1] = (f_real)(a->elements[1][0]);
+  result.elements[0][2] = (f_real)(a->elements[2][0]);
+  result.elements[1][0] = (f_real)(a->elements[0][1]);
+  result.elements[1][1] = (f_real)(a->elements[1][1]);
+  result.elements[1][2] = (f_real)(a->elements[2][1]);
+  result.elements[2][0] = (f_real)(a->elements[0][2]);
+  result.elements[2][1] = (f_real)(a->elements[1][2]);
+  result.elements[2][2] = (f_real)(a->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix3f.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_matrix3f_trace_get(const BMatrix3f *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((f_real)matrix->elements[0][0] + (f_real)matrix->elements[1][1] + (f_real)matrix->elements[2][2]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix3f.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_matrix3f_determinant_get(const BMatrix3f *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((matrix->elements[0][0] * ((matrix->elements[1][1] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][1]))) -
+          (matrix->elements[0][1] * ((matrix->elements[1][0] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][0]))) +
+          (matrix->elements[0][2] * ((matrix->elements[1][0] * matrix->elements[2][1]) - (matrix->elements[1][1] * matrix->elements[2][0]))));
+}
+
+/*
+Summary: apply BMatrix3f to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f_vector_apply(const BMatrix3f *matrix, const BVector3f *vector, BVector3f *out) {
+  BVector3f result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((f_real)matrix->elements[0][0] * (f_real)vector->x) + ((f_real)matrix->elements[0][1] * (f_real)vector->y) +
+              ((f_real)matrix->elements[0][2] * (f_real)vector->z));
+  result.y = (((f_real)matrix->elements[1][0] * (f_real)vector->x) + ((f_real)matrix->elements[1][1] * (f_real)vector->y) +
+              ((f_real)matrix->elements[1][2] * (f_real)vector->z));
+  result.z = (((f_real)matrix->elements[2][0] * (f_real)vector->x) + ((f_real)matrix->elements[2][1] * (f_real)vector->y) +
+              ((f_real)matrix->elements[2][2] * (f_real)vector->z));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix3f32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_zero_make(BMatrix3f32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix3f32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_identity_make(BMatrix3f32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+}
+
+/*
+Summary: add BMatrix3f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_add(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out) {
+  BMatrix3f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real32)a->elements[0][0] + (real32)b->elements[0][0]);
+  result.elements[0][1] = ((real32)a->elements[0][1] + (real32)b->elements[0][1]);
+  result.elements[0][2] = ((real32)a->elements[0][2] + (real32)b->elements[0][2]);
+  result.elements[1][0] = ((real32)a->elements[1][0] + (real32)b->elements[1][0]);
+  result.elements[1][1] = ((real32)a->elements[1][1] + (real32)b->elements[1][1]);
+  result.elements[1][2] = ((real32)a->elements[1][2] + (real32)b->elements[1][2]);
+  result.elements[2][0] = ((real32)a->elements[2][0] + (real32)b->elements[2][0]);
+  result.elements[2][1] = ((real32)a->elements[2][1] + (real32)b->elements[2][1]);
+  result.elements[2][2] = ((real32)a->elements[2][2] + (real32)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix3f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_subtract(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out) {
+  BMatrix3f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real32)a->elements[0][0] - (real32)b->elements[0][0]);
+  result.elements[0][1] = ((real32)a->elements[0][1] - (real32)b->elements[0][1]);
+  result.elements[0][2] = ((real32)a->elements[0][2] - (real32)b->elements[0][2]);
+  result.elements[1][0] = ((real32)a->elements[1][0] - (real32)b->elements[1][0]);
+  result.elements[1][1] = ((real32)a->elements[1][1] - (real32)b->elements[1][1]);
+  result.elements[1][2] = ((real32)a->elements[1][2] - (real32)b->elements[1][2]);
+  result.elements[2][0] = ((real32)a->elements[2][0] - (real32)b->elements[2][0]);
+  result.elements[2][1] = ((real32)a->elements[2][1] - (real32)b->elements[2][1]);
+  result.elements[2][2] = ((real32)a->elements[2][2] - (real32)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix3f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_multiply_scalar(const BMatrix3f32 *a, real32 scalar, BMatrix3f32 *out) {
+  BMatrix3f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((real32)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((real32)a->elements[0][1] * scalar);
+  result.elements[0][2] = ((real32)a->elements[0][2] * scalar);
+  result.elements[1][0] = ((real32)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((real32)a->elements[1][1] * scalar);
+  result.elements[1][2] = ((real32)a->elements[1][2] * scalar);
+  result.elements[2][0] = ((real32)a->elements[2][0] * scalar);
+  result.elements[2][1] = ((real32)a->elements[2][1] * scalar);
+  result.elements[2][2] = ((real32)a->elements[2][2] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix3f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_multiply(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out) {
+  BMatrix3f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((real32)a->elements[0][0] * (real32)b->elements[0][0]) + ((real32)a->elements[0][1] * (real32)b->elements[1][0]) +
+                           ((real32)a->elements[0][2] * (real32)b->elements[2][0]));
+  result.elements[0][1] = (((real32)a->elements[0][0] * (real32)b->elements[0][1]) + ((real32)a->elements[0][1] * (real32)b->elements[1][1]) +
+                           ((real32)a->elements[0][2] * (real32)b->elements[2][1]));
+  result.elements[0][2] = (((real32)a->elements[0][0] * (real32)b->elements[0][2]) + ((real32)a->elements[0][1] * (real32)b->elements[1][2]) +
+                           ((real32)a->elements[0][2] * (real32)b->elements[2][2]));
+  result.elements[1][0] = (((real32)a->elements[1][0] * (real32)b->elements[0][0]) + ((real32)a->elements[1][1] * (real32)b->elements[1][0]) +
+                           ((real32)a->elements[1][2] * (real32)b->elements[2][0]));
+  result.elements[1][1] = (((real32)a->elements[1][0] * (real32)b->elements[0][1]) + ((real32)a->elements[1][1] * (real32)b->elements[1][1]) +
+                           ((real32)a->elements[1][2] * (real32)b->elements[2][1]));
+  result.elements[1][2] = (((real32)a->elements[1][0] * (real32)b->elements[0][2]) + ((real32)a->elements[1][1] * (real32)b->elements[1][2]) +
+                           ((real32)a->elements[1][2] * (real32)b->elements[2][2]));
+  result.elements[2][0] = (((real32)a->elements[2][0] * (real32)b->elements[0][0]) + ((real32)a->elements[2][1] * (real32)b->elements[1][0]) +
+                           ((real32)a->elements[2][2] * (real32)b->elements[2][0]));
+  result.elements[2][1] = (((real32)a->elements[2][0] * (real32)b->elements[0][1]) + ((real32)a->elements[2][1] * (real32)b->elements[1][1]) +
+                           ((real32)a->elements[2][2] * (real32)b->elements[2][1]));
+  result.elements[2][2] = (((real32)a->elements[2][0] * (real32)b->elements[0][2]) + ((real32)a->elements[2][1] * (real32)b->elements[1][2]) +
+                           ((real32)a->elements[2][2] * (real32)b->elements[2][2]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix3f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_transpose(const BMatrix3f32 *a, BMatrix3f32 *out) {
+  BMatrix3f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (real32)(a->elements[0][0]);
+  result.elements[0][1] = (real32)(a->elements[1][0]);
+  result.elements[0][2] = (real32)(a->elements[2][0]);
+  result.elements[1][0] = (real32)(a->elements[0][1]);
+  result.elements[1][1] = (real32)(a->elements[1][1]);
+  result.elements[1][2] = (real32)(a->elements[2][1]);
+  result.elements[2][0] = (real32)(a->elements[0][2]);
+  result.elements[2][1] = (real32)(a->elements[1][2]);
+  result.elements[2][2] = (real32)(a->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix3f32.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_matrix3f32_trace_get(const BMatrix3f32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((real32)matrix->elements[0][0] + (real32)matrix->elements[1][1] + (real32)matrix->elements[2][2]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix3f32.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_matrix3f32_determinant_get(const BMatrix3f32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((matrix->elements[0][0] * ((matrix->elements[1][1] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][1]))) -
+          (matrix->elements[0][1] * ((matrix->elements[1][0] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][0]))) +
+          (matrix->elements[0][2] * ((matrix->elements[1][0] * matrix->elements[2][1]) - (matrix->elements[1][1] * matrix->elements[2][0]))));
+}
+
+/*
+Summary: apply BMatrix3f32 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_vector_apply(const BMatrix3f32 *matrix, const BVector3f32 *vector, BVector3f32 *out) {
+  BVector3f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((real32)matrix->elements[0][0] * (real32)vector->x) + ((real32)matrix->elements[0][1] * (real32)vector->y) +
+              ((real32)matrix->elements[0][2] * (real32)vector->z));
+  result.y = (((real32)matrix->elements[1][0] * (real32)vector->x) + ((real32)matrix->elements[1][1] * (real32)vector->y) +
+              ((real32)matrix->elements[1][2] * (real32)vector->z));
+  result.z = (((real32)matrix->elements[2][0] * (real32)vector->x) + ((real32)matrix->elements[2][1] * (real32)vector->y) +
+              ((real32)matrix->elements[2][2] * (real32)vector->z));
+
+  *out = result;
+}
+
+/*
+Summary: solve a BMatrix3f32 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix3f32_solve(const BMatrix3f32 *matrix, const BVector3f32 *right, BVector3f32 *out);
+
+/*
+Summary: invert a BMatrix3f32 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix3f32_invert(const BMatrix3f32 *matrix, BMatrix3f32 *out);
+
+/*
+Summary: construct the zero BMatrix3f64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_zero_make(BMatrix3f64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix3f64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_identity_make(BMatrix3f64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+}
+
+/*
+Summary: add BMatrix3f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_add(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out) {
+  BMatrix3f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real64)a->elements[0][0] + (real64)b->elements[0][0]);
+  result.elements[0][1] = ((real64)a->elements[0][1] + (real64)b->elements[0][1]);
+  result.elements[0][2] = ((real64)a->elements[0][2] + (real64)b->elements[0][2]);
+  result.elements[1][0] = ((real64)a->elements[1][0] + (real64)b->elements[1][0]);
+  result.elements[1][1] = ((real64)a->elements[1][1] + (real64)b->elements[1][1]);
+  result.elements[1][2] = ((real64)a->elements[1][2] + (real64)b->elements[1][2]);
+  result.elements[2][0] = ((real64)a->elements[2][0] + (real64)b->elements[2][0]);
+  result.elements[2][1] = ((real64)a->elements[2][1] + (real64)b->elements[2][1]);
+  result.elements[2][2] = ((real64)a->elements[2][2] + (real64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix3f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_subtract(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out) {
+  BMatrix3f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real64)a->elements[0][0] - (real64)b->elements[0][0]);
+  result.elements[0][1] = ((real64)a->elements[0][1] - (real64)b->elements[0][1]);
+  result.elements[0][2] = ((real64)a->elements[0][2] - (real64)b->elements[0][2]);
+  result.elements[1][0] = ((real64)a->elements[1][0] - (real64)b->elements[1][0]);
+  result.elements[1][1] = ((real64)a->elements[1][1] - (real64)b->elements[1][1]);
+  result.elements[1][2] = ((real64)a->elements[1][2] - (real64)b->elements[1][2]);
+  result.elements[2][0] = ((real64)a->elements[2][0] - (real64)b->elements[2][0]);
+  result.elements[2][1] = ((real64)a->elements[2][1] - (real64)b->elements[2][1]);
+  result.elements[2][2] = ((real64)a->elements[2][2] - (real64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix3f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_multiply_scalar(const BMatrix3f64 *a, real64 scalar, BMatrix3f64 *out) {
+  BMatrix3f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((real64)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((real64)a->elements[0][1] * scalar);
+  result.elements[0][2] = ((real64)a->elements[0][2] * scalar);
+  result.elements[1][0] = ((real64)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((real64)a->elements[1][1] * scalar);
+  result.elements[1][2] = ((real64)a->elements[1][2] * scalar);
+  result.elements[2][0] = ((real64)a->elements[2][0] * scalar);
+  result.elements[2][1] = ((real64)a->elements[2][1] * scalar);
+  result.elements[2][2] = ((real64)a->elements[2][2] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix3f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_multiply(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out) {
+  BMatrix3f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((real64)a->elements[0][0] * (real64)b->elements[0][0]) + ((real64)a->elements[0][1] * (real64)b->elements[1][0]) +
+                           ((real64)a->elements[0][2] * (real64)b->elements[2][0]));
+  result.elements[0][1] = (((real64)a->elements[0][0] * (real64)b->elements[0][1]) + ((real64)a->elements[0][1] * (real64)b->elements[1][1]) +
+                           ((real64)a->elements[0][2] * (real64)b->elements[2][1]));
+  result.elements[0][2] = (((real64)a->elements[0][0] * (real64)b->elements[0][2]) + ((real64)a->elements[0][1] * (real64)b->elements[1][2]) +
+                           ((real64)a->elements[0][2] * (real64)b->elements[2][2]));
+  result.elements[1][0] = (((real64)a->elements[1][0] * (real64)b->elements[0][0]) + ((real64)a->elements[1][1] * (real64)b->elements[1][0]) +
+                           ((real64)a->elements[1][2] * (real64)b->elements[2][0]));
+  result.elements[1][1] = (((real64)a->elements[1][0] * (real64)b->elements[0][1]) + ((real64)a->elements[1][1] * (real64)b->elements[1][1]) +
+                           ((real64)a->elements[1][2] * (real64)b->elements[2][1]));
+  result.elements[1][2] = (((real64)a->elements[1][0] * (real64)b->elements[0][2]) + ((real64)a->elements[1][1] * (real64)b->elements[1][2]) +
+                           ((real64)a->elements[1][2] * (real64)b->elements[2][2]));
+  result.elements[2][0] = (((real64)a->elements[2][0] * (real64)b->elements[0][0]) + ((real64)a->elements[2][1] * (real64)b->elements[1][0]) +
+                           ((real64)a->elements[2][2] * (real64)b->elements[2][0]));
+  result.elements[2][1] = (((real64)a->elements[2][0] * (real64)b->elements[0][1]) + ((real64)a->elements[2][1] * (real64)b->elements[1][1]) +
+                           ((real64)a->elements[2][2] * (real64)b->elements[2][1]));
+  result.elements[2][2] = (((real64)a->elements[2][0] * (real64)b->elements[0][2]) + ((real64)a->elements[2][1] * (real64)b->elements[1][2]) +
+                           ((real64)a->elements[2][2] * (real64)b->elements[2][2]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix3f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_transpose(const BMatrix3f64 *a, BMatrix3f64 *out) {
+  BMatrix3f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (real64)(a->elements[0][0]);
+  result.elements[0][1] = (real64)(a->elements[1][0]);
+  result.elements[0][2] = (real64)(a->elements[2][0]);
+  result.elements[1][0] = (real64)(a->elements[0][1]);
+  result.elements[1][1] = (real64)(a->elements[1][1]);
+  result.elements[1][2] = (real64)(a->elements[2][1]);
+  result.elements[2][0] = (real64)(a->elements[0][2]);
+  result.elements[2][1] = (real64)(a->elements[1][2]);
+  result.elements[2][2] = (real64)(a->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix3f64.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_matrix3f64_trace_get(const BMatrix3f64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((real64)matrix->elements[0][0] + (real64)matrix->elements[1][1] + (real64)matrix->elements[2][2]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix3f64.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_matrix3f64_determinant_get(const BMatrix3f64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((matrix->elements[0][0] * ((matrix->elements[1][1] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][1]))) -
+          (matrix->elements[0][1] * ((matrix->elements[1][0] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][0]))) +
+          (matrix->elements[0][2] * ((matrix->elements[1][0] * matrix->elements[2][1]) - (matrix->elements[1][1] * matrix->elements[2][0]))));
+}
+
+/*
+Summary: apply BMatrix3f64 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_vector_apply(const BMatrix3f64 *matrix, const BVector3f64 *vector, BVector3f64 *out) {
+  BVector3f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((real64)matrix->elements[0][0] * (real64)vector->x) + ((real64)matrix->elements[0][1] * (real64)vector->y) +
+              ((real64)matrix->elements[0][2] * (real64)vector->z));
+  result.y = (((real64)matrix->elements[1][0] * (real64)vector->x) + ((real64)matrix->elements[1][1] * (real64)vector->y) +
+              ((real64)matrix->elements[1][2] * (real64)vector->z));
+  result.z = (((real64)matrix->elements[2][0] * (real64)vector->x) + ((real64)matrix->elements[2][1] * (real64)vector->y) +
+              ((real64)matrix->elements[2][2] * (real64)vector->z));
+
+  *out = result;
+}
+
+/*
+Summary: solve a BMatrix3f64 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix3f64_solve(const BMatrix3f64 *matrix, const BVector3f64 *right, BVector3f64 *out);
+
+/*
+Summary: invert a BMatrix3f64 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix3f64_invert(const BMatrix3f64 *matrix, BMatrix3f64 *out);
+
+/*
+Summary: construct the zero BMatrix3i8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_zero_make(BMatrix3i8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix3i8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_identity_make(BMatrix3i8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+}
+
+/*
+Summary: add BMatrix3i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_add(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out) {
+  BMatrix3i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int8)((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = (int8)((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[0][2] = (int8)((int64)a->elements[0][2] + (int64)b->elements[0][2]);
+  result.elements[1][0] = (int8)((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = (int8)((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+  result.elements[1][2] = (int8)((int64)a->elements[1][2] + (int64)b->elements[1][2]);
+  result.elements[2][0] = (int8)((int64)a->elements[2][0] + (int64)b->elements[2][0]);
+  result.elements[2][1] = (int8)((int64)a->elements[2][1] + (int64)b->elements[2][1]);
+  result.elements[2][2] = (int8)((int64)a->elements[2][2] + (int64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix3i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_subtract(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out) {
+  BMatrix3i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int8)((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = (int8)((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[0][2] = (int8)((int64)a->elements[0][2] - (int64)b->elements[0][2]);
+  result.elements[1][0] = (int8)((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = (int8)((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+  result.elements[1][2] = (int8)((int64)a->elements[1][2] - (int64)b->elements[1][2]);
+  result.elements[2][0] = (int8)((int64)a->elements[2][0] - (int64)b->elements[2][0]);
+  result.elements[2][1] = (int8)((int64)a->elements[2][1] - (int64)b->elements[2][1]);
+  result.elements[2][2] = (int8)((int64)a->elements[2][2] - (int64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix3i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_multiply_scalar(const BMatrix3i8 *a, int8 scalar, BMatrix3i8 *out) {
+  BMatrix3i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int8)((int64)a->elements[0][0] * (int64)scalar);
+  result.elements[0][1] = (int8)((int64)a->elements[0][1] * (int64)scalar);
+  result.elements[0][2] = (int8)((int64)a->elements[0][2] * (int64)scalar);
+  result.elements[1][0] = (int8)((int64)a->elements[1][0] * (int64)scalar);
+  result.elements[1][1] = (int8)((int64)a->elements[1][1] * (int64)scalar);
+  result.elements[1][2] = (int8)((int64)a->elements[1][2] * (int64)scalar);
+  result.elements[2][0] = (int8)((int64)a->elements[2][0] * (int64)scalar);
+  result.elements[2][1] = (int8)((int64)a->elements[2][1] * (int64)scalar);
+  result.elements[2][2] = (int8)((int64)a->elements[2][2] * (int64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix3i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_multiply(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out) {
+  BMatrix3i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int8)(((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]) +
+                                 ((int64)a->elements[0][2] * (int64)b->elements[2][0]));
+  result.elements[0][1] = (int8)(((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]) +
+                                 ((int64)a->elements[0][2] * (int64)b->elements[2][1]));
+  result.elements[0][2] = (int8)(((int64)a->elements[0][0] * (int64)b->elements[0][2]) + ((int64)a->elements[0][1] * (int64)b->elements[1][2]) +
+                                 ((int64)a->elements[0][2] * (int64)b->elements[2][2]));
+  result.elements[1][0] = (int8)(((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]) +
+                                 ((int64)a->elements[1][2] * (int64)b->elements[2][0]));
+  result.elements[1][1] = (int8)(((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]) +
+                                 ((int64)a->elements[1][2] * (int64)b->elements[2][1]));
+  result.elements[1][2] = (int8)(((int64)a->elements[1][0] * (int64)b->elements[0][2]) + ((int64)a->elements[1][1] * (int64)b->elements[1][2]) +
+                                 ((int64)a->elements[1][2] * (int64)b->elements[2][2]));
+  result.elements[2][0] = (int8)(((int64)a->elements[2][0] * (int64)b->elements[0][0]) + ((int64)a->elements[2][1] * (int64)b->elements[1][0]) +
+                                 ((int64)a->elements[2][2] * (int64)b->elements[2][0]));
+  result.elements[2][1] = (int8)(((int64)a->elements[2][0] * (int64)b->elements[0][1]) + ((int64)a->elements[2][1] * (int64)b->elements[1][1]) +
+                                 ((int64)a->elements[2][2] * (int64)b->elements[2][1]));
+  result.elements[2][2] = (int8)(((int64)a->elements[2][0] * (int64)b->elements[0][2]) + ((int64)a->elements[2][1] * (int64)b->elements[1][2]) +
+                                 ((int64)a->elements[2][2] * (int64)b->elements[2][2]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix3i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_transpose(const BMatrix3i8 *a, BMatrix3i8 *out) {
+  BMatrix3i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int8)(a->elements[0][0]);
+  result.elements[0][1] = (int8)(a->elements[1][0]);
+  result.elements[0][2] = (int8)(a->elements[2][0]);
+  result.elements[1][0] = (int8)(a->elements[0][1]);
+  result.elements[1][1] = (int8)(a->elements[1][1]);
+  result.elements[1][2] = (int8)(a->elements[2][1]);
+  result.elements[2][0] = (int8)(a->elements[0][2]);
+  result.elements[2][1] = (int8)(a->elements[1][2]);
+  result.elements[2][2] = (int8)(a->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix3i8.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_matrix3i8_trace_get(const BMatrix3i8 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int8)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix3i8.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_matrix3i8_determinant_get(const BMatrix3i8 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int8)(((int64)matrix->elements[0][0] * (((int64)matrix->elements[1][1] * (int64)matrix->elements[2][2]) -
+                                                  ((int64)matrix->elements[1][2] * (int64)matrix->elements[2][1]))) -
+                ((int64)matrix->elements[0][1] * (((int64)matrix->elements[1][0] * (int64)matrix->elements[2][2]) -
+                                                  ((int64)matrix->elements[1][2] * (int64)matrix->elements[2][0]))) +
+                ((int64)matrix->elements[0][2] * (((int64)matrix->elements[1][0] * (int64)matrix->elements[2][1]) -
+                                                  ((int64)matrix->elements[1][1] * (int64)matrix->elements[2][0]))));
+}
+
+/*
+Summary: apply BMatrix3i8 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_vector_apply(const BMatrix3i8 *matrix, const BVector3i8 *vector, BVector3i8 *out) {
+  BVector3i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (int8)(((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y) +
+                    ((int64)matrix->elements[0][2] * (int64)vector->z));
+  result.y = (int8)(((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y) +
+                    ((int64)matrix->elements[1][2] * (int64)vector->z));
+  result.z = (int8)(((int64)matrix->elements[2][0] * (int64)vector->x) + ((int64)matrix->elements[2][1] * (int64)vector->y) +
+                    ((int64)matrix->elements[2][2] * (int64)vector->z));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix3i16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_zero_make(BMatrix3i16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix3i16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_identity_make(BMatrix3i16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+}
+
+/*
+Summary: add BMatrix3i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_add(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out) {
+  BMatrix3i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int16)((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = (int16)((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[0][2] = (int16)((int64)a->elements[0][2] + (int64)b->elements[0][2]);
+  result.elements[1][0] = (int16)((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = (int16)((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+  result.elements[1][2] = (int16)((int64)a->elements[1][2] + (int64)b->elements[1][2]);
+  result.elements[2][0] = (int16)((int64)a->elements[2][0] + (int64)b->elements[2][0]);
+  result.elements[2][1] = (int16)((int64)a->elements[2][1] + (int64)b->elements[2][1]);
+  result.elements[2][2] = (int16)((int64)a->elements[2][2] + (int64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix3i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_subtract(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out) {
+  BMatrix3i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int16)((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = (int16)((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[0][2] = (int16)((int64)a->elements[0][2] - (int64)b->elements[0][2]);
+  result.elements[1][0] = (int16)((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = (int16)((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+  result.elements[1][2] = (int16)((int64)a->elements[1][2] - (int64)b->elements[1][2]);
+  result.elements[2][0] = (int16)((int64)a->elements[2][0] - (int64)b->elements[2][0]);
+  result.elements[2][1] = (int16)((int64)a->elements[2][1] - (int64)b->elements[2][1]);
+  result.elements[2][2] = (int16)((int64)a->elements[2][2] - (int64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix3i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_multiply_scalar(const BMatrix3i16 *a, int16 scalar, BMatrix3i16 *out) {
+  BMatrix3i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int16)((int64)a->elements[0][0] * (int64)scalar);
+  result.elements[0][1] = (int16)((int64)a->elements[0][1] * (int64)scalar);
+  result.elements[0][2] = (int16)((int64)a->elements[0][2] * (int64)scalar);
+  result.elements[1][0] = (int16)((int64)a->elements[1][0] * (int64)scalar);
+  result.elements[1][1] = (int16)((int64)a->elements[1][1] * (int64)scalar);
+  result.elements[1][2] = (int16)((int64)a->elements[1][2] * (int64)scalar);
+  result.elements[2][0] = (int16)((int64)a->elements[2][0] * (int64)scalar);
+  result.elements[2][1] = (int16)((int64)a->elements[2][1] * (int64)scalar);
+  result.elements[2][2] = (int16)((int64)a->elements[2][2] * (int64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix3i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_multiply(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out) {
+  BMatrix3i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int16)(((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][0]));
+  result.elements[0][1] = (int16)(((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][1]));
+  result.elements[0][2] = (int16)(((int64)a->elements[0][0] * (int64)b->elements[0][2]) + ((int64)a->elements[0][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][2]));
+  result.elements[1][0] = (int16)(((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][0]));
+  result.elements[1][1] = (int16)(((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][1]));
+  result.elements[1][2] = (int16)(((int64)a->elements[1][0] * (int64)b->elements[0][2]) + ((int64)a->elements[1][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][2]));
+  result.elements[2][0] = (int16)(((int64)a->elements[2][0] * (int64)b->elements[0][0]) + ((int64)a->elements[2][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][0]));
+  result.elements[2][1] = (int16)(((int64)a->elements[2][0] * (int64)b->elements[0][1]) + ((int64)a->elements[2][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][1]));
+  result.elements[2][2] = (int16)(((int64)a->elements[2][0] * (int64)b->elements[0][2]) + ((int64)a->elements[2][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][2]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix3i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_transpose(const BMatrix3i16 *a, BMatrix3i16 *out) {
+  BMatrix3i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int16)(a->elements[0][0]);
+  result.elements[0][1] = (int16)(a->elements[1][0]);
+  result.elements[0][2] = (int16)(a->elements[2][0]);
+  result.elements[1][0] = (int16)(a->elements[0][1]);
+  result.elements[1][1] = (int16)(a->elements[1][1]);
+  result.elements[1][2] = (int16)(a->elements[2][1]);
+  result.elements[2][0] = (int16)(a->elements[0][2]);
+  result.elements[2][1] = (int16)(a->elements[1][2]);
+  result.elements[2][2] = (int16)(a->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix3i16.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_matrix3i16_trace_get(const BMatrix3i16 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int16)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix3i16.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_matrix3i16_determinant_get(const BMatrix3i16 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int16)(((int64)matrix->elements[0][0] * (((int64)matrix->elements[1][1] * (int64)matrix->elements[2][2]) -
+                                                   ((int64)matrix->elements[1][2] * (int64)matrix->elements[2][1]))) -
+                 ((int64)matrix->elements[0][1] * (((int64)matrix->elements[1][0] * (int64)matrix->elements[2][2]) -
+                                                   ((int64)matrix->elements[1][2] * (int64)matrix->elements[2][0]))) +
+                 ((int64)matrix->elements[0][2] * (((int64)matrix->elements[1][0] * (int64)matrix->elements[2][1]) -
+                                                   ((int64)matrix->elements[1][1] * (int64)matrix->elements[2][0]))));
+}
+
+/*
+Summary: apply BMatrix3i16 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_vector_apply(const BMatrix3i16 *matrix, const BVector3i16 *vector, BVector3i16 *out) {
+  BVector3i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (int16)(((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[0][2] * (int64)vector->z));
+  result.y = (int16)(((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[1][2] * (int64)vector->z));
+  result.z = (int16)(((int64)matrix->elements[2][0] * (int64)vector->x) + ((int64)matrix->elements[2][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[2][2] * (int64)vector->z));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix3i32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_zero_make(BMatrix3i32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix3i32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_identity_make(BMatrix3i32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+}
+
+/*
+Summary: add BMatrix3i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_add(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out) {
+  BMatrix3i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int32)((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = (int32)((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[0][2] = (int32)((int64)a->elements[0][2] + (int64)b->elements[0][2]);
+  result.elements[1][0] = (int32)((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = (int32)((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+  result.elements[1][2] = (int32)((int64)a->elements[1][2] + (int64)b->elements[1][2]);
+  result.elements[2][0] = (int32)((int64)a->elements[2][0] + (int64)b->elements[2][0]);
+  result.elements[2][1] = (int32)((int64)a->elements[2][1] + (int64)b->elements[2][1]);
+  result.elements[2][2] = (int32)((int64)a->elements[2][2] + (int64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix3i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_subtract(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out) {
+  BMatrix3i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int32)((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = (int32)((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[0][2] = (int32)((int64)a->elements[0][2] - (int64)b->elements[0][2]);
+  result.elements[1][0] = (int32)((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = (int32)((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+  result.elements[1][2] = (int32)((int64)a->elements[1][2] - (int64)b->elements[1][2]);
+  result.elements[2][0] = (int32)((int64)a->elements[2][0] - (int64)b->elements[2][0]);
+  result.elements[2][1] = (int32)((int64)a->elements[2][1] - (int64)b->elements[2][1]);
+  result.elements[2][2] = (int32)((int64)a->elements[2][2] - (int64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix3i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_multiply_scalar(const BMatrix3i32 *a, int32 scalar, BMatrix3i32 *out) {
+  BMatrix3i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int32)((int64)a->elements[0][0] * (int64)scalar);
+  result.elements[0][1] = (int32)((int64)a->elements[0][1] * (int64)scalar);
+  result.elements[0][2] = (int32)((int64)a->elements[0][2] * (int64)scalar);
+  result.elements[1][0] = (int32)((int64)a->elements[1][0] * (int64)scalar);
+  result.elements[1][1] = (int32)((int64)a->elements[1][1] * (int64)scalar);
+  result.elements[1][2] = (int32)((int64)a->elements[1][2] * (int64)scalar);
+  result.elements[2][0] = (int32)((int64)a->elements[2][0] * (int64)scalar);
+  result.elements[2][1] = (int32)((int64)a->elements[2][1] * (int64)scalar);
+  result.elements[2][2] = (int32)((int64)a->elements[2][2] * (int64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix3i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_multiply(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out) {
+  BMatrix3i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int32)(((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][0]));
+  result.elements[0][1] = (int32)(((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][1]));
+  result.elements[0][2] = (int32)(((int64)a->elements[0][0] * (int64)b->elements[0][2]) + ((int64)a->elements[0][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][2]));
+  result.elements[1][0] = (int32)(((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][0]));
+  result.elements[1][1] = (int32)(((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][1]));
+  result.elements[1][2] = (int32)(((int64)a->elements[1][0] * (int64)b->elements[0][2]) + ((int64)a->elements[1][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][2]));
+  result.elements[2][0] = (int32)(((int64)a->elements[2][0] * (int64)b->elements[0][0]) + ((int64)a->elements[2][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][0]));
+  result.elements[2][1] = (int32)(((int64)a->elements[2][0] * (int64)b->elements[0][1]) + ((int64)a->elements[2][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][1]));
+  result.elements[2][2] = (int32)(((int64)a->elements[2][0] * (int64)b->elements[0][2]) + ((int64)a->elements[2][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][2]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix3i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_transpose(const BMatrix3i32 *a, BMatrix3i32 *out) {
+  BMatrix3i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int32)(a->elements[0][0]);
+  result.elements[0][1] = (int32)(a->elements[1][0]);
+  result.elements[0][2] = (int32)(a->elements[2][0]);
+  result.elements[1][0] = (int32)(a->elements[0][1]);
+  result.elements[1][1] = (int32)(a->elements[1][1]);
+  result.elements[1][2] = (int32)(a->elements[2][1]);
+  result.elements[2][0] = (int32)(a->elements[0][2]);
+  result.elements[2][1] = (int32)(a->elements[1][2]);
+  result.elements[2][2] = (int32)(a->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix3i32.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int32 blaze_matrix3i32_trace_get(const BMatrix3i32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int32)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix3i32.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int32 blaze_matrix3i32_determinant_get(const BMatrix3i32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int32)(((int64)matrix->elements[0][0] * (((int64)matrix->elements[1][1] * (int64)matrix->elements[2][2]) -
+                                                   ((int64)matrix->elements[1][2] * (int64)matrix->elements[2][1]))) -
+                 ((int64)matrix->elements[0][1] * (((int64)matrix->elements[1][0] * (int64)matrix->elements[2][2]) -
+                                                   ((int64)matrix->elements[1][2] * (int64)matrix->elements[2][0]))) +
+                 ((int64)matrix->elements[0][2] * (((int64)matrix->elements[1][0] * (int64)matrix->elements[2][1]) -
+                                                   ((int64)matrix->elements[1][1] * (int64)matrix->elements[2][0]))));
+}
+
+/*
+Summary: apply BMatrix3i32 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_vector_apply(const BMatrix3i32 *matrix, const BVector3i32 *vector, BVector3i32 *out) {
+  BVector3i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (int32)(((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[0][2] * (int64)vector->z));
+  result.y = (int32)(((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[1][2] * (int64)vector->z));
+  result.z = (int32)(((int64)matrix->elements[2][0] * (int64)vector->x) + ((int64)matrix->elements[2][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[2][2] * (int64)vector->z));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix3i64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_zero_make(BMatrix3i64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix3i64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_identity_make(BMatrix3i64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+}
+
+/*
+Summary: add BMatrix3i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_add(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out) {
+  BMatrix3i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = ((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[0][2] = ((int64)a->elements[0][2] + (int64)b->elements[0][2]);
+  result.elements[1][0] = ((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = ((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+  result.elements[1][2] = ((int64)a->elements[1][2] + (int64)b->elements[1][2]);
+  result.elements[2][0] = ((int64)a->elements[2][0] + (int64)b->elements[2][0]);
+  result.elements[2][1] = ((int64)a->elements[2][1] + (int64)b->elements[2][1]);
+  result.elements[2][2] = ((int64)a->elements[2][2] + (int64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix3i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_subtract(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out) {
+  BMatrix3i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = ((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[0][2] = ((int64)a->elements[0][2] - (int64)b->elements[0][2]);
+  result.elements[1][0] = ((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = ((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+  result.elements[1][2] = ((int64)a->elements[1][2] - (int64)b->elements[1][2]);
+  result.elements[2][0] = ((int64)a->elements[2][0] - (int64)b->elements[2][0]);
+  result.elements[2][1] = ((int64)a->elements[2][1] - (int64)b->elements[2][1]);
+  result.elements[2][2] = ((int64)a->elements[2][2] - (int64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix3i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_multiply_scalar(const BMatrix3i64 *a, int64 scalar, BMatrix3i64 *out) {
+  BMatrix3i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((int64)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((int64)a->elements[0][1] * scalar);
+  result.elements[0][2] = ((int64)a->elements[0][2] * scalar);
+  result.elements[1][0] = ((int64)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((int64)a->elements[1][1] * scalar);
+  result.elements[1][2] = ((int64)a->elements[1][2] * scalar);
+  result.elements[2][0] = ((int64)a->elements[2][0] * scalar);
+  result.elements[2][1] = ((int64)a->elements[2][1] * scalar);
+  result.elements[2][2] = ((int64)a->elements[2][2] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix3i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_multiply(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out) {
+  BMatrix3i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]) +
+                           ((int64)a->elements[0][2] * (int64)b->elements[2][0]));
+  result.elements[0][1] = (((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]) +
+                           ((int64)a->elements[0][2] * (int64)b->elements[2][1]));
+  result.elements[0][2] = (((int64)a->elements[0][0] * (int64)b->elements[0][2]) + ((int64)a->elements[0][1] * (int64)b->elements[1][2]) +
+                           ((int64)a->elements[0][2] * (int64)b->elements[2][2]));
+  result.elements[1][0] = (((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]) +
+                           ((int64)a->elements[1][2] * (int64)b->elements[2][0]));
+  result.elements[1][1] = (((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]) +
+                           ((int64)a->elements[1][2] * (int64)b->elements[2][1]));
+  result.elements[1][2] = (((int64)a->elements[1][0] * (int64)b->elements[0][2]) + ((int64)a->elements[1][1] * (int64)b->elements[1][2]) +
+                           ((int64)a->elements[1][2] * (int64)b->elements[2][2]));
+  result.elements[2][0] = (((int64)a->elements[2][0] * (int64)b->elements[0][0]) + ((int64)a->elements[2][1] * (int64)b->elements[1][0]) +
+                           ((int64)a->elements[2][2] * (int64)b->elements[2][0]));
+  result.elements[2][1] = (((int64)a->elements[2][0] * (int64)b->elements[0][1]) + ((int64)a->elements[2][1] * (int64)b->elements[1][1]) +
+                           ((int64)a->elements[2][2] * (int64)b->elements[2][1]));
+  result.elements[2][2] = (((int64)a->elements[2][0] * (int64)b->elements[0][2]) + ((int64)a->elements[2][1] * (int64)b->elements[1][2]) +
+                           ((int64)a->elements[2][2] * (int64)b->elements[2][2]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix3i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_transpose(const BMatrix3i64 *a, BMatrix3i64 *out) {
+  BMatrix3i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int64)(a->elements[0][0]);
+  result.elements[0][1] = (int64)(a->elements[1][0]);
+  result.elements[0][2] = (int64)(a->elements[2][0]);
+  result.elements[1][0] = (int64)(a->elements[0][1]);
+  result.elements[1][1] = (int64)(a->elements[1][1]);
+  result.elements[1][2] = (int64)(a->elements[2][1]);
+  result.elements[2][0] = (int64)(a->elements[0][2]);
+  result.elements[2][1] = (int64)(a->elements[1][2]);
+  result.elements[2][2] = (int64)(a->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix3i64.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int64 blaze_matrix3i64_trace_get(const BMatrix3i64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix3i64.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int64 blaze_matrix3i64_determinant_get(const BMatrix3i64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((matrix->elements[0][0] * ((matrix->elements[1][1] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][1]))) -
+          (matrix->elements[0][1] * ((matrix->elements[1][0] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][0]))) +
+          (matrix->elements[0][2] * ((matrix->elements[1][0] * matrix->elements[2][1]) - (matrix->elements[1][1] * matrix->elements[2][0]))));
+}
+
+/*
+Summary: apply BMatrix3i64 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_vector_apply(const BMatrix3i64 *matrix, const BVector3i64 *vector, BVector3i64 *out) {
+  BVector3i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y) +
+              ((int64)matrix->elements[0][2] * (int64)vector->z));
+  result.y = (((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y) +
+              ((int64)matrix->elements[1][2] * (int64)vector->z));
+  result.z = (((int64)matrix->elements[2][0] * (int64)vector->x) + ((int64)matrix->elements[2][1] * (int64)vector->y) +
+              ((int64)matrix->elements[2][2] * (int64)vector->z));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix3u8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_zero_make(BMatrix3u8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix3u8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_identity_make(BMatrix3u8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+}
+
+/*
+Summary: add BMatrix3u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_add(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out) {
+  BMatrix3u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint8)((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint8)((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint8)((uint64)a->elements[0][2] + (uint64)b->elements[0][2]);
+  result.elements[1][0] = (uint8)((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint8)((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint8)((uint64)a->elements[1][2] + (uint64)b->elements[1][2]);
+  result.elements[2][0] = (uint8)((uint64)a->elements[2][0] + (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint8)((uint64)a->elements[2][1] + (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint8)((uint64)a->elements[2][2] + (uint64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix3u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_subtract(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out) {
+  BMatrix3u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint8)((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint8)((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint8)((uint64)a->elements[0][2] - (uint64)b->elements[0][2]);
+  result.elements[1][0] = (uint8)((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint8)((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint8)((uint64)a->elements[1][2] - (uint64)b->elements[1][2]);
+  result.elements[2][0] = (uint8)((uint64)a->elements[2][0] - (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint8)((uint64)a->elements[2][1] - (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint8)((uint64)a->elements[2][2] - (uint64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix3u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_multiply_scalar(const BMatrix3u8 *a, uint8 scalar, BMatrix3u8 *out) {
+  BMatrix3u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint8)((uint64)a->elements[0][0] * (uint64)scalar);
+  result.elements[0][1] = (uint8)((uint64)a->elements[0][1] * (uint64)scalar);
+  result.elements[0][2] = (uint8)((uint64)a->elements[0][2] * (uint64)scalar);
+  result.elements[1][0] = (uint8)((uint64)a->elements[1][0] * (uint64)scalar);
+  result.elements[1][1] = (uint8)((uint64)a->elements[1][1] * (uint64)scalar);
+  result.elements[1][2] = (uint8)((uint64)a->elements[1][2] * (uint64)scalar);
+  result.elements[2][0] = (uint8)((uint64)a->elements[2][0] * (uint64)scalar);
+  result.elements[2][1] = (uint8)((uint64)a->elements[2][1] * (uint64)scalar);
+  result.elements[2][2] = (uint8)((uint64)a->elements[2][2] * (uint64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix3u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_multiply(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out) {
+  BMatrix3u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint8)(((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]) +
+                                  ((uint64)a->elements[0][2] * (uint64)b->elements[2][0]));
+  result.elements[0][1] = (uint8)(((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]) +
+                                  ((uint64)a->elements[0][2] * (uint64)b->elements[2][1]));
+  result.elements[0][2] = (uint8)(((uint64)a->elements[0][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][2]) +
+                                  ((uint64)a->elements[0][2] * (uint64)b->elements[2][2]));
+  result.elements[1][0] = (uint8)(((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]) +
+                                  ((uint64)a->elements[1][2] * (uint64)b->elements[2][0]));
+  result.elements[1][1] = (uint8)(((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]) +
+                                  ((uint64)a->elements[1][2] * (uint64)b->elements[2][1]));
+  result.elements[1][2] = (uint8)(((uint64)a->elements[1][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][2]) +
+                                  ((uint64)a->elements[1][2] * (uint64)b->elements[2][2]));
+  result.elements[2][0] = (uint8)(((uint64)a->elements[2][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][0]) +
+                                  ((uint64)a->elements[2][2] * (uint64)b->elements[2][0]));
+  result.elements[2][1] = (uint8)(((uint64)a->elements[2][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][1]) +
+                                  ((uint64)a->elements[2][2] * (uint64)b->elements[2][1]));
+  result.elements[2][2] = (uint8)(((uint64)a->elements[2][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][2]) +
+                                  ((uint64)a->elements[2][2] * (uint64)b->elements[2][2]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix3u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_transpose(const BMatrix3u8 *a, BMatrix3u8 *out) {
+  BMatrix3u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint8)(a->elements[0][0]);
+  result.elements[0][1] = (uint8)(a->elements[1][0]);
+  result.elements[0][2] = (uint8)(a->elements[2][0]);
+  result.elements[1][0] = (uint8)(a->elements[0][1]);
+  result.elements[1][1] = (uint8)(a->elements[1][1]);
+  result.elements[1][2] = (uint8)(a->elements[2][1]);
+  result.elements[2][0] = (uint8)(a->elements[0][2]);
+  result.elements[2][1] = (uint8)(a->elements[1][2]);
+  result.elements[2][2] = (uint8)(a->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix3u8.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_matrix3u8_trace_get(const BMatrix3u8 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint8)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix3u8.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_matrix3u8_determinant_get(const BMatrix3u8 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint8)(((uint64)matrix->elements[0][0] * (((uint64)matrix->elements[1][1] * (uint64)matrix->elements[2][2]) -
+                                                    ((uint64)matrix->elements[1][2] * (uint64)matrix->elements[2][1]))) -
+                 ((uint64)matrix->elements[0][1] * (((uint64)matrix->elements[1][0] * (uint64)matrix->elements[2][2]) -
+                                                    ((uint64)matrix->elements[1][2] * (uint64)matrix->elements[2][0]))) +
+                 ((uint64)matrix->elements[0][2] * (((uint64)matrix->elements[1][0] * (uint64)matrix->elements[2][1]) -
+                                                    ((uint64)matrix->elements[1][1] * (uint64)matrix->elements[2][0]))));
+}
+
+/*
+Summary: apply BMatrix3u8 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_vector_apply(const BMatrix3u8 *matrix, const BVector3u8 *vector, BVector3u8 *out) {
+  BVector3u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (uint8)(((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y) +
+                     ((uint64)matrix->elements[0][2] * (uint64)vector->z));
+  result.y = (uint8)(((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y) +
+                     ((uint64)matrix->elements[1][2] * (uint64)vector->z));
+  result.z = (uint8)(((uint64)matrix->elements[2][0] * (uint64)vector->x) + ((uint64)matrix->elements[2][1] * (uint64)vector->y) +
+                     ((uint64)matrix->elements[2][2] * (uint64)vector->z));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix3u16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_zero_make(BMatrix3u16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix3u16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_identity_make(BMatrix3u16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+}
+
+/*
+Summary: add BMatrix3u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_add(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out) {
+  BMatrix3u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint16)((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint16)((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint16)((uint64)a->elements[0][2] + (uint64)b->elements[0][2]);
+  result.elements[1][0] = (uint16)((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint16)((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint16)((uint64)a->elements[1][2] + (uint64)b->elements[1][2]);
+  result.elements[2][0] = (uint16)((uint64)a->elements[2][0] + (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint16)((uint64)a->elements[2][1] + (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint16)((uint64)a->elements[2][2] + (uint64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix3u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_subtract(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out) {
+  BMatrix3u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint16)((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint16)((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint16)((uint64)a->elements[0][2] - (uint64)b->elements[0][2]);
+  result.elements[1][0] = (uint16)((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint16)((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint16)((uint64)a->elements[1][2] - (uint64)b->elements[1][2]);
+  result.elements[2][0] = (uint16)((uint64)a->elements[2][0] - (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint16)((uint64)a->elements[2][1] - (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint16)((uint64)a->elements[2][2] - (uint64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix3u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_multiply_scalar(const BMatrix3u16 *a, uint16 scalar, BMatrix3u16 *out) {
+  BMatrix3u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint16)((uint64)a->elements[0][0] * (uint64)scalar);
+  result.elements[0][1] = (uint16)((uint64)a->elements[0][1] * (uint64)scalar);
+  result.elements[0][2] = (uint16)((uint64)a->elements[0][2] * (uint64)scalar);
+  result.elements[1][0] = (uint16)((uint64)a->elements[1][0] * (uint64)scalar);
+  result.elements[1][1] = (uint16)((uint64)a->elements[1][1] * (uint64)scalar);
+  result.elements[1][2] = (uint16)((uint64)a->elements[1][2] * (uint64)scalar);
+  result.elements[2][0] = (uint16)((uint64)a->elements[2][0] * (uint64)scalar);
+  result.elements[2][1] = (uint16)((uint64)a->elements[2][1] * (uint64)scalar);
+  result.elements[2][2] = (uint16)((uint64)a->elements[2][2] * (uint64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix3u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_multiply(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out) {
+  BMatrix3u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint16)(((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][0]));
+  result.elements[0][1] = (uint16)(((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][1]));
+  result.elements[0][2] = (uint16)(((uint64)a->elements[0][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][2]));
+  result.elements[1][0] = (uint16)(((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][0]));
+  result.elements[1][1] = (uint16)(((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][1]));
+  result.elements[1][2] = (uint16)(((uint64)a->elements[1][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][2]));
+  result.elements[2][0] = (uint16)(((uint64)a->elements[2][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][0]));
+  result.elements[2][1] = (uint16)(((uint64)a->elements[2][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][1]));
+  result.elements[2][2] = (uint16)(((uint64)a->elements[2][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][2]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix3u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_transpose(const BMatrix3u16 *a, BMatrix3u16 *out) {
+  BMatrix3u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint16)(a->elements[0][0]);
+  result.elements[0][1] = (uint16)(a->elements[1][0]);
+  result.elements[0][2] = (uint16)(a->elements[2][0]);
+  result.elements[1][0] = (uint16)(a->elements[0][1]);
+  result.elements[1][1] = (uint16)(a->elements[1][1]);
+  result.elements[1][2] = (uint16)(a->elements[2][1]);
+  result.elements[2][0] = (uint16)(a->elements[0][2]);
+  result.elements[2][1] = (uint16)(a->elements[1][2]);
+  result.elements[2][2] = (uint16)(a->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix3u16.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_matrix3u16_trace_get(const BMatrix3u16 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint16)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix3u16.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_matrix3u16_determinant_get(const BMatrix3u16 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint16)(((uint64)matrix->elements[0][0] * (((uint64)matrix->elements[1][1] * (uint64)matrix->elements[2][2]) -
+                                                     ((uint64)matrix->elements[1][2] * (uint64)matrix->elements[2][1]))) -
+                  ((uint64)matrix->elements[0][1] * (((uint64)matrix->elements[1][0] * (uint64)matrix->elements[2][2]) -
+                                                     ((uint64)matrix->elements[1][2] * (uint64)matrix->elements[2][0]))) +
+                  ((uint64)matrix->elements[0][2] * (((uint64)matrix->elements[1][0] * (uint64)matrix->elements[2][1]) -
+                                                     ((uint64)matrix->elements[1][1] * (uint64)matrix->elements[2][0]))));
+}
+
+/*
+Summary: apply BMatrix3u16 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_vector_apply(const BMatrix3u16 *matrix, const BVector3u16 *vector, BVector3u16 *out) {
+  BVector3u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (uint16)(((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[0][2] * (uint64)vector->z));
+  result.y = (uint16)(((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[1][2] * (uint64)vector->z));
+  result.z = (uint16)(((uint64)matrix->elements[2][0] * (uint64)vector->x) + ((uint64)matrix->elements[2][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[2][2] * (uint64)vector->z));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix3u32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_zero_make(BMatrix3u32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix3u32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_identity_make(BMatrix3u32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+}
+
+/*
+Summary: add BMatrix3u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_add(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out) {
+  BMatrix3u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint32)((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint32)((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint32)((uint64)a->elements[0][2] + (uint64)b->elements[0][2]);
+  result.elements[1][0] = (uint32)((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint32)((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint32)((uint64)a->elements[1][2] + (uint64)b->elements[1][2]);
+  result.elements[2][0] = (uint32)((uint64)a->elements[2][0] + (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint32)((uint64)a->elements[2][1] + (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint32)((uint64)a->elements[2][2] + (uint64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix3u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_subtract(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out) {
+  BMatrix3u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint32)((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint32)((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint32)((uint64)a->elements[0][2] - (uint64)b->elements[0][2]);
+  result.elements[1][0] = (uint32)((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint32)((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint32)((uint64)a->elements[1][2] - (uint64)b->elements[1][2]);
+  result.elements[2][0] = (uint32)((uint64)a->elements[2][0] - (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint32)((uint64)a->elements[2][1] - (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint32)((uint64)a->elements[2][2] - (uint64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix3u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_multiply_scalar(const BMatrix3u32 *a, uint32 scalar, BMatrix3u32 *out) {
+  BMatrix3u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint32)((uint64)a->elements[0][0] * (uint64)scalar);
+  result.elements[0][1] = (uint32)((uint64)a->elements[0][1] * (uint64)scalar);
+  result.elements[0][2] = (uint32)((uint64)a->elements[0][2] * (uint64)scalar);
+  result.elements[1][0] = (uint32)((uint64)a->elements[1][0] * (uint64)scalar);
+  result.elements[1][1] = (uint32)((uint64)a->elements[1][1] * (uint64)scalar);
+  result.elements[1][2] = (uint32)((uint64)a->elements[1][2] * (uint64)scalar);
+  result.elements[2][0] = (uint32)((uint64)a->elements[2][0] * (uint64)scalar);
+  result.elements[2][1] = (uint32)((uint64)a->elements[2][1] * (uint64)scalar);
+  result.elements[2][2] = (uint32)((uint64)a->elements[2][2] * (uint64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix3u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_multiply(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out) {
+  BMatrix3u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint32)(((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][0]));
+  result.elements[0][1] = (uint32)(((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][1]));
+  result.elements[0][2] = (uint32)(((uint64)a->elements[0][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][2]));
+  result.elements[1][0] = (uint32)(((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][0]));
+  result.elements[1][1] = (uint32)(((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][1]));
+  result.elements[1][2] = (uint32)(((uint64)a->elements[1][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][2]));
+  result.elements[2][0] = (uint32)(((uint64)a->elements[2][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][0]));
+  result.elements[2][1] = (uint32)(((uint64)a->elements[2][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][1]));
+  result.elements[2][2] = (uint32)(((uint64)a->elements[2][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][2]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix3u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_transpose(const BMatrix3u32 *a, BMatrix3u32 *out) {
+  BMatrix3u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint32)(a->elements[0][0]);
+  result.elements[0][1] = (uint32)(a->elements[1][0]);
+  result.elements[0][2] = (uint32)(a->elements[2][0]);
+  result.elements[1][0] = (uint32)(a->elements[0][1]);
+  result.elements[1][1] = (uint32)(a->elements[1][1]);
+  result.elements[1][2] = (uint32)(a->elements[2][1]);
+  result.elements[2][0] = (uint32)(a->elements[0][2]);
+  result.elements[2][1] = (uint32)(a->elements[1][2]);
+  result.elements[2][2] = (uint32)(a->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix3u32.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint32 blaze_matrix3u32_trace_get(const BMatrix3u32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint32)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix3u32.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint32 blaze_matrix3u32_determinant_get(const BMatrix3u32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint32)(((uint64)matrix->elements[0][0] * (((uint64)matrix->elements[1][1] * (uint64)matrix->elements[2][2]) -
+                                                     ((uint64)matrix->elements[1][2] * (uint64)matrix->elements[2][1]))) -
+                  ((uint64)matrix->elements[0][1] * (((uint64)matrix->elements[1][0] * (uint64)matrix->elements[2][2]) -
+                                                     ((uint64)matrix->elements[1][2] * (uint64)matrix->elements[2][0]))) +
+                  ((uint64)matrix->elements[0][2] * (((uint64)matrix->elements[1][0] * (uint64)matrix->elements[2][1]) -
+                                                     ((uint64)matrix->elements[1][1] * (uint64)matrix->elements[2][0]))));
+}
+
+/*
+Summary: apply BMatrix3u32 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_vector_apply(const BMatrix3u32 *matrix, const BVector3u32 *vector, BVector3u32 *out) {
+  BVector3u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (uint32)(((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[0][2] * (uint64)vector->z));
+  result.y = (uint32)(((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[1][2] * (uint64)vector->z));
+  result.z = (uint32)(((uint64)matrix->elements[2][0] * (uint64)vector->x) + ((uint64)matrix->elements[2][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[2][2] * (uint64)vector->z));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix3u64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_zero_make(BMatrix3u64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix3u64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_identity_make(BMatrix3u64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+}
+
+/*
+Summary: add BMatrix3u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_add(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out) {
+  BMatrix3u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = ((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[0][2] = ((uint64)a->elements[0][2] + (uint64)b->elements[0][2]);
+  result.elements[1][0] = ((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = ((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+  result.elements[1][2] = ((uint64)a->elements[1][2] + (uint64)b->elements[1][2]);
+  result.elements[2][0] = ((uint64)a->elements[2][0] + (uint64)b->elements[2][0]);
+  result.elements[2][1] = ((uint64)a->elements[2][1] + (uint64)b->elements[2][1]);
+  result.elements[2][2] = ((uint64)a->elements[2][2] + (uint64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix3u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_subtract(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out) {
+  BMatrix3u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = ((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[0][2] = ((uint64)a->elements[0][2] - (uint64)b->elements[0][2]);
+  result.elements[1][0] = ((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = ((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+  result.elements[1][2] = ((uint64)a->elements[1][2] - (uint64)b->elements[1][2]);
+  result.elements[2][0] = ((uint64)a->elements[2][0] - (uint64)b->elements[2][0]);
+  result.elements[2][1] = ((uint64)a->elements[2][1] - (uint64)b->elements[2][1]);
+  result.elements[2][2] = ((uint64)a->elements[2][2] - (uint64)b->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix3u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_multiply_scalar(const BMatrix3u64 *a, uint64 scalar, BMatrix3u64 *out) {
+  BMatrix3u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((uint64)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((uint64)a->elements[0][1] * scalar);
+  result.elements[0][2] = ((uint64)a->elements[0][2] * scalar);
+  result.elements[1][0] = ((uint64)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((uint64)a->elements[1][1] * scalar);
+  result.elements[1][2] = ((uint64)a->elements[1][2] * scalar);
+  result.elements[2][0] = ((uint64)a->elements[2][0] * scalar);
+  result.elements[2][1] = ((uint64)a->elements[2][1] * scalar);
+  result.elements[2][2] = ((uint64)a->elements[2][2] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix3u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_multiply(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out) {
+  BMatrix3u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]) +
+                           ((uint64)a->elements[0][2] * (uint64)b->elements[2][0]));
+  result.elements[0][1] = (((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]) +
+                           ((uint64)a->elements[0][2] * (uint64)b->elements[2][1]));
+  result.elements[0][2] = (((uint64)a->elements[0][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][2]) +
+                           ((uint64)a->elements[0][2] * (uint64)b->elements[2][2]));
+  result.elements[1][0] = (((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]) +
+                           ((uint64)a->elements[1][2] * (uint64)b->elements[2][0]));
+  result.elements[1][1] = (((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]) +
+                           ((uint64)a->elements[1][2] * (uint64)b->elements[2][1]));
+  result.elements[1][2] = (((uint64)a->elements[1][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][2]) +
+                           ((uint64)a->elements[1][2] * (uint64)b->elements[2][2]));
+  result.elements[2][0] = (((uint64)a->elements[2][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][0]) +
+                           ((uint64)a->elements[2][2] * (uint64)b->elements[2][0]));
+  result.elements[2][1] = (((uint64)a->elements[2][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][1]) +
+                           ((uint64)a->elements[2][2] * (uint64)b->elements[2][1]));
+  result.elements[2][2] = (((uint64)a->elements[2][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][2]) +
+                           ((uint64)a->elements[2][2] * (uint64)b->elements[2][2]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix3u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_transpose(const BMatrix3u64 *a, BMatrix3u64 *out) {
+  BMatrix3u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint64)(a->elements[0][0]);
+  result.elements[0][1] = (uint64)(a->elements[1][0]);
+  result.elements[0][2] = (uint64)(a->elements[2][0]);
+  result.elements[1][0] = (uint64)(a->elements[0][1]);
+  result.elements[1][1] = (uint64)(a->elements[1][1]);
+  result.elements[1][2] = (uint64)(a->elements[2][1]);
+  result.elements[2][0] = (uint64)(a->elements[0][2]);
+  result.elements[2][1] = (uint64)(a->elements[1][2]);
+  result.elements[2][2] = (uint64)(a->elements[2][2]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix3u64.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint64 blaze_matrix3u64_trace_get(const BMatrix3u64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix3u64.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint64 blaze_matrix3u64_determinant_get(const BMatrix3u64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((matrix->elements[0][0] * ((matrix->elements[1][1] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][1]))) -
+          (matrix->elements[0][1] * ((matrix->elements[1][0] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][0]))) +
+          (matrix->elements[0][2] * ((matrix->elements[1][0] * matrix->elements[2][1]) - (matrix->elements[1][1] * matrix->elements[2][0]))));
+}
+
+/*
+Summary: apply BMatrix3u64 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_vector_apply(const BMatrix3u64 *matrix, const BVector3u64 *vector, BVector3u64 *out) {
+  BVector3u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y) +
+              ((uint64)matrix->elements[0][2] * (uint64)vector->z));
+  result.y = (((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y) +
+              ((uint64)matrix->elements[1][2] * (uint64)vector->z));
+  result.z = (((uint64)matrix->elements[2][0] * (uint64)vector->x) + ((uint64)matrix->elements[2][1] * (uint64)vector->y) +
+              ((uint64)matrix->elements[2][2] * (uint64)vector->z));
+
+  *out = result;
+}
+
+/*
+Summary: BMatrix4 values with the selected component type.
+*/
+#define B_MATRIX4(component_type, label)                                                                                                             \
+  typedef struct BMatrix4##label {                                                                                                                   \
+    component_type elements[4][4];                                                                                                                   \
+  } BMatrix4##label;
+
+B_MATRIX4(real32, f32)
+B_MATRIX4(real64, f64)
+B_MATRIX4(int8, i8)
+B_MATRIX4(int16, i16)
+B_MATRIX4(int32, i32)
+B_MATRIX4(int64, i64)
+B_MATRIX4(uint8, u8)
+B_MATRIX4(uint16, u16)
+B_MATRIX4(uint32, u32)
+B_MATRIX4(uint64, u64)
+
+#undef B_MATRIX4
+
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+typedef BMatrix4f64 BMatrix4f;
+#else
+typedef BMatrix4f32 BMatrix4f;
+#endif
+
+/*
+Summary: construct the zero BMatrix4f.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_zero_make(BMatrix4f *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix4f.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_identity_make(BMatrix4f *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: add BMatrix4f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_add(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out) {
+  BMatrix4f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((f_real)a->elements[0][0] + (f_real)b->elements[0][0]);
+  result.elements[0][1] = ((f_real)a->elements[0][1] + (f_real)b->elements[0][1]);
+  result.elements[0][2] = ((f_real)a->elements[0][2] + (f_real)b->elements[0][2]);
+  result.elements[0][3] = ((f_real)a->elements[0][3] + (f_real)b->elements[0][3]);
+  result.elements[1][0] = ((f_real)a->elements[1][0] + (f_real)b->elements[1][0]);
+  result.elements[1][1] = ((f_real)a->elements[1][1] + (f_real)b->elements[1][1]);
+  result.elements[1][2] = ((f_real)a->elements[1][2] + (f_real)b->elements[1][2]);
+  result.elements[1][3] = ((f_real)a->elements[1][3] + (f_real)b->elements[1][3]);
+  result.elements[2][0] = ((f_real)a->elements[2][0] + (f_real)b->elements[2][0]);
+  result.elements[2][1] = ((f_real)a->elements[2][1] + (f_real)b->elements[2][1]);
+  result.elements[2][2] = ((f_real)a->elements[2][2] + (f_real)b->elements[2][2]);
+  result.elements[2][3] = ((f_real)a->elements[2][3] + (f_real)b->elements[2][3]);
+  result.elements[3][0] = ((f_real)a->elements[3][0] + (f_real)b->elements[3][0]);
+  result.elements[3][1] = ((f_real)a->elements[3][1] + (f_real)b->elements[3][1]);
+  result.elements[3][2] = ((f_real)a->elements[3][2] + (f_real)b->elements[3][2]);
+  result.elements[3][3] = ((f_real)a->elements[3][3] + (f_real)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix4f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_subtract(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out) {
+  BMatrix4f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((f_real)a->elements[0][0] - (f_real)b->elements[0][0]);
+  result.elements[0][1] = ((f_real)a->elements[0][1] - (f_real)b->elements[0][1]);
+  result.elements[0][2] = ((f_real)a->elements[0][2] - (f_real)b->elements[0][2]);
+  result.elements[0][3] = ((f_real)a->elements[0][3] - (f_real)b->elements[0][3]);
+  result.elements[1][0] = ((f_real)a->elements[1][0] - (f_real)b->elements[1][0]);
+  result.elements[1][1] = ((f_real)a->elements[1][1] - (f_real)b->elements[1][1]);
+  result.elements[1][2] = ((f_real)a->elements[1][2] - (f_real)b->elements[1][2]);
+  result.elements[1][3] = ((f_real)a->elements[1][3] - (f_real)b->elements[1][3]);
+  result.elements[2][0] = ((f_real)a->elements[2][0] - (f_real)b->elements[2][0]);
+  result.elements[2][1] = ((f_real)a->elements[2][1] - (f_real)b->elements[2][1]);
+  result.elements[2][2] = ((f_real)a->elements[2][2] - (f_real)b->elements[2][2]);
+  result.elements[2][3] = ((f_real)a->elements[2][3] - (f_real)b->elements[2][3]);
+  result.elements[3][0] = ((f_real)a->elements[3][0] - (f_real)b->elements[3][0]);
+  result.elements[3][1] = ((f_real)a->elements[3][1] - (f_real)b->elements[3][1]);
+  result.elements[3][2] = ((f_real)a->elements[3][2] - (f_real)b->elements[3][2]);
+  result.elements[3][3] = ((f_real)a->elements[3][3] - (f_real)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix4f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_multiply_scalar(const BMatrix4f *a, f_real scalar, BMatrix4f *out) {
+  BMatrix4f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((f_real)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((f_real)a->elements[0][1] * scalar);
+  result.elements[0][2] = ((f_real)a->elements[0][2] * scalar);
+  result.elements[0][3] = ((f_real)a->elements[0][3] * scalar);
+  result.elements[1][0] = ((f_real)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((f_real)a->elements[1][1] * scalar);
+  result.elements[1][2] = ((f_real)a->elements[1][2] * scalar);
+  result.elements[1][3] = ((f_real)a->elements[1][3] * scalar);
+  result.elements[2][0] = ((f_real)a->elements[2][0] * scalar);
+  result.elements[2][1] = ((f_real)a->elements[2][1] * scalar);
+  result.elements[2][2] = ((f_real)a->elements[2][2] * scalar);
+  result.elements[2][3] = ((f_real)a->elements[2][3] * scalar);
+  result.elements[3][0] = ((f_real)a->elements[3][0] * scalar);
+  result.elements[3][1] = ((f_real)a->elements[3][1] * scalar);
+  result.elements[3][2] = ((f_real)a->elements[3][2] * scalar);
+  result.elements[3][3] = ((f_real)a->elements[3][3] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix4f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_multiply(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out) {
+  BMatrix4f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((f_real)a->elements[0][0] * (f_real)b->elements[0][0]) + ((f_real)a->elements[0][1] * (f_real)b->elements[1][0]) +
+                           ((f_real)a->elements[0][2] * (f_real)b->elements[2][0]) + ((f_real)a->elements[0][3] * (f_real)b->elements[3][0]));
+  result.elements[0][1] = (((f_real)a->elements[0][0] * (f_real)b->elements[0][1]) + ((f_real)a->elements[0][1] * (f_real)b->elements[1][1]) +
+                           ((f_real)a->elements[0][2] * (f_real)b->elements[2][1]) + ((f_real)a->elements[0][3] * (f_real)b->elements[3][1]));
+  result.elements[0][2] = (((f_real)a->elements[0][0] * (f_real)b->elements[0][2]) + ((f_real)a->elements[0][1] * (f_real)b->elements[1][2]) +
+                           ((f_real)a->elements[0][2] * (f_real)b->elements[2][2]) + ((f_real)a->elements[0][3] * (f_real)b->elements[3][2]));
+  result.elements[0][3] = (((f_real)a->elements[0][0] * (f_real)b->elements[0][3]) + ((f_real)a->elements[0][1] * (f_real)b->elements[1][3]) +
+                           ((f_real)a->elements[0][2] * (f_real)b->elements[2][3]) + ((f_real)a->elements[0][3] * (f_real)b->elements[3][3]));
+  result.elements[1][0] = (((f_real)a->elements[1][0] * (f_real)b->elements[0][0]) + ((f_real)a->elements[1][1] * (f_real)b->elements[1][0]) +
+                           ((f_real)a->elements[1][2] * (f_real)b->elements[2][0]) + ((f_real)a->elements[1][3] * (f_real)b->elements[3][0]));
+  result.elements[1][1] = (((f_real)a->elements[1][0] * (f_real)b->elements[0][1]) + ((f_real)a->elements[1][1] * (f_real)b->elements[1][1]) +
+                           ((f_real)a->elements[1][2] * (f_real)b->elements[2][1]) + ((f_real)a->elements[1][3] * (f_real)b->elements[3][1]));
+  result.elements[1][2] = (((f_real)a->elements[1][0] * (f_real)b->elements[0][2]) + ((f_real)a->elements[1][1] * (f_real)b->elements[1][2]) +
+                           ((f_real)a->elements[1][2] * (f_real)b->elements[2][2]) + ((f_real)a->elements[1][3] * (f_real)b->elements[3][2]));
+  result.elements[1][3] = (((f_real)a->elements[1][0] * (f_real)b->elements[0][3]) + ((f_real)a->elements[1][1] * (f_real)b->elements[1][3]) +
+                           ((f_real)a->elements[1][2] * (f_real)b->elements[2][3]) + ((f_real)a->elements[1][3] * (f_real)b->elements[3][3]));
+  result.elements[2][0] = (((f_real)a->elements[2][0] * (f_real)b->elements[0][0]) + ((f_real)a->elements[2][1] * (f_real)b->elements[1][0]) +
+                           ((f_real)a->elements[2][2] * (f_real)b->elements[2][0]) + ((f_real)a->elements[2][3] * (f_real)b->elements[3][0]));
+  result.elements[2][1] = (((f_real)a->elements[2][0] * (f_real)b->elements[0][1]) + ((f_real)a->elements[2][1] * (f_real)b->elements[1][1]) +
+                           ((f_real)a->elements[2][2] * (f_real)b->elements[2][1]) + ((f_real)a->elements[2][3] * (f_real)b->elements[3][1]));
+  result.elements[2][2] = (((f_real)a->elements[2][0] * (f_real)b->elements[0][2]) + ((f_real)a->elements[2][1] * (f_real)b->elements[1][2]) +
+                           ((f_real)a->elements[2][2] * (f_real)b->elements[2][2]) + ((f_real)a->elements[2][3] * (f_real)b->elements[3][2]));
+  result.elements[2][3] = (((f_real)a->elements[2][0] * (f_real)b->elements[0][3]) + ((f_real)a->elements[2][1] * (f_real)b->elements[1][3]) +
+                           ((f_real)a->elements[2][2] * (f_real)b->elements[2][3]) + ((f_real)a->elements[2][3] * (f_real)b->elements[3][3]));
+  result.elements[3][0] = (((f_real)a->elements[3][0] * (f_real)b->elements[0][0]) + ((f_real)a->elements[3][1] * (f_real)b->elements[1][0]) +
+                           ((f_real)a->elements[3][2] * (f_real)b->elements[2][0]) + ((f_real)a->elements[3][3] * (f_real)b->elements[3][0]));
+  result.elements[3][1] = (((f_real)a->elements[3][0] * (f_real)b->elements[0][1]) + ((f_real)a->elements[3][1] * (f_real)b->elements[1][1]) +
+                           ((f_real)a->elements[3][2] * (f_real)b->elements[2][1]) + ((f_real)a->elements[3][3] * (f_real)b->elements[3][1]));
+  result.elements[3][2] = (((f_real)a->elements[3][0] * (f_real)b->elements[0][2]) + ((f_real)a->elements[3][1] * (f_real)b->elements[1][2]) +
+                           ((f_real)a->elements[3][2] * (f_real)b->elements[2][2]) + ((f_real)a->elements[3][3] * (f_real)b->elements[3][2]));
+  result.elements[3][3] = (((f_real)a->elements[3][0] * (f_real)b->elements[0][3]) + ((f_real)a->elements[3][1] * (f_real)b->elements[1][3]) +
+                           ((f_real)a->elements[3][2] * (f_real)b->elements[2][3]) + ((f_real)a->elements[3][3] * (f_real)b->elements[3][3]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix4f values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_transpose(const BMatrix4f *a, BMatrix4f *out) {
+  BMatrix4f result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (f_real)(a->elements[0][0]);
+  result.elements[0][1] = (f_real)(a->elements[1][0]);
+  result.elements[0][2] = (f_real)(a->elements[2][0]);
+  result.elements[0][3] = (f_real)(a->elements[3][0]);
+  result.elements[1][0] = (f_real)(a->elements[0][1]);
+  result.elements[1][1] = (f_real)(a->elements[1][1]);
+  result.elements[1][2] = (f_real)(a->elements[2][1]);
+  result.elements[1][3] = (f_real)(a->elements[3][1]);
+  result.elements[2][0] = (f_real)(a->elements[0][2]);
+  result.elements[2][1] = (f_real)(a->elements[1][2]);
+  result.elements[2][2] = (f_real)(a->elements[2][2]);
+  result.elements[2][3] = (f_real)(a->elements[3][2]);
+  result.elements[3][0] = (f_real)(a->elements[0][3]);
+  result.elements[3][1] = (f_real)(a->elements[1][3]);
+  result.elements[3][2] = (f_real)(a->elements[2][3]);
+  result.elements[3][3] = (f_real)(a->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix4f.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_matrix4f_trace_get(const BMatrix4f *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((f_real)matrix->elements[0][0] + (f_real)matrix->elements[1][1] + (f_real)matrix->elements[2][2] + (f_real)matrix->elements[3][3]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix4f.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_matrix4f_determinant_get(const BMatrix4f *matrix) {
+  f_real top_01;
+  f_real top_02;
+  f_real top_03;
+  f_real top_12;
+  f_real top_13;
+  f_real top_23;
+  f_real bottom_01;
+  f_real bottom_02;
+  f_real bottom_03;
+  f_real bottom_12;
+  f_real bottom_13;
+  f_real bottom_23;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  top_01 = ((matrix->elements[0][0] * matrix->elements[1][1]) - (matrix->elements[0][1] * matrix->elements[1][0]));
+  top_02 = ((matrix->elements[0][0] * matrix->elements[1][2]) - (matrix->elements[0][2] * matrix->elements[1][0]));
+  top_03 = ((matrix->elements[0][0] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][0]));
+  top_12 = ((matrix->elements[0][1] * matrix->elements[1][2]) - (matrix->elements[0][2] * matrix->elements[1][1]));
+  top_13 = ((matrix->elements[0][1] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][1]));
+  top_23 = ((matrix->elements[0][2] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][2]));
+
+  bottom_01 = ((matrix->elements[2][0] * matrix->elements[3][1]) - (matrix->elements[2][1] * matrix->elements[3][0]));
+  bottom_02 = ((matrix->elements[2][0] * matrix->elements[3][2]) - (matrix->elements[2][2] * matrix->elements[3][0]));
+  bottom_03 = ((matrix->elements[2][0] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][0]));
+  bottom_12 = ((matrix->elements[2][1] * matrix->elements[3][2]) - (matrix->elements[2][2] * matrix->elements[3][1]));
+  bottom_13 = ((matrix->elements[2][1] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][1]));
+  bottom_23 = ((matrix->elements[2][2] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][2]));
+
+  return ((top_01 * bottom_23) - (top_02 * bottom_13) + (top_03 * bottom_12) + (top_12 * bottom_03) - (top_13 * bottom_02) + (top_23 * bottom_01));
+}
+
+/*
+Summary: apply BMatrix4f to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_vector_apply(const BMatrix4f *matrix, const BVector4f *vector, BVector4f *out) {
+  BVector4f result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((f_real)matrix->elements[0][0] * (f_real)vector->x) + ((f_real)matrix->elements[0][1] * (f_real)vector->y) +
+              ((f_real)matrix->elements[0][2] * (f_real)vector->z) + ((f_real)matrix->elements[0][3] * (f_real)vector->w));
+  result.y = (((f_real)matrix->elements[1][0] * (f_real)vector->x) + ((f_real)matrix->elements[1][1] * (f_real)vector->y) +
+              ((f_real)matrix->elements[1][2] * (f_real)vector->z) + ((f_real)matrix->elements[1][3] * (f_real)vector->w));
+  result.z = (((f_real)matrix->elements[2][0] * (f_real)vector->x) + ((f_real)matrix->elements[2][1] * (f_real)vector->y) +
+              ((f_real)matrix->elements[2][2] * (f_real)vector->z) + ((f_real)matrix->elements[2][3] * (f_real)vector->w));
+  result.w = (((f_real)matrix->elements[3][0] * (f_real)vector->x) + ((f_real)matrix->elements[3][1] * (f_real)vector->y) +
+              ((f_real)matrix->elements[3][2] * (f_real)vector->z) + ((f_real)matrix->elements[3][3] * (f_real)vector->w));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix4f32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_zero_make(BMatrix4f32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix4f32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_identity_make(BMatrix4f32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: add BMatrix4f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_add(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out) {
+  BMatrix4f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real32)a->elements[0][0] + (real32)b->elements[0][0]);
+  result.elements[0][1] = ((real32)a->elements[0][1] + (real32)b->elements[0][1]);
+  result.elements[0][2] = ((real32)a->elements[0][2] + (real32)b->elements[0][2]);
+  result.elements[0][3] = ((real32)a->elements[0][3] + (real32)b->elements[0][3]);
+  result.elements[1][0] = ((real32)a->elements[1][0] + (real32)b->elements[1][0]);
+  result.elements[1][1] = ((real32)a->elements[1][1] + (real32)b->elements[1][1]);
+  result.elements[1][2] = ((real32)a->elements[1][2] + (real32)b->elements[1][2]);
+  result.elements[1][3] = ((real32)a->elements[1][3] + (real32)b->elements[1][3]);
+  result.elements[2][0] = ((real32)a->elements[2][0] + (real32)b->elements[2][0]);
+  result.elements[2][1] = ((real32)a->elements[2][1] + (real32)b->elements[2][1]);
+  result.elements[2][2] = ((real32)a->elements[2][2] + (real32)b->elements[2][2]);
+  result.elements[2][3] = ((real32)a->elements[2][3] + (real32)b->elements[2][3]);
+  result.elements[3][0] = ((real32)a->elements[3][0] + (real32)b->elements[3][0]);
+  result.elements[3][1] = ((real32)a->elements[3][1] + (real32)b->elements[3][1]);
+  result.elements[3][2] = ((real32)a->elements[3][2] + (real32)b->elements[3][2]);
+  result.elements[3][3] = ((real32)a->elements[3][3] + (real32)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix4f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_subtract(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out) {
+  BMatrix4f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real32)a->elements[0][0] - (real32)b->elements[0][0]);
+  result.elements[0][1] = ((real32)a->elements[0][1] - (real32)b->elements[0][1]);
+  result.elements[0][2] = ((real32)a->elements[0][2] - (real32)b->elements[0][2]);
+  result.elements[0][3] = ((real32)a->elements[0][3] - (real32)b->elements[0][3]);
+  result.elements[1][0] = ((real32)a->elements[1][0] - (real32)b->elements[1][0]);
+  result.elements[1][1] = ((real32)a->elements[1][1] - (real32)b->elements[1][1]);
+  result.elements[1][2] = ((real32)a->elements[1][2] - (real32)b->elements[1][2]);
+  result.elements[1][3] = ((real32)a->elements[1][3] - (real32)b->elements[1][3]);
+  result.elements[2][0] = ((real32)a->elements[2][0] - (real32)b->elements[2][0]);
+  result.elements[2][1] = ((real32)a->elements[2][1] - (real32)b->elements[2][1]);
+  result.elements[2][2] = ((real32)a->elements[2][2] - (real32)b->elements[2][2]);
+  result.elements[2][3] = ((real32)a->elements[2][3] - (real32)b->elements[2][3]);
+  result.elements[3][0] = ((real32)a->elements[3][0] - (real32)b->elements[3][0]);
+  result.elements[3][1] = ((real32)a->elements[3][1] - (real32)b->elements[3][1]);
+  result.elements[3][2] = ((real32)a->elements[3][2] - (real32)b->elements[3][2]);
+  result.elements[3][3] = ((real32)a->elements[3][3] - (real32)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix4f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_multiply_scalar(const BMatrix4f32 *a, real32 scalar, BMatrix4f32 *out) {
+  BMatrix4f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((real32)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((real32)a->elements[0][1] * scalar);
+  result.elements[0][2] = ((real32)a->elements[0][2] * scalar);
+  result.elements[0][3] = ((real32)a->elements[0][3] * scalar);
+  result.elements[1][0] = ((real32)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((real32)a->elements[1][1] * scalar);
+  result.elements[1][2] = ((real32)a->elements[1][2] * scalar);
+  result.elements[1][3] = ((real32)a->elements[1][3] * scalar);
+  result.elements[2][0] = ((real32)a->elements[2][0] * scalar);
+  result.elements[2][1] = ((real32)a->elements[2][1] * scalar);
+  result.elements[2][2] = ((real32)a->elements[2][2] * scalar);
+  result.elements[2][3] = ((real32)a->elements[2][3] * scalar);
+  result.elements[3][0] = ((real32)a->elements[3][0] * scalar);
+  result.elements[3][1] = ((real32)a->elements[3][1] * scalar);
+  result.elements[3][2] = ((real32)a->elements[3][2] * scalar);
+  result.elements[3][3] = ((real32)a->elements[3][3] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix4f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_multiply(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out) {
+  BMatrix4f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((real32)a->elements[0][0] * (real32)b->elements[0][0]) + ((real32)a->elements[0][1] * (real32)b->elements[1][0]) +
+                           ((real32)a->elements[0][2] * (real32)b->elements[2][0]) + ((real32)a->elements[0][3] * (real32)b->elements[3][0]));
+  result.elements[0][1] = (((real32)a->elements[0][0] * (real32)b->elements[0][1]) + ((real32)a->elements[0][1] * (real32)b->elements[1][1]) +
+                           ((real32)a->elements[0][2] * (real32)b->elements[2][1]) + ((real32)a->elements[0][3] * (real32)b->elements[3][1]));
+  result.elements[0][2] = (((real32)a->elements[0][0] * (real32)b->elements[0][2]) + ((real32)a->elements[0][1] * (real32)b->elements[1][2]) +
+                           ((real32)a->elements[0][2] * (real32)b->elements[2][2]) + ((real32)a->elements[0][3] * (real32)b->elements[3][2]));
+  result.elements[0][3] = (((real32)a->elements[0][0] * (real32)b->elements[0][3]) + ((real32)a->elements[0][1] * (real32)b->elements[1][3]) +
+                           ((real32)a->elements[0][2] * (real32)b->elements[2][3]) + ((real32)a->elements[0][3] * (real32)b->elements[3][3]));
+  result.elements[1][0] = (((real32)a->elements[1][0] * (real32)b->elements[0][0]) + ((real32)a->elements[1][1] * (real32)b->elements[1][0]) +
+                           ((real32)a->elements[1][2] * (real32)b->elements[2][0]) + ((real32)a->elements[1][3] * (real32)b->elements[3][0]));
+  result.elements[1][1] = (((real32)a->elements[1][0] * (real32)b->elements[0][1]) + ((real32)a->elements[1][1] * (real32)b->elements[1][1]) +
+                           ((real32)a->elements[1][2] * (real32)b->elements[2][1]) + ((real32)a->elements[1][3] * (real32)b->elements[3][1]));
+  result.elements[1][2] = (((real32)a->elements[1][0] * (real32)b->elements[0][2]) + ((real32)a->elements[1][1] * (real32)b->elements[1][2]) +
+                           ((real32)a->elements[1][2] * (real32)b->elements[2][2]) + ((real32)a->elements[1][3] * (real32)b->elements[3][2]));
+  result.elements[1][3] = (((real32)a->elements[1][0] * (real32)b->elements[0][3]) + ((real32)a->elements[1][1] * (real32)b->elements[1][3]) +
+                           ((real32)a->elements[1][2] * (real32)b->elements[2][3]) + ((real32)a->elements[1][3] * (real32)b->elements[3][3]));
+  result.elements[2][0] = (((real32)a->elements[2][0] * (real32)b->elements[0][0]) + ((real32)a->elements[2][1] * (real32)b->elements[1][0]) +
+                           ((real32)a->elements[2][2] * (real32)b->elements[2][0]) + ((real32)a->elements[2][3] * (real32)b->elements[3][0]));
+  result.elements[2][1] = (((real32)a->elements[2][0] * (real32)b->elements[0][1]) + ((real32)a->elements[2][1] * (real32)b->elements[1][1]) +
+                           ((real32)a->elements[2][2] * (real32)b->elements[2][1]) + ((real32)a->elements[2][3] * (real32)b->elements[3][1]));
+  result.elements[2][2] = (((real32)a->elements[2][0] * (real32)b->elements[0][2]) + ((real32)a->elements[2][1] * (real32)b->elements[1][2]) +
+                           ((real32)a->elements[2][2] * (real32)b->elements[2][2]) + ((real32)a->elements[2][3] * (real32)b->elements[3][2]));
+  result.elements[2][3] = (((real32)a->elements[2][0] * (real32)b->elements[0][3]) + ((real32)a->elements[2][1] * (real32)b->elements[1][3]) +
+                           ((real32)a->elements[2][2] * (real32)b->elements[2][3]) + ((real32)a->elements[2][3] * (real32)b->elements[3][3]));
+  result.elements[3][0] = (((real32)a->elements[3][0] * (real32)b->elements[0][0]) + ((real32)a->elements[3][1] * (real32)b->elements[1][0]) +
+                           ((real32)a->elements[3][2] * (real32)b->elements[2][0]) + ((real32)a->elements[3][3] * (real32)b->elements[3][0]));
+  result.elements[3][1] = (((real32)a->elements[3][0] * (real32)b->elements[0][1]) + ((real32)a->elements[3][1] * (real32)b->elements[1][1]) +
+                           ((real32)a->elements[3][2] * (real32)b->elements[2][1]) + ((real32)a->elements[3][3] * (real32)b->elements[3][1]));
+  result.elements[3][2] = (((real32)a->elements[3][0] * (real32)b->elements[0][2]) + ((real32)a->elements[3][1] * (real32)b->elements[1][2]) +
+                           ((real32)a->elements[3][2] * (real32)b->elements[2][2]) + ((real32)a->elements[3][3] * (real32)b->elements[3][2]));
+  result.elements[3][3] = (((real32)a->elements[3][0] * (real32)b->elements[0][3]) + ((real32)a->elements[3][1] * (real32)b->elements[1][3]) +
+                           ((real32)a->elements[3][2] * (real32)b->elements[2][3]) + ((real32)a->elements[3][3] * (real32)b->elements[3][3]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix4f32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_transpose(const BMatrix4f32 *a, BMatrix4f32 *out) {
+  BMatrix4f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (real32)(a->elements[0][0]);
+  result.elements[0][1] = (real32)(a->elements[1][0]);
+  result.elements[0][2] = (real32)(a->elements[2][0]);
+  result.elements[0][3] = (real32)(a->elements[3][0]);
+  result.elements[1][0] = (real32)(a->elements[0][1]);
+  result.elements[1][1] = (real32)(a->elements[1][1]);
+  result.elements[1][2] = (real32)(a->elements[2][1]);
+  result.elements[1][3] = (real32)(a->elements[3][1]);
+  result.elements[2][0] = (real32)(a->elements[0][2]);
+  result.elements[2][1] = (real32)(a->elements[1][2]);
+  result.elements[2][2] = (real32)(a->elements[2][2]);
+  result.elements[2][3] = (real32)(a->elements[3][2]);
+  result.elements[3][0] = (real32)(a->elements[0][3]);
+  result.elements[3][1] = (real32)(a->elements[1][3]);
+  result.elements[3][2] = (real32)(a->elements[2][3]);
+  result.elements[3][3] = (real32)(a->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix4f32.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_matrix4f32_trace_get(const BMatrix4f32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((real32)matrix->elements[0][0] + (real32)matrix->elements[1][1] + (real32)matrix->elements[2][2] + (real32)matrix->elements[3][3]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix4f32.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_matrix4f32_determinant_get(const BMatrix4f32 *matrix) {
+  real32 top_01;
+  real32 top_02;
+  real32 top_03;
+  real32 top_12;
+  real32 top_13;
+  real32 top_23;
+  real32 bottom_01;
+  real32 bottom_02;
+  real32 bottom_03;
+  real32 bottom_12;
+  real32 bottom_13;
+  real32 bottom_23;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  top_01 = ((matrix->elements[0][0] * matrix->elements[1][1]) - (matrix->elements[0][1] * matrix->elements[1][0]));
+  top_02 = ((matrix->elements[0][0] * matrix->elements[1][2]) - (matrix->elements[0][2] * matrix->elements[1][0]));
+  top_03 = ((matrix->elements[0][0] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][0]));
+  top_12 = ((matrix->elements[0][1] * matrix->elements[1][2]) - (matrix->elements[0][2] * matrix->elements[1][1]));
+  top_13 = ((matrix->elements[0][1] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][1]));
+  top_23 = ((matrix->elements[0][2] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][2]));
+
+  bottom_01 = ((matrix->elements[2][0] * matrix->elements[3][1]) - (matrix->elements[2][1] * matrix->elements[3][0]));
+  bottom_02 = ((matrix->elements[2][0] * matrix->elements[3][2]) - (matrix->elements[2][2] * matrix->elements[3][0]));
+  bottom_03 = ((matrix->elements[2][0] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][0]));
+  bottom_12 = ((matrix->elements[2][1] * matrix->elements[3][2]) - (matrix->elements[2][2] * matrix->elements[3][1]));
+  bottom_13 = ((matrix->elements[2][1] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][1]));
+  bottom_23 = ((matrix->elements[2][2] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][2]));
+
+  return ((top_01 * bottom_23) - (top_02 * bottom_13) + (top_03 * bottom_12) + (top_12 * bottom_03) - (top_13 * bottom_02) + (top_23 * bottom_01));
+}
+
+/*
+Summary: apply BMatrix4f32 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_vector_apply(const BMatrix4f32 *matrix, const BVector4f32 *vector, BVector4f32 *out) {
+  BVector4f32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((real32)matrix->elements[0][0] * (real32)vector->x) + ((real32)matrix->elements[0][1] * (real32)vector->y) +
+              ((real32)matrix->elements[0][2] * (real32)vector->z) + ((real32)matrix->elements[0][3] * (real32)vector->w));
+  result.y = (((real32)matrix->elements[1][0] * (real32)vector->x) + ((real32)matrix->elements[1][1] * (real32)vector->y) +
+              ((real32)matrix->elements[1][2] * (real32)vector->z) + ((real32)matrix->elements[1][3] * (real32)vector->w));
+  result.z = (((real32)matrix->elements[2][0] * (real32)vector->x) + ((real32)matrix->elements[2][1] * (real32)vector->y) +
+              ((real32)matrix->elements[2][2] * (real32)vector->z) + ((real32)matrix->elements[2][3] * (real32)vector->w));
+  result.w = (((real32)matrix->elements[3][0] * (real32)vector->x) + ((real32)matrix->elements[3][1] * (real32)vector->y) +
+              ((real32)matrix->elements[3][2] * (real32)vector->z) + ((real32)matrix->elements[3][3] * (real32)vector->w));
+
+  *out = result;
+}
+
+/*
+Summary: solve a BMatrix4f32 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix4f32_solve(const BMatrix4f32 *matrix, const BVector4f32 *right, BVector4f32 *out);
+
+/*
+Summary: invert a BMatrix4f32 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix4f32_invert(const BMatrix4f32 *matrix, BMatrix4f32 *out);
+
+/*
+Summary: construct the zero BMatrix4f64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_zero_make(BMatrix4f64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix4f64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_identity_make(BMatrix4f64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: add BMatrix4f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_add(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out) {
+  BMatrix4f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real64)a->elements[0][0] + (real64)b->elements[0][0]);
+  result.elements[0][1] = ((real64)a->elements[0][1] + (real64)b->elements[0][1]);
+  result.elements[0][2] = ((real64)a->elements[0][2] + (real64)b->elements[0][2]);
+  result.elements[0][3] = ((real64)a->elements[0][3] + (real64)b->elements[0][3]);
+  result.elements[1][0] = ((real64)a->elements[1][0] + (real64)b->elements[1][0]);
+  result.elements[1][1] = ((real64)a->elements[1][1] + (real64)b->elements[1][1]);
+  result.elements[1][2] = ((real64)a->elements[1][2] + (real64)b->elements[1][2]);
+  result.elements[1][3] = ((real64)a->elements[1][3] + (real64)b->elements[1][3]);
+  result.elements[2][0] = ((real64)a->elements[2][0] + (real64)b->elements[2][0]);
+  result.elements[2][1] = ((real64)a->elements[2][1] + (real64)b->elements[2][1]);
+  result.elements[2][2] = ((real64)a->elements[2][2] + (real64)b->elements[2][2]);
+  result.elements[2][3] = ((real64)a->elements[2][3] + (real64)b->elements[2][3]);
+  result.elements[3][0] = ((real64)a->elements[3][0] + (real64)b->elements[3][0]);
+  result.elements[3][1] = ((real64)a->elements[3][1] + (real64)b->elements[3][1]);
+  result.elements[3][2] = ((real64)a->elements[3][2] + (real64)b->elements[3][2]);
+  result.elements[3][3] = ((real64)a->elements[3][3] + (real64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix4f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_subtract(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out) {
+  BMatrix4f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((real64)a->elements[0][0] - (real64)b->elements[0][0]);
+  result.elements[0][1] = ((real64)a->elements[0][1] - (real64)b->elements[0][1]);
+  result.elements[0][2] = ((real64)a->elements[0][2] - (real64)b->elements[0][2]);
+  result.elements[0][3] = ((real64)a->elements[0][3] - (real64)b->elements[0][3]);
+  result.elements[1][0] = ((real64)a->elements[1][0] - (real64)b->elements[1][0]);
+  result.elements[1][1] = ((real64)a->elements[1][1] - (real64)b->elements[1][1]);
+  result.elements[1][2] = ((real64)a->elements[1][2] - (real64)b->elements[1][2]);
+  result.elements[1][3] = ((real64)a->elements[1][3] - (real64)b->elements[1][3]);
+  result.elements[2][0] = ((real64)a->elements[2][0] - (real64)b->elements[2][0]);
+  result.elements[2][1] = ((real64)a->elements[2][1] - (real64)b->elements[2][1]);
+  result.elements[2][2] = ((real64)a->elements[2][2] - (real64)b->elements[2][2]);
+  result.elements[2][3] = ((real64)a->elements[2][3] - (real64)b->elements[2][3]);
+  result.elements[3][0] = ((real64)a->elements[3][0] - (real64)b->elements[3][0]);
+  result.elements[3][1] = ((real64)a->elements[3][1] - (real64)b->elements[3][1]);
+  result.elements[3][2] = ((real64)a->elements[3][2] - (real64)b->elements[3][2]);
+  result.elements[3][3] = ((real64)a->elements[3][3] - (real64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix4f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_multiply_scalar(const BMatrix4f64 *a, real64 scalar, BMatrix4f64 *out) {
+  BMatrix4f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((real64)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((real64)a->elements[0][1] * scalar);
+  result.elements[0][2] = ((real64)a->elements[0][2] * scalar);
+  result.elements[0][3] = ((real64)a->elements[0][3] * scalar);
+  result.elements[1][0] = ((real64)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((real64)a->elements[1][1] * scalar);
+  result.elements[1][2] = ((real64)a->elements[1][2] * scalar);
+  result.elements[1][3] = ((real64)a->elements[1][3] * scalar);
+  result.elements[2][0] = ((real64)a->elements[2][0] * scalar);
+  result.elements[2][1] = ((real64)a->elements[2][1] * scalar);
+  result.elements[2][2] = ((real64)a->elements[2][2] * scalar);
+  result.elements[2][3] = ((real64)a->elements[2][3] * scalar);
+  result.elements[3][0] = ((real64)a->elements[3][0] * scalar);
+  result.elements[3][1] = ((real64)a->elements[3][1] * scalar);
+  result.elements[3][2] = ((real64)a->elements[3][2] * scalar);
+  result.elements[3][3] = ((real64)a->elements[3][3] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix4f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_multiply(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out) {
+  BMatrix4f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((real64)a->elements[0][0] * (real64)b->elements[0][0]) + ((real64)a->elements[0][1] * (real64)b->elements[1][0]) +
+                           ((real64)a->elements[0][2] * (real64)b->elements[2][0]) + ((real64)a->elements[0][3] * (real64)b->elements[3][0]));
+  result.elements[0][1] = (((real64)a->elements[0][0] * (real64)b->elements[0][1]) + ((real64)a->elements[0][1] * (real64)b->elements[1][1]) +
+                           ((real64)a->elements[0][2] * (real64)b->elements[2][1]) + ((real64)a->elements[0][3] * (real64)b->elements[3][1]));
+  result.elements[0][2] = (((real64)a->elements[0][0] * (real64)b->elements[0][2]) + ((real64)a->elements[0][1] * (real64)b->elements[1][2]) +
+                           ((real64)a->elements[0][2] * (real64)b->elements[2][2]) + ((real64)a->elements[0][3] * (real64)b->elements[3][2]));
+  result.elements[0][3] = (((real64)a->elements[0][0] * (real64)b->elements[0][3]) + ((real64)a->elements[0][1] * (real64)b->elements[1][3]) +
+                           ((real64)a->elements[0][2] * (real64)b->elements[2][3]) + ((real64)a->elements[0][3] * (real64)b->elements[3][3]));
+  result.elements[1][0] = (((real64)a->elements[1][0] * (real64)b->elements[0][0]) + ((real64)a->elements[1][1] * (real64)b->elements[1][0]) +
+                           ((real64)a->elements[1][2] * (real64)b->elements[2][0]) + ((real64)a->elements[1][3] * (real64)b->elements[3][0]));
+  result.elements[1][1] = (((real64)a->elements[1][0] * (real64)b->elements[0][1]) + ((real64)a->elements[1][1] * (real64)b->elements[1][1]) +
+                           ((real64)a->elements[1][2] * (real64)b->elements[2][1]) + ((real64)a->elements[1][3] * (real64)b->elements[3][1]));
+  result.elements[1][2] = (((real64)a->elements[1][0] * (real64)b->elements[0][2]) + ((real64)a->elements[1][1] * (real64)b->elements[1][2]) +
+                           ((real64)a->elements[1][2] * (real64)b->elements[2][2]) + ((real64)a->elements[1][3] * (real64)b->elements[3][2]));
+  result.elements[1][3] = (((real64)a->elements[1][0] * (real64)b->elements[0][3]) + ((real64)a->elements[1][1] * (real64)b->elements[1][3]) +
+                           ((real64)a->elements[1][2] * (real64)b->elements[2][3]) + ((real64)a->elements[1][3] * (real64)b->elements[3][3]));
+  result.elements[2][0] = (((real64)a->elements[2][0] * (real64)b->elements[0][0]) + ((real64)a->elements[2][1] * (real64)b->elements[1][0]) +
+                           ((real64)a->elements[2][2] * (real64)b->elements[2][0]) + ((real64)a->elements[2][3] * (real64)b->elements[3][0]));
+  result.elements[2][1] = (((real64)a->elements[2][0] * (real64)b->elements[0][1]) + ((real64)a->elements[2][1] * (real64)b->elements[1][1]) +
+                           ((real64)a->elements[2][2] * (real64)b->elements[2][1]) + ((real64)a->elements[2][3] * (real64)b->elements[3][1]));
+  result.elements[2][2] = (((real64)a->elements[2][0] * (real64)b->elements[0][2]) + ((real64)a->elements[2][1] * (real64)b->elements[1][2]) +
+                           ((real64)a->elements[2][2] * (real64)b->elements[2][2]) + ((real64)a->elements[2][3] * (real64)b->elements[3][2]));
+  result.elements[2][3] = (((real64)a->elements[2][0] * (real64)b->elements[0][3]) + ((real64)a->elements[2][1] * (real64)b->elements[1][3]) +
+                           ((real64)a->elements[2][2] * (real64)b->elements[2][3]) + ((real64)a->elements[2][3] * (real64)b->elements[3][3]));
+  result.elements[3][0] = (((real64)a->elements[3][0] * (real64)b->elements[0][0]) + ((real64)a->elements[3][1] * (real64)b->elements[1][0]) +
+                           ((real64)a->elements[3][2] * (real64)b->elements[2][0]) + ((real64)a->elements[3][3] * (real64)b->elements[3][0]));
+  result.elements[3][1] = (((real64)a->elements[3][0] * (real64)b->elements[0][1]) + ((real64)a->elements[3][1] * (real64)b->elements[1][1]) +
+                           ((real64)a->elements[3][2] * (real64)b->elements[2][1]) + ((real64)a->elements[3][3] * (real64)b->elements[3][1]));
+  result.elements[3][2] = (((real64)a->elements[3][0] * (real64)b->elements[0][2]) + ((real64)a->elements[3][1] * (real64)b->elements[1][2]) +
+                           ((real64)a->elements[3][2] * (real64)b->elements[2][2]) + ((real64)a->elements[3][3] * (real64)b->elements[3][2]));
+  result.elements[3][3] = (((real64)a->elements[3][0] * (real64)b->elements[0][3]) + ((real64)a->elements[3][1] * (real64)b->elements[1][3]) +
+                           ((real64)a->elements[3][2] * (real64)b->elements[2][3]) + ((real64)a->elements[3][3] * (real64)b->elements[3][3]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix4f64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_transpose(const BMatrix4f64 *a, BMatrix4f64 *out) {
+  BMatrix4f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (real64)(a->elements[0][0]);
+  result.elements[0][1] = (real64)(a->elements[1][0]);
+  result.elements[0][2] = (real64)(a->elements[2][0]);
+  result.elements[0][3] = (real64)(a->elements[3][0]);
+  result.elements[1][0] = (real64)(a->elements[0][1]);
+  result.elements[1][1] = (real64)(a->elements[1][1]);
+  result.elements[1][2] = (real64)(a->elements[2][1]);
+  result.elements[1][3] = (real64)(a->elements[3][1]);
+  result.elements[2][0] = (real64)(a->elements[0][2]);
+  result.elements[2][1] = (real64)(a->elements[1][2]);
+  result.elements[2][2] = (real64)(a->elements[2][2]);
+  result.elements[2][3] = (real64)(a->elements[3][2]);
+  result.elements[3][0] = (real64)(a->elements[0][3]);
+  result.elements[3][1] = (real64)(a->elements[1][3]);
+  result.elements[3][2] = (real64)(a->elements[2][3]);
+  result.elements[3][3] = (real64)(a->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix4f64.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_matrix4f64_trace_get(const BMatrix4f64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((real64)matrix->elements[0][0] + (real64)matrix->elements[1][1] + (real64)matrix->elements[2][2] + (real64)matrix->elements[3][3]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix4f64.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_matrix4f64_determinant_get(const BMatrix4f64 *matrix) {
+  real64 top_01;
+  real64 top_02;
+  real64 top_03;
+  real64 top_12;
+  real64 top_13;
+  real64 top_23;
+  real64 bottom_01;
+  real64 bottom_02;
+  real64 bottom_03;
+  real64 bottom_12;
+  real64 bottom_13;
+  real64 bottom_23;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  top_01 = ((matrix->elements[0][0] * matrix->elements[1][1]) - (matrix->elements[0][1] * matrix->elements[1][0]));
+  top_02 = ((matrix->elements[0][0] * matrix->elements[1][2]) - (matrix->elements[0][2] * matrix->elements[1][0]));
+  top_03 = ((matrix->elements[0][0] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][0]));
+  top_12 = ((matrix->elements[0][1] * matrix->elements[1][2]) - (matrix->elements[0][2] * matrix->elements[1][1]));
+  top_13 = ((matrix->elements[0][1] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][1]));
+  top_23 = ((matrix->elements[0][2] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][2]));
+
+  bottom_01 = ((matrix->elements[2][0] * matrix->elements[3][1]) - (matrix->elements[2][1] * matrix->elements[3][0]));
+  bottom_02 = ((matrix->elements[2][0] * matrix->elements[3][2]) - (matrix->elements[2][2] * matrix->elements[3][0]));
+  bottom_03 = ((matrix->elements[2][0] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][0]));
+  bottom_12 = ((matrix->elements[2][1] * matrix->elements[3][2]) - (matrix->elements[2][2] * matrix->elements[3][1]));
+  bottom_13 = ((matrix->elements[2][1] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][1]));
+  bottom_23 = ((matrix->elements[2][2] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][2]));
+
+  return ((top_01 * bottom_23) - (top_02 * bottom_13) + (top_03 * bottom_12) + (top_12 * bottom_03) - (top_13 * bottom_02) + (top_23 * bottom_01));
+}
+
+/*
+Summary: apply BMatrix4f64 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_vector_apply(const BMatrix4f64 *matrix, const BVector4f64 *vector, BVector4f64 *out) {
+  BVector4f64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((real64)matrix->elements[0][0] * (real64)vector->x) + ((real64)matrix->elements[0][1] * (real64)vector->y) +
+              ((real64)matrix->elements[0][2] * (real64)vector->z) + ((real64)matrix->elements[0][3] * (real64)vector->w));
+  result.y = (((real64)matrix->elements[1][0] * (real64)vector->x) + ((real64)matrix->elements[1][1] * (real64)vector->y) +
+              ((real64)matrix->elements[1][2] * (real64)vector->z) + ((real64)matrix->elements[1][3] * (real64)vector->w));
+  result.z = (((real64)matrix->elements[2][0] * (real64)vector->x) + ((real64)matrix->elements[2][1] * (real64)vector->y) +
+              ((real64)matrix->elements[2][2] * (real64)vector->z) + ((real64)matrix->elements[2][3] * (real64)vector->w));
+  result.w = (((real64)matrix->elements[3][0] * (real64)vector->x) + ((real64)matrix->elements[3][1] * (real64)vector->y) +
+              ((real64)matrix->elements[3][2] * (real64)vector->z) + ((real64)matrix->elements[3][3] * (real64)vector->w));
+
+  *out = result;
+}
+
+/*
+Summary: solve a BMatrix4f64 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix4f64_solve(const BMatrix4f64 *matrix, const BVector4f64 *right, BVector4f64 *out);
+
+/*
+Summary: invert a BMatrix4f64 using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+extern boolean blaze_matrix4f64_invert(const BMatrix4f64 *matrix, BMatrix4f64 *out);
+
+/*
+Summary: construct the zero BMatrix4i8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_zero_make(BMatrix4i8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix4i8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_identity_make(BMatrix4i8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: add BMatrix4i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_add(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out) {
+  BMatrix4i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int8)((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = (int8)((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[0][2] = (int8)((int64)a->elements[0][2] + (int64)b->elements[0][2]);
+  result.elements[0][3] = (int8)((int64)a->elements[0][3] + (int64)b->elements[0][3]);
+  result.elements[1][0] = (int8)((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = (int8)((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+  result.elements[1][2] = (int8)((int64)a->elements[1][2] + (int64)b->elements[1][2]);
+  result.elements[1][3] = (int8)((int64)a->elements[1][3] + (int64)b->elements[1][3]);
+  result.elements[2][0] = (int8)((int64)a->elements[2][0] + (int64)b->elements[2][0]);
+  result.elements[2][1] = (int8)((int64)a->elements[2][1] + (int64)b->elements[2][1]);
+  result.elements[2][2] = (int8)((int64)a->elements[2][2] + (int64)b->elements[2][2]);
+  result.elements[2][3] = (int8)((int64)a->elements[2][3] + (int64)b->elements[2][3]);
+  result.elements[3][0] = (int8)((int64)a->elements[3][0] + (int64)b->elements[3][0]);
+  result.elements[3][1] = (int8)((int64)a->elements[3][1] + (int64)b->elements[3][1]);
+  result.elements[3][2] = (int8)((int64)a->elements[3][2] + (int64)b->elements[3][2]);
+  result.elements[3][3] = (int8)((int64)a->elements[3][3] + (int64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix4i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_subtract(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out) {
+  BMatrix4i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int8)((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = (int8)((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[0][2] = (int8)((int64)a->elements[0][2] - (int64)b->elements[0][2]);
+  result.elements[0][3] = (int8)((int64)a->elements[0][3] - (int64)b->elements[0][3]);
+  result.elements[1][0] = (int8)((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = (int8)((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+  result.elements[1][2] = (int8)((int64)a->elements[1][2] - (int64)b->elements[1][2]);
+  result.elements[1][3] = (int8)((int64)a->elements[1][3] - (int64)b->elements[1][3]);
+  result.elements[2][0] = (int8)((int64)a->elements[2][0] - (int64)b->elements[2][0]);
+  result.elements[2][1] = (int8)((int64)a->elements[2][1] - (int64)b->elements[2][1]);
+  result.elements[2][2] = (int8)((int64)a->elements[2][2] - (int64)b->elements[2][2]);
+  result.elements[2][3] = (int8)((int64)a->elements[2][3] - (int64)b->elements[2][3]);
+  result.elements[3][0] = (int8)((int64)a->elements[3][0] - (int64)b->elements[3][0]);
+  result.elements[3][1] = (int8)((int64)a->elements[3][1] - (int64)b->elements[3][1]);
+  result.elements[3][2] = (int8)((int64)a->elements[3][2] - (int64)b->elements[3][2]);
+  result.elements[3][3] = (int8)((int64)a->elements[3][3] - (int64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix4i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_multiply_scalar(const BMatrix4i8 *a, int8 scalar, BMatrix4i8 *out) {
+  BMatrix4i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int8)((int64)a->elements[0][0] * (int64)scalar);
+  result.elements[0][1] = (int8)((int64)a->elements[0][1] * (int64)scalar);
+  result.elements[0][2] = (int8)((int64)a->elements[0][2] * (int64)scalar);
+  result.elements[0][3] = (int8)((int64)a->elements[0][3] * (int64)scalar);
+  result.elements[1][0] = (int8)((int64)a->elements[1][0] * (int64)scalar);
+  result.elements[1][1] = (int8)((int64)a->elements[1][1] * (int64)scalar);
+  result.elements[1][2] = (int8)((int64)a->elements[1][2] * (int64)scalar);
+  result.elements[1][3] = (int8)((int64)a->elements[1][3] * (int64)scalar);
+  result.elements[2][0] = (int8)((int64)a->elements[2][0] * (int64)scalar);
+  result.elements[2][1] = (int8)((int64)a->elements[2][1] * (int64)scalar);
+  result.elements[2][2] = (int8)((int64)a->elements[2][2] * (int64)scalar);
+  result.elements[2][3] = (int8)((int64)a->elements[2][3] * (int64)scalar);
+  result.elements[3][0] = (int8)((int64)a->elements[3][0] * (int64)scalar);
+  result.elements[3][1] = (int8)((int64)a->elements[3][1] * (int64)scalar);
+  result.elements[3][2] = (int8)((int64)a->elements[3][2] * (int64)scalar);
+  result.elements[3][3] = (int8)((int64)a->elements[3][3] * (int64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix4i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_multiply(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out) {
+  BMatrix4i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int8)(((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]) +
+                                 ((int64)a->elements[0][2] * (int64)b->elements[2][0]) + ((int64)a->elements[0][3] * (int64)b->elements[3][0]));
+  result.elements[0][1] = (int8)(((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]) +
+                                 ((int64)a->elements[0][2] * (int64)b->elements[2][1]) + ((int64)a->elements[0][3] * (int64)b->elements[3][1]));
+  result.elements[0][2] = (int8)(((int64)a->elements[0][0] * (int64)b->elements[0][2]) + ((int64)a->elements[0][1] * (int64)b->elements[1][2]) +
+                                 ((int64)a->elements[0][2] * (int64)b->elements[2][2]) + ((int64)a->elements[0][3] * (int64)b->elements[3][2]));
+  result.elements[0][3] = (int8)(((int64)a->elements[0][0] * (int64)b->elements[0][3]) + ((int64)a->elements[0][1] * (int64)b->elements[1][3]) +
+                                 ((int64)a->elements[0][2] * (int64)b->elements[2][3]) + ((int64)a->elements[0][3] * (int64)b->elements[3][3]));
+  result.elements[1][0] = (int8)(((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]) +
+                                 ((int64)a->elements[1][2] * (int64)b->elements[2][0]) + ((int64)a->elements[1][3] * (int64)b->elements[3][0]));
+  result.elements[1][1] = (int8)(((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]) +
+                                 ((int64)a->elements[1][2] * (int64)b->elements[2][1]) + ((int64)a->elements[1][3] * (int64)b->elements[3][1]));
+  result.elements[1][2] = (int8)(((int64)a->elements[1][0] * (int64)b->elements[0][2]) + ((int64)a->elements[1][1] * (int64)b->elements[1][2]) +
+                                 ((int64)a->elements[1][2] * (int64)b->elements[2][2]) + ((int64)a->elements[1][3] * (int64)b->elements[3][2]));
+  result.elements[1][3] = (int8)(((int64)a->elements[1][0] * (int64)b->elements[0][3]) + ((int64)a->elements[1][1] * (int64)b->elements[1][3]) +
+                                 ((int64)a->elements[1][2] * (int64)b->elements[2][3]) + ((int64)a->elements[1][3] * (int64)b->elements[3][3]));
+  result.elements[2][0] = (int8)(((int64)a->elements[2][0] * (int64)b->elements[0][0]) + ((int64)a->elements[2][1] * (int64)b->elements[1][0]) +
+                                 ((int64)a->elements[2][2] * (int64)b->elements[2][0]) + ((int64)a->elements[2][3] * (int64)b->elements[3][0]));
+  result.elements[2][1] = (int8)(((int64)a->elements[2][0] * (int64)b->elements[0][1]) + ((int64)a->elements[2][1] * (int64)b->elements[1][1]) +
+                                 ((int64)a->elements[2][2] * (int64)b->elements[2][1]) + ((int64)a->elements[2][3] * (int64)b->elements[3][1]));
+  result.elements[2][2] = (int8)(((int64)a->elements[2][0] * (int64)b->elements[0][2]) + ((int64)a->elements[2][1] * (int64)b->elements[1][2]) +
+                                 ((int64)a->elements[2][2] * (int64)b->elements[2][2]) + ((int64)a->elements[2][3] * (int64)b->elements[3][2]));
+  result.elements[2][3] = (int8)(((int64)a->elements[2][0] * (int64)b->elements[0][3]) + ((int64)a->elements[2][1] * (int64)b->elements[1][3]) +
+                                 ((int64)a->elements[2][2] * (int64)b->elements[2][3]) + ((int64)a->elements[2][3] * (int64)b->elements[3][3]));
+  result.elements[3][0] = (int8)(((int64)a->elements[3][0] * (int64)b->elements[0][0]) + ((int64)a->elements[3][1] * (int64)b->elements[1][0]) +
+                                 ((int64)a->elements[3][2] * (int64)b->elements[2][0]) + ((int64)a->elements[3][3] * (int64)b->elements[3][0]));
+  result.elements[3][1] = (int8)(((int64)a->elements[3][0] * (int64)b->elements[0][1]) + ((int64)a->elements[3][1] * (int64)b->elements[1][1]) +
+                                 ((int64)a->elements[3][2] * (int64)b->elements[2][1]) + ((int64)a->elements[3][3] * (int64)b->elements[3][1]));
+  result.elements[3][2] = (int8)(((int64)a->elements[3][0] * (int64)b->elements[0][2]) + ((int64)a->elements[3][1] * (int64)b->elements[1][2]) +
+                                 ((int64)a->elements[3][2] * (int64)b->elements[2][2]) + ((int64)a->elements[3][3] * (int64)b->elements[3][2]));
+  result.elements[3][3] = (int8)(((int64)a->elements[3][0] * (int64)b->elements[0][3]) + ((int64)a->elements[3][1] * (int64)b->elements[1][3]) +
+                                 ((int64)a->elements[3][2] * (int64)b->elements[2][3]) + ((int64)a->elements[3][3] * (int64)b->elements[3][3]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix4i8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_transpose(const BMatrix4i8 *a, BMatrix4i8 *out) {
+  BMatrix4i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int8)(a->elements[0][0]);
+  result.elements[0][1] = (int8)(a->elements[1][0]);
+  result.elements[0][2] = (int8)(a->elements[2][0]);
+  result.elements[0][3] = (int8)(a->elements[3][0]);
+  result.elements[1][0] = (int8)(a->elements[0][1]);
+  result.elements[1][1] = (int8)(a->elements[1][1]);
+  result.elements[1][2] = (int8)(a->elements[2][1]);
+  result.elements[1][3] = (int8)(a->elements[3][1]);
+  result.elements[2][0] = (int8)(a->elements[0][2]);
+  result.elements[2][1] = (int8)(a->elements[1][2]);
+  result.elements[2][2] = (int8)(a->elements[2][2]);
+  result.elements[2][3] = (int8)(a->elements[3][2]);
+  result.elements[3][0] = (int8)(a->elements[0][3]);
+  result.elements[3][1] = (int8)(a->elements[1][3]);
+  result.elements[3][2] = (int8)(a->elements[2][3]);
+  result.elements[3][3] = (int8)(a->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix4i8.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_matrix4i8_trace_get(const BMatrix4i8 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int8)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2] + (int64)matrix->elements[3][3]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix4i8.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_matrix4i8_determinant_get(const BMatrix4i8 *matrix) {
+  int64 top_01;
+  int64 top_02;
+  int64 top_03;
+  int64 top_12;
+  int64 top_13;
+  int64 top_23;
+  int64 bottom_01;
+  int64 bottom_02;
+  int64 bottom_03;
+  int64 bottom_12;
+  int64 bottom_13;
+  int64 bottom_23;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  top_01 = (((int64)matrix->elements[0][0] * (int64)matrix->elements[1][1]) - ((int64)matrix->elements[0][1] * (int64)matrix->elements[1][0]));
+  top_02 = (((int64)matrix->elements[0][0] * (int64)matrix->elements[1][2]) - ((int64)matrix->elements[0][2] * (int64)matrix->elements[1][0]));
+  top_03 = (((int64)matrix->elements[0][0] * (int64)matrix->elements[1][3]) - ((int64)matrix->elements[0][3] * (int64)matrix->elements[1][0]));
+  top_12 = (((int64)matrix->elements[0][1] * (int64)matrix->elements[1][2]) - ((int64)matrix->elements[0][2] * (int64)matrix->elements[1][1]));
+  top_13 = (((int64)matrix->elements[0][1] * (int64)matrix->elements[1][3]) - ((int64)matrix->elements[0][3] * (int64)matrix->elements[1][1]));
+  top_23 = (((int64)matrix->elements[0][2] * (int64)matrix->elements[1][3]) - ((int64)matrix->elements[0][3] * (int64)matrix->elements[1][2]));
+
+  bottom_01 = (((int64)matrix->elements[2][0] * (int64)matrix->elements[3][1]) - ((int64)matrix->elements[2][1] * (int64)matrix->elements[3][0]));
+  bottom_02 = (((int64)matrix->elements[2][0] * (int64)matrix->elements[3][2]) - ((int64)matrix->elements[2][2] * (int64)matrix->elements[3][0]));
+  bottom_03 = (((int64)matrix->elements[2][0] * (int64)matrix->elements[3][3]) - ((int64)matrix->elements[2][3] * (int64)matrix->elements[3][0]));
+  bottom_12 = (((int64)matrix->elements[2][1] * (int64)matrix->elements[3][2]) - ((int64)matrix->elements[2][2] * (int64)matrix->elements[3][1]));
+  bottom_13 = (((int64)matrix->elements[2][1] * (int64)matrix->elements[3][3]) - ((int64)matrix->elements[2][3] * (int64)matrix->elements[3][1]));
+  bottom_23 = (((int64)matrix->elements[2][2] * (int64)matrix->elements[3][3]) - ((int64)matrix->elements[2][3] * (int64)matrix->elements[3][2]));
+
+  return (int8)((top_01 * bottom_23) - (top_02 * bottom_13) + (top_03 * bottom_12) + (top_12 * bottom_03) - (top_13 * bottom_02) +
+                (top_23 * bottom_01));
+}
+
+/*
+Summary: apply BMatrix4i8 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_vector_apply(const BMatrix4i8 *matrix, const BVector4i8 *vector, BVector4i8 *out) {
+  BVector4i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (int8)(((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y) +
+                    ((int64)matrix->elements[0][2] * (int64)vector->z) + ((int64)matrix->elements[0][3] * (int64)vector->w));
+  result.y = (int8)(((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y) +
+                    ((int64)matrix->elements[1][2] * (int64)vector->z) + ((int64)matrix->elements[1][3] * (int64)vector->w));
+  result.z = (int8)(((int64)matrix->elements[2][0] * (int64)vector->x) + ((int64)matrix->elements[2][1] * (int64)vector->y) +
+                    ((int64)matrix->elements[2][2] * (int64)vector->z) + ((int64)matrix->elements[2][3] * (int64)vector->w));
+  result.w = (int8)(((int64)matrix->elements[3][0] * (int64)vector->x) + ((int64)matrix->elements[3][1] * (int64)vector->y) +
+                    ((int64)matrix->elements[3][2] * (int64)vector->z) + ((int64)matrix->elements[3][3] * (int64)vector->w));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix4i16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_zero_make(BMatrix4i16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix4i16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_identity_make(BMatrix4i16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: add BMatrix4i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_add(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out) {
+  BMatrix4i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int16)((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = (int16)((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[0][2] = (int16)((int64)a->elements[0][2] + (int64)b->elements[0][2]);
+  result.elements[0][3] = (int16)((int64)a->elements[0][3] + (int64)b->elements[0][3]);
+  result.elements[1][0] = (int16)((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = (int16)((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+  result.elements[1][2] = (int16)((int64)a->elements[1][2] + (int64)b->elements[1][2]);
+  result.elements[1][3] = (int16)((int64)a->elements[1][3] + (int64)b->elements[1][3]);
+  result.elements[2][0] = (int16)((int64)a->elements[2][0] + (int64)b->elements[2][0]);
+  result.elements[2][1] = (int16)((int64)a->elements[2][1] + (int64)b->elements[2][1]);
+  result.elements[2][2] = (int16)((int64)a->elements[2][2] + (int64)b->elements[2][2]);
+  result.elements[2][3] = (int16)((int64)a->elements[2][3] + (int64)b->elements[2][3]);
+  result.elements[3][0] = (int16)((int64)a->elements[3][0] + (int64)b->elements[3][0]);
+  result.elements[3][1] = (int16)((int64)a->elements[3][1] + (int64)b->elements[3][1]);
+  result.elements[3][2] = (int16)((int64)a->elements[3][2] + (int64)b->elements[3][2]);
+  result.elements[3][3] = (int16)((int64)a->elements[3][3] + (int64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix4i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_subtract(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out) {
+  BMatrix4i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int16)((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = (int16)((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[0][2] = (int16)((int64)a->elements[0][2] - (int64)b->elements[0][2]);
+  result.elements[0][3] = (int16)((int64)a->elements[0][3] - (int64)b->elements[0][3]);
+  result.elements[1][0] = (int16)((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = (int16)((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+  result.elements[1][2] = (int16)((int64)a->elements[1][2] - (int64)b->elements[1][2]);
+  result.elements[1][3] = (int16)((int64)a->elements[1][3] - (int64)b->elements[1][3]);
+  result.elements[2][0] = (int16)((int64)a->elements[2][0] - (int64)b->elements[2][0]);
+  result.elements[2][1] = (int16)((int64)a->elements[2][1] - (int64)b->elements[2][1]);
+  result.elements[2][2] = (int16)((int64)a->elements[2][2] - (int64)b->elements[2][2]);
+  result.elements[2][3] = (int16)((int64)a->elements[2][3] - (int64)b->elements[2][3]);
+  result.elements[3][0] = (int16)((int64)a->elements[3][0] - (int64)b->elements[3][0]);
+  result.elements[3][1] = (int16)((int64)a->elements[3][1] - (int64)b->elements[3][1]);
+  result.elements[3][2] = (int16)((int64)a->elements[3][2] - (int64)b->elements[3][2]);
+  result.elements[3][3] = (int16)((int64)a->elements[3][3] - (int64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix4i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_multiply_scalar(const BMatrix4i16 *a, int16 scalar, BMatrix4i16 *out) {
+  BMatrix4i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int16)((int64)a->elements[0][0] * (int64)scalar);
+  result.elements[0][1] = (int16)((int64)a->elements[0][1] * (int64)scalar);
+  result.elements[0][2] = (int16)((int64)a->elements[0][2] * (int64)scalar);
+  result.elements[0][3] = (int16)((int64)a->elements[0][3] * (int64)scalar);
+  result.elements[1][0] = (int16)((int64)a->elements[1][0] * (int64)scalar);
+  result.elements[1][1] = (int16)((int64)a->elements[1][1] * (int64)scalar);
+  result.elements[1][2] = (int16)((int64)a->elements[1][2] * (int64)scalar);
+  result.elements[1][3] = (int16)((int64)a->elements[1][3] * (int64)scalar);
+  result.elements[2][0] = (int16)((int64)a->elements[2][0] * (int64)scalar);
+  result.elements[2][1] = (int16)((int64)a->elements[2][1] * (int64)scalar);
+  result.elements[2][2] = (int16)((int64)a->elements[2][2] * (int64)scalar);
+  result.elements[2][3] = (int16)((int64)a->elements[2][3] * (int64)scalar);
+  result.elements[3][0] = (int16)((int64)a->elements[3][0] * (int64)scalar);
+  result.elements[3][1] = (int16)((int64)a->elements[3][1] * (int64)scalar);
+  result.elements[3][2] = (int16)((int64)a->elements[3][2] * (int64)scalar);
+  result.elements[3][3] = (int16)((int64)a->elements[3][3] * (int64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix4i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_multiply(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out) {
+  BMatrix4i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int16)(((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][0]) + ((int64)a->elements[0][3] * (int64)b->elements[3][0]));
+  result.elements[0][1] = (int16)(((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][1]) + ((int64)a->elements[0][3] * (int64)b->elements[3][1]));
+  result.elements[0][2] = (int16)(((int64)a->elements[0][0] * (int64)b->elements[0][2]) + ((int64)a->elements[0][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][2]) + ((int64)a->elements[0][3] * (int64)b->elements[3][2]));
+  result.elements[0][3] = (int16)(((int64)a->elements[0][0] * (int64)b->elements[0][3]) + ((int64)a->elements[0][1] * (int64)b->elements[1][3]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][3]) + ((int64)a->elements[0][3] * (int64)b->elements[3][3]));
+  result.elements[1][0] = (int16)(((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][0]) + ((int64)a->elements[1][3] * (int64)b->elements[3][0]));
+  result.elements[1][1] = (int16)(((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][1]) + ((int64)a->elements[1][3] * (int64)b->elements[3][1]));
+  result.elements[1][2] = (int16)(((int64)a->elements[1][0] * (int64)b->elements[0][2]) + ((int64)a->elements[1][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][2]) + ((int64)a->elements[1][3] * (int64)b->elements[3][2]));
+  result.elements[1][3] = (int16)(((int64)a->elements[1][0] * (int64)b->elements[0][3]) + ((int64)a->elements[1][1] * (int64)b->elements[1][3]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][3]) + ((int64)a->elements[1][3] * (int64)b->elements[3][3]));
+  result.elements[2][0] = (int16)(((int64)a->elements[2][0] * (int64)b->elements[0][0]) + ((int64)a->elements[2][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][0]) + ((int64)a->elements[2][3] * (int64)b->elements[3][0]));
+  result.elements[2][1] = (int16)(((int64)a->elements[2][0] * (int64)b->elements[0][1]) + ((int64)a->elements[2][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][1]) + ((int64)a->elements[2][3] * (int64)b->elements[3][1]));
+  result.elements[2][2] = (int16)(((int64)a->elements[2][0] * (int64)b->elements[0][2]) + ((int64)a->elements[2][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][2]) + ((int64)a->elements[2][3] * (int64)b->elements[3][2]));
+  result.elements[2][3] = (int16)(((int64)a->elements[2][0] * (int64)b->elements[0][3]) + ((int64)a->elements[2][1] * (int64)b->elements[1][3]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][3]) + ((int64)a->elements[2][3] * (int64)b->elements[3][3]));
+  result.elements[3][0] = (int16)(((int64)a->elements[3][0] * (int64)b->elements[0][0]) + ((int64)a->elements[3][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[3][2] * (int64)b->elements[2][0]) + ((int64)a->elements[3][3] * (int64)b->elements[3][0]));
+  result.elements[3][1] = (int16)(((int64)a->elements[3][0] * (int64)b->elements[0][1]) + ((int64)a->elements[3][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[3][2] * (int64)b->elements[2][1]) + ((int64)a->elements[3][3] * (int64)b->elements[3][1]));
+  result.elements[3][2] = (int16)(((int64)a->elements[3][0] * (int64)b->elements[0][2]) + ((int64)a->elements[3][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[3][2] * (int64)b->elements[2][2]) + ((int64)a->elements[3][3] * (int64)b->elements[3][2]));
+  result.elements[3][3] = (int16)(((int64)a->elements[3][0] * (int64)b->elements[0][3]) + ((int64)a->elements[3][1] * (int64)b->elements[1][3]) +
+                                  ((int64)a->elements[3][2] * (int64)b->elements[2][3]) + ((int64)a->elements[3][3] * (int64)b->elements[3][3]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix4i16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_transpose(const BMatrix4i16 *a, BMatrix4i16 *out) {
+  BMatrix4i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int16)(a->elements[0][0]);
+  result.elements[0][1] = (int16)(a->elements[1][0]);
+  result.elements[0][2] = (int16)(a->elements[2][0]);
+  result.elements[0][3] = (int16)(a->elements[3][0]);
+  result.elements[1][0] = (int16)(a->elements[0][1]);
+  result.elements[1][1] = (int16)(a->elements[1][1]);
+  result.elements[1][2] = (int16)(a->elements[2][1]);
+  result.elements[1][3] = (int16)(a->elements[3][1]);
+  result.elements[2][0] = (int16)(a->elements[0][2]);
+  result.elements[2][1] = (int16)(a->elements[1][2]);
+  result.elements[2][2] = (int16)(a->elements[2][2]);
+  result.elements[2][3] = (int16)(a->elements[3][2]);
+  result.elements[3][0] = (int16)(a->elements[0][3]);
+  result.elements[3][1] = (int16)(a->elements[1][3]);
+  result.elements[3][2] = (int16)(a->elements[2][3]);
+  result.elements[3][3] = (int16)(a->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix4i16.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_matrix4i16_trace_get(const BMatrix4i16 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int16)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2] + (int64)matrix->elements[3][3]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix4i16.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_matrix4i16_determinant_get(const BMatrix4i16 *matrix) {
+  int64 top_01;
+  int64 top_02;
+  int64 top_03;
+  int64 top_12;
+  int64 top_13;
+  int64 top_23;
+  int64 bottom_01;
+  int64 bottom_02;
+  int64 bottom_03;
+  int64 bottom_12;
+  int64 bottom_13;
+  int64 bottom_23;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  top_01 = (((int64)matrix->elements[0][0] * (int64)matrix->elements[1][1]) - ((int64)matrix->elements[0][1] * (int64)matrix->elements[1][0]));
+  top_02 = (((int64)matrix->elements[0][0] * (int64)matrix->elements[1][2]) - ((int64)matrix->elements[0][2] * (int64)matrix->elements[1][0]));
+  top_03 = (((int64)matrix->elements[0][0] * (int64)matrix->elements[1][3]) - ((int64)matrix->elements[0][3] * (int64)matrix->elements[1][0]));
+  top_12 = (((int64)matrix->elements[0][1] * (int64)matrix->elements[1][2]) - ((int64)matrix->elements[0][2] * (int64)matrix->elements[1][1]));
+  top_13 = (((int64)matrix->elements[0][1] * (int64)matrix->elements[1][3]) - ((int64)matrix->elements[0][3] * (int64)matrix->elements[1][1]));
+  top_23 = (((int64)matrix->elements[0][2] * (int64)matrix->elements[1][3]) - ((int64)matrix->elements[0][3] * (int64)matrix->elements[1][2]));
+
+  bottom_01 = (((int64)matrix->elements[2][0] * (int64)matrix->elements[3][1]) - ((int64)matrix->elements[2][1] * (int64)matrix->elements[3][0]));
+  bottom_02 = (((int64)matrix->elements[2][0] * (int64)matrix->elements[3][2]) - ((int64)matrix->elements[2][2] * (int64)matrix->elements[3][0]));
+  bottom_03 = (((int64)matrix->elements[2][0] * (int64)matrix->elements[3][3]) - ((int64)matrix->elements[2][3] * (int64)matrix->elements[3][0]));
+  bottom_12 = (((int64)matrix->elements[2][1] * (int64)matrix->elements[3][2]) - ((int64)matrix->elements[2][2] * (int64)matrix->elements[3][1]));
+  bottom_13 = (((int64)matrix->elements[2][1] * (int64)matrix->elements[3][3]) - ((int64)matrix->elements[2][3] * (int64)matrix->elements[3][1]));
+  bottom_23 = (((int64)matrix->elements[2][2] * (int64)matrix->elements[3][3]) - ((int64)matrix->elements[2][3] * (int64)matrix->elements[3][2]));
+
+  return (int16)((top_01 * bottom_23) - (top_02 * bottom_13) + (top_03 * bottom_12) + (top_12 * bottom_03) - (top_13 * bottom_02) +
+                 (top_23 * bottom_01));
+}
+
+/*
+Summary: apply BMatrix4i16 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_vector_apply(const BMatrix4i16 *matrix, const BVector4i16 *vector, BVector4i16 *out) {
+  BVector4i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (int16)(((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[0][2] * (int64)vector->z) + ((int64)matrix->elements[0][3] * (int64)vector->w));
+  result.y = (int16)(((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[1][2] * (int64)vector->z) + ((int64)matrix->elements[1][3] * (int64)vector->w));
+  result.z = (int16)(((int64)matrix->elements[2][0] * (int64)vector->x) + ((int64)matrix->elements[2][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[2][2] * (int64)vector->z) + ((int64)matrix->elements[2][3] * (int64)vector->w));
+  result.w = (int16)(((int64)matrix->elements[3][0] * (int64)vector->x) + ((int64)matrix->elements[3][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[3][2] * (int64)vector->z) + ((int64)matrix->elements[3][3] * (int64)vector->w));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix4i32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_zero_make(BMatrix4i32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix4i32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_identity_make(BMatrix4i32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: add BMatrix4i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_add(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out) {
+  BMatrix4i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int32)((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = (int32)((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[0][2] = (int32)((int64)a->elements[0][2] + (int64)b->elements[0][2]);
+  result.elements[0][3] = (int32)((int64)a->elements[0][3] + (int64)b->elements[0][3]);
+  result.elements[1][0] = (int32)((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = (int32)((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+  result.elements[1][2] = (int32)((int64)a->elements[1][2] + (int64)b->elements[1][2]);
+  result.elements[1][3] = (int32)((int64)a->elements[1][3] + (int64)b->elements[1][3]);
+  result.elements[2][0] = (int32)((int64)a->elements[2][0] + (int64)b->elements[2][0]);
+  result.elements[2][1] = (int32)((int64)a->elements[2][1] + (int64)b->elements[2][1]);
+  result.elements[2][2] = (int32)((int64)a->elements[2][2] + (int64)b->elements[2][2]);
+  result.elements[2][3] = (int32)((int64)a->elements[2][3] + (int64)b->elements[2][3]);
+  result.elements[3][0] = (int32)((int64)a->elements[3][0] + (int64)b->elements[3][0]);
+  result.elements[3][1] = (int32)((int64)a->elements[3][1] + (int64)b->elements[3][1]);
+  result.elements[3][2] = (int32)((int64)a->elements[3][2] + (int64)b->elements[3][2]);
+  result.elements[3][3] = (int32)((int64)a->elements[3][3] + (int64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix4i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_subtract(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out) {
+  BMatrix4i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int32)((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = (int32)((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[0][2] = (int32)((int64)a->elements[0][2] - (int64)b->elements[0][2]);
+  result.elements[0][3] = (int32)((int64)a->elements[0][3] - (int64)b->elements[0][3]);
+  result.elements[1][0] = (int32)((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = (int32)((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+  result.elements[1][2] = (int32)((int64)a->elements[1][2] - (int64)b->elements[1][2]);
+  result.elements[1][3] = (int32)((int64)a->elements[1][3] - (int64)b->elements[1][3]);
+  result.elements[2][0] = (int32)((int64)a->elements[2][0] - (int64)b->elements[2][0]);
+  result.elements[2][1] = (int32)((int64)a->elements[2][1] - (int64)b->elements[2][1]);
+  result.elements[2][2] = (int32)((int64)a->elements[2][2] - (int64)b->elements[2][2]);
+  result.elements[2][3] = (int32)((int64)a->elements[2][3] - (int64)b->elements[2][3]);
+  result.elements[3][0] = (int32)((int64)a->elements[3][0] - (int64)b->elements[3][0]);
+  result.elements[3][1] = (int32)((int64)a->elements[3][1] - (int64)b->elements[3][1]);
+  result.elements[3][2] = (int32)((int64)a->elements[3][2] - (int64)b->elements[3][2]);
+  result.elements[3][3] = (int32)((int64)a->elements[3][3] - (int64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix4i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_multiply_scalar(const BMatrix4i32 *a, int32 scalar, BMatrix4i32 *out) {
+  BMatrix4i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int32)((int64)a->elements[0][0] * (int64)scalar);
+  result.elements[0][1] = (int32)((int64)a->elements[0][1] * (int64)scalar);
+  result.elements[0][2] = (int32)((int64)a->elements[0][2] * (int64)scalar);
+  result.elements[0][3] = (int32)((int64)a->elements[0][3] * (int64)scalar);
+  result.elements[1][0] = (int32)((int64)a->elements[1][0] * (int64)scalar);
+  result.elements[1][1] = (int32)((int64)a->elements[1][1] * (int64)scalar);
+  result.elements[1][2] = (int32)((int64)a->elements[1][2] * (int64)scalar);
+  result.elements[1][3] = (int32)((int64)a->elements[1][3] * (int64)scalar);
+  result.elements[2][0] = (int32)((int64)a->elements[2][0] * (int64)scalar);
+  result.elements[2][1] = (int32)((int64)a->elements[2][1] * (int64)scalar);
+  result.elements[2][2] = (int32)((int64)a->elements[2][2] * (int64)scalar);
+  result.elements[2][3] = (int32)((int64)a->elements[2][3] * (int64)scalar);
+  result.elements[3][0] = (int32)((int64)a->elements[3][0] * (int64)scalar);
+  result.elements[3][1] = (int32)((int64)a->elements[3][1] * (int64)scalar);
+  result.elements[3][2] = (int32)((int64)a->elements[3][2] * (int64)scalar);
+  result.elements[3][3] = (int32)((int64)a->elements[3][3] * (int64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix4i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_multiply(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out) {
+  BMatrix4i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (int32)(((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][0]) + ((int64)a->elements[0][3] * (int64)b->elements[3][0]));
+  result.elements[0][1] = (int32)(((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][1]) + ((int64)a->elements[0][3] * (int64)b->elements[3][1]));
+  result.elements[0][2] = (int32)(((int64)a->elements[0][0] * (int64)b->elements[0][2]) + ((int64)a->elements[0][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][2]) + ((int64)a->elements[0][3] * (int64)b->elements[3][2]));
+  result.elements[0][3] = (int32)(((int64)a->elements[0][0] * (int64)b->elements[0][3]) + ((int64)a->elements[0][1] * (int64)b->elements[1][3]) +
+                                  ((int64)a->elements[0][2] * (int64)b->elements[2][3]) + ((int64)a->elements[0][3] * (int64)b->elements[3][3]));
+  result.elements[1][0] = (int32)(((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][0]) + ((int64)a->elements[1][3] * (int64)b->elements[3][0]));
+  result.elements[1][1] = (int32)(((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][1]) + ((int64)a->elements[1][3] * (int64)b->elements[3][1]));
+  result.elements[1][2] = (int32)(((int64)a->elements[1][0] * (int64)b->elements[0][2]) + ((int64)a->elements[1][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][2]) + ((int64)a->elements[1][3] * (int64)b->elements[3][2]));
+  result.elements[1][3] = (int32)(((int64)a->elements[1][0] * (int64)b->elements[0][3]) + ((int64)a->elements[1][1] * (int64)b->elements[1][3]) +
+                                  ((int64)a->elements[1][2] * (int64)b->elements[2][3]) + ((int64)a->elements[1][3] * (int64)b->elements[3][3]));
+  result.elements[2][0] = (int32)(((int64)a->elements[2][0] * (int64)b->elements[0][0]) + ((int64)a->elements[2][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][0]) + ((int64)a->elements[2][3] * (int64)b->elements[3][0]));
+  result.elements[2][1] = (int32)(((int64)a->elements[2][0] * (int64)b->elements[0][1]) + ((int64)a->elements[2][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][1]) + ((int64)a->elements[2][3] * (int64)b->elements[3][1]));
+  result.elements[2][2] = (int32)(((int64)a->elements[2][0] * (int64)b->elements[0][2]) + ((int64)a->elements[2][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][2]) + ((int64)a->elements[2][3] * (int64)b->elements[3][2]));
+  result.elements[2][3] = (int32)(((int64)a->elements[2][0] * (int64)b->elements[0][3]) + ((int64)a->elements[2][1] * (int64)b->elements[1][3]) +
+                                  ((int64)a->elements[2][2] * (int64)b->elements[2][3]) + ((int64)a->elements[2][3] * (int64)b->elements[3][3]));
+  result.elements[3][0] = (int32)(((int64)a->elements[3][0] * (int64)b->elements[0][0]) + ((int64)a->elements[3][1] * (int64)b->elements[1][0]) +
+                                  ((int64)a->elements[3][2] * (int64)b->elements[2][0]) + ((int64)a->elements[3][3] * (int64)b->elements[3][0]));
+  result.elements[3][1] = (int32)(((int64)a->elements[3][0] * (int64)b->elements[0][1]) + ((int64)a->elements[3][1] * (int64)b->elements[1][1]) +
+                                  ((int64)a->elements[3][2] * (int64)b->elements[2][1]) + ((int64)a->elements[3][3] * (int64)b->elements[3][1]));
+  result.elements[3][2] = (int32)(((int64)a->elements[3][0] * (int64)b->elements[0][2]) + ((int64)a->elements[3][1] * (int64)b->elements[1][2]) +
+                                  ((int64)a->elements[3][2] * (int64)b->elements[2][2]) + ((int64)a->elements[3][3] * (int64)b->elements[3][2]));
+  result.elements[3][3] = (int32)(((int64)a->elements[3][0] * (int64)b->elements[0][3]) + ((int64)a->elements[3][1] * (int64)b->elements[1][3]) +
+                                  ((int64)a->elements[3][2] * (int64)b->elements[2][3]) + ((int64)a->elements[3][3] * (int64)b->elements[3][3]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix4i32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_transpose(const BMatrix4i32 *a, BMatrix4i32 *out) {
+  BMatrix4i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int32)(a->elements[0][0]);
+  result.elements[0][1] = (int32)(a->elements[1][0]);
+  result.elements[0][2] = (int32)(a->elements[2][0]);
+  result.elements[0][3] = (int32)(a->elements[3][0]);
+  result.elements[1][0] = (int32)(a->elements[0][1]);
+  result.elements[1][1] = (int32)(a->elements[1][1]);
+  result.elements[1][2] = (int32)(a->elements[2][1]);
+  result.elements[1][3] = (int32)(a->elements[3][1]);
+  result.elements[2][0] = (int32)(a->elements[0][2]);
+  result.elements[2][1] = (int32)(a->elements[1][2]);
+  result.elements[2][2] = (int32)(a->elements[2][2]);
+  result.elements[2][3] = (int32)(a->elements[3][2]);
+  result.elements[3][0] = (int32)(a->elements[0][3]);
+  result.elements[3][1] = (int32)(a->elements[1][3]);
+  result.elements[3][2] = (int32)(a->elements[2][3]);
+  result.elements[3][3] = (int32)(a->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix4i32.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int32 blaze_matrix4i32_trace_get(const BMatrix4i32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (int32)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2] + (int64)matrix->elements[3][3]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix4i32.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int32 blaze_matrix4i32_determinant_get(const BMatrix4i32 *matrix) {
+  int64 top_01;
+  int64 top_02;
+  int64 top_03;
+  int64 top_12;
+  int64 top_13;
+  int64 top_23;
+  int64 bottom_01;
+  int64 bottom_02;
+  int64 bottom_03;
+  int64 bottom_12;
+  int64 bottom_13;
+  int64 bottom_23;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  top_01 = (((int64)matrix->elements[0][0] * (int64)matrix->elements[1][1]) - ((int64)matrix->elements[0][1] * (int64)matrix->elements[1][0]));
+  top_02 = (((int64)matrix->elements[0][0] * (int64)matrix->elements[1][2]) - ((int64)matrix->elements[0][2] * (int64)matrix->elements[1][0]));
+  top_03 = (((int64)matrix->elements[0][0] * (int64)matrix->elements[1][3]) - ((int64)matrix->elements[0][3] * (int64)matrix->elements[1][0]));
+  top_12 = (((int64)matrix->elements[0][1] * (int64)matrix->elements[1][2]) - ((int64)matrix->elements[0][2] * (int64)matrix->elements[1][1]));
+  top_13 = (((int64)matrix->elements[0][1] * (int64)matrix->elements[1][3]) - ((int64)matrix->elements[0][3] * (int64)matrix->elements[1][1]));
+  top_23 = (((int64)matrix->elements[0][2] * (int64)matrix->elements[1][3]) - ((int64)matrix->elements[0][3] * (int64)matrix->elements[1][2]));
+
+  bottom_01 = (((int64)matrix->elements[2][0] * (int64)matrix->elements[3][1]) - ((int64)matrix->elements[2][1] * (int64)matrix->elements[3][0]));
+  bottom_02 = (((int64)matrix->elements[2][0] * (int64)matrix->elements[3][2]) - ((int64)matrix->elements[2][2] * (int64)matrix->elements[3][0]));
+  bottom_03 = (((int64)matrix->elements[2][0] * (int64)matrix->elements[3][3]) - ((int64)matrix->elements[2][3] * (int64)matrix->elements[3][0]));
+  bottom_12 = (((int64)matrix->elements[2][1] * (int64)matrix->elements[3][2]) - ((int64)matrix->elements[2][2] * (int64)matrix->elements[3][1]));
+  bottom_13 = (((int64)matrix->elements[2][1] * (int64)matrix->elements[3][3]) - ((int64)matrix->elements[2][3] * (int64)matrix->elements[3][1]));
+  bottom_23 = (((int64)matrix->elements[2][2] * (int64)matrix->elements[3][3]) - ((int64)matrix->elements[2][3] * (int64)matrix->elements[3][2]));
+
+  return (int32)((top_01 * bottom_23) - (top_02 * bottom_13) + (top_03 * bottom_12) + (top_12 * bottom_03) - (top_13 * bottom_02) +
+                 (top_23 * bottom_01));
+}
+
+/*
+Summary: apply BMatrix4i32 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_vector_apply(const BMatrix4i32 *matrix, const BVector4i32 *vector, BVector4i32 *out) {
+  BVector4i32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (int32)(((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[0][2] * (int64)vector->z) + ((int64)matrix->elements[0][3] * (int64)vector->w));
+  result.y = (int32)(((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[1][2] * (int64)vector->z) + ((int64)matrix->elements[1][3] * (int64)vector->w));
+  result.z = (int32)(((int64)matrix->elements[2][0] * (int64)vector->x) + ((int64)matrix->elements[2][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[2][2] * (int64)vector->z) + ((int64)matrix->elements[2][3] * (int64)vector->w));
+  result.w = (int32)(((int64)matrix->elements[3][0] * (int64)vector->x) + ((int64)matrix->elements[3][1] * (int64)vector->y) +
+                     ((int64)matrix->elements[3][2] * (int64)vector->z) + ((int64)matrix->elements[3][3] * (int64)vector->w));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix4i64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_zero_make(BMatrix4i64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix4i64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_identity_make(BMatrix4i64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: add BMatrix4i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_add(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out) {
+  BMatrix4i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((int64)a->elements[0][0] + (int64)b->elements[0][0]);
+  result.elements[0][1] = ((int64)a->elements[0][1] + (int64)b->elements[0][1]);
+  result.elements[0][2] = ((int64)a->elements[0][2] + (int64)b->elements[0][2]);
+  result.elements[0][3] = ((int64)a->elements[0][3] + (int64)b->elements[0][3]);
+  result.elements[1][0] = ((int64)a->elements[1][0] + (int64)b->elements[1][0]);
+  result.elements[1][1] = ((int64)a->elements[1][1] + (int64)b->elements[1][1]);
+  result.elements[1][2] = ((int64)a->elements[1][2] + (int64)b->elements[1][2]);
+  result.elements[1][3] = ((int64)a->elements[1][3] + (int64)b->elements[1][3]);
+  result.elements[2][0] = ((int64)a->elements[2][0] + (int64)b->elements[2][0]);
+  result.elements[2][1] = ((int64)a->elements[2][1] + (int64)b->elements[2][1]);
+  result.elements[2][2] = ((int64)a->elements[2][2] + (int64)b->elements[2][2]);
+  result.elements[2][3] = ((int64)a->elements[2][3] + (int64)b->elements[2][3]);
+  result.elements[3][0] = ((int64)a->elements[3][0] + (int64)b->elements[3][0]);
+  result.elements[3][1] = ((int64)a->elements[3][1] + (int64)b->elements[3][1]);
+  result.elements[3][2] = ((int64)a->elements[3][2] + (int64)b->elements[3][2]);
+  result.elements[3][3] = ((int64)a->elements[3][3] + (int64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix4i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_subtract(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out) {
+  BMatrix4i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((int64)a->elements[0][0] - (int64)b->elements[0][0]);
+  result.elements[0][1] = ((int64)a->elements[0][1] - (int64)b->elements[0][1]);
+  result.elements[0][2] = ((int64)a->elements[0][2] - (int64)b->elements[0][2]);
+  result.elements[0][3] = ((int64)a->elements[0][3] - (int64)b->elements[0][3]);
+  result.elements[1][0] = ((int64)a->elements[1][0] - (int64)b->elements[1][0]);
+  result.elements[1][1] = ((int64)a->elements[1][1] - (int64)b->elements[1][1]);
+  result.elements[1][2] = ((int64)a->elements[1][2] - (int64)b->elements[1][2]);
+  result.elements[1][3] = ((int64)a->elements[1][3] - (int64)b->elements[1][3]);
+  result.elements[2][0] = ((int64)a->elements[2][0] - (int64)b->elements[2][0]);
+  result.elements[2][1] = ((int64)a->elements[2][1] - (int64)b->elements[2][1]);
+  result.elements[2][2] = ((int64)a->elements[2][2] - (int64)b->elements[2][2]);
+  result.elements[2][3] = ((int64)a->elements[2][3] - (int64)b->elements[2][3]);
+  result.elements[3][0] = ((int64)a->elements[3][0] - (int64)b->elements[3][0]);
+  result.elements[3][1] = ((int64)a->elements[3][1] - (int64)b->elements[3][1]);
+  result.elements[3][2] = ((int64)a->elements[3][2] - (int64)b->elements[3][2]);
+  result.elements[3][3] = ((int64)a->elements[3][3] - (int64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix4i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_multiply_scalar(const BMatrix4i64 *a, int64 scalar, BMatrix4i64 *out) {
+  BMatrix4i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((int64)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((int64)a->elements[0][1] * scalar);
+  result.elements[0][2] = ((int64)a->elements[0][2] * scalar);
+  result.elements[0][3] = ((int64)a->elements[0][3] * scalar);
+  result.elements[1][0] = ((int64)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((int64)a->elements[1][1] * scalar);
+  result.elements[1][2] = ((int64)a->elements[1][2] * scalar);
+  result.elements[1][3] = ((int64)a->elements[1][3] * scalar);
+  result.elements[2][0] = ((int64)a->elements[2][0] * scalar);
+  result.elements[2][1] = ((int64)a->elements[2][1] * scalar);
+  result.elements[2][2] = ((int64)a->elements[2][2] * scalar);
+  result.elements[2][3] = ((int64)a->elements[2][3] * scalar);
+  result.elements[3][0] = ((int64)a->elements[3][0] * scalar);
+  result.elements[3][1] = ((int64)a->elements[3][1] * scalar);
+  result.elements[3][2] = ((int64)a->elements[3][2] * scalar);
+  result.elements[3][3] = ((int64)a->elements[3][3] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix4i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_multiply(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out) {
+  BMatrix4i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((int64)a->elements[0][0] * (int64)b->elements[0][0]) + ((int64)a->elements[0][1] * (int64)b->elements[1][0]) +
+                           ((int64)a->elements[0][2] * (int64)b->elements[2][0]) + ((int64)a->elements[0][3] * (int64)b->elements[3][0]));
+  result.elements[0][1] = (((int64)a->elements[0][0] * (int64)b->elements[0][1]) + ((int64)a->elements[0][1] * (int64)b->elements[1][1]) +
+                           ((int64)a->elements[0][2] * (int64)b->elements[2][1]) + ((int64)a->elements[0][3] * (int64)b->elements[3][1]));
+  result.elements[0][2] = (((int64)a->elements[0][0] * (int64)b->elements[0][2]) + ((int64)a->elements[0][1] * (int64)b->elements[1][2]) +
+                           ((int64)a->elements[0][2] * (int64)b->elements[2][2]) + ((int64)a->elements[0][3] * (int64)b->elements[3][2]));
+  result.elements[0][3] = (((int64)a->elements[0][0] * (int64)b->elements[0][3]) + ((int64)a->elements[0][1] * (int64)b->elements[1][3]) +
+                           ((int64)a->elements[0][2] * (int64)b->elements[2][3]) + ((int64)a->elements[0][3] * (int64)b->elements[3][3]));
+  result.elements[1][0] = (((int64)a->elements[1][0] * (int64)b->elements[0][0]) + ((int64)a->elements[1][1] * (int64)b->elements[1][0]) +
+                           ((int64)a->elements[1][2] * (int64)b->elements[2][0]) + ((int64)a->elements[1][3] * (int64)b->elements[3][0]));
+  result.elements[1][1] = (((int64)a->elements[1][0] * (int64)b->elements[0][1]) + ((int64)a->elements[1][1] * (int64)b->elements[1][1]) +
+                           ((int64)a->elements[1][2] * (int64)b->elements[2][1]) + ((int64)a->elements[1][3] * (int64)b->elements[3][1]));
+  result.elements[1][2] = (((int64)a->elements[1][0] * (int64)b->elements[0][2]) + ((int64)a->elements[1][1] * (int64)b->elements[1][2]) +
+                           ((int64)a->elements[1][2] * (int64)b->elements[2][2]) + ((int64)a->elements[1][3] * (int64)b->elements[3][2]));
+  result.elements[1][3] = (((int64)a->elements[1][0] * (int64)b->elements[0][3]) + ((int64)a->elements[1][1] * (int64)b->elements[1][3]) +
+                           ((int64)a->elements[1][2] * (int64)b->elements[2][3]) + ((int64)a->elements[1][3] * (int64)b->elements[3][3]));
+  result.elements[2][0] = (((int64)a->elements[2][0] * (int64)b->elements[0][0]) + ((int64)a->elements[2][1] * (int64)b->elements[1][0]) +
+                           ((int64)a->elements[2][2] * (int64)b->elements[2][0]) + ((int64)a->elements[2][3] * (int64)b->elements[3][0]));
+  result.elements[2][1] = (((int64)a->elements[2][0] * (int64)b->elements[0][1]) + ((int64)a->elements[2][1] * (int64)b->elements[1][1]) +
+                           ((int64)a->elements[2][2] * (int64)b->elements[2][1]) + ((int64)a->elements[2][3] * (int64)b->elements[3][1]));
+  result.elements[2][2] = (((int64)a->elements[2][0] * (int64)b->elements[0][2]) + ((int64)a->elements[2][1] * (int64)b->elements[1][2]) +
+                           ((int64)a->elements[2][2] * (int64)b->elements[2][2]) + ((int64)a->elements[2][3] * (int64)b->elements[3][2]));
+  result.elements[2][3] = (((int64)a->elements[2][0] * (int64)b->elements[0][3]) + ((int64)a->elements[2][1] * (int64)b->elements[1][3]) +
+                           ((int64)a->elements[2][2] * (int64)b->elements[2][3]) + ((int64)a->elements[2][3] * (int64)b->elements[3][3]));
+  result.elements[3][0] = (((int64)a->elements[3][0] * (int64)b->elements[0][0]) + ((int64)a->elements[3][1] * (int64)b->elements[1][0]) +
+                           ((int64)a->elements[3][2] * (int64)b->elements[2][0]) + ((int64)a->elements[3][3] * (int64)b->elements[3][0]));
+  result.elements[3][1] = (((int64)a->elements[3][0] * (int64)b->elements[0][1]) + ((int64)a->elements[3][1] * (int64)b->elements[1][1]) +
+                           ((int64)a->elements[3][2] * (int64)b->elements[2][1]) + ((int64)a->elements[3][3] * (int64)b->elements[3][1]));
+  result.elements[3][2] = (((int64)a->elements[3][0] * (int64)b->elements[0][2]) + ((int64)a->elements[3][1] * (int64)b->elements[1][2]) +
+                           ((int64)a->elements[3][2] * (int64)b->elements[2][2]) + ((int64)a->elements[3][3] * (int64)b->elements[3][2]));
+  result.elements[3][3] = (((int64)a->elements[3][0] * (int64)b->elements[0][3]) + ((int64)a->elements[3][1] * (int64)b->elements[1][3]) +
+                           ((int64)a->elements[3][2] * (int64)b->elements[2][3]) + ((int64)a->elements[3][3] * (int64)b->elements[3][3]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix4i64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_transpose(const BMatrix4i64 *a, BMatrix4i64 *out) {
+  BMatrix4i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (int64)(a->elements[0][0]);
+  result.elements[0][1] = (int64)(a->elements[1][0]);
+  result.elements[0][2] = (int64)(a->elements[2][0]);
+  result.elements[0][3] = (int64)(a->elements[3][0]);
+  result.elements[1][0] = (int64)(a->elements[0][1]);
+  result.elements[1][1] = (int64)(a->elements[1][1]);
+  result.elements[1][2] = (int64)(a->elements[2][1]);
+  result.elements[1][3] = (int64)(a->elements[3][1]);
+  result.elements[2][0] = (int64)(a->elements[0][2]);
+  result.elements[2][1] = (int64)(a->elements[1][2]);
+  result.elements[2][2] = (int64)(a->elements[2][2]);
+  result.elements[2][3] = (int64)(a->elements[3][2]);
+  result.elements[3][0] = (int64)(a->elements[0][3]);
+  result.elements[3][1] = (int64)(a->elements[1][3]);
+  result.elements[3][2] = (int64)(a->elements[2][3]);
+  result.elements[3][3] = (int64)(a->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix4i64.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int64 blaze_matrix4i64_trace_get(const BMatrix4i64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2] + (int64)matrix->elements[3][3]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix4i64.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED int64 blaze_matrix4i64_determinant_get(const BMatrix4i64 *matrix) {
+  int64 top_01;
+  int64 top_02;
+  int64 top_03;
+  int64 top_12;
+  int64 top_13;
+  int64 top_23;
+  int64 bottom_01;
+  int64 bottom_02;
+  int64 bottom_03;
+  int64 bottom_12;
+  int64 bottom_13;
+  int64 bottom_23;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  top_01 = ((matrix->elements[0][0] * matrix->elements[1][1]) - (matrix->elements[0][1] * matrix->elements[1][0]));
+  top_02 = ((matrix->elements[0][0] * matrix->elements[1][2]) - (matrix->elements[0][2] * matrix->elements[1][0]));
+  top_03 = ((matrix->elements[0][0] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][0]));
+  top_12 = ((matrix->elements[0][1] * matrix->elements[1][2]) - (matrix->elements[0][2] * matrix->elements[1][1]));
+  top_13 = ((matrix->elements[0][1] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][1]));
+  top_23 = ((matrix->elements[0][2] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][2]));
+
+  bottom_01 = ((matrix->elements[2][0] * matrix->elements[3][1]) - (matrix->elements[2][1] * matrix->elements[3][0]));
+  bottom_02 = ((matrix->elements[2][0] * matrix->elements[3][2]) - (matrix->elements[2][2] * matrix->elements[3][0]));
+  bottom_03 = ((matrix->elements[2][0] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][0]));
+  bottom_12 = ((matrix->elements[2][1] * matrix->elements[3][2]) - (matrix->elements[2][2] * matrix->elements[3][1]));
+  bottom_13 = ((matrix->elements[2][1] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][1]));
+  bottom_23 = ((matrix->elements[2][2] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][2]));
+
+  return ((top_01 * bottom_23) - (top_02 * bottom_13) + (top_03 * bottom_12) + (top_12 * bottom_03) - (top_13 * bottom_02) + (top_23 * bottom_01));
+}
+
+/*
+Summary: apply BMatrix4i64 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_vector_apply(const BMatrix4i64 *matrix, const BVector4i64 *vector, BVector4i64 *out) {
+  BVector4i64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((int64)matrix->elements[0][0] * (int64)vector->x) + ((int64)matrix->elements[0][1] * (int64)vector->y) +
+              ((int64)matrix->elements[0][2] * (int64)vector->z) + ((int64)matrix->elements[0][3] * (int64)vector->w));
+  result.y = (((int64)matrix->elements[1][0] * (int64)vector->x) + ((int64)matrix->elements[1][1] * (int64)vector->y) +
+              ((int64)matrix->elements[1][2] * (int64)vector->z) + ((int64)matrix->elements[1][3] * (int64)vector->w));
+  result.z = (((int64)matrix->elements[2][0] * (int64)vector->x) + ((int64)matrix->elements[2][1] * (int64)vector->y) +
+              ((int64)matrix->elements[2][2] * (int64)vector->z) + ((int64)matrix->elements[2][3] * (int64)vector->w));
+  result.w = (((int64)matrix->elements[3][0] * (int64)vector->x) + ((int64)matrix->elements[3][1] * (int64)vector->y) +
+              ((int64)matrix->elements[3][2] * (int64)vector->z) + ((int64)matrix->elements[3][3] * (int64)vector->w));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix4u8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_zero_make(BMatrix4u8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix4u8.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_identity_make(BMatrix4u8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: add BMatrix4u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_add(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out) {
+  BMatrix4u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint8)((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint8)((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint8)((uint64)a->elements[0][2] + (uint64)b->elements[0][2]);
+  result.elements[0][3] = (uint8)((uint64)a->elements[0][3] + (uint64)b->elements[0][3]);
+  result.elements[1][0] = (uint8)((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint8)((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint8)((uint64)a->elements[1][2] + (uint64)b->elements[1][2]);
+  result.elements[1][3] = (uint8)((uint64)a->elements[1][3] + (uint64)b->elements[1][3]);
+  result.elements[2][0] = (uint8)((uint64)a->elements[2][0] + (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint8)((uint64)a->elements[2][1] + (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint8)((uint64)a->elements[2][2] + (uint64)b->elements[2][2]);
+  result.elements[2][3] = (uint8)((uint64)a->elements[2][3] + (uint64)b->elements[2][3]);
+  result.elements[3][0] = (uint8)((uint64)a->elements[3][0] + (uint64)b->elements[3][0]);
+  result.elements[3][1] = (uint8)((uint64)a->elements[3][1] + (uint64)b->elements[3][1]);
+  result.elements[3][2] = (uint8)((uint64)a->elements[3][2] + (uint64)b->elements[3][2]);
+  result.elements[3][3] = (uint8)((uint64)a->elements[3][3] + (uint64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix4u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_subtract(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out) {
+  BMatrix4u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint8)((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint8)((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint8)((uint64)a->elements[0][2] - (uint64)b->elements[0][2]);
+  result.elements[0][3] = (uint8)((uint64)a->elements[0][3] - (uint64)b->elements[0][3]);
+  result.elements[1][0] = (uint8)((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint8)((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint8)((uint64)a->elements[1][2] - (uint64)b->elements[1][2]);
+  result.elements[1][3] = (uint8)((uint64)a->elements[1][3] - (uint64)b->elements[1][3]);
+  result.elements[2][0] = (uint8)((uint64)a->elements[2][0] - (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint8)((uint64)a->elements[2][1] - (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint8)((uint64)a->elements[2][2] - (uint64)b->elements[2][2]);
+  result.elements[2][3] = (uint8)((uint64)a->elements[2][3] - (uint64)b->elements[2][3]);
+  result.elements[3][0] = (uint8)((uint64)a->elements[3][0] - (uint64)b->elements[3][0]);
+  result.elements[3][1] = (uint8)((uint64)a->elements[3][1] - (uint64)b->elements[3][1]);
+  result.elements[3][2] = (uint8)((uint64)a->elements[3][2] - (uint64)b->elements[3][2]);
+  result.elements[3][3] = (uint8)((uint64)a->elements[3][3] - (uint64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix4u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_multiply_scalar(const BMatrix4u8 *a, uint8 scalar, BMatrix4u8 *out) {
+  BMatrix4u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint8)((uint64)a->elements[0][0] * (uint64)scalar);
+  result.elements[0][1] = (uint8)((uint64)a->elements[0][1] * (uint64)scalar);
+  result.elements[0][2] = (uint8)((uint64)a->elements[0][2] * (uint64)scalar);
+  result.elements[0][3] = (uint8)((uint64)a->elements[0][3] * (uint64)scalar);
+  result.elements[1][0] = (uint8)((uint64)a->elements[1][0] * (uint64)scalar);
+  result.elements[1][1] = (uint8)((uint64)a->elements[1][1] * (uint64)scalar);
+  result.elements[1][2] = (uint8)((uint64)a->elements[1][2] * (uint64)scalar);
+  result.elements[1][3] = (uint8)((uint64)a->elements[1][3] * (uint64)scalar);
+  result.elements[2][0] = (uint8)((uint64)a->elements[2][0] * (uint64)scalar);
+  result.elements[2][1] = (uint8)((uint64)a->elements[2][1] * (uint64)scalar);
+  result.elements[2][2] = (uint8)((uint64)a->elements[2][2] * (uint64)scalar);
+  result.elements[2][3] = (uint8)((uint64)a->elements[2][3] * (uint64)scalar);
+  result.elements[3][0] = (uint8)((uint64)a->elements[3][0] * (uint64)scalar);
+  result.elements[3][1] = (uint8)((uint64)a->elements[3][1] * (uint64)scalar);
+  result.elements[3][2] = (uint8)((uint64)a->elements[3][2] * (uint64)scalar);
+  result.elements[3][3] = (uint8)((uint64)a->elements[3][3] * (uint64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix4u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_multiply(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out) {
+  BMatrix4u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint8)(((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]) +
+                                  ((uint64)a->elements[0][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][0]));
+  result.elements[0][1] = (uint8)(((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]) +
+                                  ((uint64)a->elements[0][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][1]));
+  result.elements[0][2] = (uint8)(((uint64)a->elements[0][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][2]) +
+                                  ((uint64)a->elements[0][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][2]));
+  result.elements[0][3] = (uint8)(((uint64)a->elements[0][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][3]) +
+                                  ((uint64)a->elements[0][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][3]));
+  result.elements[1][0] = (uint8)(((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]) +
+                                  ((uint64)a->elements[1][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][0]));
+  result.elements[1][1] = (uint8)(((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]) +
+                                  ((uint64)a->elements[1][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][1]));
+  result.elements[1][2] = (uint8)(((uint64)a->elements[1][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][2]) +
+                                  ((uint64)a->elements[1][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][2]));
+  result.elements[1][3] = (uint8)(((uint64)a->elements[1][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][3]) +
+                                  ((uint64)a->elements[1][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][3]));
+  result.elements[2][0] = (uint8)(((uint64)a->elements[2][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][0]) +
+                                  ((uint64)a->elements[2][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][0]));
+  result.elements[2][1] = (uint8)(((uint64)a->elements[2][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][1]) +
+                                  ((uint64)a->elements[2][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][1]));
+  result.elements[2][2] = (uint8)(((uint64)a->elements[2][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][2]) +
+                                  ((uint64)a->elements[2][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][2]));
+  result.elements[2][3] = (uint8)(((uint64)a->elements[2][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][3]) +
+                                  ((uint64)a->elements[2][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][3]));
+  result.elements[3][0] = (uint8)(((uint64)a->elements[3][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][0]) +
+                                  ((uint64)a->elements[3][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][0]));
+  result.elements[3][1] = (uint8)(((uint64)a->elements[3][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][1]) +
+                                  ((uint64)a->elements[3][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][1]));
+  result.elements[3][2] = (uint8)(((uint64)a->elements[3][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][2]) +
+                                  ((uint64)a->elements[3][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][2]));
+  result.elements[3][3] = (uint8)(((uint64)a->elements[3][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][3]) +
+                                  ((uint64)a->elements[3][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][3]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix4u8 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_transpose(const BMatrix4u8 *a, BMatrix4u8 *out) {
+  BMatrix4u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint8)(a->elements[0][0]);
+  result.elements[0][1] = (uint8)(a->elements[1][0]);
+  result.elements[0][2] = (uint8)(a->elements[2][0]);
+  result.elements[0][3] = (uint8)(a->elements[3][0]);
+  result.elements[1][0] = (uint8)(a->elements[0][1]);
+  result.elements[1][1] = (uint8)(a->elements[1][1]);
+  result.elements[1][2] = (uint8)(a->elements[2][1]);
+  result.elements[1][3] = (uint8)(a->elements[3][1]);
+  result.elements[2][0] = (uint8)(a->elements[0][2]);
+  result.elements[2][1] = (uint8)(a->elements[1][2]);
+  result.elements[2][2] = (uint8)(a->elements[2][2]);
+  result.elements[2][3] = (uint8)(a->elements[3][2]);
+  result.elements[3][0] = (uint8)(a->elements[0][3]);
+  result.elements[3][1] = (uint8)(a->elements[1][3]);
+  result.elements[3][2] = (uint8)(a->elements[2][3]);
+  result.elements[3][3] = (uint8)(a->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix4u8.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_matrix4u8_trace_get(const BMatrix4u8 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint8)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2] + (uint64)matrix->elements[3][3]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix4u8.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_matrix4u8_determinant_get(const BMatrix4u8 *matrix) {
+  uint64 top_01;
+  uint64 top_02;
+  uint64 top_03;
+  uint64 top_12;
+  uint64 top_13;
+  uint64 top_23;
+  uint64 bottom_01;
+  uint64 bottom_02;
+  uint64 bottom_03;
+  uint64 bottom_12;
+  uint64 bottom_13;
+  uint64 bottom_23;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  top_01 = (((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][1]) - ((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][0]));
+  top_02 = (((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][2]) - ((uint64)matrix->elements[0][2] * (uint64)matrix->elements[1][0]));
+  top_03 = (((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][3]) - ((uint64)matrix->elements[0][3] * (uint64)matrix->elements[1][0]));
+  top_12 = (((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][2]) - ((uint64)matrix->elements[0][2] * (uint64)matrix->elements[1][1]));
+  top_13 = (((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][3]) - ((uint64)matrix->elements[0][3] * (uint64)matrix->elements[1][1]));
+  top_23 = (((uint64)matrix->elements[0][2] * (uint64)matrix->elements[1][3]) - ((uint64)matrix->elements[0][3] * (uint64)matrix->elements[1][2]));
+
+  bottom_01 = (((uint64)matrix->elements[2][0] * (uint64)matrix->elements[3][1]) - ((uint64)matrix->elements[2][1] * (uint64)matrix->elements[3][0]));
+  bottom_02 = (((uint64)matrix->elements[2][0] * (uint64)matrix->elements[3][2]) - ((uint64)matrix->elements[2][2] * (uint64)matrix->elements[3][0]));
+  bottom_03 = (((uint64)matrix->elements[2][0] * (uint64)matrix->elements[3][3]) - ((uint64)matrix->elements[2][3] * (uint64)matrix->elements[3][0]));
+  bottom_12 = (((uint64)matrix->elements[2][1] * (uint64)matrix->elements[3][2]) - ((uint64)matrix->elements[2][2] * (uint64)matrix->elements[3][1]));
+  bottom_13 = (((uint64)matrix->elements[2][1] * (uint64)matrix->elements[3][3]) - ((uint64)matrix->elements[2][3] * (uint64)matrix->elements[3][1]));
+  bottom_23 = (((uint64)matrix->elements[2][2] * (uint64)matrix->elements[3][3]) - ((uint64)matrix->elements[2][3] * (uint64)matrix->elements[3][2]));
+
+  return (uint8)((top_01 * bottom_23) - (top_02 * bottom_13) + (top_03 * bottom_12) + (top_12 * bottom_03) - (top_13 * bottom_02) +
+                 (top_23 * bottom_01));
+}
+
+/*
+Summary: apply BMatrix4u8 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_vector_apply(const BMatrix4u8 *matrix, const BVector4u8 *vector, BVector4u8 *out) {
+  BVector4u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (uint8)(((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y) +
+                     ((uint64)matrix->elements[0][2] * (uint64)vector->z) + ((uint64)matrix->elements[0][3] * (uint64)vector->w));
+  result.y = (uint8)(((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y) +
+                     ((uint64)matrix->elements[1][2] * (uint64)vector->z) + ((uint64)matrix->elements[1][3] * (uint64)vector->w));
+  result.z = (uint8)(((uint64)matrix->elements[2][0] * (uint64)vector->x) + ((uint64)matrix->elements[2][1] * (uint64)vector->y) +
+                     ((uint64)matrix->elements[2][2] * (uint64)vector->z) + ((uint64)matrix->elements[2][3] * (uint64)vector->w));
+  result.w = (uint8)(((uint64)matrix->elements[3][0] * (uint64)vector->x) + ((uint64)matrix->elements[3][1] * (uint64)vector->y) +
+                     ((uint64)matrix->elements[3][2] * (uint64)vector->z) + ((uint64)matrix->elements[3][3] * (uint64)vector->w));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix4u16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_zero_make(BMatrix4u16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix4u16.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_identity_make(BMatrix4u16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: add BMatrix4u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_add(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out) {
+  BMatrix4u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint16)((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint16)((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint16)((uint64)a->elements[0][2] + (uint64)b->elements[0][2]);
+  result.elements[0][3] = (uint16)((uint64)a->elements[0][3] + (uint64)b->elements[0][3]);
+  result.elements[1][0] = (uint16)((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint16)((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint16)((uint64)a->elements[1][2] + (uint64)b->elements[1][2]);
+  result.elements[1][3] = (uint16)((uint64)a->elements[1][3] + (uint64)b->elements[1][3]);
+  result.elements[2][0] = (uint16)((uint64)a->elements[2][0] + (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint16)((uint64)a->elements[2][1] + (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint16)((uint64)a->elements[2][2] + (uint64)b->elements[2][2]);
+  result.elements[2][3] = (uint16)((uint64)a->elements[2][3] + (uint64)b->elements[2][3]);
+  result.elements[3][0] = (uint16)((uint64)a->elements[3][0] + (uint64)b->elements[3][0]);
+  result.elements[3][1] = (uint16)((uint64)a->elements[3][1] + (uint64)b->elements[3][1]);
+  result.elements[3][2] = (uint16)((uint64)a->elements[3][2] + (uint64)b->elements[3][2]);
+  result.elements[3][3] = (uint16)((uint64)a->elements[3][3] + (uint64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix4u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_subtract(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out) {
+  BMatrix4u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint16)((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint16)((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint16)((uint64)a->elements[0][2] - (uint64)b->elements[0][2]);
+  result.elements[0][3] = (uint16)((uint64)a->elements[0][3] - (uint64)b->elements[0][3]);
+  result.elements[1][0] = (uint16)((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint16)((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint16)((uint64)a->elements[1][2] - (uint64)b->elements[1][2]);
+  result.elements[1][3] = (uint16)((uint64)a->elements[1][3] - (uint64)b->elements[1][3]);
+  result.elements[2][0] = (uint16)((uint64)a->elements[2][0] - (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint16)((uint64)a->elements[2][1] - (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint16)((uint64)a->elements[2][2] - (uint64)b->elements[2][2]);
+  result.elements[2][3] = (uint16)((uint64)a->elements[2][3] - (uint64)b->elements[2][3]);
+  result.elements[3][0] = (uint16)((uint64)a->elements[3][0] - (uint64)b->elements[3][0]);
+  result.elements[3][1] = (uint16)((uint64)a->elements[3][1] - (uint64)b->elements[3][1]);
+  result.elements[3][2] = (uint16)((uint64)a->elements[3][2] - (uint64)b->elements[3][2]);
+  result.elements[3][3] = (uint16)((uint64)a->elements[3][3] - (uint64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix4u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_multiply_scalar(const BMatrix4u16 *a, uint16 scalar, BMatrix4u16 *out) {
+  BMatrix4u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint16)((uint64)a->elements[0][0] * (uint64)scalar);
+  result.elements[0][1] = (uint16)((uint64)a->elements[0][1] * (uint64)scalar);
+  result.elements[0][2] = (uint16)((uint64)a->elements[0][2] * (uint64)scalar);
+  result.elements[0][3] = (uint16)((uint64)a->elements[0][3] * (uint64)scalar);
+  result.elements[1][0] = (uint16)((uint64)a->elements[1][0] * (uint64)scalar);
+  result.elements[1][1] = (uint16)((uint64)a->elements[1][1] * (uint64)scalar);
+  result.elements[1][2] = (uint16)((uint64)a->elements[1][2] * (uint64)scalar);
+  result.elements[1][3] = (uint16)((uint64)a->elements[1][3] * (uint64)scalar);
+  result.elements[2][0] = (uint16)((uint64)a->elements[2][0] * (uint64)scalar);
+  result.elements[2][1] = (uint16)((uint64)a->elements[2][1] * (uint64)scalar);
+  result.elements[2][2] = (uint16)((uint64)a->elements[2][2] * (uint64)scalar);
+  result.elements[2][3] = (uint16)((uint64)a->elements[2][3] * (uint64)scalar);
+  result.elements[3][0] = (uint16)((uint64)a->elements[3][0] * (uint64)scalar);
+  result.elements[3][1] = (uint16)((uint64)a->elements[3][1] * (uint64)scalar);
+  result.elements[3][2] = (uint16)((uint64)a->elements[3][2] * (uint64)scalar);
+  result.elements[3][3] = (uint16)((uint64)a->elements[3][3] * (uint64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix4u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_multiply(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out) {
+  BMatrix4u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint16)(((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][0]));
+  result.elements[0][1] = (uint16)(((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][1]));
+  result.elements[0][2] = (uint16)(((uint64)a->elements[0][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][2]));
+  result.elements[0][3] = (uint16)(((uint64)a->elements[0][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][3]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][3]));
+  result.elements[1][0] = (uint16)(((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][0]));
+  result.elements[1][1] = (uint16)(((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][1]));
+  result.elements[1][2] = (uint16)(((uint64)a->elements[1][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][2]));
+  result.elements[1][3] = (uint16)(((uint64)a->elements[1][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][3]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][3]));
+  result.elements[2][0] = (uint16)(((uint64)a->elements[2][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][0]));
+  result.elements[2][1] = (uint16)(((uint64)a->elements[2][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][1]));
+  result.elements[2][2] = (uint16)(((uint64)a->elements[2][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][2]));
+  result.elements[2][3] = (uint16)(((uint64)a->elements[2][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][3]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][3]));
+  result.elements[3][0] = (uint16)(((uint64)a->elements[3][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[3][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][0]));
+  result.elements[3][1] = (uint16)(((uint64)a->elements[3][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[3][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][1]));
+  result.elements[3][2] = (uint16)(((uint64)a->elements[3][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[3][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][2]));
+  result.elements[3][3] = (uint16)(((uint64)a->elements[3][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][3]) +
+                                   ((uint64)a->elements[3][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][3]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix4u16 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_transpose(const BMatrix4u16 *a, BMatrix4u16 *out) {
+  BMatrix4u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint16)(a->elements[0][0]);
+  result.elements[0][1] = (uint16)(a->elements[1][0]);
+  result.elements[0][2] = (uint16)(a->elements[2][0]);
+  result.elements[0][3] = (uint16)(a->elements[3][0]);
+  result.elements[1][0] = (uint16)(a->elements[0][1]);
+  result.elements[1][1] = (uint16)(a->elements[1][1]);
+  result.elements[1][2] = (uint16)(a->elements[2][1]);
+  result.elements[1][3] = (uint16)(a->elements[3][1]);
+  result.elements[2][0] = (uint16)(a->elements[0][2]);
+  result.elements[2][1] = (uint16)(a->elements[1][2]);
+  result.elements[2][2] = (uint16)(a->elements[2][2]);
+  result.elements[2][3] = (uint16)(a->elements[3][2]);
+  result.elements[3][0] = (uint16)(a->elements[0][3]);
+  result.elements[3][1] = (uint16)(a->elements[1][3]);
+  result.elements[3][2] = (uint16)(a->elements[2][3]);
+  result.elements[3][3] = (uint16)(a->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix4u16.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_matrix4u16_trace_get(const BMatrix4u16 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint16)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2] + (uint64)matrix->elements[3][3]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix4u16.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_matrix4u16_determinant_get(const BMatrix4u16 *matrix) {
+  uint64 top_01;
+  uint64 top_02;
+  uint64 top_03;
+  uint64 top_12;
+  uint64 top_13;
+  uint64 top_23;
+  uint64 bottom_01;
+  uint64 bottom_02;
+  uint64 bottom_03;
+  uint64 bottom_12;
+  uint64 bottom_13;
+  uint64 bottom_23;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  top_01 = (((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][1]) - ((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][0]));
+  top_02 = (((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][2]) - ((uint64)matrix->elements[0][2] * (uint64)matrix->elements[1][0]));
+  top_03 = (((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][3]) - ((uint64)matrix->elements[0][3] * (uint64)matrix->elements[1][0]));
+  top_12 = (((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][2]) - ((uint64)matrix->elements[0][2] * (uint64)matrix->elements[1][1]));
+  top_13 = (((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][3]) - ((uint64)matrix->elements[0][3] * (uint64)matrix->elements[1][1]));
+  top_23 = (((uint64)matrix->elements[0][2] * (uint64)matrix->elements[1][3]) - ((uint64)matrix->elements[0][3] * (uint64)matrix->elements[1][2]));
+
+  bottom_01 = (((uint64)matrix->elements[2][0] * (uint64)matrix->elements[3][1]) - ((uint64)matrix->elements[2][1] * (uint64)matrix->elements[3][0]));
+  bottom_02 = (((uint64)matrix->elements[2][0] * (uint64)matrix->elements[3][2]) - ((uint64)matrix->elements[2][2] * (uint64)matrix->elements[3][0]));
+  bottom_03 = (((uint64)matrix->elements[2][0] * (uint64)matrix->elements[3][3]) - ((uint64)matrix->elements[2][3] * (uint64)matrix->elements[3][0]));
+  bottom_12 = (((uint64)matrix->elements[2][1] * (uint64)matrix->elements[3][2]) - ((uint64)matrix->elements[2][2] * (uint64)matrix->elements[3][1]));
+  bottom_13 = (((uint64)matrix->elements[2][1] * (uint64)matrix->elements[3][3]) - ((uint64)matrix->elements[2][3] * (uint64)matrix->elements[3][1]));
+  bottom_23 = (((uint64)matrix->elements[2][2] * (uint64)matrix->elements[3][3]) - ((uint64)matrix->elements[2][3] * (uint64)matrix->elements[3][2]));
+
+  return (uint16)((top_01 * bottom_23) - (top_02 * bottom_13) + (top_03 * bottom_12) + (top_12 * bottom_03) - (top_13 * bottom_02) +
+                  (top_23 * bottom_01));
+}
+
+/*
+Summary: apply BMatrix4u16 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_vector_apply(const BMatrix4u16 *matrix, const BVector4u16 *vector, BVector4u16 *out) {
+  BVector4u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (uint16)(((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[0][2] * (uint64)vector->z) + ((uint64)matrix->elements[0][3] * (uint64)vector->w));
+  result.y = (uint16)(((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[1][2] * (uint64)vector->z) + ((uint64)matrix->elements[1][3] * (uint64)vector->w));
+  result.z = (uint16)(((uint64)matrix->elements[2][0] * (uint64)vector->x) + ((uint64)matrix->elements[2][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[2][2] * (uint64)vector->z) + ((uint64)matrix->elements[2][3] * (uint64)vector->w));
+  result.w = (uint16)(((uint64)matrix->elements[3][0] * (uint64)vector->x) + ((uint64)matrix->elements[3][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[3][2] * (uint64)vector->z) + ((uint64)matrix->elements[3][3] * (uint64)vector->w));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix4u32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_zero_make(BMatrix4u32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix4u32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_identity_make(BMatrix4u32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: add BMatrix4u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_add(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out) {
+  BMatrix4u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint32)((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint32)((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint32)((uint64)a->elements[0][2] + (uint64)b->elements[0][2]);
+  result.elements[0][3] = (uint32)((uint64)a->elements[0][3] + (uint64)b->elements[0][3]);
+  result.elements[1][0] = (uint32)((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint32)((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint32)((uint64)a->elements[1][2] + (uint64)b->elements[1][2]);
+  result.elements[1][3] = (uint32)((uint64)a->elements[1][3] + (uint64)b->elements[1][3]);
+  result.elements[2][0] = (uint32)((uint64)a->elements[2][0] + (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint32)((uint64)a->elements[2][1] + (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint32)((uint64)a->elements[2][2] + (uint64)b->elements[2][2]);
+  result.elements[2][3] = (uint32)((uint64)a->elements[2][3] + (uint64)b->elements[2][3]);
+  result.elements[3][0] = (uint32)((uint64)a->elements[3][0] + (uint64)b->elements[3][0]);
+  result.elements[3][1] = (uint32)((uint64)a->elements[3][1] + (uint64)b->elements[3][1]);
+  result.elements[3][2] = (uint32)((uint64)a->elements[3][2] + (uint64)b->elements[3][2]);
+  result.elements[3][3] = (uint32)((uint64)a->elements[3][3] + (uint64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix4u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_subtract(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out) {
+  BMatrix4u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint32)((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = (uint32)((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[0][2] = (uint32)((uint64)a->elements[0][2] - (uint64)b->elements[0][2]);
+  result.elements[0][3] = (uint32)((uint64)a->elements[0][3] - (uint64)b->elements[0][3]);
+  result.elements[1][0] = (uint32)((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = (uint32)((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+  result.elements[1][2] = (uint32)((uint64)a->elements[1][2] - (uint64)b->elements[1][2]);
+  result.elements[1][3] = (uint32)((uint64)a->elements[1][3] - (uint64)b->elements[1][3]);
+  result.elements[2][0] = (uint32)((uint64)a->elements[2][0] - (uint64)b->elements[2][0]);
+  result.elements[2][1] = (uint32)((uint64)a->elements[2][1] - (uint64)b->elements[2][1]);
+  result.elements[2][2] = (uint32)((uint64)a->elements[2][2] - (uint64)b->elements[2][2]);
+  result.elements[2][3] = (uint32)((uint64)a->elements[2][3] - (uint64)b->elements[2][3]);
+  result.elements[3][0] = (uint32)((uint64)a->elements[3][0] - (uint64)b->elements[3][0]);
+  result.elements[3][1] = (uint32)((uint64)a->elements[3][1] - (uint64)b->elements[3][1]);
+  result.elements[3][2] = (uint32)((uint64)a->elements[3][2] - (uint64)b->elements[3][2]);
+  result.elements[3][3] = (uint32)((uint64)a->elements[3][3] - (uint64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix4u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_multiply_scalar(const BMatrix4u32 *a, uint32 scalar, BMatrix4u32 *out) {
+  BMatrix4u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint32)((uint64)a->elements[0][0] * (uint64)scalar);
+  result.elements[0][1] = (uint32)((uint64)a->elements[0][1] * (uint64)scalar);
+  result.elements[0][2] = (uint32)((uint64)a->elements[0][2] * (uint64)scalar);
+  result.elements[0][3] = (uint32)((uint64)a->elements[0][3] * (uint64)scalar);
+  result.elements[1][0] = (uint32)((uint64)a->elements[1][0] * (uint64)scalar);
+  result.elements[1][1] = (uint32)((uint64)a->elements[1][1] * (uint64)scalar);
+  result.elements[1][2] = (uint32)((uint64)a->elements[1][2] * (uint64)scalar);
+  result.elements[1][3] = (uint32)((uint64)a->elements[1][3] * (uint64)scalar);
+  result.elements[2][0] = (uint32)((uint64)a->elements[2][0] * (uint64)scalar);
+  result.elements[2][1] = (uint32)((uint64)a->elements[2][1] * (uint64)scalar);
+  result.elements[2][2] = (uint32)((uint64)a->elements[2][2] * (uint64)scalar);
+  result.elements[2][3] = (uint32)((uint64)a->elements[2][3] * (uint64)scalar);
+  result.elements[3][0] = (uint32)((uint64)a->elements[3][0] * (uint64)scalar);
+  result.elements[3][1] = (uint32)((uint64)a->elements[3][1] * (uint64)scalar);
+  result.elements[3][2] = (uint32)((uint64)a->elements[3][2] * (uint64)scalar);
+  result.elements[3][3] = (uint32)((uint64)a->elements[3][3] * (uint64)scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix4u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_multiply(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out) {
+  BMatrix4u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (uint32)(((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][0]));
+  result.elements[0][1] = (uint32)(((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][1]));
+  result.elements[0][2] = (uint32)(((uint64)a->elements[0][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][2]));
+  result.elements[0][3] = (uint32)(((uint64)a->elements[0][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][3]) +
+                                   ((uint64)a->elements[0][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][3]));
+  result.elements[1][0] = (uint32)(((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][0]));
+  result.elements[1][1] = (uint32)(((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][1]));
+  result.elements[1][2] = (uint32)(((uint64)a->elements[1][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][2]));
+  result.elements[1][3] = (uint32)(((uint64)a->elements[1][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][3]) +
+                                   ((uint64)a->elements[1][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][3]));
+  result.elements[2][0] = (uint32)(((uint64)a->elements[2][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][0]));
+  result.elements[2][1] = (uint32)(((uint64)a->elements[2][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][1]));
+  result.elements[2][2] = (uint32)(((uint64)a->elements[2][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][2]));
+  result.elements[2][3] = (uint32)(((uint64)a->elements[2][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][3]) +
+                                   ((uint64)a->elements[2][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][3]));
+  result.elements[3][0] = (uint32)(((uint64)a->elements[3][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][0]) +
+                                   ((uint64)a->elements[3][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][0]));
+  result.elements[3][1] = (uint32)(((uint64)a->elements[3][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][1]) +
+                                   ((uint64)a->elements[3][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][1]));
+  result.elements[3][2] = (uint32)(((uint64)a->elements[3][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][2]) +
+                                   ((uint64)a->elements[3][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][2]));
+  result.elements[3][3] = (uint32)(((uint64)a->elements[3][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][3]) +
+                                   ((uint64)a->elements[3][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][3]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix4u32 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_transpose(const BMatrix4u32 *a, BMatrix4u32 *out) {
+  BMatrix4u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint32)(a->elements[0][0]);
+  result.elements[0][1] = (uint32)(a->elements[1][0]);
+  result.elements[0][2] = (uint32)(a->elements[2][0]);
+  result.elements[0][3] = (uint32)(a->elements[3][0]);
+  result.elements[1][0] = (uint32)(a->elements[0][1]);
+  result.elements[1][1] = (uint32)(a->elements[1][1]);
+  result.elements[1][2] = (uint32)(a->elements[2][1]);
+  result.elements[1][3] = (uint32)(a->elements[3][1]);
+  result.elements[2][0] = (uint32)(a->elements[0][2]);
+  result.elements[2][1] = (uint32)(a->elements[1][2]);
+  result.elements[2][2] = (uint32)(a->elements[2][2]);
+  result.elements[2][3] = (uint32)(a->elements[3][2]);
+  result.elements[3][0] = (uint32)(a->elements[0][3]);
+  result.elements[3][1] = (uint32)(a->elements[1][3]);
+  result.elements[3][2] = (uint32)(a->elements[2][3]);
+  result.elements[3][3] = (uint32)(a->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix4u32.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint32 blaze_matrix4u32_trace_get(const BMatrix4u32 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return (uint32)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2] + (uint64)matrix->elements[3][3]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix4u32.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint32 blaze_matrix4u32_determinant_get(const BMatrix4u32 *matrix) {
+  uint64 top_01;
+  uint64 top_02;
+  uint64 top_03;
+  uint64 top_12;
+  uint64 top_13;
+  uint64 top_23;
+  uint64 bottom_01;
+  uint64 bottom_02;
+  uint64 bottom_03;
+  uint64 bottom_12;
+  uint64 bottom_13;
+  uint64 bottom_23;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  top_01 = (((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][1]) - ((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][0]));
+  top_02 = (((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][2]) - ((uint64)matrix->elements[0][2] * (uint64)matrix->elements[1][0]));
+  top_03 = (((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][3]) - ((uint64)matrix->elements[0][3] * (uint64)matrix->elements[1][0]));
+  top_12 = (((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][2]) - ((uint64)matrix->elements[0][2] * (uint64)matrix->elements[1][1]));
+  top_13 = (((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][3]) - ((uint64)matrix->elements[0][3] * (uint64)matrix->elements[1][1]));
+  top_23 = (((uint64)matrix->elements[0][2] * (uint64)matrix->elements[1][3]) - ((uint64)matrix->elements[0][3] * (uint64)matrix->elements[1][2]));
+
+  bottom_01 = (((uint64)matrix->elements[2][0] * (uint64)matrix->elements[3][1]) - ((uint64)matrix->elements[2][1] * (uint64)matrix->elements[3][0]));
+  bottom_02 = (((uint64)matrix->elements[2][0] * (uint64)matrix->elements[3][2]) - ((uint64)matrix->elements[2][2] * (uint64)matrix->elements[3][0]));
+  bottom_03 = (((uint64)matrix->elements[2][0] * (uint64)matrix->elements[3][3]) - ((uint64)matrix->elements[2][3] * (uint64)matrix->elements[3][0]));
+  bottom_12 = (((uint64)matrix->elements[2][1] * (uint64)matrix->elements[3][2]) - ((uint64)matrix->elements[2][2] * (uint64)matrix->elements[3][1]));
+  bottom_13 = (((uint64)matrix->elements[2][1] * (uint64)matrix->elements[3][3]) - ((uint64)matrix->elements[2][3] * (uint64)matrix->elements[3][1]));
+  bottom_23 = (((uint64)matrix->elements[2][2] * (uint64)matrix->elements[3][3]) - ((uint64)matrix->elements[2][3] * (uint64)matrix->elements[3][2]));
+
+  return (uint32)((top_01 * bottom_23) - (top_02 * bottom_13) + (top_03 * bottom_12) + (top_12 * bottom_03) - (top_13 * bottom_02) +
+                  (top_23 * bottom_01));
+}
+
+/*
+Summary: apply BMatrix4u32 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_vector_apply(const BMatrix4u32 *matrix, const BVector4u32 *vector, BVector4u32 *out) {
+  BVector4u32 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (uint32)(((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[0][2] * (uint64)vector->z) + ((uint64)matrix->elements[0][3] * (uint64)vector->w));
+  result.y = (uint32)(((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[1][2] * (uint64)vector->z) + ((uint64)matrix->elements[1][3] * (uint64)vector->w));
+  result.z = (uint32)(((uint64)matrix->elements[2][0] * (uint64)vector->x) + ((uint64)matrix->elements[2][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[2][2] * (uint64)vector->z) + ((uint64)matrix->elements[2][3] * (uint64)vector->w));
+  result.w = (uint32)(((uint64)matrix->elements[3][0] * (uint64)vector->x) + ((uint64)matrix->elements[3][1] * (uint64)vector->y) +
+                      ((uint64)matrix->elements[3][2] * (uint64)vector->z) + ((uint64)matrix->elements[3][3] * (uint64)vector->w));
+
+  *out = result;
+}
+
+/*
+Summary: construct the zero BMatrix4u64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_zero_make(BMatrix4u64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 0;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 0;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 0;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 0;
+}
+
+/*
+Summary: construct the identity BMatrix4u64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_identity_make(BMatrix4u64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  out->elements[0][0] = 1;
+  out->elements[0][1] = 0;
+  out->elements[0][2] = 0;
+  out->elements[0][3] = 0;
+  out->elements[1][0] = 0;
+  out->elements[1][1] = 1;
+  out->elements[1][2] = 0;
+  out->elements[1][3] = 0;
+  out->elements[2][0] = 0;
+  out->elements[2][1] = 0;
+  out->elements[2][2] = 1;
+  out->elements[2][3] = 0;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: add BMatrix4u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_add(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out) {
+  BMatrix4u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((uint64)a->elements[0][0] + (uint64)b->elements[0][0]);
+  result.elements[0][1] = ((uint64)a->elements[0][1] + (uint64)b->elements[0][1]);
+  result.elements[0][2] = ((uint64)a->elements[0][2] + (uint64)b->elements[0][2]);
+  result.elements[0][3] = ((uint64)a->elements[0][3] + (uint64)b->elements[0][3]);
+  result.elements[1][0] = ((uint64)a->elements[1][0] + (uint64)b->elements[1][0]);
+  result.elements[1][1] = ((uint64)a->elements[1][1] + (uint64)b->elements[1][1]);
+  result.elements[1][2] = ((uint64)a->elements[1][2] + (uint64)b->elements[1][2]);
+  result.elements[1][3] = ((uint64)a->elements[1][3] + (uint64)b->elements[1][3]);
+  result.elements[2][0] = ((uint64)a->elements[2][0] + (uint64)b->elements[2][0]);
+  result.elements[2][1] = ((uint64)a->elements[2][1] + (uint64)b->elements[2][1]);
+  result.elements[2][2] = ((uint64)a->elements[2][2] + (uint64)b->elements[2][2]);
+  result.elements[2][3] = ((uint64)a->elements[2][3] + (uint64)b->elements[2][3]);
+  result.elements[3][0] = ((uint64)a->elements[3][0] + (uint64)b->elements[3][0]);
+  result.elements[3][1] = ((uint64)a->elements[3][1] + (uint64)b->elements[3][1]);
+  result.elements[3][2] = ((uint64)a->elements[3][2] + (uint64)b->elements[3][2]);
+  result.elements[3][3] = ((uint64)a->elements[3][3] + (uint64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: subtract BMatrix4u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_subtract(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out) {
+  BMatrix4u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = ((uint64)a->elements[0][0] - (uint64)b->elements[0][0]);
+  result.elements[0][1] = ((uint64)a->elements[0][1] - (uint64)b->elements[0][1]);
+  result.elements[0][2] = ((uint64)a->elements[0][2] - (uint64)b->elements[0][2]);
+  result.elements[0][3] = ((uint64)a->elements[0][3] - (uint64)b->elements[0][3]);
+  result.elements[1][0] = ((uint64)a->elements[1][0] - (uint64)b->elements[1][0]);
+  result.elements[1][1] = ((uint64)a->elements[1][1] - (uint64)b->elements[1][1]);
+  result.elements[1][2] = ((uint64)a->elements[1][2] - (uint64)b->elements[1][2]);
+  result.elements[1][3] = ((uint64)a->elements[1][3] - (uint64)b->elements[1][3]);
+  result.elements[2][0] = ((uint64)a->elements[2][0] - (uint64)b->elements[2][0]);
+  result.elements[2][1] = ((uint64)a->elements[2][1] - (uint64)b->elements[2][1]);
+  result.elements[2][2] = ((uint64)a->elements[2][2] - (uint64)b->elements[2][2]);
+  result.elements[2][3] = ((uint64)a->elements[2][3] - (uint64)b->elements[2][3]);
+  result.elements[3][0] = ((uint64)a->elements[3][0] - (uint64)b->elements[3][0]);
+  result.elements[3][1] = ((uint64)a->elements[3][1] - (uint64)b->elements[3][1]);
+  result.elements[3][2] = ((uint64)a->elements[3][2] - (uint64)b->elements[3][2]);
+  result.elements[3][3] = ((uint64)a->elements[3][3] - (uint64)b->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: multiply scalar BMatrix4u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_multiply_scalar(const BMatrix4u64 *a, uint64 scalar, BMatrix4u64 *out) {
+  BMatrix4u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = ((uint64)a->elements[0][0] * scalar);
+  result.elements[0][1] = ((uint64)a->elements[0][1] * scalar);
+  result.elements[0][2] = ((uint64)a->elements[0][2] * scalar);
+  result.elements[0][3] = ((uint64)a->elements[0][3] * scalar);
+  result.elements[1][0] = ((uint64)a->elements[1][0] * scalar);
+  result.elements[1][1] = ((uint64)a->elements[1][1] * scalar);
+  result.elements[1][2] = ((uint64)a->elements[1][2] * scalar);
+  result.elements[1][3] = ((uint64)a->elements[1][3] * scalar);
+  result.elements[2][0] = ((uint64)a->elements[2][0] * scalar);
+  result.elements[2][1] = ((uint64)a->elements[2][1] * scalar);
+  result.elements[2][2] = ((uint64)a->elements[2][2] * scalar);
+  result.elements[2][3] = ((uint64)a->elements[2][3] * scalar);
+  result.elements[3][0] = ((uint64)a->elements[3][0] * scalar);
+  result.elements[3][1] = ((uint64)a->elements[3][1] * scalar);
+  result.elements[3][2] = ((uint64)a->elements[3][2] * scalar);
+  result.elements[3][3] = ((uint64)a->elements[3][3] * scalar);
+
+  *out = result;
+}
+
+/*
+Summary: multiply BMatrix4u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_multiply(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out) {
+  BMatrix4u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+  NEXUS_PROGRAM_PRECONDITION(b != NULL, "Matrix operand must not be NULL");
+
+  result.elements[0][0] = (((uint64)a->elements[0][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][0]) +
+                           ((uint64)a->elements[0][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][0]));
+  result.elements[0][1] = (((uint64)a->elements[0][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][1]) +
+                           ((uint64)a->elements[0][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][1]));
+  result.elements[0][2] = (((uint64)a->elements[0][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][2]) +
+                           ((uint64)a->elements[0][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][2]));
+  result.elements[0][3] = (((uint64)a->elements[0][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[0][1] * (uint64)b->elements[1][3]) +
+                           ((uint64)a->elements[0][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[0][3] * (uint64)b->elements[3][3]));
+  result.elements[1][0] = (((uint64)a->elements[1][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][0]) +
+                           ((uint64)a->elements[1][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][0]));
+  result.elements[1][1] = (((uint64)a->elements[1][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][1]) +
+                           ((uint64)a->elements[1][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][1]));
+  result.elements[1][2] = (((uint64)a->elements[1][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][2]) +
+                           ((uint64)a->elements[1][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][2]));
+  result.elements[1][3] = (((uint64)a->elements[1][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[1][1] * (uint64)b->elements[1][3]) +
+                           ((uint64)a->elements[1][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[1][3] * (uint64)b->elements[3][3]));
+  result.elements[2][0] = (((uint64)a->elements[2][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][0]) +
+                           ((uint64)a->elements[2][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][0]));
+  result.elements[2][1] = (((uint64)a->elements[2][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][1]) +
+                           ((uint64)a->elements[2][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][1]));
+  result.elements[2][2] = (((uint64)a->elements[2][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][2]) +
+                           ((uint64)a->elements[2][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][2]));
+  result.elements[2][3] = (((uint64)a->elements[2][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[2][1] * (uint64)b->elements[1][3]) +
+                           ((uint64)a->elements[2][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[2][3] * (uint64)b->elements[3][3]));
+  result.elements[3][0] = (((uint64)a->elements[3][0] * (uint64)b->elements[0][0]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][0]) +
+                           ((uint64)a->elements[3][2] * (uint64)b->elements[2][0]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][0]));
+  result.elements[3][1] = (((uint64)a->elements[3][0] * (uint64)b->elements[0][1]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][1]) +
+                           ((uint64)a->elements[3][2] * (uint64)b->elements[2][1]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][1]));
+  result.elements[3][2] = (((uint64)a->elements[3][0] * (uint64)b->elements[0][2]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][2]) +
+                           ((uint64)a->elements[3][2] * (uint64)b->elements[2][2]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][2]));
+  result.elements[3][3] = (((uint64)a->elements[3][0] * (uint64)b->elements[0][3]) + ((uint64)a->elements[3][1] * (uint64)b->elements[1][3]) +
+                           ((uint64)a->elements[3][2] * (uint64)b->elements[2][3]) + ((uint64)a->elements[3][3] * (uint64)b->elements[3][3]));
+
+  *out = result;
+}
+
+/*
+Summary: transpose BMatrix4u64 values.
+Ownership: pointers are borrowed; out may alias either input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_transpose(const BMatrix4u64 *a, BMatrix4u64 *out) {
+  BMatrix4u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
+
+  result.elements[0][0] = (uint64)(a->elements[0][0]);
+  result.elements[0][1] = (uint64)(a->elements[1][0]);
+  result.elements[0][2] = (uint64)(a->elements[2][0]);
+  result.elements[0][3] = (uint64)(a->elements[3][0]);
+  result.elements[1][0] = (uint64)(a->elements[0][1]);
+  result.elements[1][1] = (uint64)(a->elements[1][1]);
+  result.elements[1][2] = (uint64)(a->elements[2][1]);
+  result.elements[1][3] = (uint64)(a->elements[3][1]);
+  result.elements[2][0] = (uint64)(a->elements[0][2]);
+  result.elements[2][1] = (uint64)(a->elements[1][2]);
+  result.elements[2][2] = (uint64)(a->elements[2][2]);
+  result.elements[2][3] = (uint64)(a->elements[3][2]);
+  result.elements[3][0] = (uint64)(a->elements[0][3]);
+  result.elements[3][1] = (uint64)(a->elements[1][3]);
+  result.elements[3][2] = (uint64)(a->elements[2][3]);
+  result.elements[3][3] = (uint64)(a->elements[3][3]);
+
+  *out = result;
+}
+
+/*
+Summary: get the trace of BMatrix4u64.
+Returns: sum of the diagonal.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint64 blaze_matrix4u64_trace_get(const BMatrix4u64 *matrix) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return ((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2] + (uint64)matrix->elements[3][3]);
+}
+
+/*
+Summary: get the algebraic determinant of BMatrix4u64.
+Returns: determinant in the component arithmetic.
+Ownership: matrix is borrowed.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED uint64 blaze_matrix4u64_determinant_get(const BMatrix4u64 *matrix) {
+  uint64 top_01;
+  uint64 top_02;
+  uint64 top_03;
+  uint64 top_12;
+  uint64 top_13;
+  uint64 top_23;
+  uint64 bottom_01;
+  uint64 bottom_02;
+  uint64 bottom_03;
+  uint64 bottom_12;
+  uint64 bottom_13;
+  uint64 bottom_23;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  top_01 = ((matrix->elements[0][0] * matrix->elements[1][1]) - (matrix->elements[0][1] * matrix->elements[1][0]));
+  top_02 = ((matrix->elements[0][0] * matrix->elements[1][2]) - (matrix->elements[0][2] * matrix->elements[1][0]));
+  top_03 = ((matrix->elements[0][0] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][0]));
+  top_12 = ((matrix->elements[0][1] * matrix->elements[1][2]) - (matrix->elements[0][2] * matrix->elements[1][1]));
+  top_13 = ((matrix->elements[0][1] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][1]));
+  top_23 = ((matrix->elements[0][2] * matrix->elements[1][3]) - (matrix->elements[0][3] * matrix->elements[1][2]));
+
+  bottom_01 = ((matrix->elements[2][0] * matrix->elements[3][1]) - (matrix->elements[2][1] * matrix->elements[3][0]));
+  bottom_02 = ((matrix->elements[2][0] * matrix->elements[3][2]) - (matrix->elements[2][2] * matrix->elements[3][0]));
+  bottom_03 = ((matrix->elements[2][0] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][0]));
+  bottom_12 = ((matrix->elements[2][1] * matrix->elements[3][2]) - (matrix->elements[2][2] * matrix->elements[3][1]));
+  bottom_13 = ((matrix->elements[2][1] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][1]));
+  bottom_23 = ((matrix->elements[2][2] * matrix->elements[3][3]) - (matrix->elements[2][3] * matrix->elements[3][2]));
+
+  return ((top_01 * bottom_23) - (top_02 * bottom_13) + (top_03 * bottom_12) + (top_12 * bottom_03) - (top_13 * bottom_02) + (top_23 * bottom_01));
+}
+
+/*
+Summary: apply BMatrix4u64 to a column vector.
+Ownership: pointers are borrowed; out may alias vector.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_vector_apply(const BMatrix4u64 *matrix, const BVector4u64 *vector, BVector4u64 *out) {
+  BVector4u64 result;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
+
+  result.x = (((uint64)matrix->elements[0][0] * (uint64)vector->x) + ((uint64)matrix->elements[0][1] * (uint64)vector->y) +
+              ((uint64)matrix->elements[0][2] * (uint64)vector->z) + ((uint64)matrix->elements[0][3] * (uint64)vector->w));
+  result.y = (((uint64)matrix->elements[1][0] * (uint64)vector->x) + ((uint64)matrix->elements[1][1] * (uint64)vector->y) +
+              ((uint64)matrix->elements[1][2] * (uint64)vector->z) + ((uint64)matrix->elements[1][3] * (uint64)vector->w));
+  result.z = (((uint64)matrix->elements[2][0] * (uint64)vector->x) + ((uint64)matrix->elements[2][1] * (uint64)vector->y) +
+              ((uint64)matrix->elements[2][2] * (uint64)vector->z) + ((uint64)matrix->elements[2][3] * (uint64)vector->w));
+  result.w = (((uint64)matrix->elements[3][0] * (uint64)vector->x) + ((uint64)matrix->elements[3][1] * (uint64)vector->y) +
+              ((uint64)matrix->elements[3][2] * (uint64)vector->z) + ((uint64)matrix->elements[3][3] * (uint64)vector->w));
+
+  *out = result;
+}
+
+/*
+Summary: solve a BMatrix2f using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix2f_solve(const BMatrix2f *matrix, const BVector2f *right, BVector2f *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  BVector2f64 fixed_right;
+  BVector2f64 result;
+#else
+  BVector2f32 fixed_right;
+  BVector2f32 result;
+#endif
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && right != NULL && out != NULL, "Matrix solve pointers must not be NULL");
+
+  fixed_right.x = right->x;
+  fixed_right.y = right->y;
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  if (!blaze_matrix2f64_solve(matrix, &fixed_right, &result)) {
+#else
+  if (!blaze_matrix2f32_solve(matrix, &fixed_right, &result)) {
+#endif
+    return FALSE;
+  }
+
+  out->x = result.x;
+  out->y = result.y;
+
+  return TRUE;
+}
+
+/*
+Summary: invert a BMatrix2f using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix2f_invert(const BMatrix2f *matrix, BMatrix2f *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrix2f64_invert(matrix, out);
+#else
+  return blaze_matrix2f32_invert(matrix, out);
+#endif
+}
+
+/*
+Summary: solve a BMatrix3f using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix3f_solve(const BMatrix3f *matrix, const BVector3f *right, BVector3f *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  BVector3f64 fixed_right;
+  BVector3f64 result;
+#else
+  BVector3f32 fixed_right;
+  BVector3f32 result;
+#endif
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && right != NULL && out != NULL, "Matrix solve pointers must not be NULL");
+
+  fixed_right.x = right->x;
+  fixed_right.y = right->y;
+  fixed_right.z = right->z;
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  if (!blaze_matrix3f64_solve(matrix, &fixed_right, &result)) {
+#else
+  if (!blaze_matrix3f32_solve(matrix, &fixed_right, &result)) {
+#endif
+    return FALSE;
+  }
+
+  out->x = result.x;
+  out->y = result.y;
+  out->z = result.z;
+
+  return TRUE;
+}
+
+/*
+Summary: invert a BMatrix3f using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix3f_invert(const BMatrix3f *matrix, BMatrix3f *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrix3f64_invert(matrix, out);
+#else
+  return blaze_matrix3f32_invert(matrix, out);
+#endif
+}
+
+/*
+Summary: solve a BMatrix4f using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_solve(const BMatrix4f *matrix, const BVector4f *right, BVector4f *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  BVector4f64 fixed_right;
+  BVector4f64 result;
+#else
+  BVector4f32 fixed_right;
+  BVector4f32 result;
+#endif
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && right != NULL && out != NULL, "Matrix solve pointers must not be NULL");
+
+  fixed_right.x = right->x;
+  fixed_right.y = right->y;
+  fixed_right.z = right->z;
+  fixed_right.w = right->w;
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  if (!blaze_matrix4f64_solve(matrix, &fixed_right, &result)) {
+#else
+  if (!blaze_matrix4f32_solve(matrix, &fixed_right, &result)) {
+#endif
+    return FALSE;
+  }
+
+  out->x = result.x;
+  out->y = result.y;
+  out->z = result.z;
+  out->w = result.w;
+
+  return TRUE;
+}
+
+/*
+Summary: invert a BMatrix4f using partial pivoting.
+Description: finite inputs only; output is committed only on success.
+Returns: FALSE for singular, non-finite, or overflowing arithmetic.
+Ownership: pointers are borrowed; output may alias input.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_invert(const BMatrix4f *matrix, BMatrix4f *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrix4f64_invert(matrix, out);
+#else
+  return blaze_matrix4f32_invert(matrix, out);
+#endif
+}
+
+/* -------------------------------------------------------------------------- */
+/* QUATERNIONS                                                                */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: BQuaternion values with the selected component type.
+*/
+#define B_QUATERNION(component_type, label)                                                                                                          \
+  typedef struct BQuaternion##label {                                                                                                                \
+    component_type x;                                                                                                                                \
+    component_type y;                                                                                                                                \
+    component_type z;                                                                                                                                \
+    component_type w;                                                                                                                                \
+  } BQuaternion##label;
+
+B_QUATERNION(f_real, f)
+B_QUATERNION(real32, f32)
+B_QUATERNION(real64, f64)
+
+#undef B_QUATERNION
+
+/*
+Summary: Hamilton quaternions representing right-handed rotations.
+Description:
+  x/y/z are the imaginary components and w is real. multiply(a,b)
+  applies b first. Rotation requires a unit quaternion; normalize first.
+  Values own no resources. Axis-angle construction normalizes the axis
+  and rejects zero/non-finite axes or angles without modifying output.
+*/
+/*
+Summary: construct a BQuaternionf.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_make(f_real x, f_real y, f_real z, f_real w) {
+  BQuaternionf result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: construct the identity BQuaternionf.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_identity_make(void) {
+  return blaze_quaternionf_make(0, 0, 0, 1);
+}
+
+/*
+Summary: conjugate BQuaternionf.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_conjugate(BQuaternionf quaternion) {
+  return blaze_quaternionf_make(-quaternion.x, -quaternion.y, -quaternion.z, quaternion.w);
+}
+
+/*
+Summary: compute the dot product of BQuaternionf values.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_quaternionf_dot(BQuaternionf a, BQuaternionf b) {
+  return (a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w);
+}
+
+/*
+Summary: compute the Hamilton product of BQuaternionf values.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_multiply(BQuaternionf a, BQuaternionf b) {
+  return blaze_quaternionf_make((a.w * b.x) + (a.x * b.w) + (a.y * b.z) - (a.z * b.y), (a.w * b.y) - (a.x * b.z) + (a.y * b.w) + (a.z * b.x),
+                                (a.w * b.z) + (a.x * b.y) - (a.y * b.x) + (a.z * b.w), (a.w * b.w) - (a.x * b.x) - (a.y * b.y) - (a.z * b.z));
+}
+
+/*
+Summary: normalize BQuaternionf without overflowing its length.
+Returns: FALSE for zero/non-finite input, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_normalize(BQuaternionf quaternion, BQuaternionf *out) {
+  BVector4f normalized;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!blaze_vector4f_normalize(blaze_vector4f_make(quaternion.x, quaternion.y, quaternion.z, quaternion.w), &normalized)) {
+    return FALSE;
+  }
+
+  *out = blaze_quaternionf_make(normalized.x, normalized.y, normalized.z, normalized.w);
+
+  return TRUE;
+}
+
+/*
+Summary: construct a BQuaternionf rotation from an axis and radians.
+Returns: FALSE for invalid axis/angle, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_axis_angle_make(BVector3f axis, f_real angle, BQuaternionf *out) {
+  BVector3f unit_axis;
+  f_real    sine;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!(angle >= -F_REAL_MAX && angle <= F_REAL_MAX) || !blaze_vector3f_normalize(axis, &unit_axis)) {
+    return FALSE;
+  }
+
+  sine = blaze_numerics_sin(angle * 0.5F);
+  *out = blaze_quaternionf_make(unit_axis.x * sine, unit_axis.y * sine, unit_axis.z * sine, blaze_numerics_cos(angle * 0.5F));
+
+  return TRUE;
+}
+
+/*
+Summary: rotate a vector by a unit BQuaternionf.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_quaternionf_vector_apply(BQuaternionf quaternion, BVector3f vector) {
+  BVector3f imaginary;
+  BVector3f twice_cross;
+
+  imaginary   = blaze_vector3f_make(quaternion.x, quaternion.y, quaternion.z);
+  twice_cross = blaze_vector3f_multiply_scalar(blaze_vector3f_cross(imaginary, vector), (f_real)2);
+
+  return blaze_vector3f_add(
+      vector, blaze_vector3f_add(blaze_vector3f_multiply_scalar(twice_cross, quaternion.w), blaze_vector3f_cross(imaginary, twice_cross)));
+}
+
+/*
+Summary: construct a BQuaternionf32.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_make(real32 x, real32 y, real32 z, real32 w) {
+  BQuaternionf32 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: construct the identity BQuaternionf32.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_identity_make(void) {
+  return blaze_quaternionf32_make(0, 0, 0, 1);
+}
+
+/*
+Summary: conjugate BQuaternionf32.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_conjugate(BQuaternionf32 quaternion) {
+  return blaze_quaternionf32_make(-quaternion.x, -quaternion.y, -quaternion.z, quaternion.w);
+}
+
+/*
+Summary: compute the dot product of BQuaternionf32 values.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_quaternionf32_dot(BQuaternionf32 a, BQuaternionf32 b) {
+  return (a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w);
+}
+
+/*
+Summary: compute the Hamilton product of BQuaternionf32 values.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_multiply(BQuaternionf32 a, BQuaternionf32 b) {
+  return blaze_quaternionf32_make((a.w * b.x) + (a.x * b.w) + (a.y * b.z) - (a.z * b.y), (a.w * b.y) - (a.x * b.z) + (a.y * b.w) + (a.z * b.x),
+                                  (a.w * b.z) + (a.x * b.y) - (a.y * b.x) + (a.z * b.w), (a.w * b.w) - (a.x * b.x) - (a.y * b.y) - (a.z * b.z));
+}
+
+/*
+Summary: normalize BQuaternionf32 without overflowing its length.
+Returns: FALSE for zero/non-finite input, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_normalize(BQuaternionf32 quaternion, BQuaternionf32 *out) {
+  BVector4f32 normalized;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!blaze_vector4f32_normalize(blaze_vector4f32_make(quaternion.x, quaternion.y, quaternion.z, quaternion.w), &normalized)) {
+    return FALSE;
+  }
+
+  *out = blaze_quaternionf32_make(normalized.x, normalized.y, normalized.z, normalized.w);
+
+  return TRUE;
+}
+
+/*
+Summary: construct a BQuaternionf32 rotation from an axis and radians.
+Returns: FALSE for invalid axis/angle, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_axis_angle_make(BVector3f32 axis, real32 angle, BQuaternionf32 *out) {
+  BVector3f32 unit_axis;
+  real32      sine;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!(angle >= -REAL32_MAX_VAL && angle <= REAL32_MAX_VAL) || !blaze_vector3f32_normalize(axis, &unit_axis)) {
+    return FALSE;
+  }
+
+  sine = blaze_numerics_sinf32(angle * (real32)0.5);
+  *out = blaze_quaternionf32_make(unit_axis.x * sine, unit_axis.y * sine, unit_axis.z * sine, blaze_numerics_cosf32(angle * (real32)0.5));
+
+  return TRUE;
+}
+
+/*
+Summary: rotate a vector by a unit BQuaternionf32.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_quaternionf32_vector_apply(BQuaternionf32 quaternion, BVector3f32 vector) {
+  BVector3f32 imaginary;
+  BVector3f32 twice_cross;
+
+  imaginary   = blaze_vector3f32_make(quaternion.x, quaternion.y, quaternion.z);
+  twice_cross = blaze_vector3f32_multiply_scalar(blaze_vector3f32_cross(imaginary, vector), (real32)2);
+
+  return blaze_vector3f32_add(
+      vector, blaze_vector3f32_add(blaze_vector3f32_multiply_scalar(twice_cross, quaternion.w), blaze_vector3f32_cross(imaginary, twice_cross)));
+}
+
+/*
+Summary: construct a BQuaternionf64.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_make(real64 x, real64 y, real64 z, real64 w) {
+  BQuaternionf64 result;
+
+  result.x = x;
+  result.y = y;
+  result.z = z;
+  result.w = w;
+
+  return result;
+}
+
+/*
+Summary: construct the identity BQuaternionf64.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_identity_make(void) {
+  return blaze_quaternionf64_make(0, 0, 0, 1);
+}
+
+/*
+Summary: conjugate BQuaternionf64.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_conjugate(BQuaternionf64 quaternion) {
+  return blaze_quaternionf64_make(-quaternion.x, -quaternion.y, -quaternion.z, quaternion.w);
+}
+
+/*
+Summary: compute the dot product of BQuaternionf64 values.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_quaternionf64_dot(BQuaternionf64 a, BQuaternionf64 b) {
+  return (a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w);
+}
+
+/*
+Summary: compute the Hamilton product of BQuaternionf64 values.
+*/
+static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_multiply(BQuaternionf64 a, BQuaternionf64 b) {
+  return blaze_quaternionf64_make((a.w * b.x) + (a.x * b.w) + (a.y * b.z) - (a.z * b.y), (a.w * b.y) - (a.x * b.z) + (a.y * b.w) + (a.z * b.x),
+                                  (a.w * b.z) + (a.x * b.y) - (a.y * b.x) + (a.z * b.w), (a.w * b.w) - (a.x * b.x) - (a.y * b.y) - (a.z * b.z));
+}
+
+/*
+Summary: normalize BQuaternionf64 without overflowing its length.
+Returns: FALSE for zero/non-finite input, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_normalize(BQuaternionf64 quaternion, BQuaternionf64 *out) {
+  BVector4f64 normalized;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!blaze_vector4f64_normalize(blaze_vector4f64_make(quaternion.x, quaternion.y, quaternion.z, quaternion.w), &normalized)) {
+    return FALSE;
+  }
+
+  *out = blaze_quaternionf64_make(normalized.x, normalized.y, normalized.z, normalized.w);
+
+  return TRUE;
+}
+
+/*
+Summary: construct a BQuaternionf64 rotation from an axis and radians.
+Returns: FALSE for invalid axis/angle, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_axis_angle_make(BVector3f64 axis, real64 angle, BQuaternionf64 *out) {
+  BVector3f64 unit_axis;
+  real64      sine;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!(angle >= -REAL64_MAX_VAL && angle <= REAL64_MAX_VAL) || !blaze_vector3f64_normalize(axis, &unit_axis)) {
+    return FALSE;
+  }
+
+  sine = blaze_numerics_sinf64(angle * (real64)0.5);
+  *out = blaze_quaternionf64_make(unit_axis.x * sine, unit_axis.y * sine, unit_axis.z * sine, blaze_numerics_cosf64(angle * (real64)0.5));
+
+  return TRUE;
+}
+
+/*
+Summary: rotate a vector by a unit BQuaternionf64.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_quaternionf64_vector_apply(BQuaternionf64 quaternion, BVector3f64 vector) {
+  BVector3f64 imaginary;
+  BVector3f64 twice_cross;
+
+  imaginary   = blaze_vector3f64_make(quaternion.x, quaternion.y, quaternion.z);
+  twice_cross = blaze_vector3f64_multiply_scalar(blaze_vector3f64_cross(imaginary, vector), (real64)2);
+
+  return blaze_vector3f64_add(
+      vector, blaze_vector3f64_add(blaze_vector3f64_multiply_scalar(twice_cross, quaternion.w), blaze_vector3f64_cross(imaginary, twice_cross)));
+}
+
+/* -------------------------------------------------------------------------- */
+/* POLYNOMIALS                                                                */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: dense polynomials with coefficients in ascending power order.
+Description:
+  coefficients[i] multiplies x^i. count is positive; constants have one
+  coefficient. evaluate and derivative_evaluate use Horner recurrence.
+  derivative_get writes max(count-1,1) coefficients; antiderivative_get
+  writes count+1, with the supplied integration constant at index zero.
+  Both permit exact in-place operation when output has sufficient capacity.
+  Integral evaluation uses an allocation-free Horner antiderivative.
+  All arithmetic uses the selected floating precision.
+Ownership: every pointer is borrowed; no storage is retained or allocated.
+Errors: NULL pointers or count == 0 assert.
+Thread-safety: safe for independent outputs.
+*/
+
+/*
+Summary: evaluate a polynomial with Horner recurrence.
+Returns: the computed scalar.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+extern real32 blaze_polynomial_evaluatef32(const real32 *coefficients, uint32 count, real32 x);
+
+/*
+Summary: evaluate the first derivative without a coefficient buffer.
+Returns: the computed scalar.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+extern real32 blaze_polynomial_derivative_evaluatef32(const real32 *coefficients, uint32 count, real32 x);
+
+/*
+Summary: differentiate polynomial coefficients.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+extern void blaze_polynomial_derivative_getf32(const real32 *coefficients, uint32 count, real32 *out);
+
+/*
+Summary: integrate polynomial coefficients.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+extern void blaze_polynomial_antiderivative_getf32(const real32 *coefficients, uint32 count, real32 constant, real32 *out);
+
+/*
+Summary: evaluate a polynomial definite integral.
+Returns: the computed scalar.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+extern real32 blaze_polynomial_integral_betweenf32(const real32 *coefficients, uint32 count, real32 left, real32 right);
+
+/*
+Summary: evaluate a polynomial with Horner recurrence.
+Returns: the computed scalar.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+extern real64 blaze_polynomial_evaluatef64(const real64 *coefficients, uint32 count, real64 x);
+
+/*
+Summary: evaluate the first derivative without a coefficient buffer.
+Returns: the computed scalar.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+extern real64 blaze_polynomial_derivative_evaluatef64(const real64 *coefficients, uint32 count, real64 x);
+
+/*
+Summary: differentiate polynomial coefficients.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+extern void blaze_polynomial_derivative_getf64(const real64 *coefficients, uint32 count, real64 *out);
+
+/*
+Summary: integrate polynomial coefficients.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+extern void blaze_polynomial_antiderivative_getf64(const real64 *coefficients, uint32 count, real64 constant, real64 *out);
+
+/*
+Summary: evaluate a polynomial definite integral.
+Returns: the computed scalar.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+extern real64 blaze_polynomial_integral_betweenf64(const real64 *coefficients, uint32 count, real64 left, real64 right);
+
+/*
+Summary: evaluate a polynomial with Horner recurrence.
+Returns: the computed scalar.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_polynomial_evaluate(const f_real *coefficients, uint32 count, f_real x) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_polynomial_evaluatef64(coefficients, count, x);
+#else
+  return blaze_polynomial_evaluatef32(coefficients, count, x);
+#endif
+}
+
+/*
+Summary: evaluate the first derivative without a coefficient buffer.
+Returns: the computed scalar.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_polynomial_derivative_evaluate(const f_real *coefficients, uint32 count, f_real x) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_polynomial_derivative_evaluatef64(coefficients, count, x);
+#else
+  return blaze_polynomial_derivative_evaluatef32(coefficients, count, x);
+#endif
+}
+
+/*
+Summary: differentiate polynomial coefficients.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_polynomial_derivative_get(const f_real *coefficients, uint32 count, f_real *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  blaze_polynomial_derivative_getf64(coefficients, count, out);
+#else
+  blaze_polynomial_derivative_getf32(coefficients, count, out);
+#endif
+}
+
+/*
+Summary: integrate polynomial coefficients.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_polynomial_antiderivative_get(const f_real *coefficients, uint32 count, f_real constant, f_real *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  blaze_polynomial_antiderivative_getf64(coefficients, count, constant, out);
+#else
+  blaze_polynomial_antiderivative_getf32(coefficients, count, constant, out);
+#endif
+}
+
+/*
+Summary: evaluate a polynomial definite integral.
+Returns: the computed scalar.
+Ownership: pointers are borrowed; coefficient transforms permit in-place use.
+Errors: NULL pointers or zero count assert.
+Complexity: O(count) time and O(1) additional storage.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_polynomial_integral_between(const f_real *coefficients, uint32 count, f_real left, f_real right) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_polynomial_integral_betweenf64(coefficients, count, left, right);
+#else
+  return blaze_polynomial_integral_betweenf32(coefficients, count, left, right);
+#endif
+}
+
+/* -------------------------------------------------------------------------- */
+/* NUMERICAL CALCULUS                                                         */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: termination states for numerical algorithms and runtime matrix operations.
+Values:
+  BMS_SUCCESS  requested tolerance was met using an estimated error
+  BMS_INVALID_ARGUMENT  invalid finite bounds, order, step, or tolerance
+  BMS_NONFINITE  callback or arithmetic produced a non-finite value
+  BMS_LIMIT  the evaluation or workspace budget was exhausted
+  BMS_ROUNDOFF  floating spacing or roundoff prevented refinement
+  BMS_NOT_BRACKETED  root endpoints have the same nonzero sign
+  BMS_SHAPE_MISMATCH  matrix dimensions do not match the operation
+  BMS_WORKSPACE_TOO_SMALL  supplied scratch capacity is insufficient
+  BMS_OVERLAP  storage spans overlap where disjoint storage is required
+  BMS_SINGULAR  a square solve or inverse has a zero pivot
+*/
+typedef enum BMathStatus {
+  BMS_SUCCESS,
+  BMS_INVALID_ARGUMENT,
+  BMS_NONFINITE,
+  BMS_LIMIT,
+  BMS_ROUNDOFF,
+  BMS_NOT_BRACKETED,
+  BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL,
+  BMS_OVERLAP,
+  BMS_SINGULAR
+} BMathStatus;
+
+/*
+Summary: callback-driven, allocation-free numerical differentiation and integration.
+Description:
+  All callbacks are borrowed for the synchronous call and must return
+  deterministic values for a fixed x/context; NaN or infinity stops the call.
+  absolute_tolerance and relative_tolerance are finite and nonnegative,
+  relative_tolerance is at most one, and at least one tolerance is positive.
+  maximum_evaluations bounds callback invocations, including failed samples.
+  Error estimates are numerical heuristics, not certified mathematical bounds.
+  Hidden narrow peaks, discontinuities, and ill-conditioning can defeat them.
+  Outputs are initialized on entry; value/error describe the best completed
+  estimate, if any, and evaluations includes every callback invocation.
+  Invalid or unsampled results have value zero and maximal finite error.
+  Every pointer is borrowed. Context may be NULL and is never dereferenced
+  by Blaze. All other pointers are required and assert when NULL.
+  Calls are reentrant with distinct output/workspace and a safe callback.
+*/
+/*
+Summary: scalar callback for real32 numerical calculus.
+Ownership: context is borrowed for the synchronous call.
+*/
+typedef real32 BFunctionf32(real32 x, const void *context);
+
+/*
+Summary: best completed real32 numerical estimate and work counters.
+Fields:
+  value  best completed estimate, or zero before an estimate exists
+  absolute_error  estimated absolute error; maximal before an estimate
+  evaluations  number of callback invocations
+  iterations  completed refinements
+*/
+typedef struct BCalculusResultf32 {
+  real32 value;
+  real32 absolute_error;
+  uint32 evaluations;
+  uint32 iterations;
+} BCalculusResultf32;
+
+/*
+Summary: caller-owned real32 integration heap entry.
+Description: scratch storage; callers allocate an array, Blaze fills it.
+*/
+typedef struct BCalculusIntervalf32 {
+  real32 left;
+  real32 right;
+  real32 value;
+  real32 error;
+} BCalculusIntervalf32;
+
+/*
+Summary: estimate a first or second derivative with Richardson refinement.
+Description:
+  order is 1 or 2; step is finite and positive. Uses at most 12
+  central-difference levels, two samples each, plus one for order 2.
+  Refinement stops at the requested tolerance, evaluation budget, or roundoff.
+Returns: a BMathStatus; see the shared numerical-calculus contract.
+Ownership: pointers are borrowed; workspace and out must be disjoint.
+Errors: NULL function/out (or integration workspace) asserts.
+*/
+extern BMathStatus blaze_calculus_differentiatef32(BFunctionf32 *function, const void *context, real32 x, real32 step, uint32 order,
+                                                   real32 absolute_tolerance, real32 relative_tolerance, uint32 maximum_evaluations,
+                                                   BCalculusResultf32 *out);
+
+/*
+Summary: integrate over finite bounds with adaptive Gauss-Kronrod 7/15.
+Description:
+  Reversed bounds negate the answer; equal bounds require no samples.
+  Each initial interval costs 15 evaluations and a split costs 30.
+  workspace_count must be positive. A max-error heap selects refinements
+  in O(log workspace_count). Nodes are interior in exact arithmetic;
+  floating rounding can place a sample on an endpoint.
+  This is a finite-interval quadrature, not a singularity certification.
+Returns: a BMathStatus; see the shared numerical-calculus contract.
+Ownership: pointers are borrowed; workspace and out must be disjoint.
+Errors: NULL function/out (or integration workspace) asserts.
+*/
+extern BMathStatus blaze_calculus_integratef32(BFunctionf32 *function, const void *context, real32 left, real32 right, real32 absolute_tolerance,
+                                               real32 relative_tolerance, uint32 maximum_evaluations, BCalculusResultf32 *out,
+                                               BCalculusIntervalf32 *workspace, uint32 workspace_count);
+
+/*
+Summary: find a bracketed real root with safeguarded secant and bisection.
+Description:
+  Requires a continuous function with opposite endpoint signs or an
+  endpoint root. Each refinement costs one sample. On success the root
+  lies within absolute_error of value, subject to the continuity premise.
+  Absolute tolerance has x units and relative tolerance scales with x.
+Returns: a BMathStatus; see the shared numerical-calculus contract.
+Ownership: pointers are borrowed; workspace and out must be disjoint.
+Errors: NULL function/out (or integration workspace) asserts.
+*/
+extern BMathStatus blaze_calculus_root_findf32(BFunctionf32 *function, const void *context, real32 left, real32 right, real32 absolute_tolerance,
+                                               real32 relative_tolerance, uint32 maximum_evaluations, BCalculusResultf32 *out);
+
+/*
+Summary: scalar callback for real64 numerical calculus.
+Ownership: context is borrowed for the synchronous call.
+*/
+typedef real64 BFunctionf64(real64 x, const void *context);
+
+/*
+Summary: best completed real64 numerical estimate and work counters.
+Fields:
+  value  best completed estimate, or zero before an estimate exists
+  absolute_error  estimated absolute error; maximal before an estimate
+  evaluations  number of callback invocations
+  iterations  completed refinements
+*/
+typedef struct BCalculusResultf64 {
+  real64 value;
+  real64 absolute_error;
+  uint32 evaluations;
+  uint32 iterations;
+} BCalculusResultf64;
+
+/*
+Summary: caller-owned real64 integration heap entry.
+Description: scratch storage; callers allocate an array, Blaze fills it.
+*/
+typedef struct BCalculusIntervalf64 {
+  real64 left;
+  real64 right;
+  real64 value;
+  real64 error;
+} BCalculusIntervalf64;
+
+/*
+Summary: estimate a first or second derivative with Richardson refinement.
+Description:
+  order is 1 or 2; step is finite and positive. Uses at most 12
+  central-difference levels, two samples each, plus one for order 2.
+  Refinement stops at the requested tolerance, evaluation budget, or roundoff.
+Returns: a BMathStatus; see the shared numerical-calculus contract.
+Ownership: pointers are borrowed; workspace and out must be disjoint.
+Errors: NULL function/out (or integration workspace) asserts.
+*/
+extern BMathStatus blaze_calculus_differentiatef64(BFunctionf64 *function, const void *context, real64 x, real64 step, uint32 order,
+                                                   real64 absolute_tolerance, real64 relative_tolerance, uint32 maximum_evaluations,
+                                                   BCalculusResultf64 *out);
+
+/*
+Summary: integrate over finite bounds with adaptive Gauss-Kronrod 7/15.
+Description:
+  Reversed bounds negate the answer; equal bounds require no samples.
+  Each initial interval costs 15 evaluations and a split costs 30.
+  workspace_count must be positive. A max-error heap selects refinements
+  in O(log workspace_count). Nodes are interior in exact arithmetic;
+  floating rounding can place a sample on an endpoint.
+  This is a finite-interval quadrature, not a singularity certification.
+Returns: a BMathStatus; see the shared numerical-calculus contract.
+Ownership: pointers are borrowed; workspace and out must be disjoint.
+Errors: NULL function/out (or integration workspace) asserts.
+*/
+extern BMathStatus blaze_calculus_integratef64(BFunctionf64 *function, const void *context, real64 left, real64 right, real64 absolute_tolerance,
+                                               real64 relative_tolerance, uint32 maximum_evaluations, BCalculusResultf64 *out,
+                                               BCalculusIntervalf64 *workspace, uint32 workspace_count);
+
+/*
+Summary: find a bracketed real root with safeguarded secant and bisection.
+Description:
+  Requires a continuous function with opposite endpoint signs or an
+  endpoint root. Each refinement costs one sample. On success the root
+  lies within absolute_error of value, subject to the continuity premise.
+  Absolute tolerance has x units and relative tolerance scales with x.
+Returns: a BMathStatus; see the shared numerical-calculus contract.
+Ownership: pointers are borrowed; workspace and out must be disjoint.
+Errors: NULL function/out (or integration workspace) asserts.
+*/
+extern BMathStatus blaze_calculus_root_findf64(BFunctionf64 *function, const void *context, real64 left, real64 right, real64 absolute_tolerance,
+                                               real64 relative_tolerance, uint32 maximum_evaluations, BCalculusResultf64 *out);
+
+/* -------------------------------------------------------------------------- */
+/* RUNTIME-SIZED MATRICES                                                      */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: borrowed, strided, runtime-sized rectangular matrix views.
+Description:
+  Factories validate span/address arithmetic and commit output only on
+  success. Operations revalidate descriptors before accessing storage.
+  Padding is preserved. No view owns or allocates its underlying storage.
+  Read views carry const scalar pointers; mutable views carry mutable ones.
+  Range overlap conservatively includes row padding. Elementwise output
+  can exactly alias an input; partial overlap is rejected. Multiplication
+  requires output disjoint from both inputs. Square transposes can run
+  exactly in place; other overlapping transposes are rejected.
+  Integer products and partial sums must fit the signed component type;
+  unsigned arithmetic wraps. Ordinary floating arithmetic propagates IEEE
+  values; solve/inverse/determinant enforce finite input and arithmetic.
+Fields:
+  elements  non-NULL scalar array, with at least capacity elements
+  rows  positive logical row count
+  columns  positive logical column count
+  row_stride  elements between rows; at least columns
+  capacity  accessible elements starting at elements, including padding
+Ownership: all pointers/storage are borrowed; views never retain resources.
+Thread-safety: synchronize writes to storage shared by any views.
+*/
+#define B_MATRIX_ND(mutable_pointer_type, const_pointer_type, label)                                                                                 \
+  typedef struct BMatrixNd##label {                                                                                                                  \
+    mutable_pointer_type elements;                                                                                                                   \
+    uint32               rows;                                                                                                                       \
+    uint32               columns;                                                                                                                    \
+    size_t               row_stride;                                                                                                                 \
+    size_t               capacity;                                                                                                                   \
+  } BMatrixNd##label;                                                                                                                                \
+  typedef struct BMatrixNdConst##label {                                                                                                             \
+    const_pointer_type elements;                                                                                                                     \
+    uint32             rows;                                                                                                                         \
+    uint32             columns;                                                                                                                      \
+    size_t             row_stride;                                                                                                                   \
+    size_t             capacity;                                                                                                                     \
+  } BMatrixNdConst##label;
+
+B_MATRIX_ND(real32 *, const real32 *, f32)
+B_MATRIX_ND(real64 *, const real64 *, f64)
+B_MATRIX_ND(int8 *, const int8 *, i8)
+B_MATRIX_ND(int16 *, const int16 *, i16)
+B_MATRIX_ND(int32 *, const int32 *, i32)
+B_MATRIX_ND(int64 *, const int64 *, i64)
+B_MATRIX_ND(uint8 *, const uint8 *, u8)
+B_MATRIX_ND(uint16 *, const uint16 *, u16)
+B_MATRIX_ND(uint32 *, const uint32 *, u32)
+B_MATRIX_ND(uint64 *, const uint64 *, u64)
+
+#undef B_MATRIX_ND
+
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+typedef BMatrixNdf64      BMatrixNdf;
+typedef BMatrixNdConstf64 BMatrixNdConstf;
+#else
+typedef BMatrixNdf32      BMatrixNdf;
+typedef BMatrixNdConstf32 BMatrixNdConstf;
+#endif
+
+/*
+Summary: construct a checked BMatrixNdf32 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndf32_view_make(real32 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, BMatrixNdf32 *out);
+
+/*
+Summary: construct a checked BMatrixNdConstf32 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndf32_const_view_make(const real32 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                     BMatrixNdConstf32 *out);
+
+/*
+Summary: borrow a read-only descriptor from a BMatrixNdf32.
+Ownership: descriptors and underlying storage are borrowed.
+Errors: NULL matrix/out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrixndf32_read_view_get(const BMatrixNdf32 *matrix, BMatrixNdConstf32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
+
+  out->elements   = matrix->elements;
+  out->rows       = matrix->rows;
+  out->columns    = matrix->columns;
+  out->row_stride = matrix->row_stride;
+  out->capacity   = matrix->capacity;
+}
+
+/*
+Summary: fill runtime-sized real32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf32_fill(BMatrixNdf32 *out, real32 value);
+
+/*
+Summary: identity set runtime-sized real32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf32_identity_set(BMatrixNdf32 *out);
+
+/*
+Summary: add runtime-sized real32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf32_add(const BMatrixNdConstf32 *a, const BMatrixNdConstf32 *b, BMatrixNdf32 *out);
+
+/*
+Summary: subtract runtime-sized real32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf32_subtract(const BMatrixNdConstf32 *a, const BMatrixNdConstf32 *b, BMatrixNdf32 *out);
+
+/*
+Summary: multiply scalar runtime-sized real32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf32_multiply_scalar(const BMatrixNdConstf32 *a, real32 scalar, BMatrixNdf32 *out);
+
+/*
+Summary: multiply runtime-sized real32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf32_multiply(const BMatrixNdConstf32 *a, const BMatrixNdConstf32 *b, BMatrixNdf32 *out);
+
+/*
+Summary: transpose runtime-sized real32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf32_transpose(const BMatrixNdConstf32 *a, BMatrixNdf32 *out);
+
+/*
+Summary: trace get runtime-sized real32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf32_trace_get(const BMatrixNdConstf32 *a, real32 *out);
+
+/*
+Summary: construct a checked BMatrixNdf64 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndf64_view_make(real64 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, BMatrixNdf64 *out);
+
+/*
+Summary: construct a checked BMatrixNdConstf64 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndf64_const_view_make(const real64 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                     BMatrixNdConstf64 *out);
+
+/*
+Summary: borrow a read-only descriptor from a BMatrixNdf64.
+Ownership: descriptors and underlying storage are borrowed.
+Errors: NULL matrix/out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrixndf64_read_view_get(const BMatrixNdf64 *matrix, BMatrixNdConstf64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
+
+  out->elements   = matrix->elements;
+  out->rows       = matrix->rows;
+  out->columns    = matrix->columns;
+  out->row_stride = matrix->row_stride;
+  out->capacity   = matrix->capacity;
+}
+
+/*
+Summary: fill runtime-sized real64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf64_fill(BMatrixNdf64 *out, real64 value);
+
+/*
+Summary: identity set runtime-sized real64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf64_identity_set(BMatrixNdf64 *out);
+
+/*
+Summary: add runtime-sized real64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf64_add(const BMatrixNdConstf64 *a, const BMatrixNdConstf64 *b, BMatrixNdf64 *out);
+
+/*
+Summary: subtract runtime-sized real64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf64_subtract(const BMatrixNdConstf64 *a, const BMatrixNdConstf64 *b, BMatrixNdf64 *out);
+
+/*
+Summary: multiply scalar runtime-sized real64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf64_multiply_scalar(const BMatrixNdConstf64 *a, real64 scalar, BMatrixNdf64 *out);
+
+/*
+Summary: multiply runtime-sized real64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf64_multiply(const BMatrixNdConstf64 *a, const BMatrixNdConstf64 *b, BMatrixNdf64 *out);
+
+/*
+Summary: transpose runtime-sized real64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf64_transpose(const BMatrixNdConstf64 *a, BMatrixNdf64 *out);
+
+/*
+Summary: trace get runtime-sized real64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf64_trace_get(const BMatrixNdConstf64 *a, real64 *out);
+
+/*
+Summary: construct a checked BMatrixNdi8 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndi8_view_make(int8 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, BMatrixNdi8 *out);
+
+/*
+Summary: construct a checked BMatrixNdConsti8 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndi8_const_view_make(const int8 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                    BMatrixNdConsti8 *out);
+
+/*
+Summary: borrow a read-only descriptor from a BMatrixNdi8.
+Ownership: descriptors and underlying storage are borrowed.
+Errors: NULL matrix/out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrixndi8_read_view_get(const BMatrixNdi8 *matrix, BMatrixNdConsti8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
+
+  out->elements   = matrix->elements;
+  out->rows       = matrix->rows;
+  out->columns    = matrix->columns;
+  out->row_stride = matrix->row_stride;
+  out->capacity   = matrix->capacity;
+}
+
+/*
+Summary: fill runtime-sized int8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi8_fill(BMatrixNdi8 *out, int8 value);
+
+/*
+Summary: identity set runtime-sized int8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi8_identity_set(BMatrixNdi8 *out);
+
+/*
+Summary: add runtime-sized int8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi8_add(const BMatrixNdConsti8 *a, const BMatrixNdConsti8 *b, BMatrixNdi8 *out);
+
+/*
+Summary: subtract runtime-sized int8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi8_subtract(const BMatrixNdConsti8 *a, const BMatrixNdConsti8 *b, BMatrixNdi8 *out);
+
+/*
+Summary: multiply scalar runtime-sized int8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi8_multiply_scalar(const BMatrixNdConsti8 *a, int8 scalar, BMatrixNdi8 *out);
+
+/*
+Summary: multiply runtime-sized int8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi8_multiply(const BMatrixNdConsti8 *a, const BMatrixNdConsti8 *b, BMatrixNdi8 *out);
+
+/*
+Summary: transpose runtime-sized int8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi8_transpose(const BMatrixNdConsti8 *a, BMatrixNdi8 *out);
+
+/*
+Summary: trace get runtime-sized int8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi8_trace_get(const BMatrixNdConsti8 *a, int8 *out);
+
+/*
+Summary: construct a checked BMatrixNdi16 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndi16_view_make(int16 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, BMatrixNdi16 *out);
+
+/*
+Summary: construct a checked BMatrixNdConsti16 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndi16_const_view_make(const int16 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                     BMatrixNdConsti16 *out);
+
+/*
+Summary: borrow a read-only descriptor from a BMatrixNdi16.
+Ownership: descriptors and underlying storage are borrowed.
+Errors: NULL matrix/out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrixndi16_read_view_get(const BMatrixNdi16 *matrix, BMatrixNdConsti16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
+
+  out->elements   = matrix->elements;
+  out->rows       = matrix->rows;
+  out->columns    = matrix->columns;
+  out->row_stride = matrix->row_stride;
+  out->capacity   = matrix->capacity;
+}
+
+/*
+Summary: fill runtime-sized int16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi16_fill(BMatrixNdi16 *out, int16 value);
+
+/*
+Summary: identity set runtime-sized int16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi16_identity_set(BMatrixNdi16 *out);
+
+/*
+Summary: add runtime-sized int16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi16_add(const BMatrixNdConsti16 *a, const BMatrixNdConsti16 *b, BMatrixNdi16 *out);
+
+/*
+Summary: subtract runtime-sized int16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi16_subtract(const BMatrixNdConsti16 *a, const BMatrixNdConsti16 *b, BMatrixNdi16 *out);
+
+/*
+Summary: multiply scalar runtime-sized int16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi16_multiply_scalar(const BMatrixNdConsti16 *a, int16 scalar, BMatrixNdi16 *out);
+
+/*
+Summary: multiply runtime-sized int16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi16_multiply(const BMatrixNdConsti16 *a, const BMatrixNdConsti16 *b, BMatrixNdi16 *out);
+
+/*
+Summary: transpose runtime-sized int16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi16_transpose(const BMatrixNdConsti16 *a, BMatrixNdi16 *out);
+
+/*
+Summary: trace get runtime-sized int16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi16_trace_get(const BMatrixNdConsti16 *a, int16 *out);
+
+/*
+Summary: construct a checked BMatrixNdi32 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndi32_view_make(int32 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, BMatrixNdi32 *out);
+
+/*
+Summary: construct a checked BMatrixNdConsti32 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndi32_const_view_make(const int32 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                     BMatrixNdConsti32 *out);
+
+/*
+Summary: borrow a read-only descriptor from a BMatrixNdi32.
+Ownership: descriptors and underlying storage are borrowed.
+Errors: NULL matrix/out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrixndi32_read_view_get(const BMatrixNdi32 *matrix, BMatrixNdConsti32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
+
+  out->elements   = matrix->elements;
+  out->rows       = matrix->rows;
+  out->columns    = matrix->columns;
+  out->row_stride = matrix->row_stride;
+  out->capacity   = matrix->capacity;
+}
+
+/*
+Summary: fill runtime-sized int32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi32_fill(BMatrixNdi32 *out, int32 value);
+
+/*
+Summary: identity set runtime-sized int32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi32_identity_set(BMatrixNdi32 *out);
+
+/*
+Summary: add runtime-sized int32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi32_add(const BMatrixNdConsti32 *a, const BMatrixNdConsti32 *b, BMatrixNdi32 *out);
+
+/*
+Summary: subtract runtime-sized int32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi32_subtract(const BMatrixNdConsti32 *a, const BMatrixNdConsti32 *b, BMatrixNdi32 *out);
+
+/*
+Summary: multiply scalar runtime-sized int32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi32_multiply_scalar(const BMatrixNdConsti32 *a, int32 scalar, BMatrixNdi32 *out);
+
+/*
+Summary: multiply runtime-sized int32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi32_multiply(const BMatrixNdConsti32 *a, const BMatrixNdConsti32 *b, BMatrixNdi32 *out);
+
+/*
+Summary: transpose runtime-sized int32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi32_transpose(const BMatrixNdConsti32 *a, BMatrixNdi32 *out);
+
+/*
+Summary: trace get runtime-sized int32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi32_trace_get(const BMatrixNdConsti32 *a, int32 *out);
+
+/*
+Summary: construct a checked BMatrixNdi64 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndi64_view_make(int64 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, BMatrixNdi64 *out);
+
+/*
+Summary: construct a checked BMatrixNdConsti64 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndi64_const_view_make(const int64 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                     BMatrixNdConsti64 *out);
+
+/*
+Summary: borrow a read-only descriptor from a BMatrixNdi64.
+Ownership: descriptors and underlying storage are borrowed.
+Errors: NULL matrix/out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrixndi64_read_view_get(const BMatrixNdi64 *matrix, BMatrixNdConsti64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
+
+  out->elements   = matrix->elements;
+  out->rows       = matrix->rows;
+  out->columns    = matrix->columns;
+  out->row_stride = matrix->row_stride;
+  out->capacity   = matrix->capacity;
+}
+
+/*
+Summary: fill runtime-sized int64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi64_fill(BMatrixNdi64 *out, int64 value);
+
+/*
+Summary: identity set runtime-sized int64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi64_identity_set(BMatrixNdi64 *out);
+
+/*
+Summary: add runtime-sized int64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi64_add(const BMatrixNdConsti64 *a, const BMatrixNdConsti64 *b, BMatrixNdi64 *out);
+
+/*
+Summary: subtract runtime-sized int64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi64_subtract(const BMatrixNdConsti64 *a, const BMatrixNdConsti64 *b, BMatrixNdi64 *out);
+
+/*
+Summary: multiply scalar runtime-sized int64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi64_multiply_scalar(const BMatrixNdConsti64 *a, int64 scalar, BMatrixNdi64 *out);
+
+/*
+Summary: multiply runtime-sized int64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi64_multiply(const BMatrixNdConsti64 *a, const BMatrixNdConsti64 *b, BMatrixNdi64 *out);
+
+/*
+Summary: transpose runtime-sized int64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi64_transpose(const BMatrixNdConsti64 *a, BMatrixNdi64 *out);
+
+/*
+Summary: trace get runtime-sized int64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndi64_trace_get(const BMatrixNdConsti64 *a, int64 *out);
+
+/*
+Summary: construct a checked BMatrixNdu8 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndu8_view_make(uint8 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, BMatrixNdu8 *out);
+
+/*
+Summary: construct a checked BMatrixNdConstu8 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndu8_const_view_make(const uint8 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                    BMatrixNdConstu8 *out);
+
+/*
+Summary: borrow a read-only descriptor from a BMatrixNdu8.
+Ownership: descriptors and underlying storage are borrowed.
+Errors: NULL matrix/out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrixndu8_read_view_get(const BMatrixNdu8 *matrix, BMatrixNdConstu8 *out) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
+
+  out->elements   = matrix->elements;
+  out->rows       = matrix->rows;
+  out->columns    = matrix->columns;
+  out->row_stride = matrix->row_stride;
+  out->capacity   = matrix->capacity;
+}
+
+/*
+Summary: fill runtime-sized uint8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu8_fill(BMatrixNdu8 *out, uint8 value);
+
+/*
+Summary: identity set runtime-sized uint8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu8_identity_set(BMatrixNdu8 *out);
+
+/*
+Summary: add runtime-sized uint8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu8_add(const BMatrixNdConstu8 *a, const BMatrixNdConstu8 *b, BMatrixNdu8 *out);
+
+/*
+Summary: subtract runtime-sized uint8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu8_subtract(const BMatrixNdConstu8 *a, const BMatrixNdConstu8 *b, BMatrixNdu8 *out);
+
+/*
+Summary: multiply scalar runtime-sized uint8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu8_multiply_scalar(const BMatrixNdConstu8 *a, uint8 scalar, BMatrixNdu8 *out);
+
+/*
+Summary: multiply runtime-sized uint8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu8_multiply(const BMatrixNdConstu8 *a, const BMatrixNdConstu8 *b, BMatrixNdu8 *out);
+
+/*
+Summary: transpose runtime-sized uint8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu8_transpose(const BMatrixNdConstu8 *a, BMatrixNdu8 *out);
+
+/*
+Summary: trace get runtime-sized uint8 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu8_trace_get(const BMatrixNdConstu8 *a, uint8 *out);
+
+/*
+Summary: construct a checked BMatrixNdu16 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndu16_view_make(uint16 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, BMatrixNdu16 *out);
+
+/*
+Summary: construct a checked BMatrixNdConstu16 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndu16_const_view_make(const uint16 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                     BMatrixNdConstu16 *out);
+
+/*
+Summary: borrow a read-only descriptor from a BMatrixNdu16.
+Ownership: descriptors and underlying storage are borrowed.
+Errors: NULL matrix/out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrixndu16_read_view_get(const BMatrixNdu16 *matrix, BMatrixNdConstu16 *out) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
+
+  out->elements   = matrix->elements;
+  out->rows       = matrix->rows;
+  out->columns    = matrix->columns;
+  out->row_stride = matrix->row_stride;
+  out->capacity   = matrix->capacity;
+}
+
+/*
+Summary: fill runtime-sized uint16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu16_fill(BMatrixNdu16 *out, uint16 value);
+
+/*
+Summary: identity set runtime-sized uint16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu16_identity_set(BMatrixNdu16 *out);
+
+/*
+Summary: add runtime-sized uint16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu16_add(const BMatrixNdConstu16 *a, const BMatrixNdConstu16 *b, BMatrixNdu16 *out);
+
+/*
+Summary: subtract runtime-sized uint16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu16_subtract(const BMatrixNdConstu16 *a, const BMatrixNdConstu16 *b, BMatrixNdu16 *out);
+
+/*
+Summary: multiply scalar runtime-sized uint16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu16_multiply_scalar(const BMatrixNdConstu16 *a, uint16 scalar, BMatrixNdu16 *out);
+
+/*
+Summary: multiply runtime-sized uint16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu16_multiply(const BMatrixNdConstu16 *a, const BMatrixNdConstu16 *b, BMatrixNdu16 *out);
+
+/*
+Summary: transpose runtime-sized uint16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu16_transpose(const BMatrixNdConstu16 *a, BMatrixNdu16 *out);
+
+/*
+Summary: trace get runtime-sized uint16 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu16_trace_get(const BMatrixNdConstu16 *a, uint16 *out);
+
+/*
+Summary: construct a checked BMatrixNdu32 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndu32_view_make(uint32 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, BMatrixNdu32 *out);
+
+/*
+Summary: construct a checked BMatrixNdConstu32 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndu32_const_view_make(const uint32 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                     BMatrixNdConstu32 *out);
+
+/*
+Summary: borrow a read-only descriptor from a BMatrixNdu32.
+Ownership: descriptors and underlying storage are borrowed.
+Errors: NULL matrix/out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrixndu32_read_view_get(const BMatrixNdu32 *matrix, BMatrixNdConstu32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
+
+  out->elements   = matrix->elements;
+  out->rows       = matrix->rows;
+  out->columns    = matrix->columns;
+  out->row_stride = matrix->row_stride;
+  out->capacity   = matrix->capacity;
+}
+
+/*
+Summary: fill runtime-sized uint32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu32_fill(BMatrixNdu32 *out, uint32 value);
+
+/*
+Summary: identity set runtime-sized uint32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu32_identity_set(BMatrixNdu32 *out);
+
+/*
+Summary: add runtime-sized uint32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu32_add(const BMatrixNdConstu32 *a, const BMatrixNdConstu32 *b, BMatrixNdu32 *out);
+
+/*
+Summary: subtract runtime-sized uint32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu32_subtract(const BMatrixNdConstu32 *a, const BMatrixNdConstu32 *b, BMatrixNdu32 *out);
+
+/*
+Summary: multiply scalar runtime-sized uint32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu32_multiply_scalar(const BMatrixNdConstu32 *a, uint32 scalar, BMatrixNdu32 *out);
+
+/*
+Summary: multiply runtime-sized uint32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu32_multiply(const BMatrixNdConstu32 *a, const BMatrixNdConstu32 *b, BMatrixNdu32 *out);
+
+/*
+Summary: transpose runtime-sized uint32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu32_transpose(const BMatrixNdConstu32 *a, BMatrixNdu32 *out);
+
+/*
+Summary: trace get runtime-sized uint32 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu32_trace_get(const BMatrixNdConstu32 *a, uint32 *out);
+
+/*
+Summary: construct a checked BMatrixNdu64 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndu64_view_make(uint64 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, BMatrixNdu64 *out);
+
+/*
+Summary: construct a checked BMatrixNdConstu64 without allocating.
+Returns: BMS_INVALID_ARGUMENT for invalid spans; otherwise BMS_SUCCESS.
+Ownership: storage and out are borrowed; output is committed on success.
+Errors: NULL out asserts.
+*/
+extern BMathStatus blaze_matrixndu64_const_view_make(const uint64 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                     BMatrixNdConstu64 *out);
+
+/*
+Summary: borrow a read-only descriptor from a BMatrixNdu64.
+Ownership: descriptors and underlying storage are borrowed.
+Errors: NULL matrix/out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrixndu64_read_view_get(const BMatrixNdu64 *matrix, BMatrixNdConstu64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
+
+  out->elements   = matrix->elements;
+  out->rows       = matrix->rows;
+  out->columns    = matrix->columns;
+  out->row_stride = matrix->row_stride;
+  out->capacity   = matrix->capacity;
+}
+
+/*
+Summary: fill runtime-sized uint64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu64_fill(BMatrixNdu64 *out, uint64 value);
+
+/*
+Summary: identity set runtime-sized uint64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu64_identity_set(BMatrixNdu64 *out);
+
+/*
+Summary: add runtime-sized uint64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu64_add(const BMatrixNdConstu64 *a, const BMatrixNdConstu64 *b, BMatrixNdu64 *out);
+
+/*
+Summary: subtract runtime-sized uint64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu64_subtract(const BMatrixNdConstu64 *a, const BMatrixNdConstu64 *b, BMatrixNdu64 *out);
+
+/*
+Summary: multiply scalar runtime-sized uint64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu64_multiply_scalar(const BMatrixNdConstu64 *a, uint64 scalar, BMatrixNdu64 *out);
+
+/*
+Summary: multiply runtime-sized uint64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu64_multiply(const BMatrixNdConstu64 *a, const BMatrixNdConstu64 *b, BMatrixNdu64 *out);
+
+/*
+Summary: transpose runtime-sized uint64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu64_transpose(const BMatrixNdConstu64 *a, BMatrixNdu64 *out);
+
+/*
+Summary: trace get runtime-sized uint64 matrices.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: multiplication O(rows * inner * columns); other operations
+  O(logical elements) or O(diagonal length), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndu64_trace_get(const BMatrixNdConstu64 *a, uint64 *out);
+
+/*
+Summary: get packed elimination workspace capacity for real32.
+Description: dimension squared plus dimension * right_columns elements;
+  use right_columns == dimension for inverse, zero for determinant.
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT on zero/overflowing dimension.
+Ownership: out_count is borrowed and committed only on success.
+Errors: NULL out_count asserts.
+*/
+extern BMathStatus blaze_matrixndf32_workspace_count_get(uint32 dimension, uint32 right_columns, size_t *out_count);
+
+/*
+Summary: solve a runtime-sized square real32 matrix.
+Description:
+  Partial pivoting; solve supports multiple RHS columns. Workspace holds
+  packed copies and must be disjoint from input/output spans. Outputs
+  may overlap inputs and are committed only on success; scratch may
+  change on failure. Determinants use a scaled mantissa/exponent product
+  to avoid intermediate product overflow; singular determinants are zero.
+Returns: BMS_SUCCESS or a shape, workspace, overlap, singular, invalid,
+  or non-finite status. A finite determinant may underflow to zero.
+Ownership: all descriptors, scalar arrays and scratch are borrowed.
+Errors: NULL descriptors/output/workspace assert.
+Complexity: O(n^3 + n^2 * right_columns) time for elimination; workspace
+  capacity is supplied by workspace_count_get; no allocation or recursion.
+*/
+extern BMathStatus blaze_matrixndf32_solve(const BMatrixNdConstf32 *matrix, const BMatrixNdConstf32 *right, BMatrixNdf32 *out, real32 *workspace,
+                                           size_t workspace_count);
+
+/*
+Summary: invert a runtime-sized square real32 matrix.
+Description:
+  Partial pivoting; solve supports multiple RHS columns. Workspace holds
+  packed copies and must be disjoint from input/output spans. Outputs
+  may overlap inputs and are committed only on success; scratch may
+  change on failure. Determinants use a scaled mantissa/exponent product
+  to avoid intermediate product overflow; singular determinants are zero.
+Returns: BMS_SUCCESS or a shape, workspace, overlap, singular, invalid,
+  or non-finite status. A finite determinant may underflow to zero.
+Ownership: all descriptors, scalar arrays and scratch are borrowed.
+Errors: NULL descriptors/output/workspace assert.
+Complexity: O(n^3 + n^2 * right_columns) time for elimination; workspace
+  capacity is supplied by workspace_count_get; no allocation or recursion.
+*/
+extern BMathStatus blaze_matrixndf32_invert(const BMatrixNdConstf32 *matrix, BMatrixNdf32 *out, real32 *workspace, size_t workspace_count);
+
+/*
+Summary: determinant get a runtime-sized square real32 matrix.
+Description:
+  Partial pivoting; solve supports multiple RHS columns. Workspace holds
+  packed copies and must be disjoint from input/output spans. Outputs
+  may overlap inputs and are committed only on success; scratch may
+  change on failure. Determinants use a scaled mantissa/exponent product
+  to avoid intermediate product overflow; singular determinants are zero.
+Returns: BMS_SUCCESS or a shape, workspace, overlap, singular, invalid,
+  or non-finite status. A finite determinant may underflow to zero.
+Ownership: all descriptors, scalar arrays and scratch are borrowed.
+Errors: NULL descriptors/output/workspace assert.
+Complexity: O(n^3 + n^2 * right_columns) time for elimination; workspace
+  capacity is supplied by workspace_count_get; no allocation or recursion.
+*/
+extern BMathStatus blaze_matrixndf32_determinant_get(const BMatrixNdConstf32 *matrix, real32 *out, real32 *workspace, size_t workspace_count);
+
+/*
+Summary: get packed elimination workspace capacity for real64.
+Description: dimension squared plus dimension * right_columns elements;
+  use right_columns == dimension for inverse, zero for determinant.
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT on zero/overflowing dimension.
+Ownership: out_count is borrowed and committed only on success.
+Errors: NULL out_count asserts.
+*/
+extern BMathStatus blaze_matrixndf64_workspace_count_get(uint32 dimension, uint32 right_columns, size_t *out_count);
+
+/*
+Summary: solve a runtime-sized square real64 matrix.
+Description:
+  Partial pivoting; solve supports multiple RHS columns. Workspace holds
+  packed copies and must be disjoint from input/output spans. Outputs
+  may overlap inputs and are committed only on success; scratch may
+  change on failure. Determinants use a scaled mantissa/exponent product
+  to avoid intermediate product overflow; singular determinants are zero.
+Returns: BMS_SUCCESS or a shape, workspace, overlap, singular, invalid,
+  or non-finite status. A finite determinant may underflow to zero.
+Ownership: all descriptors, scalar arrays and scratch are borrowed.
+Errors: NULL descriptors/output/workspace assert.
+Complexity: O(n^3 + n^2 * right_columns) time for elimination; workspace
+  capacity is supplied by workspace_count_get; no allocation or recursion.
+*/
+extern BMathStatus blaze_matrixndf64_solve(const BMatrixNdConstf64 *matrix, const BMatrixNdConstf64 *right, BMatrixNdf64 *out, real64 *workspace,
+                                           size_t workspace_count);
+
+/*
+Summary: invert a runtime-sized square real64 matrix.
+Description:
+  Partial pivoting; solve supports multiple RHS columns. Workspace holds
+  packed copies and must be disjoint from input/output spans. Outputs
+  may overlap inputs and are committed only on success; scratch may
+  change on failure. Determinants use a scaled mantissa/exponent product
+  to avoid intermediate product overflow; singular determinants are zero.
+Returns: BMS_SUCCESS or a shape, workspace, overlap, singular, invalid,
+  or non-finite status. A finite determinant may underflow to zero.
+Ownership: all descriptors, scalar arrays and scratch are borrowed.
+Errors: NULL descriptors/output/workspace assert.
+Complexity: O(n^3 + n^2 * right_columns) time for elimination; workspace
+  capacity is supplied by workspace_count_get; no allocation or recursion.
+*/
+extern BMathStatus blaze_matrixndf64_invert(const BMatrixNdConstf64 *matrix, BMatrixNdf64 *out, real64 *workspace, size_t workspace_count);
+
+/*
+Summary: determinant get a runtime-sized square real64 matrix.
+Description:
+  Partial pivoting; solve supports multiple RHS columns. Workspace holds
+  packed copies and must be disjoint from input/output spans. Outputs
+  may overlap inputs and are committed only on success; scratch may
+  change on failure. Determinants use a scaled mantissa/exponent product
+  to avoid intermediate product overflow; singular determinants are zero.
+Returns: BMS_SUCCESS or a shape, workspace, overlap, singular, invalid,
+  or non-finite status. A finite determinant may underflow to zero.
+Ownership: all descriptors, scalar arrays and scratch are borrowed.
+Errors: NULL descriptors/output/workspace assert.
+Complexity: O(n^3 + n^2 * right_columns) time for elimination; workspace
+  capacity is supplied by workspace_count_get; no allocation or recursion.
+*/
+extern BMathStatus blaze_matrixndf64_determinant_get(const BMatrixNdConstf64 *matrix, real64 *out, real64 *workspace, size_t workspace_count);
+
+/*
+Summary: dispatch blaze_matrixndf_view_make in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_view_make(f_real *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                                BMatrixNdf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_view_make(elements, rows, columns, row_stride, capacity, out);
+#else
+  return blaze_matrixndf32_view_make(elements, rows, columns, row_stride, capacity, out);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_const_view_make in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_const_view_make(const f_real *elements, uint32 rows, uint32 columns, size_t row_stride,
+                                                                      size_t capacity, BMatrixNdConstf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_const_view_make(elements, rows, columns, row_stride, capacity, out);
+#else
+  return blaze_matrixndf32_const_view_make(elements, rows, columns, row_stride, capacity, out);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_fill in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_fill(BMatrixNdf *out, f_real value) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_fill(out, value);
+#else
+  return blaze_matrixndf32_fill(out, value);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_identity_set in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_identity_set(BMatrixNdf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_identity_set(out);
+#else
+  return blaze_matrixndf32_identity_set(out);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_add in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_add(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_add(a, b, out);
+#else
+  return blaze_matrixndf32_add(a, b, out);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_subtract in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_subtract(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_subtract(a, b, out);
+#else
+  return blaze_matrixndf32_subtract(a, b, out);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_multiply_scalar in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_multiply_scalar(const BMatrixNdConstf *a, f_real scalar, BMatrixNdf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_multiply_scalar(a, scalar, out);
+#else
+  return blaze_matrixndf32_multiply_scalar(a, scalar, out);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_multiply in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_multiply(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_multiply(a, b, out);
+#else
+  return blaze_matrixndf32_multiply(a, b, out);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_transpose in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_transpose(const BMatrixNdConstf *a, BMatrixNdf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_transpose(a, out);
+#else
+  return blaze_matrixndf32_transpose(a, out);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_trace_get in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_trace_get(const BMatrixNdConstf *a, f_real *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_trace_get(a, out);
+#else
+  return blaze_matrixndf32_trace_get(a, out);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_workspace_count_get in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_workspace_count_get(uint32 dimension, uint32 right_columns, size_t *out_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_workspace_count_get(dimension, right_columns, out_count);
+#else
+  return blaze_matrixndf32_workspace_count_get(dimension, right_columns, out_count);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_solve in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_solve(const BMatrixNdConstf *matrix, const BMatrixNdConstf *right, BMatrixNdf *out,
+                                                            f_real *workspace, size_t workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_solve(matrix, right, out, workspace, workspace_count);
+#else
+  return blaze_matrixndf32_solve(matrix, right, out, workspace, workspace_count);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_invert in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_invert(const BMatrixNdConstf *matrix, BMatrixNdf *out, f_real *workspace,
+                                                             size_t workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_invert(matrix, out, workspace, workspace_count);
+#else
+  return blaze_matrixndf32_invert(matrix, out, workspace, workspace_count);
+#endif
+}
+
+/*
+Summary: dispatch blaze_matrixndf_determinant_get in the configured floating precision.
+Returns: the fixed-width operation status; see the nD view contract.
+Ownership: pointers are borrowed.
+Errors: NULL descriptors/output/workspace assert as in the target operation.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_determinant_get(const BMatrixNdConstf *matrix, f_real *out, f_real *workspace,
+                                                                      size_t workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_determinant_get(matrix, out, workspace, workspace_count);
+#else
+  return blaze_matrixndf32_determinant_get(matrix, out, workspace, workspace_count);
+#endif
+}
+
+/*
+Summary: borrow a read-only descriptor in the configured precision.
+Ownership: descriptors/storage are borrowed.
+Errors: NULL descriptors assert.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrixndf_read_view_get(const BMatrixNdf *matrix, BMatrixNdConstf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  blaze_matrixndf64_read_view_get(matrix, out);
+#else
+  blaze_matrixndf32_read_view_get(matrix, out);
+#endif
+}
+
+/* Configurable precision routes through the fixed-width implementation. */
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+typedef BFunctionf64         BFunctionf;
+typedef BCalculusResultf64   BCalculusResultf;
+typedef BCalculusIntervalf64 BCalculusIntervalf;
+#else
+typedef BFunctionf32         BFunctionf;
+typedef BCalculusResultf32   BCalculusResultf;
+typedef BCalculusIntervalf32 BCalculusIntervalf;
+#endif
+
+/*
+Summary: estimate a first or second derivative with Richardson refinement.
+Description:
+  order is 1 or 2; step is finite and positive. Uses at most 12
+  central-difference levels, two samples each, plus one for order 2.
+  Refinement stops at the requested tolerance, evaluation budget, or roundoff.
+Returns: a BMathStatus; see the shared numerical-calculus contract.
+Ownership: pointers are borrowed; workspace and out must be disjoint.
+Errors: NULL function/out (or integration workspace) asserts.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_calculus_differentiate(BFunctionf *function, const void *context, f_real x, f_real step, uint32 order,
+                                                                   f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
+                                                                   BCalculusResultf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_calculus_differentiatef64(function, context, x, step, order, absolute_tolerance, relative_tolerance, maximum_evaluations, out);
+#else
+  return blaze_calculus_differentiatef32(function, context, x, step, order, absolute_tolerance, relative_tolerance, maximum_evaluations, out);
+#endif
+}
+
+/*
+Summary: integrate over finite bounds with adaptive Gauss-Kronrod 7/15.
+Description:
+  Reversed bounds negate the answer; equal bounds require no samples.
+  Each initial interval costs 15 evaluations and a split costs 30.
+  workspace_count must be positive. A max-error heap selects refinements
+  in O(log workspace_count). Nodes are interior in exact arithmetic;
+  floating rounding can place a sample on an endpoint.
+  This is a finite-interval quadrature, not a singularity certification.
+Returns: a BMathStatus; see the shared numerical-calculus contract.
+Ownership: pointers are borrowed; workspace and out must be disjoint.
+Errors: NULL function/out (or integration workspace) asserts.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_calculus_integrate(BFunctionf *function, const void *context, f_real left, f_real right,
+                                                               f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
+                                                               BCalculusResultf *out, BCalculusIntervalf *workspace, uint32 workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_calculus_integratef64(function, context, left, right, absolute_tolerance, relative_tolerance, maximum_evaluations, out, workspace,
+                                     workspace_count);
+#else
+  return blaze_calculus_integratef32(function, context, left, right, absolute_tolerance, relative_tolerance, maximum_evaluations, out, workspace,
+                                     workspace_count);
+#endif
+}
+
+/*
+Summary: find a bracketed real root with safeguarded secant and bisection.
+Description:
+  Requires a continuous function with opposite endpoint signs or an
+  endpoint root. Each refinement costs one sample. On success the root
+  lies within absolute_error of value, subject to the continuity premise.
+  Absolute tolerance has x units and relative tolerance scales with x.
+Returns: a BMathStatus; see the shared numerical-calculus contract.
+Ownership: pointers are borrowed; workspace and out must be disjoint.
+Errors: NULL function/out (or integration workspace) asserts.
+*/
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_calculus_root_find(BFunctionf *function, const void *context, f_real left, f_real right,
+                                                               f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
+                                                               BCalculusResultf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_calculus_root_findf64(function, context, left, right, absolute_tolerance, relative_tolerance, maximum_evaluations, out);
+#else
+  return blaze_calculus_root_findf32(function, context, left, right, absolute_tolerance, relative_tolerance, maximum_evaluations, out);
+#endif
 }
 
 /* -------------------------------------------------------------------------- */

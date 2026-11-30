@@ -112,38 +112,48 @@ BLAZE_NUMERICS_<name>, the last in f_real precision.
 /* NUMERICS                                                                   */
 /* -------------------------------------------------------------------------- */
 
+/*
+The compiler's own forms expand inline under every C standard, where the library
+names would call libm in C89 mode.
+*/
+#ifdef __GNUC__
+#  define BLAZE_NUMERICS_MATH(name) __builtin_##name
+#else
+#  define BLAZE_NUMERICS_MATH(name) name
+#endif
+
 /* --- Unary functions --- */
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fabs(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
-  return fabs(value);
+  return BLAZE_NUMERICS_MATH(fabs)(value);
 #else
-  return fabsf(value);
+  return BLAZE_NUMERICS_MATH(fabsf)(value);
 #endif
 }
 
 static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fabsf32(real32 value) {
-  return fabsf(value);
+  return BLAZE_NUMERICS_MATH(fabsf)(value);
 }
 
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fabsf64(real64 value) {
-  return fabs(value);
+  return BLAZE_NUMERICS_MATH(fabs)(value);
 }
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sqrt(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
-  return sqrt(value);
+  return BLAZE_NUMERICS_MATH(sqrt)(value);
 #else
-  return sqrtf(value);
+  return BLAZE_NUMERICS_MATH(sqrtf)(value);
 #endif
 }
 
 static NEXUS_MAYBE_UNUSED real32 blaze_numerics_sqrtf32(real32 value) {
-  return sqrtf(value);
+  return BLAZE_NUMERICS_MATH(sqrtf)(value);
 }
 
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_sqrtf64(real64 value) {
-  return sqrt(value);
+  return BLAZE_NUMERICS_MATH(sqrt)(value);
 }
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_cbrt(f_real value) {
@@ -164,98 +174,107 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_cbrtf64(real64 value) {
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_ceil(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
-  return ceil(value);
+  return BLAZE_NUMERICS_MATH(ceil)(value);
 #else
-  return ceilf(value);
+  return BLAZE_NUMERICS_MATH(ceilf)(value);
 #endif
 }
 
 static NEXUS_MAYBE_UNUSED real32 blaze_numerics_ceilf32(real32 value) {
-  return ceilf(value);
+  return BLAZE_NUMERICS_MATH(ceilf)(value);
 }
 
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_ceilf64(real64 value) {
-  return ceil(value);
+  return BLAZE_NUMERICS_MATH(ceil)(value);
 }
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_floor(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
-  return floor(value);
+  return BLAZE_NUMERICS_MATH(floor)(value);
 #else
-  return floorf(value);
+  return BLAZE_NUMERICS_MATH(floorf)(value);
 #endif
 }
 
 static NEXUS_MAYBE_UNUSED real32 blaze_numerics_floorf32(real32 value) {
-  return floorf(value);
+  return BLAZE_NUMERICS_MATH(floorf)(value);
 }
 
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_floorf64(real64 value) {
-  return floor(value);
+  return BLAZE_NUMERICS_MATH(floor)(value);
 }
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_trunc(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
-  return trunc(value);
+  return BLAZE_NUMERICS_MATH(trunc)(value);
 #else
-  return truncf(value);
+  return BLAZE_NUMERICS_MATH(truncf)(value);
 #endif
 }
 
 static NEXUS_MAYBE_UNUSED real32 blaze_numerics_truncf32(real32 value) {
-  return truncf(value);
+  return BLAZE_NUMERICS_MATH(truncf)(value);
 }
 
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_truncf64(real64 value) {
-  return trunc(value);
+  return BLAZE_NUMERICS_MATH(trunc)(value);
+}
+
+static NEXUS_MAYBE_UNUSED real32 blaze_numerics_roundf32(real32 value) {
+#if defined(__GNUC__) && __FLT_EVAL_METHOD__ == 0
+  /* Adding the largest value below a half, away from zero, then truncating rounds halves away from zero. */
+  return __builtin_truncf(value + __builtin_copysignf(0.49999997F, value));
+#else
+  return roundf(value);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_roundf64(real64 value) {
+#if defined(__GNUC__) && __FLT_EVAL_METHOD__ == 0
+  return __builtin_trunc(value + __builtin_copysign(0.49999999999999994, value));
+#else
+  return round(value);
+#endif
 }
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_round(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
-  return round(value);
+  return blaze_numerics_roundf64(value);
 #else
-  return roundf(value);
+  return blaze_numerics_roundf32(value);
 #endif
-}
-
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_roundf32(real32 value) {
-  return roundf(value);
-}
-
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_roundf64(real64 value) {
-  return round(value);
 }
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_nearbyint(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
-  return nearbyint(value);
+  return BLAZE_NUMERICS_MATH(nearbyint)(value);
 #else
-  return nearbyintf(value);
+  return BLAZE_NUMERICS_MATH(nearbyintf)(value);
 #endif
 }
 
 static NEXUS_MAYBE_UNUSED real32 blaze_numerics_nearbyintf32(real32 value) {
-  return nearbyintf(value);
+  return BLAZE_NUMERICS_MATH(nearbyintf)(value);
 }
 
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_nearbyintf64(real64 value) {
-  return nearbyint(value);
+  return BLAZE_NUMERICS_MATH(nearbyint)(value);
 }
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_rint(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
-  return rint(value);
+  return BLAZE_NUMERICS_MATH(rint)(value);
 #else
-  return rintf(value);
+  return BLAZE_NUMERICS_MATH(rintf)(value);
 #endif
 }
 
 static NEXUS_MAYBE_UNUSED real32 blaze_numerics_rintf32(real32 value) {
-  return rintf(value);
+  return BLAZE_NUMERICS_MATH(rintf)(value);
 }
 
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_rintf64(real64 value) {
-  return rint(value);
+  return BLAZE_NUMERICS_MATH(rint)(value);
 }
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_exp(f_real value) {
@@ -708,36 +727,53 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_remainderf64(real64 left, real64
   return remainder(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmin(f_real left, f_real right) {
-#if NEXUS_FLOAT_DOUBLE_PRECISION
-  return fmin(left, right);
+static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fminf32(real32 left, real32 right) {
+#ifdef __GNUC__
+  /* NaN stands for a missing operand, and equal operands give the second, as in glibc. */
+  return left < right || __builtin_isnan(right) ? left : right;
 #else
   return fminf(left, right);
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fminf32(real32 left, real32 right) {
-  return fminf(left, right);
-}
-
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fminf64(real64 left, real64 right) {
+#ifdef __GNUC__
+  return left < right || __builtin_isnan(right) ? left : right;
+#else
   return fmin(left, right);
+#endif
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmax(f_real left, f_real right) {
+static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmin(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
-  return fmax(left, right);
+  return blaze_numerics_fminf64(left, right);
 #else
-  return fmaxf(left, right);
+  return blaze_numerics_fminf32(left, right);
 #endif
 }
 
 static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fmaxf32(real32 left, real32 right) {
+#ifdef __GNUC__
+  return left > right || __builtin_isnan(right) ? left : right;
+#else
   return fmaxf(left, right);
+#endif
 }
 
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fmaxf64(real64 left, real64 right) {
+#ifdef __GNUC__
+  return left > right || __builtin_isnan(right) ? left : right;
+#else
   return fmax(left, right);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmax(f_real left, f_real right) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_numerics_fmaxf64(left, right);
+#else
+  return blaze_numerics_fmaxf32(left, right);
+#endif
 }
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fdim(f_real left, f_real right) {
@@ -758,18 +794,18 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fdimf64(real64 left, real64 righ
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_copysign(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
-  return copysign(left, right);
+  return BLAZE_NUMERICS_MATH(copysign)(left, right);
 #else
-  return copysignf(left, right);
+  return BLAZE_NUMERICS_MATH(copysignf)(left, right);
 #endif
 }
 
 static NEXUS_MAYBE_UNUSED real32 blaze_numerics_copysignf32(real32 left, real32 right) {
-  return copysignf(left, right);
+  return BLAZE_NUMERICS_MATH(copysignf)(left, right);
 }
 
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_copysignf64(real64 left, real64 right) {
-  return copysign(left, right);
+  return BLAZE_NUMERICS_MATH(copysign)(left, right);
 }
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_nextafter(f_real left, f_real right) {
@@ -792,18 +828,18 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_nextafterf64(real64 left, real64
 
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fma(f_real a, f_real b, f_real c) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
-  return fma(a, b, c);
+  return BLAZE_NUMERICS_MATH(fma)(a, b, c);
 #else
-  return fmaf(a, b, c);
+  return BLAZE_NUMERICS_MATH(fmaf)(a, b, c);
 #endif
 }
 
 static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fmaf32(real32 a, real32 b, real32 c) {
-  return fmaf(a, b, c);
+  return BLAZE_NUMERICS_MATH(fmaf)(a, b, c);
 }
 
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fmaf64(real64 a, real64 b, real64 c) {
-  return fma(a, b, c);
+  return BLAZE_NUMERICS_MATH(fma)(a, b, c);
 }
 
 /* --- Minimum, maximum, and clamp --- */
@@ -2165,7 +2201,7 @@ static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_divide(BComplex64 a, BCompl
 
   NEXUS_PROGRAM_PRECONDITION(b.real != 0.0 || b.imaginary != 0.0, "Complex division by zero");
 
-  if (fabs(b.real) >= fabs(b.imaginary)) {
+  if (blaze_numerics_fabsf64(b.real) >= blaze_numerics_fabsf64(b.imaginary)) {
     ratio       = b.imaginary / b.real;
     denominator = b.real + (b.imaginary * ratio);
 

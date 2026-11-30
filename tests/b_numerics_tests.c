@@ -67,6 +67,94 @@
     } while (0)
 #endif
 
+typedef real32 (*BlazeTestUnary32)(real32);
+typedef real64 (*BlazeTestUnary64)(real64);
+typedef real32 (*BlazeTestBinary32)(real32, real32);
+typedef real64 (*BlazeTestBinary64)(real64, real64);
+
+/* Equal bits, or both without a value. */
+static boolean blaze_test_same32(real32 first, real32 second) {
+  return (isnan(first) && isnan(second)) || nexus_memory_bytes_equal(&first, &second, NEXUS_SIZEOF(first));
+}
+
+static boolean blaze_test_same64(real64 first, real64 second) {
+  return (isnan(first) && isnan(second)) || nexus_memory_bytes_equal(&first, &second, NEXUS_SIZEOF(first));
+}
+
+/*
+The helpers that expand inline give what the library gives, on edge values and a
+spread of bit patterns. The library is reached through pointers, so the compiler
+cannot expand or fold its calls. Signaling NaNs are left out: minimum and
+maximum treat them as quiet.
+*/
+static int blaze_test_inline_math(void) {
+  static const real64 edges[]                      = {0.0,      -0.0,      0.25,     -0.25,      0.5,        -0.5,        0.49999999999999994,
+                                                      1.5,      -1.5,      2.5,      -2.5,       8388607.5,  -8388608.5,  4503599627370495.5,
+                                                      1.0e300,  -1.0e-300, 5.0e-324, 0.49999997, 0.50000006, -0.49999997, 3.4028234e38,
+                                                      INFINITY, -INFINITY, NAN,      1.0,        -1.0,       123456.75,   -987654.125};
+  static const BlazeTestUnary32 volatile unary32[] = {fabsf, sqrtf, ceilf, floorf, truncf, roundf, nearbyintf, rintf};
+  static const BlazeTestUnary64 volatile unary64[] = {fabs, sqrt, ceil, floor, trunc, round, nearbyint, rint};
+  static const BlazeTestUnary32 helpers32[] = {blaze_numerics_fabsf32,  blaze_numerics_sqrtf32,  blaze_numerics_ceilf32,      blaze_numerics_floorf32,
+                                               blaze_numerics_truncf32, blaze_numerics_roundf32, blaze_numerics_nearbyintf32, blaze_numerics_rintf32};
+  static const BlazeTestUnary64 helpers64[] = {blaze_numerics_fabsf64,  blaze_numerics_sqrtf64,  blaze_numerics_ceilf64,      blaze_numerics_floorf64,
+                                               blaze_numerics_truncf64, blaze_numerics_roundf64, blaze_numerics_nearbyintf64, blaze_numerics_rintf64};
+  static const BlazeTestBinary32 volatile binary32[] = {fminf, fmaxf, copysignf};
+  static const BlazeTestBinary64 volatile binary64[] = {fmin, fmax, copysign};
+  static const BlazeTestBinary32 pair_helpers32[]    = {blaze_numerics_fminf32, blaze_numerics_fmaxf32, blaze_numerics_copysignf32};
+  static const BlazeTestBinary64 pair_helpers64[]    = {blaze_numerics_fminf64, blaze_numerics_fmaxf64, blaze_numerics_copysignf64};
+  uint64                         state;
+  real64                         first;
+  real64                         second;
+  real32                         small;
+  real32                         other;
+  uint32                         round;
+  uint32                         index;
+  uint32                         edge_count;
+
+  edge_count = (uint32)(sizeof(edges) / sizeof(edges[0]));
+  state      = 0x9E3779B97F4A7C15ULL;
+
+  for (round = 0U; round < 200000U + (edge_count * edge_count); round++) {
+    state ^= state << 13U;
+    state ^= state >> 7U;
+    state ^= state << 17U;
+
+    if (round < edge_count * edge_count) {
+      first  = edges[round / edge_count];
+      second = edges[round % edge_count];
+    } else {
+      nexus_memory_bytes_copy(&state, &first, NEXUS_SIZEOF(first));
+      second = (real64)((int64)(state % 4001U) - 2000) * 0.25;
+      first  = (round % 3U) == 0U ? second + ((state & 1U) != 0U ? 1.0e-9 : 0.0) : first;
+      second = (round % 5U) == 0U ? -first : second;
+    }
+
+    /* A signaling NaN has the highest mantissa bit clear; quiet ones come from the edges. */
+    if (isnan(first) || isnan(second)) {
+      first  = isnan(first) ? (real64)NAN : first;
+      second = isnan(second) ? (real64)NAN : second;
+    }
+
+    small = (real32)first;
+    other = (real32)second;
+
+    for (index = 0U; index < 8U; index++) {
+      BLAZE_TEST_REQUIRE(blaze_test_same32(helpers32[index](small), unary32[index](small)));
+      BLAZE_TEST_REQUIRE(blaze_test_same64(helpers64[index](first), unary64[index](first)));
+    }
+
+    for (index = 0U; index < 3U; index++) {
+      BLAZE_TEST_REQUIRE(blaze_test_same32(pair_helpers32[index](small, other), binary32[index](small, other)));
+      BLAZE_TEST_REQUIRE(blaze_test_same64(pair_helpers64[index](first, second), binary64[index](first, second)));
+    }
+
+    BLAZE_TEST_REQUIRE(blaze_test_same32(blaze_numerics_fmaf32(small, other, small), fmaf(small, other, small)));
+    BLAZE_TEST_REQUIRE(blaze_test_same64(blaze_numerics_fmaf64(first, second, first), fma(first, second, first)));
+  }
+
+  return 0;
+}
+
 int main(void) {
   uint128 zero;
   uint128 word_end;
@@ -76,6 +164,10 @@ int main(void) {
   uint64  large;
   int     evaluations;
   int32   evaluated_result;
+
+  if (blaze_test_inline_math() != 0) {
+    return 1;
+  }
 
   /* The constants agree with each other and with the functions, in every precision. */
   BLAZE_TEST_REQUIRE(BLAZE_NUMERICS_TAU_F64 == 2.0 * BLAZE_NUMERICS_PI_F64);

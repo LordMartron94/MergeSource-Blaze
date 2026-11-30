@@ -6,6 +6,11 @@ primitive), in `blaze.h`.
 
 ## Numerics
 
+Absolute value, square root, rounding, sign copying, fused multiply-add,
+minimum and maximum expand inline under GCC and Clang, in C89 mode too, and give
+the C library's results; only signaling NaNs differ, which minimum and maximum
+treat as quiet.
+
 `blaze_numerics_min`, `blaze_numerics_max`, and `blaze_numerics_clamp` operate
 on `f_real`. Append `f32` / `f64`, `i8` / `i16` / `i32` / `i64`,
 `u8` / `u16` / `u32` / `u64` / `u128`, or `ilarge` / `ularge` for the

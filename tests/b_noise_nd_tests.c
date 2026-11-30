@@ -540,11 +540,133 @@ static void b_noise_nd_test_voronoi(void) {
                               "Failed ND Voronoi search modified output");
 }
 
+static real64 b_noise_nd_test_manhattan(const real64 *displacements, uint_large dimensions, void *user_data) {
+  real64     sum;
+  uint_large axis;
+
+  (void)user_data;
+  sum = 0.0;
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    sum += blaze_numerics_fabsf64(displacements[axis]);
+  }
+
+  return sum;
+}
+
+/* Zero jitter puts every feature at its cell center, so sampling a cell's center names that cell's feature. */
+static uint64 b_noise_nd_test_cell_identifier(const BNoiseGenerator *generator, const int32 *cell, uint_large dimensions,
+                                              BNoiseWorkspace *workspace) {
+  BNoiseVoronoiFeatureNd nearest;
+  NexusError            *error;
+  real64                 center[40];
+  real64                 displacements[40];
+  uint_large             axis;
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    center[axis] = (real64)cell[axis] + 0.5;
+  }
+
+  error = blaze_noise_voronoi_generate_nd(generator, center, dimensions, BNDM_EUCLIDEAN, 2.0, 1U, 1U, &nearest, displacements, 40U, workspace);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && nearest.distance == 0.0, "A cell center must find its own feature");
+
+  return nearest.identifier;
+}
+
+/*
+Equal distances rank by shell, then by lexicographic cell offset, however many slabs the search skips. With zero jitter
+a lattice corner is equidistant from 2^n cells, and a cell center from its 2n face neighbours.
+*/
+static void b_noise_nd_test_voronoi_ties(void) {
+  static const uint_large dimension_counts[] = {1U, 2U, 4U};
+  BNoiseGenerator         generator;
+  BNoiseWorkspace         workspace;
+  BNoiseVoronoiFeatureNd  features[BLAZE_NOISE_VORONOI_RANK_MAX];
+  NexusError             *error;
+  real64                  reals[12U * 40U];
+  int64                   integers[3U * 40U];
+  real64                  coordinates[40];
+  real64                  displacements[40U * BLAZE_NOISE_VORONOI_RANK_MAX];
+  int32                   cell[40];
+  uint_large              dimensions;
+  uint_large              axis;
+  uint_large              count_index;
+  uint32                  method;
+  uint32                  rank;
+  uint32                  count;
+  uint32                  limit;
+
+  workspace.real_values      = reals;
+  workspace.real_capacity    = NEXUS_ARRAY_SIZE_ELEMENTS(reals);
+  workspace.integer_values   = integers;
+  workspace.integer_capacity = NEXUS_ARRAY_SIZE_ELEMENTS(integers);
+  blaze_noise_voronoi_initialize(&generator, 23U);
+  error = blaze_noise_voronoi_jitter_set(&generator, 0.0);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Zero jitter was rejected");
+
+  for (count_index = 0U; count_index < NEXUS_ARRAY_SIZE_ELEMENTS(dimension_counts); count_index++) {
+    dimensions = dimension_counts[count_index];
+    limit      = 1U << (uint32)dimensions;
+    limit      = limit < BLAZE_NOISE_VORONOI_RANK_MAX ? limit : BLAZE_NOISE_VORONOI_RANK_MAX;
+
+    for (axis = 0U; axis < dimensions; axis++) {
+      coordinates[axis] = 0.0;
+    }
+
+    for (count = 1U; count <= limit; count++) {
+      for (method = 0U; method < (uint32)BNDM_COUNT; method++) {
+        error = blaze_noise_voronoi_generate_nd(&generator, coordinates, dimensions, (BNoiseDistanceMethod)method, 3.0, 6U, count, features,
+                                                displacements, NEXUS_ARRAY_SIZE_ELEMENTS(displacements), &workspace);
+        NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Corner tie search failed");
+
+        for (rank = 0U; rank < count; rank++) {
+          /* The origin cell first, then the neighbours with offsets in {-1, 0}, the first axis most significant. */
+          for (axis = 0U; axis < dimensions; axis++) {
+            cell[axis] = rank != 0U && (((rank - 1U) >> (uint32)(dimensions - 1U - axis)) & 1U) == 0U ? -1 : 0;
+          }
+
+          NEXUS_PROGRAM_ASSERT_ALWAYS(features[rank].identifier == b_noise_nd_test_cell_identifier(&generator, cell, dimensions, &workspace),
+                                      "Equal N-dimensional distances left canonical order");
+        }
+      }
+    }
+  }
+
+  /* Forty dimensions: only skipping slabs makes the 3^40 neighbourhood searchable at all. */
+  dimensions = 40U;
+
+  for (axis = 0U; axis < dimensions; axis++) {
+    coordinates[axis] = 0.5;
+  }
+
+  for (method = 0U; method < 2U; method++) {
+    if (method == 0U) {
+      error = blaze_noise_voronoi_generate_nd(&generator, coordinates, dimensions, BNDM_EUCLIDEAN, 2.0, 2U, 4U, features, displacements,
+                                              NEXUS_ARRAY_SIZE_ELEMENTS(displacements), &workspace);
+    } else {
+      error = blaze_noise_voronoi_generate_custom_nd(&generator, coordinates, dimensions, b_noise_nd_test_manhattan, b_noise_nd_test_manhattan, NULL,
+                                                     2U, 4U, features, displacements, NEXUS_ARRAY_SIZE_ELEMENTS(displacements), &workspace);
+    }
+
+    NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "High-dimensional tie search failed");
+
+    for (rank = 0U; rank < 4U; rank++) {
+      for (axis = 0U; axis < dimensions; axis++) {
+        cell[axis] = rank != 0U && axis == (uint_large)(rank - 1U) ? -1 : 0;
+      }
+
+      NEXUS_PROGRAM_ASSERT_ALWAYS(features[rank].identifier == b_noise_nd_test_cell_identifier(&generator, cell, dimensions, &workspace),
+                                  "High-dimensional ties left canonical order");
+    }
+  }
+}
+
 int main(void) {
   b_noise_nd_test_lattice();
   b_noise_nd_test_value_reference();
   b_noise_nd_test_continuity();
   b_noise_nd_test_voronoi();
+  b_noise_nd_test_voronoi_ties();
 
   return 0;
 }

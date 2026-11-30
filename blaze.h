@@ -4839,6 +4839,9 @@ Description:
   Per-cell and outside-shell bounds prove the global F1..F_feature_count
   result; a fixed radius alone is not assumed sufficient for arbitrary
   metrics. No approximate or partial result is returned on exhaustion.
+  lower_bound is also asked about whole rows and planes of cells, with a zero
+  minimum on each axis left free, and a bound at or above the worst kept
+  distance skips them all.
   max_search_radius is in [1, INT32_MAX_VAL-1], measured in integer cells.
   Floors must fit int64 and leave that many cells of margin at both limits.
   A valid but weak bound, including a constant zero, may exhaust the limit.
@@ -5119,7 +5122,12 @@ Description:
   search proofs follow the existing 3D APIs. At dimension 3 the same callback
   metric and radius reproduce the old search. Displacements are rank-major:
   out_displacements[rank*dimensions + axis]. No dimension cap is imposed.
-  Each shell visits O((2*radius+1)^dimensions) cells in the worst case.
+  Each shell visits O((2*radius+1)^dimensions) cells in the worst case. As in
+  the 3D custom search, callbacks must be pure and an invalid result is only
+  reported where measured. lower_bound is also asked about groups of cells
+  sharing their leading axes, with a zero minimum on each axis left free, and
+  a bound at or above the worst kept distance skips the whole group, so a
+  tight bound pays off more the more dimensions there are.
 Params: coordinates  dimensions borrowed finite positions with int64 floors
   distance, lower_bound  required borrowed callbacks
   user_data  borrowed callback context; may be NULL

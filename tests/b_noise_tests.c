@@ -738,6 +738,72 @@ static void b_noise_test_voronoi_jitter(void) {
   NEXUS_PROGRAM_ASSERT_ALWAYS(generator._noise_generator_data._voronoi._jitter == 0.0, "Rejected jitter changed generator state");
 }
 
+/* Zero jitter puts every feature at its cell center, so sampling a center names that cell's feature. */
+static uint64 b_noise_test_voronoi_cell_identifier(const BNoiseGenerator *generator, const int32 cell[3]) {
+  BNoiseVoronoiFeature nearest;
+  NexusError          *error;
+
+  error =
+      blaze_noise_voronoi_generate(generator, (real64)cell[0] + 0.5, (real64)cell[1] + 0.5, (real64)cell[2] + 0.5, BNDM_EUCLIDEAN, 2.0, 1U, &nearest);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && nearest.distance == 0.0, "A cell center must find its own feature");
+
+  return nearest.identifier;
+}
+
+static void b_noise_test_voronoi_ranks_match(const BNoiseGenerator *generator, const BNoiseVoronoiFeature *features, const int32 cells[][3],
+                                             uint32 feature_count) {
+  uint32 rank;
+
+  for (rank = 0U; rank < feature_count; rank++) {
+    NEXUS_PROGRAM_ASSERT_ALWAYS(features[rank].identifier == b_noise_test_voronoi_cell_identifier(generator, cells[rank]),
+                                "Equal Voronoi distances left canonical order");
+  }
+}
+
+/*
+Equal distances rank by shell, then by lexicographic cell offset, whatever order the search visits cells in. With zero
+jitter a lattice corner is equidistant from eight cells, and a cell center ties whole rings of neighbours.
+*/
+static void b_noise_test_voronoi_ties(void) {
+  static const int32 corner_cells[8][3] = {{0, 0, 0}, {-1, -1, -1}, {-1, -1, 0}, {-1, 0, -1}, {-1, 0, 0}, {0, -1, -1}, {0, -1, 0}, {0, 0, -1}};
+  /* The center, its six face neighbours, then the first edge neighbour; Manhattan edges also tie with the next shell. */
+  static const int32 ring_cells[8][3] = {{0, 0, 0}, {-1, 0, 0}, {0, -1, 0}, {0, 0, -1}, {0, 0, 1}, {0, 1, 0}, {1, 0, 0}, {-1, -1, 0}};
+  /* Under Chebyshev every one of the 26 neighbours ties, edges and corners included. */
+  static const int32   cube_cells[8][3] = {{0, 0, 0}, {-1, -1, -1}, {-1, -1, 0}, {-1, -1, 1}, {-1, 0, -1}, {-1, 0, 0}, {-1, 0, 1}, {-1, 1, -1}};
+  static const real64  exponents[2]     = {1.5, 3.0};
+  real64               weights[3]       = {1.0, 1.0, 1.0};
+  BNoiseGenerator      generator;
+  BNoiseVoronoiFeature features[BLAZE_NOISE_VORONOI_RANK_MAX];
+  NexusError          *error;
+  uint32               method;
+  uint32               exponent_index;
+  uint32               feature_count;
+
+  blaze_noise_voronoi_initialize(&generator, 23U);
+  error = blaze_noise_voronoi_jitter_set(&generator, 0.0);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Zero jitter was rejected");
+
+  for (feature_count = 1U; feature_count <= BLAZE_NOISE_VORONOI_RANK_MAX; feature_count++) {
+    for (method = 0U; method < (uint32)BNDM_COUNT; method++) {
+      for (exponent_index = 0U; exponent_index < 2U; exponent_index++) {
+        error =
+            blaze_noise_voronoi_generate(&generator, 0.0, 0.0, 0.0, (BNoiseDistanceMethod)method, exponents[exponent_index], feature_count, features);
+        NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Corner tie search failed");
+        b_noise_test_voronoi_ranks_match(&generator, features, corner_cells, feature_count);
+        error =
+            blaze_noise_voronoi_generate(&generator, 0.5, 0.5, 0.5, (BNoiseDistanceMethod)method, exponents[exponent_index], feature_count, features);
+        NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Center tie search failed");
+        b_noise_test_voronoi_ranks_match(&generator, features, method == (uint32)BNDM_CHEBYSHEV ? cube_cells : ring_cells, feature_count);
+      }
+    }
+
+    error = blaze_noise_voronoi_generate_custom(&generator, 0.5, 0.5, 0.5, b_noise_test_voronoi_weighted_distance,
+                                                b_noise_test_voronoi_weighted_distance, weights, 5U, feature_count, features);
+    NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS, "Custom tie search failed");
+    b_noise_test_voronoi_ranks_match(&generator, features, ring_cells, feature_count);
+  }
+}
+
 static void b_noise_test_value_interpolation(void) {
   static const real64 offsets[3] = {0.25, 0.75, 0.375};
   BNoiseGenerator     generator;
@@ -1369,6 +1435,7 @@ int main(void) {
   b_noise_test_value();
   b_noise_test_voronoi();
   b_noise_test_voronoi_jitter();
+  b_noise_test_voronoi_ties();
   b_noise_test_value_interpolation();
   b_noise_test_period();
   b_noise_test_layers();

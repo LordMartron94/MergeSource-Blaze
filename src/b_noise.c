@@ -587,6 +587,18 @@ real64 blaze_noise_value_generate(const BNoiseGenerator *generator, real64 x, re
 /* VORONOI                                                                    */
 /* -------------------------------------------------------------------------- */
 
+/*
+A search ranks features by distance, then by canonical position: cell shells outward from the origin cell, cell
+offsets lexicographically (x, y, z) within a shell, then feature index within the cell. Positions, not the order
+cells are visited in, settle equal distances, so the traversal is free to visit likely cells first.
+The per-cell functions are force-inlined into both traversals: left out of line, the search measured slower.
+*/
+#define B_NOISE_VORONOI_CELL_POSITIONS 16U /* more than the nine features a cell may hold */
+#define B_NOISE_VORONOI_OUTER_RANK     28U /* first cell rank past the origin cell and its 3x3x3 block */
+
+/* Relative margin of the inexact Minkowski shortcuts, far wider than the rounding error of the norm. */
+#define B_NOISE_VORONOI_BOUND_MARGIN 1.0e-12
+
 typedef struct BNoiseVoronoiMetric {
   BNoiseDistanceMethod method;
   real64               minkowski_exponent;
@@ -600,12 +612,16 @@ typedef struct BNoiseVoronoiSearch {
   void                             *user_data;
   /* The default metrics: distance and bound are the squared length, computed in place of both callbacks. */
   boolean squared_euclidean;
+  /* The built-in Minkowski metric: cheaper norms decide most cells and features without its powers. */
+  boolean minkowski;
+  real64  minkowski_square_scale; /* squared factor at which the Euclidean norm bounds it from below */
 
   int64  origin_cell[3];
   real64 fractions[3];
   real64 jitter;
 
   BNoiseVoronoiFeature features[BLAZE_NOISE_VORONOI_RANK_MAX]; /* nearest first */
+  uint64               positions[BLAZE_NOISE_VORONOI_RANK_MAX];
   uint32               feature_count;
   uint32               found_count;
 } BNoiseVoronoiSearch;
@@ -663,14 +679,46 @@ static real64 b_noise_voronoi_squared_length(real64 x, real64 y, real64 z) {
   return (x * x) + (y * y) + (z * z);
 }
 
-/* Summary: keeps the nearest features sorted; an equal distance never displaces an earlier one. */
-static void b_noise_voronoi_feature_insert(BNoiseVoronoiSearch *search, const BNoiseVoronoiFeature *candidate) {
+static boolean b_noise_voronoi_precedes(real64 distance, uint64 position, real64 other_distance, uint64 other_position) {
+  return distance < other_distance || (distance == other_distance && position < other_position);
+}
+
+/*
+Summary: whether a full Minkowski search can keep nothing at this displacement or farther, decided without powers.
+Description:
+  A p-norm is at least its largest component, and the norm computed above is so exactly. By Hoelder it is also at
+  least the Euclidean norm, times 3^(1/p - 1/2) when p exceeds two; that test rejects only beyond a rounding margin.
+Params: position  canonical position of the first feature that could lie there
+*/
+static boolean b_noise_voronoi_minkowski_excludes(const BNoiseVoronoiSearch *search, real64 x, real64 y, real64 z, uint64 position) {
+  real64 worst;
+  real64 largest;
+  real64 component;
+
+  worst     = search->features[search->feature_count - 1U].distance;
+  largest   = blaze_numerics_fabsf64(x);
+  component = blaze_numerics_fabsf64(y);
+  largest   = component > largest ? component : largest;
+  component = blaze_numerics_fabsf64(z);
+  largest   = component > largest ? component : largest;
+
+  if (b_noise_voronoi_precedes(worst, search->positions[search->feature_count - 1U], largest, position)) {
+    return TRUE;
+  }
+
+  /* The square of a tinier worst distance could underflow, so the second test stands down there. */
+  return worst > 1.0e-100 &&
+         (b_noise_voronoi_squared_length(x, y, z) * search->minkowski_square_scale) > (worst * worst) * (1.0 + B_NOISE_VORONOI_BOUND_MARGIN);
+}
+
+/* Summary: keeps the nearest features sorted by distance, then canonical position. */
+static NEXUS_FORCE_INLINE void b_noise_voronoi_feature_insert(BNoiseVoronoiSearch *search, const BNoiseVoronoiFeature *candidate, uint64 position) {
   uint32 slot;
 
   slot = search->found_count;
 
   if (slot == search->feature_count) {
-    if (!(candidate->distance < search->features[slot - 1U].distance)) {
+    if (!b_noise_voronoi_precedes(candidate->distance, position, search->features[slot - 1U].distance, search->positions[slot - 1U])) {
       return;
     }
 
@@ -679,16 +727,18 @@ static void b_noise_voronoi_feature_insert(BNoiseVoronoiSearch *search, const BN
     search->found_count++;
   }
 
-  while (slot > 0U && candidate->distance < search->features[slot - 1U].distance) {
-    search->features[slot] = search->features[slot - 1U];
+  while (slot > 0U && b_noise_voronoi_precedes(candidate->distance, position, search->features[slot - 1U].distance, search->positions[slot - 1U])) {
+    search->features[slot]  = search->features[slot - 1U];
+    search->positions[slot] = search->positions[slot - 1U];
     slot--;
   }
 
-  search->features[slot] = *candidate;
+  search->features[slot]  = *candidate;
+  search->positions[slot] = position;
 }
 
 /* Summary: regenerates one cell's feature points from the seed and offers each to the search. */
-static NexusError *b_noise_voronoi_cell_visit(BNoiseVoronoiSearch *search, const int64 offsets[3]) {
+static NEXUS_FORCE_INLINE NexusError *b_noise_voronoi_cell_visit(BNoiseVoronoiSearch *search, const int64 offsets[3], uint64 position) {
   static const union {
     uint16 value;
     byte   bytes[2];
@@ -739,6 +789,11 @@ static NexusError *b_noise_voronoi_cell_visit(BNoiseVoronoiSearch *search, const
     /* Drawn from the stream, so features sharing a cell get unrelated identifiers. */
     candidate.identifier = nexus_random_splitmix64_next(&stream);
 
+    if (search->minkowski && search->found_count == search->feature_count &&
+        b_noise_voronoi_minkowski_excludes(search, displacement[0], displacement[1], displacement[2], position + point_index)) {
+      continue;
+    }
+
     candidate.displacement = blaze_vector3f64_make(displacement[0], displacement[1], displacement[2]);
     candidate.distance     = search->squared_euclidean ? b_noise_voronoi_squared_length(displacement[0], displacement[1], displacement[2])
                                                        : search->distance(displacement[0], displacement[1], displacement[2], search->user_data);
@@ -748,7 +803,7 @@ static NexusError *b_noise_voronoi_cell_visit(BNoiseVoronoiSearch *search, const
                                          "Voronoi distance callback returned an invalid value");
     }
 
-    b_noise_voronoi_feature_insert(search, &candidate);
+    b_noise_voronoi_feature_insert(search, &candidate, position + point_index);
   }
 
   return NEXUS_PROGRAM_ERROR_SUCCESS();
@@ -811,8 +866,103 @@ NexusError *blaze_noise_voronoi_jitter_set(BNoiseGenerator *generator, real64 ji
 }
 
 /*
+Summary: visits a cell unless its bounding box proves that none of its features can enter the search.
+Description:
+  Success is the shared success object, which callers compare by address: once this is inlined, that test costs a
+  skipped cell nothing, where reading the code through the pointer measurably slowed searches that skip many cells.
+Params: minima    smallest displacement per axis to any feature of the cell
+  position  canonical position of the cell's first feature
+Errors: an invalid bound callback result, or a forwarded failure of the visit.
+*/
+static NEXUS_FORCE_INLINE NexusError *b_noise_voronoi_cell_consider(BNoiseVoronoiSearch *search, const int64 offsets[3], const real64 minima[3],
+                                                                    uint64 position) {
+  NexusError *error;
+  real64      worst;
+  real64      bound;
+
+  if (search->found_count == search->feature_count) {
+    worst = search->features[search->feature_count - 1U].distance;
+
+    /* The Manhattan norm bounds a Minkowski norm from above: a box well inside the worst distance needs no powers. */
+    if (!(search->minkowski && (minima[0] + minima[1] + minima[2]) < worst * (1.0 - B_NOISE_VORONOI_BOUND_MARGIN))) {
+      if (search->minkowski && b_noise_voronoi_minkowski_excludes(search, minima[0], minima[1], minima[2], position)) {
+        return NEXUS_PROGRAM_ERROR_SUCCESS();
+      }
+
+      bound = search->squared_euclidean ? b_noise_voronoi_squared_length(minima[0], minima[1], minima[2])
+                                        : search->lower_bound(minima[0], minima[1], minima[2], search->user_data);
+
+      if (!(bound >= 0.0 && bound <= REAL64_MAX_VAL)) {
+        return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE_RESULT, "%s",
+                                           "Voronoi bound callback returned an invalid value");
+      }
+
+      /* As b_noise_voronoi_precedes, spelled out so the held position is read only on a tie. */
+      if (bound > worst || (bound == worst && search->positions[search->feature_count - 1U] < position)) {
+        return NEXUS_PROGRAM_ERROR_SUCCESS();
+      }
+    }
+  }
+
+  error = b_noise_voronoi_cell_visit(search, offsets, position);
+
+  if (error != NEXUS_PROGRAM_ERROR_SUCCESS()) {
+    return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+  }
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+/*
+The 26 neighbours of the origin cell, likeliest first. On each axis 1 stands for the side the sample is nearer to
+and -1 for the other, so cells across near faces come first: close to sorting them by bound, at no cost.
+*/
+static const int8 b_noise_voronoi_neighbour_steps[26][3] = {{0, 0, 1},   {0, 1, 0},   {1, 0, 0},   {0, 1, 1},   {1, 0, 1},   {1, 1, 0},   {1, 1, 1},
+                                                            {-1, 0, 0},  {0, -1, 0},  {0, 0, -1},  {-1, 0, 1},  {-1, 1, 0},  {0, -1, 1},  {0, 1, -1},
+                                                            {1, -1, 0},  {1, 0, -1},  {-1, 1, 1},  {1, -1, 1},  {1, 1, -1},  {-1, -1, 0}, {-1, 0, -1},
+                                                            {0, -1, -1}, {-1, -1, 1}, {-1, 1, -1}, {1, -1, -1}, {-1, -1, -1}};
+
+/* Summary: considers the origin cell's neighbours in b_noise_voronoi_neighbour_steps order. */
+static NexusError *b_noise_voronoi_neighbours_search(BNoiseVoronoiSearch *search, real64 feature_low, real64 feature_high) {
+  NexusError *error;
+  real64      axis_minima[3][3]; /* [axis][offset + 1] */
+  real64      minima[3];
+  int64       offsets[3];
+  int64       sides[3];
+  int64       offset;
+  int64       cell_rank;
+  uint32      axis;
+  uint32      neighbour;
+
+  for (axis = 0U; axis < 3U; axis++) {
+    sides[axis] = search->fractions[axis] > 0.5 ? 1 : -1;
+
+    for (offset = -1; offset <= 1; offset++) {
+      axis_minima[axis][offset + 1] = b_noise_voronoi_axis_minimum(offset, search->fractions[axis], feature_low, feature_high);
+    }
+  }
+
+  for (neighbour = 0U; neighbour < NEXUS_ARRAY_SIZE_ELEMENTS(b_noise_voronoi_neighbour_steps); neighbour++) {
+    for (axis = 0U; axis < 3U; axis++) {
+      offsets[axis] = (int64)b_noise_voronoi_neighbour_steps[neighbour][axis] * sides[axis];
+      minima[axis]  = axis_minima[axis][offsets[axis] + 1];
+    }
+
+    /* Lexicographic rank within the 3x3x3 block, after the origin cell's rank zero. */
+    cell_rank = 1 + ((offsets[0] + 1) * 9) + ((offsets[1] + 1) * 3) + (offsets[2] + 1);
+    error     = b_noise_voronoi_cell_consider(search, offsets, minima, (uint64)cell_rank * B_NOISE_VORONOI_CELL_POSITIONS);
+
+    if (error != NEXUS_PROGRAM_ERROR_SUCCESS()) {
+      return error;
+    }
+  }
+
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+/*
 Summary: the center-out shell search behind both public samplers.
-Description: the caller sets generator, callbacks, user_data, squared_euclidean and feature_count.
+Description: the caller sets generator, callbacks, user_data, the two metric shortcuts and feature_count.
 */
 static NexusError *b_noise_voronoi_search_run(BNoiseVoronoiSearch *search, real64 x, real64 y, real64 z, uint32 max_search_radius,
                                               BNoiseVoronoiFeature *out_features) {
@@ -831,6 +981,7 @@ static NexusError *b_noise_voronoi_search_run(BNoiseVoronoiSearch *search, real6
   uint32      side;
   uint32      search_radius;
   uint32      feature_index;
+  uint64      position;
 
   if (max_search_radius == 0U || max_search_radius >= (uint32)INT32_MAX_VAL) {
     return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_SEARCH_LIMIT, "%s", "Voronoi radius must be in [1, INT32_MAX_VAL-1]");
@@ -868,37 +1019,38 @@ static NexusError *b_noise_voronoi_search_run(BNoiseVoronoiSearch *search, real6
   feature_low  = 0.5 - (0.5 * search->jitter);
   feature_high = 0.5 + (0.5 * search->jitter);
 
+  position = 0U;
+
   for (search_radius = 0U; search_radius <= max_search_radius; search_radius++) {
     radius = (int64)search_radius;
 
-    for (offsets[0] = -radius; offsets[0] <= radius; offsets[0]++) {
-      minima[0] = b_noise_voronoi_axis_minimum(offsets[0], search->fractions[0], feature_low, feature_high);
+    if (search_radius == 1U) {
+      error = b_noise_voronoi_neighbours_search(search, feature_low, feature_high);
 
-      for (offsets[1] = -radius; offsets[1] <= radius; offsets[1]++) {
-        minima[1] = b_noise_voronoi_axis_minimum(offsets[1], search->fractions[1], feature_low, feature_high);
-        /* Interior columns need only the two shell faces, never a cube rescan. */
-        offset_z_step = radius != 0 && offsets[0] > -radius && offsets[0] < radius && offsets[1] > -radius && offsets[1] < radius ? 2 * radius : 1;
+      if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+        return error;
+      }
 
-        for (offsets[2] = -radius; offsets[2] <= radius; offsets[2] += offset_z_step) {
-          if (search->found_count == search->feature_count) {
+      position = (uint64)B_NOISE_VORONOI_OUTER_RANK * B_NOISE_VORONOI_CELL_POSITIONS;
+    } else {
+      /* The origin cell, then every shell past the neighbours, in canonical order. */
+      for (offsets[0] = -radius; offsets[0] <= radius; offsets[0]++) {
+        minima[0] = b_noise_voronoi_axis_minimum(offsets[0], search->fractions[0], feature_low, feature_high);
+
+        for (offsets[1] = -radius; offsets[1] <= radius; offsets[1]++) {
+          minima[1] = b_noise_voronoi_axis_minimum(offsets[1], search->fractions[1], feature_low, feature_high);
+          /* Interior columns need only the two shell faces, never a cube rescan. */
+          offset_z_step = radius != 0 && offsets[0] > -radius && offsets[0] < radius && offsets[1] > -radius && offsets[1] < radius ? 2 * radius : 1;
+
+          for (offsets[2] = -radius; offsets[2] <= radius; offsets[2] += offset_z_step) {
             minima[2] = b_noise_voronoi_axis_minimum(offsets[2], search->fractions[2], feature_low, feature_high);
-            bound     = search->squared_euclidean ? b_noise_voronoi_squared_length(minima[0], minima[1], minima[2])
-                                                  : search->lower_bound(minima[0], minima[1], minima[2], search->user_data);
+            error     = b_noise_voronoi_cell_consider(search, offsets, minima, position);
 
-            if (!(bound >= 0.0 && bound <= REAL64_MAX_VAL)) {
-              return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_NOISE_INVALID_DISTANCE_RESULT, "%s",
-                                                 "Voronoi bound callback returned an invalid value");
+            if (error != NEXUS_PROGRAM_ERROR_SUCCESS()) {
+              return error;
             }
 
-            if (bound >= search->features[search->feature_count - 1U].distance) {
-              continue;
-            }
-          }
-
-          error = b_noise_voronoi_cell_visit(search, offsets);
-
-          if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
-            return NEXUS_PROGRAM_ERRORS_FORWARD(error);
+            position += B_NOISE_VORONOI_CELL_POSITIONS;
           }
         }
       }
@@ -958,15 +1110,17 @@ NexusError *blaze_noise_voronoi_generate(const BNoiseGenerator *generator, real6
   }
 
   /* Search in squared units for Euclidean; convert only the returned features. */
-  metric.method             = distance_method == BNDM_EUCLIDEAN ? BNDM_SQUARED_EUCLIDEAN : distance_method;
-  metric.minkowski_exponent = minkowski_exponent;
-  search.generator          = generator;
-  search.distance           = b_noise_voronoi_metric_distance;
-  search.lower_bound        = b_noise_voronoi_metric_distance;
-  search.user_data          = &metric;
-  search.squared_euclidean  = metric.method == BNDM_SQUARED_EUCLIDEAN;
-  search.feature_count      = feature_count;
-  error                     = b_noise_voronoi_search_run(&search, x, y, z, 5U, out_features);
+  metric.method                 = distance_method == BNDM_EUCLIDEAN ? BNDM_SQUARED_EUCLIDEAN : distance_method;
+  metric.minkowski_exponent     = minkowski_exponent;
+  search.generator              = generator;
+  search.distance               = b_noise_voronoi_metric_distance;
+  search.lower_bound            = b_noise_voronoi_metric_distance;
+  search.user_data              = &metric;
+  search.squared_euclidean      = metric.method == BNDM_SQUARED_EUCLIDEAN;
+  search.minkowski              = metric.method == BNDM_MINKOWSKI;
+  search.minkowski_square_scale = search.minkowski && minkowski_exponent > 2.0 ? blaze_numerics_powf64(3.0, (2.0 / minkowski_exponent) - 1.0) : 1.0;
+  search.feature_count          = feature_count;
+  error                         = b_noise_voronoi_search_run(&search, x, y, z, 5U, out_features);
 
   if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
     return NEXUS_PROGRAM_ERRORS_FORWARD(error);
@@ -993,12 +1147,14 @@ NexusError *blaze_noise_voronoi_generate_custom(const BNoiseGenerator *generator
   NEXUS_PROGRAM_PRECONDITION(distance != NULL && lower_bound != NULL, "Voronoi distance and lower-bound callbacks must not be NULL");
   NEXUS_PROGRAM_PRECONDITION(out_features != NULL, "Voronoi feature output must not be NULL");
 
-  search.generator         = generator;
-  search.distance          = distance;
-  search.lower_bound       = lower_bound;
-  search.user_data         = user_data;
-  search.squared_euclidean = FALSE;
-  search.feature_count     = feature_count;
+  search.generator              = generator;
+  search.distance               = distance;
+  search.lower_bound            = lower_bound;
+  search.user_data              = user_data;
+  search.squared_euclidean      = FALSE;
+  search.minkowski              = FALSE;
+  search.minkowski_square_scale = 1.0;
+  search.feature_count          = feature_count;
 
   return b_noise_voronoi_search_run(&search, x, y, z, max_search_radius, out_features);
 }
@@ -1201,39 +1357,27 @@ static NexusError *b_noise_nd_workspace_validate(const real64 *coordinates, uint
 }
 
 /* A fixed stream per lattice gradient avoids a dimension-sized retained table. */
-static NexusError *b_noise_nd_gradient_dot(uint64 seed, uint8 hash, const real64 *displacements, uint_large dimensions, boolean improved,
-                                           real64 *out_dot) {
-  NexusRandomGenerator random;
-  NexusError          *error;
-  uint_large           axis;
-  uint_large           zero_axis;
-  uint64               draw;
-  real64               component;
-  real64               norm;
-  real64               dot;
+static real64 b_noise_nd_gradient_dot(uint64 seed, uint8 hash, const real64 *displacements, uint_large dimensions, boolean improved) {
+  uint64     stream;
+  uint_large axis;
+  uint_large zero_axis;
+  real64     component;
+  real64     norm;
+  real64     dot;
 
-  nexus_random_generator_initialize_splitmix64(&random, seed ^ ((uint64)hash * 0x9e3779b97f4a7c15ULL) ^ (uint64)dimensions);
+  /* A SplitMix64 stream per gradient, drawn inline: this runs for every corner of every sample. */
+  stream    = seed ^ ((uint64)hash * 0x9e3779b97f4a7c15ULL) ^ (uint64)dimensions;
   zero_axis = dimensions;
 
   if (improved && dimensions > 1U) {
-    error = nexus_random_generator_uint64_get(&random, &draw);
-
-    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
-      return NEXUS_PROGRAM_ERRORS_FORWARD(error);
-    }
-
-    zero_axis = (uint_large)(draw % (uint64)dimensions);
+    zero_axis = (uint_large)(nexus_random_splitmix64_next(&stream) % (uint64)dimensions);
   }
 
   norm = 0.0;
   dot  = 0.0;
 
   for (axis = 0U; axis < dimensions; axis++) {
-    error = nexus_random_generator_real64_get(&random, &component);
-
-    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
-      return NEXUS_PROGRAM_ERRORS_FORWARD(error);
-    }
+    component = nexus_random_real64_from_uint64(nexus_random_splitmix64_next(&stream));
 
     if (improved) {
       component = component < 0.5 ? -1.0 : 1.0;
@@ -1253,9 +1397,7 @@ static NexusError *b_noise_nd_gradient_dot(uint64 seed, uint8 hash, const real64
     dot = norm > 0.0 ? dot / blaze_numerics_sqrtf64(norm) : displacements[0];
   }
 
-  *out_dot = dot;
-
-  return NEXUS_PROGRAM_ERROR_SUCCESS();
+  return dot;
 }
 
 static NexusError *b_noise_lattice_sample_nd(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions, boolean improved,
@@ -1322,8 +1464,7 @@ static NexusError *b_noise_lattice_sample_nd(const BNoiseGenerator *generator, c
     bits[axis] = fades[axis] == 1.0 ? 1 : 0;
   }
 
-  result       = 0.0;
-  contribution = 0.0;
+  result = 0.0;
 
   for (;;) {
     hash   = 0U;
@@ -1338,11 +1479,7 @@ static NexusError *b_noise_lattice_sample_nd(const BNoiseGenerator *generator, c
     if (generator->kind == BNGK_VALUE) {
       contribution = generator->_noise_generator_data._value._value_table[hash];
     } else {
-      error = b_noise_nd_gradient_dot(generator->_seed, hash, displacements, dimensions, improved, &contribution);
-
-      if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
-        return NEXUS_PROGRAM_ERRORS_FORWARD(error);
-      }
+      contribution = b_noise_nd_gradient_dot(generator->_seed, hash, displacements, dimensions, improved);
     }
 
     result += weight * contribution;
@@ -1482,7 +1619,6 @@ NexusError *blaze_noise_simplex_generate_nd(const BNoiseGenerator *generator, co
   }
 
   result = 0.0;
-  dot    = 0.0;
 
   for (corner = 0U; corner <= dimensions; corner++) {
     hash        = 0U;
@@ -1497,12 +1633,7 @@ NexusError *blaze_noise_simplex_generate_nd(const BNoiseGenerator *generator, co
     }
 
     if (attenuation > 0.0) {
-      error = b_noise_nd_gradient_dot(generator->_seed, hash, displacements, dimensions, FALSE, &dot);
-
-      if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
-        return NEXUS_PROGRAM_ERRORS_FORWARD(error);
-      }
-
+      dot = b_noise_nd_gradient_dot(generator->_seed, hash, displacements, dimensions, FALSE);
       attenuation *= attenuation;
       result += attenuation * attenuation * dot;
     }

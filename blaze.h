@@ -4451,7 +4451,7 @@ Errors:
   with its full error chain, including in release builds.
 Thread-safety: caller excludes all other access during initialization.
 Complexity: expected O(256) work; rejection has no fixed retry limit.
-  No workspace allocation; RNG calls inherit lazy per-thread diagnostic setup.
+  No workspace allocation.
 */
 extern void blaze_noise_perlin_initialize(BNoiseGenerator *generator, uint64 seed);
 
@@ -4518,8 +4518,7 @@ Errors: NULL generator asserts. Any shuffle failure violates the internal
   non-exhausting SplitMix64 invariant and panics with its full error chain
   in every build.
 Thread-safety: caller excludes all other access during initialization.
-Complexity: O(256) work; no workspace allocation. RNG calls inherit lazy
-  per-thread diagnostic setup.
+Complexity: O(256) work; no workspace allocation.
 */
 extern void blaze_noise_simplex_initialize(BNoiseGenerator *generator, uint64 seed);
 
@@ -4564,8 +4563,7 @@ Errors: NULL generator asserts. Unexpected shuffle/RNG failure violates the
   non-exhausting SplitMix64 invariant and panics with its full error chain
   in every build.
 Thread-safety: caller excludes all other access during initialization.
-Complexity: O(256) work; no workspace allocation. RNG calls inherit lazy
-  per-thread diagnostic setup.
+Complexity: O(256) work; no workspace allocation.
 */
 extern void blaze_noise_value_initialize(BNoiseGenerator *generator, uint64 seed);
 
@@ -4659,8 +4657,9 @@ Description:
   boundary. displacement points from the sample to the feature, in cell units.
   identifier is a pseudorandom 64-bit value drawn with the feature: constant
   across that feature's region, stable for a seed, and not collision-free.
-  Equal distances keep the first feature visited by the deterministic
-  center-out traversal.
+  Equal distances rank in a fixed order: cell shells outward from the
+  containing cell, cell offsets lexicographically (x, y, z) within a shell,
+  then the feature's index within its cell.
 Ownership: plain caller-owned values; no pointers or resources.
 */
 typedef struct BNoiseVoronoiFeature {
@@ -4795,7 +4794,8 @@ Description:
   for fewer ranks searches fewer cells.
   Euclidean comparisons use squared distances and take square roots only for
   the returned features. Squared Euclidean returns squared units. Minkowski
-  uses scaled powers to avoid overflow for large exponents.
+  uses scaled powers to avoid overflow for large exponents, and skips them
+  for cells and features that a cheaper norm already excludes.
   Both distributions place at least one point in every cell. For all listed
   metrics with p >= 1 and every rank up to BLAZE_NOISE_VORONOI_RANK_MAX, a
   radius-five cap suffices; search usually stops sooner.
@@ -4833,10 +4833,12 @@ Summary: finds the nearest Voronoi features using a custom distance and bound.
 Description:
   Uses the same deterministic features and center-out search as the built-in
   API, with distances returned directly in the callbacks' units. Both
-  callbacks are required. Per-cell and outside-shell bounds prove the global
-  F1..F_feature_count result; a fixed radius alone is not assumed sufficient
-  for arbitrary metrics. No approximate or partial result is returned on
-  exhaustion.
+  callbacks are required and must be pure: which cells and features they are
+  asked about, and in what order, is not part of this contract, so an invalid
+  result is reported only for a displacement the search actually measures.
+  Per-cell and outside-shell bounds prove the global F1..F_feature_count
+  result; a fixed radius alone is not assumed sufficient for arbitrary
+  metrics. No approximate or partial result is returned on exhaustion.
   max_search_radius is in [1, INT32_MAX_VAL-1], measured in integer cells.
   Floors must fit int64 and leave that many cells of margin at both limits.
   A valid but weak bound, including a constant zero, may exhaust the limit.
@@ -4974,12 +4976,13 @@ Errors:
   dimensions return GLOBAL_BLAZE_ERROR_NOISE_INVALID_DIMENSION, insufficient
   scratch returns GLOBAL_BLAZE_ERROR_NOISE_WORKSPACE_CAPACITY, and non-finite
   coordinates or unrepresentable Simplex skew return
-  GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE. RNG failures propagate.
+  GLOBAL_BLAZE_ERROR_NOISE_COORDINATE_RANGE.
 Thread-safety: generator is read-only; workspace/output must be exclusive.
 Complexity: lattice O(dimensions*2^dimensions), Simplex O(dimensions^2);
-  O(dimensions) scratch, no algorithm-owned allocation or I/O. Nexus RNG and
-  error calls inherit lazy diagnostic setup. The callback type is also usable
-  to select a dimensional sampler without per-coordinate dispatch.
+  O(dimensions) scratch, no algorithm-owned allocation or I/O. Gradients are
+  drawn with Nexus's inline SplitMix64, so sampling cannot fail on random
+  draws; error calls inherit lazy diagnostic setup. The callback type is also
+  usable to select a dimensional sampler without per-coordinate dispatch.
 */
 typedef NexusError *BNoiseSampleNdFunction(const BNoiseGenerator *generator, const real64 *coordinates, uint_large dimensions,
                                            BNoiseWorkspace *workspace, real64 *out_value);

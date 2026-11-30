@@ -129,7 +129,7 @@ int main(void) {
   B_AFFINE_REQUIRE(b_affine_close(blaze_affine2f32_point_apply(blaze_affine2f32_scale_make(2.0F, -3.0F), point), 6.0F, 6.0F, 0.0F));
 
   /* A quarter turn takes the x axis onto the y axis. */
-  transform = blaze_affine2f32_rotation_make(1.57079632679F);
+  transform = blaze_affine2f32_rotation_make(BLAZE_NUMERICS_HALF_PI_F32);
   B_AFFINE_REQUIRE(b_affine_close(blaze_affine2f32_point_apply(transform, blaze_vector2f32_make(1.0F, 0.0F)), 0.0F, 1.0F, 1e-6F));
   B_AFFINE_REQUIRE(blaze_numerics_fabsf32(blaze_affine2f32_determinant_get(transform) - 1.0F) < 1e-6F);
   B_AFFINE_REQUIRE(blaze_affine2f32_determinant_get(blaze_affine2f32_scale_make(2.0F, -3.0F)) == -6.0F);

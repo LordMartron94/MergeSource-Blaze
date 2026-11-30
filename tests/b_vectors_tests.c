@@ -250,7 +250,7 @@ int main(void) {
   BLAZE_TEST_REQUIRE(blaze_vector2u32_magnitude(blaze_vector2u32_make(UINT32_MAX_VAL, 0)) == 4294967295.0);
   BLAZE_TEST_REQUIRE(blaze_vector3u64_magnitude(blaze_vector3u64_make(UINT64_MAX_VAL, 0, 0)) == 18446744073709551616.0);
   magnitude = blaze_vector2i64_magnitude(blaze_vector2i64_make(1, 1));
-  BLAZE_TEST_REQUIRE(blaze_numerics_fabsf64(magnitude - 1.4142135623730951) < 1e-15);
+  BLAZE_TEST_REQUIRE(blaze_numerics_fabsf64(magnitude - BLAZE_NUMERICS_SQRT_2_F64) < 1e-15);
 
   /* Fractional scalar arithmetic must not take the integer path. */
   float32 = blaze_vector2f32_divide_scalar(blaze_vector2f32_make(-3, 5), 2);

@@ -39,6 +39,14 @@ aliases on the host; it is not a native 32-bit platform test.
 `blaze_numerics_f32_tests` and `blaze_numerics_f64_tests` exercise every
 numeric family with both `f_real` precision settings.
 
+### Constants
+
+Take mathematical constants from Blaze instead of writing literals. Each exists
+as `BLAZE_NUMERICS_<name>_F32`, `_F64`, and without a suffix in `f_real`
+precision: `PI`, `TAU`, `HALF_PI`, `QUARTER_PI`, `ONE_OVER_PI`, `E`, `LN_2`,
+`LN_10`, `LOG2_E`, `LOG10_E`, `SQRT_2`, `SQRT_ONE_HALF`, `SQRT_3`,
+`RADIANS_PER_DEGREE` and `DEGREES_PER_RADIAN`.
+
 ## Projection
 
 `blaze_projection_extrapolate_<suffix>` projects a batch of numeric series.

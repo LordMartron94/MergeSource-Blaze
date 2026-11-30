@@ -1429,7 +1429,7 @@ static int b_math_calculusf_check(void) {
   blaze_polynomial_antiderivative_get(coefficients, 4U, (f_real)0, coefficients);
   blaze_polynomial_derivative_get(coefficients, 5U, coefficients);
   B_MATH_CHECK(coefficients[0] == original[0] && coefficients[1] == original[1] && coefficients[2] == original[2] && coefficients[3] == original[3]);
-  B_MATH_CHECK(blaze_quaternionf_axis_angle_make(blaze_vector3f_make(0, 0, (f_real)2), 3.14159265358979323846, &quaternion));
+  B_MATH_CHECK(blaze_quaternionf_axis_angle_make(blaze_vector3f_make(0, 0, (f_real)2), BLAZE_NUMERICS_PI, &quaternion));
   vector = blaze_quaternionf_vector_apply(quaternion, blaze_vector3f_make(1, 0, 0));
   B_MATH_CHECK(blaze_numerics_fabs(vector.x + (f_real)1) < tolerance && blaze_numerics_fabs(vector.y) < tolerance);
 
@@ -1489,7 +1489,7 @@ static int b_math_calculusf32_check(void) {
   blaze_polynomial_antiderivative_getf32(coefficients, 4U, (real32)0, coefficients);
   blaze_polynomial_derivative_getf32(coefficients, 5U, coefficients);
   B_MATH_CHECK(coefficients[0] == original[0] && coefficients[1] == original[1] && coefficients[2] == original[2] && coefficients[3] == original[3]);
-  B_MATH_CHECK(blaze_quaternionf32_axis_angle_make(blaze_vector3f32_make(0, 0, (real32)2), (real32)3.14159265358979323846, &quaternion));
+  B_MATH_CHECK(blaze_quaternionf32_axis_angle_make(blaze_vector3f32_make(0, 0, (real32)2), BLAZE_NUMERICS_PI_F32, &quaternion));
   vector = blaze_quaternionf32_vector_apply(quaternion, blaze_vector3f32_make(1, 0, 0));
   B_MATH_CHECK(blaze_numerics_fabsf32(vector.x + (real32)1) < tolerance && blaze_numerics_fabsf32(vector.y) < tolerance);
 
@@ -1549,7 +1549,7 @@ static int b_math_calculusf64_check(void) {
   blaze_polynomial_antiderivative_getf64(coefficients, 4U, (real64)0, coefficients);
   blaze_polynomial_derivative_getf64(coefficients, 5U, coefficients);
   B_MATH_CHECK(coefficients[0] == original[0] && coefficients[1] == original[1] && coefficients[2] == original[2] && coefficients[3] == original[3]);
-  B_MATH_CHECK(blaze_quaternionf64_axis_angle_make(blaze_vector3f64_make(0, 0, (real64)2), (real64)3.14159265358979323846, &quaternion));
+  B_MATH_CHECK(blaze_quaternionf64_axis_angle_make(blaze_vector3f64_make(0, 0, (real64)2), BLAZE_NUMERICS_PI_F64, &quaternion));
   vector = blaze_quaternionf64_vector_apply(quaternion, blaze_vector3f64_make(1, 0, 0));
   B_MATH_CHECK(blaze_numerics_fabsf64(vector.x + (real64)1) < tolerance && blaze_numerics_fabsf64(vector.y) < tolerance);
 

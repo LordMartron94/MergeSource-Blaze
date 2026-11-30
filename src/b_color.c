@@ -147,7 +147,7 @@ real64 blaze_color_lab_delta_e_2000_get(const BColorLab *first, const BColorLab 
   real64       cv;
   real64       hue_distance;
   real64       sum;
-  const real64 radians = 0.017453292519943295769;
+  const real64 radians = BLAZE_NUMERICS_RADIANS_PER_DEGREE_F64;
 
   NEXUS_PROGRAM_PRECONDITION(first != NULL && second != NULL, "Lab inputs must be non-NULL");
   NEXUS_PROGRAM_PRECONDITION(first->l >= 0.0 && first->l <= 100.0 && second->l >= 0.0 && second->l <= 100.0 && first->a >= -200.0 &&

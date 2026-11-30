@@ -96,8 +96,8 @@ Two- and three-component vectors use `BVector2<suffix>` and `BVector3<suffix>`:
 
 - `f`: Nexus's configurable `f_real`.
 - `f32` / `f64`: `real32` / `real64`.
-- `i32` / `i64`: `int32` / `int64`.
-- `u32` / `u64`: `uint32` / `uint64`.
+- `i8` / `i16` / `i32` / `i64`: `int8` / `int16` / `int32` / `int64`.
+- `u8` / `u16` / `u32` / `u64`: `uint8` / `uint16` / `uint32` / `uint64`.
 
 Each family provides `make`, `add`, `subtract`, `multiply`, `divide`,
 `add_scalar`, `subtract_scalar`, `multiply_scalar`, `divide_scalar`,
@@ -136,21 +136,6 @@ its compass directions and uses `BVector3f64` for movement actions.
 
 With CMake testing enabled, `blaze_vectors_f32_tests` and
 `blaze_vectors_f64_tests` exercise both `f_real` precision settings.
-
-## Geometry
-
-`BGridPosition3` represents a position using `int64` unit-tile coordinates and
-`real64` local offsets normalized to `[0, 1)`. `blaze_geometry_position3_move`
-applies a displacement with checked carries while preserving local precision.
-
-`blaze_geometry_box3_tiles_get` computes inclusive tile bounds for a half-open
-box with positive integer dimensions. `blaze_geometry_interval_overlap` and
-`blaze_geometry_box3_overlap` test actual overlap while allowing touching faces.
-`blaze_geometry_tile3_next` traverses an inclusive tile range.
-
-These operations are independent of world storage and simulation policy.
-`blaze_geometry_tests` checks the geometry directly; Noesis also exercises it
-through placement, occupancy, and movement resolution.
 
 ## Colour
 

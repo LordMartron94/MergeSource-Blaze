@@ -19,33 +19,33 @@
     type left;                                                                                                                                       \
     type right;                                                                                                                                      \
     type result;                                                                                                                                     \
-    left  = prefix##_make(12, 24);                                                                                                                   \
+    left  = prefix##_make(6, 12);                                                                                                                    \
     right = prefix##_make(3, 4);                                                                                                                     \
-    BLAZE_TEST_REQUIRE(left.x == 12 && left.y == 24);                                                                                                \
+    BLAZE_TEST_REQUIRE(left.x == 6 && left.y == 12);                                                                                                 \
     result = prefix##_add(left, right);                                                                                                              \
-    BLAZE_TEST_REQUIRE(result.x == 15 && result.y == 28);                                                                                            \
+    BLAZE_TEST_REQUIRE(result.x == 9 && result.y == 16);                                                                                             \
     result = prefix##_subtract(left, right);                                                                                                         \
-    BLAZE_TEST_REQUIRE(result.x == 9 && result.y == 20);                                                                                             \
+    BLAZE_TEST_REQUIRE(result.x == 3 && result.y == 8);                                                                                              \
     result = prefix##_multiply(left, right);                                                                                                         \
-    BLAZE_TEST_REQUIRE(result.x == 36 && result.y == 96);                                                                                            \
+    BLAZE_TEST_REQUIRE(result.x == 18 && result.y == 48);                                                                                            \
     result = prefix##_divide(left, right);                                                                                                           \
-    BLAZE_TEST_REQUIRE(result.x == 4 && result.y == 6);                                                                                              \
+    BLAZE_TEST_REQUIRE(result.x == 2 && result.y == 3);                                                                                              \
     result = prefix##_add_scalar(left, 2);                                                                                                           \
-    BLAZE_TEST_REQUIRE(result.x == 14 && result.y == 26);                                                                                            \
+    BLAZE_TEST_REQUIRE(result.x == 8 && result.y == 14);                                                                                             \
     result = prefix##_subtract_scalar(left, 2);                                                                                                      \
-    BLAZE_TEST_REQUIRE(result.x == 10 && result.y == 22);                                                                                            \
+    BLAZE_TEST_REQUIRE(result.x == 4 && result.y == 10);                                                                                             \
     result = prefix##_multiply_scalar(left, 2);                                                                                                      \
-    BLAZE_TEST_REQUIRE(result.x == 24 && result.y == 48);                                                                                            \
+    BLAZE_TEST_REQUIRE(result.x == 12 && result.y == 24);                                                                                            \
     result = prefix##_divide_scalar(left, 2);                                                                                                        \
-    BLAZE_TEST_REQUIRE(result.x == 6 && result.y == 12);                                                                                             \
-    BLAZE_TEST_REQUIRE(prefix##_dot(left, right) == 132);                                                                                            \
+    BLAZE_TEST_REQUIRE(result.x == 3 && result.y == 6);                                                                                              \
+    BLAZE_TEST_REQUIRE(prefix##_dot(left, right) == 66);                                                                                             \
     BLAZE_TEST_REQUIRE(prefix##_dot(right, right) == 25);                                                                                            \
     BLAZE_TEST_REQUIRE(prefix##_dot(left, right) == prefix##_dot(right, left));                                                                      \
     BLAZE_TEST_REQUIRE(prefix##_dot(prefix##_make(1, 0), prefix##_make(0, 1)) == 0);                                                                 \
     BLAZE_TEST_REQUIRE(prefix##_dot(left, prefix##_make(0, 0)) == 0);                                                                                \
     BLAZE_TEST_REQUIRE(prefix##_magnitude(right) == 5);                                                                                              \
     BLAZE_TEST_REQUIRE(prefix##_magnitude(prefix##_make(0, 0)) == 0);                                                                                \
-    BLAZE_TEST_REQUIRE(left.x == 12 && left.y == 24);                                                                                                \
+    BLAZE_TEST_REQUIRE(left.x == 6 && left.y == 12);                                                                                                 \
   } while (0)
 
 #define BLAZE_TEST_VECTOR3(type, prefix)                                                                                                             \
@@ -53,33 +53,33 @@
     type left;                                                                                                                                       \
     type right;                                                                                                                                      \
     type result;                                                                                                                                     \
-    left  = prefix##_make(12, 24, 40);                                                                                                               \
-    right = prefix##_make(3, 4, 5);                                                                                                                  \
-    BLAZE_TEST_REQUIRE(left.x == 12 && left.y == 24 && left.z == 40);                                                                                \
+    left  = prefix##_make(6, 12, 16);                                                                                                                \
+    right = prefix##_make(3, 4, 2);                                                                                                                  \
+    BLAZE_TEST_REQUIRE(left.x == 6 && left.y == 12 && left.z == 16);                                                                                 \
     result = prefix##_add(left, right);                                                                                                              \
-    BLAZE_TEST_REQUIRE(result.x == 15 && result.y == 28 && result.z == 45);                                                                          \
+    BLAZE_TEST_REQUIRE(result.x == 9 && result.y == 16 && result.z == 18);                                                                           \
     result = prefix##_subtract(left, right);                                                                                                         \
-    BLAZE_TEST_REQUIRE(result.x == 9 && result.y == 20 && result.z == 35);                                                                           \
+    BLAZE_TEST_REQUIRE(result.x == 3 && result.y == 8 && result.z == 14);                                                                            \
     result = prefix##_multiply(left, right);                                                                                                         \
-    BLAZE_TEST_REQUIRE(result.x == 36 && result.y == 96 && result.z == 200);                                                                         \
+    BLAZE_TEST_REQUIRE(result.x == 18 && result.y == 48 && result.z == 32);                                                                          \
     result = prefix##_divide(left, right);                                                                                                           \
-    BLAZE_TEST_REQUIRE(result.x == 4 && result.y == 6 && result.z == 8);                                                                             \
+    BLAZE_TEST_REQUIRE(result.x == 2 && result.y == 3 && result.z == 8);                                                                             \
     result = prefix##_add_scalar(left, 2);                                                                                                           \
-    BLAZE_TEST_REQUIRE(result.x == 14 && result.y == 26 && result.z == 42);                                                                          \
+    BLAZE_TEST_REQUIRE(result.x == 8 && result.y == 14 && result.z == 18);                                                                           \
     result = prefix##_subtract_scalar(left, 2);                                                                                                      \
-    BLAZE_TEST_REQUIRE(result.x == 10 && result.y == 22 && result.z == 38);                                                                          \
+    BLAZE_TEST_REQUIRE(result.x == 4 && result.y == 10 && result.z == 14);                                                                           \
     result = prefix##_multiply_scalar(left, 2);                                                                                                      \
-    BLAZE_TEST_REQUIRE(result.x == 24 && result.y == 48 && result.z == 80);                                                                          \
+    BLAZE_TEST_REQUIRE(result.x == 12 && result.y == 24 && result.z == 32);                                                                          \
     result = prefix##_divide_scalar(left, 2);                                                                                                        \
-    BLAZE_TEST_REQUIRE(result.x == 6 && result.y == 12 && result.z == 20);                                                                           \
-    BLAZE_TEST_REQUIRE(prefix##_dot(left, right) == 332);                                                                                            \
-    BLAZE_TEST_REQUIRE(prefix##_dot(right, right) == 50);                                                                                            \
+    BLAZE_TEST_REQUIRE(result.x == 3 && result.y == 6 && result.z == 8);                                                                             \
+    BLAZE_TEST_REQUIRE(prefix##_dot(left, right) == 98);                                                                                             \
+    BLAZE_TEST_REQUIRE(prefix##_dot(right, right) == 29);                                                                                            \
     BLAZE_TEST_REQUIRE(prefix##_dot(left, right) == prefix##_dot(right, left));                                                                      \
     BLAZE_TEST_REQUIRE(prefix##_dot(prefix##_make(1, 2, 0), prefix##_make(0, 0, 3)) == 0);                                                           \
     BLAZE_TEST_REQUIRE(prefix##_dot(left, prefix##_make(0, 0, 0)) == 0);                                                                             \
     BLAZE_TEST_REQUIRE(prefix##_magnitude(prefix##_make(2, 3, 6)) == 7);                                                                             \
     BLAZE_TEST_REQUIRE(prefix##_magnitude(prefix##_make(0, 0, 0)) == 0);                                                                             \
-    BLAZE_TEST_REQUIRE(left.x == 12 && left.y == 24 && left.z == 40);                                                                                \
+    BLAZE_TEST_REQUIRE(left.x == 6 && left.y == 12 && left.z == 16);                                                                                 \
   } while (0)
 
 #if NEXUS_DEVELOPER_MODE
@@ -98,6 +98,14 @@
 #endif
 
 int main(void) {
+  BVector2i8  signed2_8;
+  BVector2i16 signed2_16;
+  BVector2u8  unsigned2_8;
+  BVector2u16 unsigned2_16;
+  BVector3i8  signed3_8;
+  BVector3i16 signed3_16;
+  BVector3u8  unsigned3_8;
+  BVector3u16 unsigned3_16;
   BVector2i32 signed32;
   BVector3i64 signed64;
   BVector2u32 unsigned32;
@@ -109,17 +117,96 @@ int main(void) {
   BLAZE_TEST_VECTOR2(BVector2f, blaze_vector2f);
   BLAZE_TEST_VECTOR2(BVector2f32, blaze_vector2f32);
   BLAZE_TEST_VECTOR2(BVector2f64, blaze_vector2f64);
+  BLAZE_TEST_VECTOR2(BVector2i8, blaze_vector2i8);
+  BLAZE_TEST_VECTOR2(BVector2i16, blaze_vector2i16);
   BLAZE_TEST_VECTOR2(BVector2i32, blaze_vector2i32);
   BLAZE_TEST_VECTOR2(BVector2i64, blaze_vector2i64);
+  BLAZE_TEST_VECTOR2(BVector2u8, blaze_vector2u8);
+  BLAZE_TEST_VECTOR2(BVector2u16, blaze_vector2u16);
   BLAZE_TEST_VECTOR2(BVector2u32, blaze_vector2u32);
   BLAZE_TEST_VECTOR2(BVector2u64, blaze_vector2u64);
   BLAZE_TEST_VECTOR3(BVector3f, blaze_vector3f);
   BLAZE_TEST_VECTOR3(BVector3f32, blaze_vector3f32);
   BLAZE_TEST_VECTOR3(BVector3f64, blaze_vector3f64);
+  BLAZE_TEST_VECTOR3(BVector3i8, blaze_vector3i8);
+  BLAZE_TEST_VECTOR3(BVector3i16, blaze_vector3i16);
   BLAZE_TEST_VECTOR3(BVector3i32, blaze_vector3i32);
   BLAZE_TEST_VECTOR3(BVector3i64, blaze_vector3i64);
+  BLAZE_TEST_VECTOR3(BVector3u8, blaze_vector3u8);
+  BLAZE_TEST_VECTOR3(BVector3u16, blaze_vector3u16);
   BLAZE_TEST_VECTOR3(BVector3u32, blaze_vector3u32);
   BLAZE_TEST_VECTOR3(BVector3u64, blaze_vector3u64);
+
+  /* Narrow signed arithmetic keeps results in the component range. */
+  signed2_8 = blaze_vector2i8_divide_scalar(blaze_vector2i8_make(INT8_MIN_VAL, INT8_MAX_VAL), 1);
+  BLAZE_TEST_REQUIRE(signed2_8.x == INT8_MIN_VAL && signed2_8.y == INT8_MAX_VAL);
+  signed2_8 = blaze_vector2i8_divide(blaze_vector2i8_make(-7, 7), blaze_vector2i8_make(2, -2));
+  BLAZE_TEST_REQUIRE(signed2_8.x == -3 && signed2_8.y == -3);
+  BLAZE_TEST_REQUIRE(blaze_vector2i8_dot(blaze_vector2i8_make(-3, 4), blaze_vector2i8_make(2, -5)) == -26);
+  BLAZE_TEST_REQUIRE(blaze_vector2i8_magnitude(blaze_vector2i8_make(INT8_MIN_VAL, 0)) == 128.0);
+  signed2_16 = blaze_vector2i16_divide_scalar(blaze_vector2i16_make(INT16_MIN_VAL, INT16_MAX_VAL), 1);
+  BLAZE_TEST_REQUIRE(signed2_16.x == INT16_MIN_VAL && signed2_16.y == INT16_MAX_VAL);
+  signed2_16 = blaze_vector2i16_divide(blaze_vector2i16_make(-7, 7), blaze_vector2i16_make(2, -2));
+  BLAZE_TEST_REQUIRE(signed2_16.x == -3 && signed2_16.y == -3);
+  BLAZE_TEST_REQUIRE(blaze_vector2i16_dot(blaze_vector2i16_make(-3, 4), blaze_vector2i16_make(2, -5)) == -26);
+  BLAZE_TEST_REQUIRE(blaze_vector2i16_magnitude(blaze_vector2i16_make(INT16_MIN_VAL, 0)) == 32768.0);
+  signed3_8 = blaze_vector3i8_divide_scalar(blaze_vector3i8_make(INT8_MIN_VAL, 0, INT8_MAX_VAL), 1);
+  BLAZE_TEST_REQUIRE(signed3_8.x == INT8_MIN_VAL && signed3_8.y == 0 && signed3_8.z == INT8_MAX_VAL);
+  signed3_8 = blaze_vector3i8_divide(blaze_vector3i8_make(-7, 7, -11), blaze_vector3i8_make(2, -2, -3));
+  BLAZE_TEST_REQUIRE(signed3_8.x == -3 && signed3_8.y == -3 && signed3_8.z == 3);
+  BLAZE_TEST_REQUIRE(blaze_vector3i8_dot(blaze_vector3i8_make(-3, 4, 0), blaze_vector3i8_make(2, -5, 1)) == -26);
+  BLAZE_TEST_REQUIRE(blaze_vector3i8_magnitude(blaze_vector3i8_make(INT8_MIN_VAL, 0, 0)) == 128.0);
+  signed3_16 = blaze_vector3i16_divide_scalar(blaze_vector3i16_make(INT16_MIN_VAL, 0, INT16_MAX_VAL), 1);
+  BLAZE_TEST_REQUIRE(signed3_16.x == INT16_MIN_VAL && signed3_16.y == 0 && signed3_16.z == INT16_MAX_VAL);
+  signed3_16 = blaze_vector3i16_divide(blaze_vector3i16_make(-7, 7, -11), blaze_vector3i16_make(2, -2, -3));
+  BLAZE_TEST_REQUIRE(signed3_16.x == -3 && signed3_16.y == -3 && signed3_16.z == 3);
+  BLAZE_TEST_REQUIRE(blaze_vector3i16_dot(blaze_vector3i16_make(-3, 4, 0), blaze_vector3i16_make(2, -5, 1)) == -26);
+  BLAZE_TEST_REQUIRE(blaze_vector3i16_magnitude(blaze_vector3i16_make(INT16_MIN_VAL, 0, 0)) == 32768.0);
+
+  /* Wide intermediates preserve unsigned wrapping after integer promotions. */
+  unsigned2_8 = blaze_vector2u8_add_scalar(blaze_vector2u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL), 1);
+  BLAZE_TEST_REQUIRE(unsigned2_8.x == 0 && unsigned2_8.y == 0);
+  unsigned2_8 = blaze_vector2u8_subtract_scalar(blaze_vector2u8_make(0, 0), 1);
+  BLAZE_TEST_REQUIRE(unsigned2_8.x == UINT8_MAX_VAL && unsigned2_8.y == UINT8_MAX_VAL);
+  unsigned2_8 = blaze_vector2u8_multiply(blaze_vector2u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL), blaze_vector2u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL));
+  BLAZE_TEST_REQUIRE(unsigned2_8.x == 1 && unsigned2_8.y == 1);
+  unsigned2_8 = blaze_vector2u8_multiply_scalar(blaze_vector2u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL), UINT8_MAX_VAL);
+  BLAZE_TEST_REQUIRE(unsigned2_8.x == 1 && unsigned2_8.y == 1);
+  BLAZE_TEST_REQUIRE(blaze_vector2u8_dot(blaze_vector2u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL), blaze_vector2u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL)) ==
+                     2);
+  unsigned2_16 = blaze_vector2u16_add_scalar(blaze_vector2u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL), 1);
+  BLAZE_TEST_REQUIRE(unsigned2_16.x == 0 && unsigned2_16.y == 0);
+  unsigned2_16 = blaze_vector2u16_subtract_scalar(blaze_vector2u16_make(0, 0), 1);
+  BLAZE_TEST_REQUIRE(unsigned2_16.x == UINT16_MAX_VAL && unsigned2_16.y == UINT16_MAX_VAL);
+  unsigned2_16 =
+      blaze_vector2u16_multiply(blaze_vector2u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL), blaze_vector2u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL));
+  BLAZE_TEST_REQUIRE(unsigned2_16.x == 1 && unsigned2_16.y == 1);
+  unsigned2_16 = blaze_vector2u16_multiply_scalar(blaze_vector2u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL), UINT16_MAX_VAL);
+  BLAZE_TEST_REQUIRE(unsigned2_16.x == 1 && unsigned2_16.y == 1);
+  BLAZE_TEST_REQUIRE(
+      blaze_vector2u16_dot(blaze_vector2u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL), blaze_vector2u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL)) == 2);
+  unsigned3_8 = blaze_vector3u8_add_scalar(blaze_vector3u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL, UINT8_MAX_VAL), 1);
+  BLAZE_TEST_REQUIRE(unsigned3_8.x == 0 && unsigned3_8.y == 0 && unsigned3_8.z == 0);
+  unsigned3_8 = blaze_vector3u8_subtract_scalar(blaze_vector3u8_make(0, 0, 0), 1);
+  BLAZE_TEST_REQUIRE(unsigned3_8.x == UINT8_MAX_VAL && unsigned3_8.y == UINT8_MAX_VAL && unsigned3_8.z == UINT8_MAX_VAL);
+  unsigned3_8 = blaze_vector3u8_multiply(blaze_vector3u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL, UINT8_MAX_VAL),
+                                         blaze_vector3u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL, UINT8_MAX_VAL));
+  BLAZE_TEST_REQUIRE(unsigned3_8.x == 1 && unsigned3_8.y == 1 && unsigned3_8.z == 1);
+  unsigned3_8 = blaze_vector3u8_multiply_scalar(blaze_vector3u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL, UINT8_MAX_VAL), UINT8_MAX_VAL);
+  BLAZE_TEST_REQUIRE(unsigned3_8.x == 1 && unsigned3_8.y == 1 && unsigned3_8.z == 1);
+  BLAZE_TEST_REQUIRE(blaze_vector3u8_dot(blaze_vector3u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL, UINT8_MAX_VAL),
+                                         blaze_vector3u8_make(UINT8_MAX_VAL, UINT8_MAX_VAL, UINT8_MAX_VAL)) == 3);
+  unsigned3_16 = blaze_vector3u16_add_scalar(blaze_vector3u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL, UINT16_MAX_VAL), 1);
+  BLAZE_TEST_REQUIRE(unsigned3_16.x == 0 && unsigned3_16.y == 0 && unsigned3_16.z == 0);
+  unsigned3_16 = blaze_vector3u16_subtract_scalar(blaze_vector3u16_make(0, 0, 0), 1);
+  BLAZE_TEST_REQUIRE(unsigned3_16.x == UINT16_MAX_VAL && unsigned3_16.y == UINT16_MAX_VAL && unsigned3_16.z == UINT16_MAX_VAL);
+  unsigned3_16 = blaze_vector3u16_multiply(blaze_vector3u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL, UINT16_MAX_VAL),
+                                           blaze_vector3u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL, UINT16_MAX_VAL));
+  BLAZE_TEST_REQUIRE(unsigned3_16.x == 1 && unsigned3_16.y == 1 && unsigned3_16.z == 1);
+  unsigned3_16 = blaze_vector3u16_multiply_scalar(blaze_vector3u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL, UINT16_MAX_VAL), UINT16_MAX_VAL);
+  BLAZE_TEST_REQUIRE(unsigned3_16.x == 1 && unsigned3_16.y == 1 && unsigned3_16.z == 1);
+  BLAZE_TEST_REQUIRE(blaze_vector3u16_dot(blaze_vector3u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL, UINT16_MAX_VAL),
+                                          blaze_vector3u16_make(UINT16_MAX_VAL, UINT16_MAX_VAL, UINT16_MAX_VAL)) == 3);
 
   /* Negative, fractional, and boundary dot products retain component arithmetic. */
   BLAZE_TEST_REQUIRE(blaze_vector2f_dot(blaze_vector2f_make(1.5, -2), blaze_vector2f_make(2, 0.5)) == 2);
@@ -182,6 +269,54 @@ int main(void) {
   BLAZE_TEST_REQUIRE(blaze_numerics_fabsf64((magnitude / 7e-300) - 1) < 1e-15);
 
 #if NEXUS_DEVELOPER_MODE
+  BLAZE_TEST_PRECONDITION(blaze_vector2i8_divide_scalar(blaze_vector2i8_make(1, 1), 0));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i8_divide(blaze_vector2i8_make(1, 1), blaze_vector2i8_make(0, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i8_divide(blaze_vector2i8_make(1, 1), blaze_vector2i8_make(1, 0)));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i8_divide(blaze_vector2i8_make(INT8_MIN_VAL, 1), blaze_vector2i8_make(-1, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i8_divide_scalar(blaze_vector2i8_make(INT8_MIN_VAL, 1), -1));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i8_divide(blaze_vector2i8_make(1, INT8_MIN_VAL), blaze_vector2i8_make(1, -1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i8_divide_scalar(blaze_vector2i8_make(1, INT8_MIN_VAL), -1));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i16_divide_scalar(blaze_vector2i16_make(1, 1), 0));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i16_divide(blaze_vector2i16_make(1, 1), blaze_vector2i16_make(0, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i16_divide(blaze_vector2i16_make(1, 1), blaze_vector2i16_make(1, 0)));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i16_divide(blaze_vector2i16_make(INT16_MIN_VAL, 1), blaze_vector2i16_make(-1, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i16_divide_scalar(blaze_vector2i16_make(INT16_MIN_VAL, 1), -1));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i16_divide(blaze_vector2i16_make(1, INT16_MIN_VAL), blaze_vector2i16_make(1, -1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector2i16_divide_scalar(blaze_vector2i16_make(1, INT16_MIN_VAL), -1));
+  BLAZE_TEST_PRECONDITION(blaze_vector2u8_divide_scalar(blaze_vector2u8_make(1, 1), 0));
+  BLAZE_TEST_PRECONDITION(blaze_vector2u8_divide(blaze_vector2u8_make(1, 1), blaze_vector2u8_make(0, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector2u8_divide(blaze_vector2u8_make(1, 1), blaze_vector2u8_make(1, 0)));
+  BLAZE_TEST_PRECONDITION(blaze_vector2u16_divide_scalar(blaze_vector2u16_make(1, 1), 0));
+  BLAZE_TEST_PRECONDITION(blaze_vector2u16_divide(blaze_vector2u16_make(1, 1), blaze_vector2u16_make(0, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector2u16_divide(blaze_vector2u16_make(1, 1), blaze_vector2u16_make(1, 0)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i8_divide_scalar(blaze_vector3i8_make(1, 1, 1), 0));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i8_divide(blaze_vector3i8_make(1, 1, 1), blaze_vector3i8_make(0, 1, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i8_divide(blaze_vector3i8_make(1, 1, 1), blaze_vector3i8_make(1, 0, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i8_divide(blaze_vector3i8_make(1, 1, 1), blaze_vector3i8_make(1, 1, 0)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i8_divide(blaze_vector3i8_make(INT8_MIN_VAL, 1, 1), blaze_vector3i8_make(-1, 1, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i8_divide_scalar(blaze_vector3i8_make(INT8_MIN_VAL, 1, 1), -1));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i8_divide(blaze_vector3i8_make(1, INT8_MIN_VAL, 1), blaze_vector3i8_make(1, -1, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i8_divide_scalar(blaze_vector3i8_make(1, INT8_MIN_VAL, 1), -1));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i8_divide(blaze_vector3i8_make(1, 1, INT8_MIN_VAL), blaze_vector3i8_make(1, 1, -1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i8_divide_scalar(blaze_vector3i8_make(1, 1, INT8_MIN_VAL), -1));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i16_divide_scalar(blaze_vector3i16_make(1, 1, 1), 0));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i16_divide(blaze_vector3i16_make(1, 1, 1), blaze_vector3i16_make(0, 1, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i16_divide(blaze_vector3i16_make(1, 1, 1), blaze_vector3i16_make(1, 0, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i16_divide(blaze_vector3i16_make(1, 1, 1), blaze_vector3i16_make(1, 1, 0)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i16_divide(blaze_vector3i16_make(INT16_MIN_VAL, 1, 1), blaze_vector3i16_make(-1, 1, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i16_divide_scalar(blaze_vector3i16_make(INT16_MIN_VAL, 1, 1), -1));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i16_divide(blaze_vector3i16_make(1, INT16_MIN_VAL, 1), blaze_vector3i16_make(1, -1, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i16_divide_scalar(blaze_vector3i16_make(1, INT16_MIN_VAL, 1), -1));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i16_divide(blaze_vector3i16_make(1, 1, INT16_MIN_VAL), blaze_vector3i16_make(1, 1, -1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3i16_divide_scalar(blaze_vector3i16_make(1, 1, INT16_MIN_VAL), -1));
+  BLAZE_TEST_PRECONDITION(blaze_vector3u8_divide_scalar(blaze_vector3u8_make(1, 1, 1), 0));
+  BLAZE_TEST_PRECONDITION(blaze_vector3u8_divide(blaze_vector3u8_make(1, 1, 1), blaze_vector3u8_make(0, 1, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3u8_divide(blaze_vector3u8_make(1, 1, 1), blaze_vector3u8_make(1, 0, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3u8_divide(blaze_vector3u8_make(1, 1, 1), blaze_vector3u8_make(1, 1, 0)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3u16_divide_scalar(blaze_vector3u16_make(1, 1, 1), 0));
+  BLAZE_TEST_PRECONDITION(blaze_vector3u16_divide(blaze_vector3u16_make(1, 1, 1), blaze_vector3u16_make(0, 1, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3u16_divide(blaze_vector3u16_make(1, 1, 1), blaze_vector3u16_make(1, 0, 1)));
+  BLAZE_TEST_PRECONDITION(blaze_vector3u16_divide(blaze_vector3u16_make(1, 1, 1), blaze_vector3u16_make(1, 1, 0)));
   BLAZE_TEST_PRECONDITION(blaze_vector2f_divide_scalar(blaze_vector2f_make(1, 2), 0));
   BLAZE_TEST_PRECONDITION(blaze_vector3f64_divide(blaze_vector3f64_make(1, 2, 3), blaze_vector3f64_make(1, 1, 0)));
   BLAZE_TEST_PRECONDITION(blaze_vector2i32_divide(blaze_vector2i32_make(1, INT32_MIN_VAL), blaze_vector2i32_make(1, -1)));

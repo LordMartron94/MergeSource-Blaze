@@ -2485,6 +2485,288 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_magnitude(BVector2f64 vector) 
 }
 
 /*
+Summary: 2D vector with int8 components.
+*/
+typedef struct BVector2i8 {
+  int8 x;
+  int8 y;
+} BVector2i8;
+
+/*
+Summary: construct a BVector2i8 from its components.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_make(int8 x_value, int8 y_value) {
+  BVector2i8 result;
+
+  result.x = x_value;
+  result.y = y_value;
+
+  return result;
+}
+
+/*
+Summary: add two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_add(BVector2i8 a, BVector2i8 b) {
+  BVector2i8 result;
+
+  result.x = (int8)((int32)a.x + (int32)b.x);
+  result.y = (int8)((int32)a.y + (int32)b.y);
+
+  return result;
+}
+
+/*
+Summary: subtract two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_subtract(BVector2i8 a, BVector2i8 b) {
+  BVector2i8 result;
+
+  result.x = (int8)((int32)a.x - (int32)b.x);
+  result.y = (int8)((int32)a.y - (int32)b.y);
+
+  return result;
+}
+
+/*
+Summary: multiply two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_multiply(BVector2i8 a, BVector2i8 b) {
+  BVector2i8 result;
+
+  result.x = (int8)((int32)a.x * (int32)b.x);
+  result.y = (int8)((int32)a.y * (int32)b.y);
+
+  return result;
+}
+
+/*
+Summary: divide two vectors componentwise.
+Errors: zero divisor components are programmer errors (asserts in developer mode).
+  A minimum signed component divided by -1 also asserts in developer mode.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_divide(BVector2i8 a, BVector2i8 b) {
+  BVector2i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT8_MIN_VAL && b.x == -1) && !(a.y == INT8_MIN_VAL && b.y == -1), "Signed vector division overflow");
+
+  result.x = (int8)((int32)a.x / (int32)b.x);
+  result.y = (int8)((int32)a.y / (int32)b.y);
+
+  return result;
+}
+
+/*
+Summary: add a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_add_scalar(BVector2i8 vector, int8 scalar) {
+  BVector2i8 result;
+
+  result.x = (int8)((int32)vector.x + (int32)scalar);
+  result.y = (int8)((int32)vector.y + (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: subtract a scalar from every vector component.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_subtract_scalar(BVector2i8 vector, int8 scalar) {
+  BVector2i8 result;
+
+  result.x = (int8)((int32)vector.x - (int32)scalar);
+  result.y = (int8)((int32)vector.y - (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: multiply a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_multiply_scalar(BVector2i8 vector, int8 scalar) {
+  BVector2i8 result;
+
+  result.x = (int8)((int32)vector.x * (int32)scalar);
+  result.y = (int8)((int32)vector.y * (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: divide every vector component by a scalar.
+Errors: a zero scalar is a programmer error (asserts in developer mode).
+  A minimum signed component divided by -1 also asserts in developer mode.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_divide_scalar(BVector2i8 vector, int8 scalar) {
+  BVector2i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(vector.x == INT8_MIN_VAL && scalar == -1) && !(vector.y == INT8_MIN_VAL && scalar == -1),
+                             "Signed vector division overflow");
+
+  result.x = (int8)((int32)vector.x / (int32)scalar);
+  result.y = (int8)((int32)vector.y / (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: compute the scalar dot product of two BVector2i8 values.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_vector2i8_dot(BVector2i8 a, BVector2i8 b) {
+  return (int8)(((int32)a.x * (int32)b.x) + ((int32)a.y * (int32)b.y));
+}
+
+/*
+Summary: compute the Euclidean length of a BVector2i8.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2i8_magnitude(BVector2i8 vector) {
+  return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
+}
+
+/*
+Summary: 2D vector with int16 components.
+*/
+typedef struct BVector2i16 {
+  int16 x;
+  int16 y;
+} BVector2i16;
+
+/*
+Summary: construct a BVector2i16 from its components.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_make(int16 x_value, int16 y_value) {
+  BVector2i16 result;
+
+  result.x = x_value;
+  result.y = y_value;
+
+  return result;
+}
+
+/*
+Summary: add two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_add(BVector2i16 a, BVector2i16 b) {
+  BVector2i16 result;
+
+  result.x = (int16)((int32)a.x + (int32)b.x);
+  result.y = (int16)((int32)a.y + (int32)b.y);
+
+  return result;
+}
+
+/*
+Summary: subtract two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_subtract(BVector2i16 a, BVector2i16 b) {
+  BVector2i16 result;
+
+  result.x = (int16)((int32)a.x - (int32)b.x);
+  result.y = (int16)((int32)a.y - (int32)b.y);
+
+  return result;
+}
+
+/*
+Summary: multiply two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_multiply(BVector2i16 a, BVector2i16 b) {
+  BVector2i16 result;
+
+  result.x = (int16)((int32)a.x * (int32)b.x);
+  result.y = (int16)((int32)a.y * (int32)b.y);
+
+  return result;
+}
+
+/*
+Summary: divide two vectors componentwise.
+Errors: zero divisor components are programmer errors (asserts in developer mode).
+  A minimum signed component divided by -1 also asserts in developer mode.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_divide(BVector2i16 a, BVector2i16 b) {
+  BVector2i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT16_MIN_VAL && b.x == -1) && !(a.y == INT16_MIN_VAL && b.y == -1), "Signed vector division overflow");
+
+  result.x = (int16)((int32)a.x / (int32)b.x);
+  result.y = (int16)((int32)a.y / (int32)b.y);
+
+  return result;
+}
+
+/*
+Summary: add a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_add_scalar(BVector2i16 vector, int16 scalar) {
+  BVector2i16 result;
+
+  result.x = (int16)((int32)vector.x + (int32)scalar);
+  result.y = (int16)((int32)vector.y + (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: subtract a scalar from every vector component.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_subtract_scalar(BVector2i16 vector, int16 scalar) {
+  BVector2i16 result;
+
+  result.x = (int16)((int32)vector.x - (int32)scalar);
+  result.y = (int16)((int32)vector.y - (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: multiply a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_multiply_scalar(BVector2i16 vector, int16 scalar) {
+  BVector2i16 result;
+
+  result.x = (int16)((int32)vector.x * (int32)scalar);
+  result.y = (int16)((int32)vector.y * (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: divide every vector component by a scalar.
+Errors: a zero scalar is a programmer error (asserts in developer mode).
+  A minimum signed component divided by -1 also asserts in developer mode.
+*/
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_divide_scalar(BVector2i16 vector, int16 scalar) {
+  BVector2i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(vector.x == INT16_MIN_VAL && scalar == -1) && !(vector.y == INT16_MIN_VAL && scalar == -1),
+                             "Signed vector division overflow");
+
+  result.x = (int16)((int32)vector.x / (int32)scalar);
+  result.y = (int16)((int32)vector.y / (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: compute the scalar dot product of two BVector2i16 values.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_vector2i16_dot(BVector2i16 a, BVector2i16 b) {
+  return (int16)(((int32)a.x * (int32)b.x) + ((int32)a.y * (int32)b.y));
+}
+
+/*
+Summary: compute the Euclidean length of a BVector2i16.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2i16_magnitude(BVector2i16 vector) {
+  return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
+}
+
+/*
 Summary: 2D vector with int32 components.
 */
 typedef struct BVector2i32 {
@@ -2763,6 +3045,278 @@ static NEXUS_MAYBE_UNUSED int64 blaze_vector2i64_dot(BVector2i64 a, BVector2i64 
 Summary: compute the Euclidean length of a BVector2i64.
 */
 static NEXUS_MAYBE_UNUSED real64 blaze_vector2i64_magnitude(BVector2i64 vector) {
+  return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
+}
+
+/*
+Summary: 2D vector with uint8 components.
+*/
+typedef struct BVector2u8 {
+  uint8 x;
+  uint8 y;
+} BVector2u8;
+
+/*
+Summary: construct a BVector2u8 from its components.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_make(uint8 x_value, uint8 y_value) {
+  BVector2u8 result;
+
+  result.x = x_value;
+  result.y = y_value;
+
+  return result;
+}
+
+/*
+Summary: add two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_add(BVector2u8 a, BVector2u8 b) {
+  BVector2u8 result;
+
+  result.x = (uint8)((uint32)a.x + (uint32)b.x);
+  result.y = (uint8)((uint32)a.y + (uint32)b.y);
+
+  return result;
+}
+
+/*
+Summary: subtract two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_subtract(BVector2u8 a, BVector2u8 b) {
+  BVector2u8 result;
+
+  result.x = (uint8)((uint32)a.x - (uint32)b.x);
+  result.y = (uint8)((uint32)a.y - (uint32)b.y);
+
+  return result;
+}
+
+/*
+Summary: multiply two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_multiply(BVector2u8 a, BVector2u8 b) {
+  BVector2u8 result;
+
+  result.x = (uint8)((uint32)a.x * (uint32)b.x);
+  result.y = (uint8)((uint32)a.y * (uint32)b.y);
+
+  return result;
+}
+
+/*
+Summary: divide two vectors componentwise.
+Errors: zero divisor components are programmer errors (asserts in developer mode).
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_divide(BVector2u8 a, BVector2u8 b) {
+  BVector2u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
+
+  result.x = (uint8)((uint32)a.x / (uint32)b.x);
+  result.y = (uint8)((uint32)a.y / (uint32)b.y);
+
+  return result;
+}
+
+/*
+Summary: add a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_add_scalar(BVector2u8 vector, uint8 scalar) {
+  BVector2u8 result;
+
+  result.x = (uint8)((uint32)vector.x + (uint32)scalar);
+  result.y = (uint8)((uint32)vector.y + (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: subtract a scalar from every vector component.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_subtract_scalar(BVector2u8 vector, uint8 scalar) {
+  BVector2u8 result;
+
+  result.x = (uint8)((uint32)vector.x - (uint32)scalar);
+  result.y = (uint8)((uint32)vector.y - (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: multiply a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_multiply_scalar(BVector2u8 vector, uint8 scalar) {
+  BVector2u8 result;
+
+  result.x = (uint8)((uint32)vector.x * (uint32)scalar);
+  result.y = (uint8)((uint32)vector.y * (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: divide every vector component by a scalar.
+Errors: a zero scalar is a programmer error (asserts in developer mode).
+*/
+static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_divide_scalar(BVector2u8 vector, uint8 scalar) {
+  BVector2u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
+
+  result.x = (uint8)((uint32)vector.x / (uint32)scalar);
+  result.y = (uint8)((uint32)vector.y / (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: compute the scalar dot product of two BVector2u8 values.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_vector2u8_dot(BVector2u8 a, BVector2u8 b) {
+  return (uint8)(((uint32)a.x * (uint32)b.x) + ((uint32)a.y * (uint32)b.y));
+}
+
+/*
+Summary: compute the Euclidean length of a BVector2u8.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2u8_magnitude(BVector2u8 vector) {
+  return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
+}
+
+/*
+Summary: 2D vector with uint16 components.
+*/
+typedef struct BVector2u16 {
+  uint16 x;
+  uint16 y;
+} BVector2u16;
+
+/*
+Summary: construct a BVector2u16 from its components.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_make(uint16 x_value, uint16 y_value) {
+  BVector2u16 result;
+
+  result.x = x_value;
+  result.y = y_value;
+
+  return result;
+}
+
+/*
+Summary: add two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_add(BVector2u16 a, BVector2u16 b) {
+  BVector2u16 result;
+
+  result.x = (uint16)((uint32)a.x + (uint32)b.x);
+  result.y = (uint16)((uint32)a.y + (uint32)b.y);
+
+  return result;
+}
+
+/*
+Summary: subtract two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_subtract(BVector2u16 a, BVector2u16 b) {
+  BVector2u16 result;
+
+  result.x = (uint16)((uint32)a.x - (uint32)b.x);
+  result.y = (uint16)((uint32)a.y - (uint32)b.y);
+
+  return result;
+}
+
+/*
+Summary: multiply two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_multiply(BVector2u16 a, BVector2u16 b) {
+  BVector2u16 result;
+
+  result.x = (uint16)((uint32)a.x * (uint32)b.x);
+  result.y = (uint16)((uint32)a.y * (uint32)b.y);
+
+  return result;
+}
+
+/*
+Summary: divide two vectors componentwise.
+Errors: zero divisor components are programmer errors (asserts in developer mode).
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_divide(BVector2u16 a, BVector2u16 b) {
+  BVector2u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
+
+  result.x = (uint16)((uint32)a.x / (uint32)b.x);
+  result.y = (uint16)((uint32)a.y / (uint32)b.y);
+
+  return result;
+}
+
+/*
+Summary: add a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_add_scalar(BVector2u16 vector, uint16 scalar) {
+  BVector2u16 result;
+
+  result.x = (uint16)((uint32)vector.x + (uint32)scalar);
+  result.y = (uint16)((uint32)vector.y + (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: subtract a scalar from every vector component.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_subtract_scalar(BVector2u16 vector, uint16 scalar) {
+  BVector2u16 result;
+
+  result.x = (uint16)((uint32)vector.x - (uint32)scalar);
+  result.y = (uint16)((uint32)vector.y - (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: multiply a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_multiply_scalar(BVector2u16 vector, uint16 scalar) {
+  BVector2u16 result;
+
+  result.x = (uint16)((uint32)vector.x * (uint32)scalar);
+  result.y = (uint16)((uint32)vector.y * (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: divide every vector component by a scalar.
+Errors: a zero scalar is a programmer error (asserts in developer mode).
+*/
+static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_divide_scalar(BVector2u16 vector, uint16 scalar) {
+  BVector2u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
+
+  result.x = (uint16)((uint32)vector.x / (uint32)scalar);
+  result.y = (uint16)((uint32)vector.y / (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: compute the scalar dot product of two BVector2u16 values.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_vector2u16_dot(BVector2u16 a, BVector2u16 b) {
+  return (uint16)(((uint32)a.x * (uint32)b.x) + ((uint32)a.y * (uint32)b.y));
+}
+
+/*
+Summary: compute the Euclidean length of a BVector2u16.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector2u16_magnitude(BVector2u16 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
 
@@ -3477,6 +4031,312 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_magnitude(BVector3f64 vector) 
 }
 
 /*
+Summary: 3D vector with int8 components.
+*/
+typedef struct BVector3i8 {
+  int8 x;
+  int8 y;
+  int8 z;
+} BVector3i8;
+
+/*
+Summary: construct a BVector3i8 from its components.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_make(int8 x_value, int8 y_value, int8 z_value) {
+  BVector3i8 result;
+
+  result.x = x_value;
+  result.y = y_value;
+  result.z = z_value;
+
+  return result;
+}
+
+/*
+Summary: add two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_add(BVector3i8 a, BVector3i8 b) {
+  BVector3i8 result;
+
+  result.x = (int8)((int32)a.x + (int32)b.x);
+  result.y = (int8)((int32)a.y + (int32)b.y);
+  result.z = (int8)((int32)a.z + (int32)b.z);
+
+  return result;
+}
+
+/*
+Summary: subtract two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_subtract(BVector3i8 a, BVector3i8 b) {
+  BVector3i8 result;
+
+  result.x = (int8)((int32)a.x - (int32)b.x);
+  result.y = (int8)((int32)a.y - (int32)b.y);
+  result.z = (int8)((int32)a.z - (int32)b.z);
+
+  return result;
+}
+
+/*
+Summary: multiply two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_multiply(BVector3i8 a, BVector3i8 b) {
+  BVector3i8 result;
+
+  result.x = (int8)((int32)a.x * (int32)b.x);
+  result.y = (int8)((int32)a.y * (int32)b.y);
+  result.z = (int8)((int32)a.z * (int32)b.z);
+
+  return result;
+}
+
+/*
+Summary: divide two vectors componentwise.
+Errors: zero divisor components are programmer errors (asserts in developer mode).
+  A minimum signed component divided by -1 also asserts in developer mode.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_divide(BVector3i8 a, BVector3i8 b) {
+  BVector3i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT8_MIN_VAL && b.x == -1) && !(a.y == INT8_MIN_VAL && b.y == -1) && !(a.z == INT8_MIN_VAL && b.z == -1),
+                             "Signed vector division overflow");
+
+  result.x = (int8)((int32)a.x / (int32)b.x);
+  result.y = (int8)((int32)a.y / (int32)b.y);
+  result.z = (int8)((int32)a.z / (int32)b.z);
+
+  return result;
+}
+
+/*
+Summary: add a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_add_scalar(BVector3i8 vector, int8 scalar) {
+  BVector3i8 result;
+
+  result.x = (int8)((int32)vector.x + (int32)scalar);
+  result.y = (int8)((int32)vector.y + (int32)scalar);
+  result.z = (int8)((int32)vector.z + (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: subtract a scalar from every vector component.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_subtract_scalar(BVector3i8 vector, int8 scalar) {
+  BVector3i8 result;
+
+  result.x = (int8)((int32)vector.x - (int32)scalar);
+  result.y = (int8)((int32)vector.y - (int32)scalar);
+  result.z = (int8)((int32)vector.z - (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: multiply a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_multiply_scalar(BVector3i8 vector, int8 scalar) {
+  BVector3i8 result;
+
+  result.x = (int8)((int32)vector.x * (int32)scalar);
+  result.y = (int8)((int32)vector.y * (int32)scalar);
+  result.z = (int8)((int32)vector.z * (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: divide every vector component by a scalar.
+Errors: a zero scalar is a programmer error (asserts in developer mode).
+  A minimum signed component divided by -1 also asserts in developer mode.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_divide_scalar(BVector3i8 vector, int8 scalar) {
+  BVector3i8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(vector.x == INT8_MIN_VAL && scalar == -1) && !(vector.y == INT8_MIN_VAL && scalar == -1) &&
+                                 !(vector.z == INT8_MIN_VAL && scalar == -1),
+                             "Signed vector division overflow");
+
+  result.x = (int8)((int32)vector.x / (int32)scalar);
+  result.y = (int8)((int32)vector.y / (int32)scalar);
+  result.z = (int8)((int32)vector.z / (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: compute the scalar dot product of two BVector3i8 values.
+*/
+static NEXUS_MAYBE_UNUSED int8 blaze_vector3i8_dot(BVector3i8 a, BVector3i8 b) {
+  return (int8)((((int32)a.x * (int32)b.x) + ((int32)a.y * (int32)b.y)) + ((int32)a.z * (int32)b.z));
+}
+
+/*
+Summary: compute the Euclidean length of a BVector3i8.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3i8_magnitude(BVector3i8 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
+}
+
+/*
+Summary: 3D vector with int16 components.
+*/
+typedef struct BVector3i16 {
+  int16 x;
+  int16 y;
+  int16 z;
+} BVector3i16;
+
+/*
+Summary: construct a BVector3i16 from its components.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_make(int16 x_value, int16 y_value, int16 z_value) {
+  BVector3i16 result;
+
+  result.x = x_value;
+  result.y = y_value;
+  result.z = z_value;
+
+  return result;
+}
+
+/*
+Summary: add two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_add(BVector3i16 a, BVector3i16 b) {
+  BVector3i16 result;
+
+  result.x = (int16)((int32)a.x + (int32)b.x);
+  result.y = (int16)((int32)a.y + (int32)b.y);
+  result.z = (int16)((int32)a.z + (int32)b.z);
+
+  return result;
+}
+
+/*
+Summary: subtract two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_subtract(BVector3i16 a, BVector3i16 b) {
+  BVector3i16 result;
+
+  result.x = (int16)((int32)a.x - (int32)b.x);
+  result.y = (int16)((int32)a.y - (int32)b.y);
+  result.z = (int16)((int32)a.z - (int32)b.z);
+
+  return result;
+}
+
+/*
+Summary: multiply two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_multiply(BVector3i16 a, BVector3i16 b) {
+  BVector3i16 result;
+
+  result.x = (int16)((int32)a.x * (int32)b.x);
+  result.y = (int16)((int32)a.y * (int32)b.y);
+  result.z = (int16)((int32)a.z * (int32)b.z);
+
+  return result;
+}
+
+/*
+Summary: divide two vectors componentwise.
+Errors: zero divisor components are programmer errors (asserts in developer mode).
+  A minimum signed component divided by -1 also asserts in developer mode.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_divide(BVector3i16 a, BVector3i16 b) {
+  BVector3i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(a.x == INT16_MIN_VAL && b.x == -1) && !(a.y == INT16_MIN_VAL && b.y == -1) && !(a.z == INT16_MIN_VAL && b.z == -1),
+                             "Signed vector division overflow");
+
+  result.x = (int16)((int32)a.x / (int32)b.x);
+  result.y = (int16)((int32)a.y / (int32)b.y);
+  result.z = (int16)((int32)a.z / (int32)b.z);
+
+  return result;
+}
+
+/*
+Summary: add a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_add_scalar(BVector3i16 vector, int16 scalar) {
+  BVector3i16 result;
+
+  result.x = (int16)((int32)vector.x + (int32)scalar);
+  result.y = (int16)((int32)vector.y + (int32)scalar);
+  result.z = (int16)((int32)vector.z + (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: subtract a scalar from every vector component.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_subtract_scalar(BVector3i16 vector, int16 scalar) {
+  BVector3i16 result;
+
+  result.x = (int16)((int32)vector.x - (int32)scalar);
+  result.y = (int16)((int32)vector.y - (int32)scalar);
+  result.z = (int16)((int32)vector.z - (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: multiply a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_multiply_scalar(BVector3i16 vector, int16 scalar) {
+  BVector3i16 result;
+
+  result.x = (int16)((int32)vector.x * (int32)scalar);
+  result.y = (int16)((int32)vector.y * (int32)scalar);
+  result.z = (int16)((int32)vector.z * (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: divide every vector component by a scalar.
+Errors: a zero scalar is a programmer error (asserts in developer mode).
+  A minimum signed component divided by -1 also asserts in developer mode.
+*/
+static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_divide_scalar(BVector3i16 vector, int16 scalar) {
+  BVector3i16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
+  NEXUS_PROGRAM_PRECONDITION(!(vector.x == INT16_MIN_VAL && scalar == -1) && !(vector.y == INT16_MIN_VAL && scalar == -1) &&
+                                 !(vector.z == INT16_MIN_VAL && scalar == -1),
+                             "Signed vector division overflow");
+
+  result.x = (int16)((int32)vector.x / (int32)scalar);
+  result.y = (int16)((int32)vector.y / (int32)scalar);
+  result.z = (int16)((int32)vector.z / (int32)scalar);
+
+  return result;
+}
+
+/*
+Summary: compute the scalar dot product of two BVector3i16 values.
+*/
+static NEXUS_MAYBE_UNUSED int16 blaze_vector3i16_dot(BVector3i16 a, BVector3i16 b) {
+  return (int16)((((int32)a.x * (int32)b.x) + ((int32)a.y * (int32)b.y)) + ((int32)a.z * (int32)b.z));
+}
+
+/*
+Summary: compute the Euclidean length of a BVector3i16.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3i16_magnitude(BVector3i16 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
+}
+
+/*
 Summary: 3D vector with int32 components.
 */
 typedef struct BVector3i32 {
@@ -3783,6 +4643,298 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector3i64_magnitude(BVector3i64 vector) 
 }
 
 /*
+Summary: 3D vector with uint8 components.
+*/
+typedef struct BVector3u8 {
+  uint8 x;
+  uint8 y;
+  uint8 z;
+} BVector3u8;
+
+/*
+Summary: construct a BVector3u8 from its components.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_make(uint8 x_value, uint8 y_value, uint8 z_value) {
+  BVector3u8 result;
+
+  result.x = x_value;
+  result.y = y_value;
+  result.z = z_value;
+
+  return result;
+}
+
+/*
+Summary: add two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_add(BVector3u8 a, BVector3u8 b) {
+  BVector3u8 result;
+
+  result.x = (uint8)((uint32)a.x + (uint32)b.x);
+  result.y = (uint8)((uint32)a.y + (uint32)b.y);
+  result.z = (uint8)((uint32)a.z + (uint32)b.z);
+
+  return result;
+}
+
+/*
+Summary: subtract two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_subtract(BVector3u8 a, BVector3u8 b) {
+  BVector3u8 result;
+
+  result.x = (uint8)((uint32)a.x - (uint32)b.x);
+  result.y = (uint8)((uint32)a.y - (uint32)b.y);
+  result.z = (uint8)((uint32)a.z - (uint32)b.z);
+
+  return result;
+}
+
+/*
+Summary: multiply two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_multiply(BVector3u8 a, BVector3u8 b) {
+  BVector3u8 result;
+
+  result.x = (uint8)((uint32)a.x * (uint32)b.x);
+  result.y = (uint8)((uint32)a.y * (uint32)b.y);
+  result.z = (uint8)((uint32)a.z * (uint32)b.z);
+
+  return result;
+}
+
+/*
+Summary: divide two vectors componentwise.
+Errors: zero divisor components are programmer errors (asserts in developer mode).
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_divide(BVector3u8 a, BVector3u8 b) {
+  BVector3u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
+
+  result.x = (uint8)((uint32)a.x / (uint32)b.x);
+  result.y = (uint8)((uint32)a.y / (uint32)b.y);
+  result.z = (uint8)((uint32)a.z / (uint32)b.z);
+
+  return result;
+}
+
+/*
+Summary: add a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_add_scalar(BVector3u8 vector, uint8 scalar) {
+  BVector3u8 result;
+
+  result.x = (uint8)((uint32)vector.x + (uint32)scalar);
+  result.y = (uint8)((uint32)vector.y + (uint32)scalar);
+  result.z = (uint8)((uint32)vector.z + (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: subtract a scalar from every vector component.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_subtract_scalar(BVector3u8 vector, uint8 scalar) {
+  BVector3u8 result;
+
+  result.x = (uint8)((uint32)vector.x - (uint32)scalar);
+  result.y = (uint8)((uint32)vector.y - (uint32)scalar);
+  result.z = (uint8)((uint32)vector.z - (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: multiply a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_multiply_scalar(BVector3u8 vector, uint8 scalar) {
+  BVector3u8 result;
+
+  result.x = (uint8)((uint32)vector.x * (uint32)scalar);
+  result.y = (uint8)((uint32)vector.y * (uint32)scalar);
+  result.z = (uint8)((uint32)vector.z * (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: divide every vector component by a scalar.
+Errors: a zero scalar is a programmer error (asserts in developer mode).
+*/
+static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_divide_scalar(BVector3u8 vector, uint8 scalar) {
+  BVector3u8 result;
+
+  NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
+
+  result.x = (uint8)((uint32)vector.x / (uint32)scalar);
+  result.y = (uint8)((uint32)vector.y / (uint32)scalar);
+  result.z = (uint8)((uint32)vector.z / (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: compute the scalar dot product of two BVector3u8 values.
+*/
+static NEXUS_MAYBE_UNUSED uint8 blaze_vector3u8_dot(BVector3u8 a, BVector3u8 b) {
+  return (uint8)((((uint32)a.x * (uint32)b.x) + ((uint32)a.y * (uint32)b.y)) + ((uint32)a.z * (uint32)b.z));
+}
+
+/*
+Summary: compute the Euclidean length of a BVector3u8.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3u8_magnitude(BVector3u8 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
+}
+
+/*
+Summary: 3D vector with uint16 components.
+*/
+typedef struct BVector3u16 {
+  uint16 x;
+  uint16 y;
+  uint16 z;
+} BVector3u16;
+
+/*
+Summary: construct a BVector3u16 from its components.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_make(uint16 x_value, uint16 y_value, uint16 z_value) {
+  BVector3u16 result;
+
+  result.x = x_value;
+  result.y = y_value;
+  result.z = z_value;
+
+  return result;
+}
+
+/*
+Summary: add two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_add(BVector3u16 a, BVector3u16 b) {
+  BVector3u16 result;
+
+  result.x = (uint16)((uint32)a.x + (uint32)b.x);
+  result.y = (uint16)((uint32)a.y + (uint32)b.y);
+  result.z = (uint16)((uint32)a.z + (uint32)b.z);
+
+  return result;
+}
+
+/*
+Summary: subtract two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_subtract(BVector3u16 a, BVector3u16 b) {
+  BVector3u16 result;
+
+  result.x = (uint16)((uint32)a.x - (uint32)b.x);
+  result.y = (uint16)((uint32)a.y - (uint32)b.y);
+  result.z = (uint16)((uint32)a.z - (uint32)b.z);
+
+  return result;
+}
+
+/*
+Summary: multiply two vectors componentwise.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_multiply(BVector3u16 a, BVector3u16 b) {
+  BVector3u16 result;
+
+  result.x = (uint16)((uint32)a.x * (uint32)b.x);
+  result.y = (uint16)((uint32)a.y * (uint32)b.y);
+  result.z = (uint16)((uint32)a.z * (uint32)b.z);
+
+  return result;
+}
+
+/*
+Summary: divide two vectors componentwise.
+Errors: zero divisor components are programmer errors (asserts in developer mode).
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_divide(BVector3u16 a, BVector3u16 b) {
+  BVector3u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
+
+  result.x = (uint16)((uint32)a.x / (uint32)b.x);
+  result.y = (uint16)((uint32)a.y / (uint32)b.y);
+  result.z = (uint16)((uint32)a.z / (uint32)b.z);
+
+  return result;
+}
+
+/*
+Summary: add a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_add_scalar(BVector3u16 vector, uint16 scalar) {
+  BVector3u16 result;
+
+  result.x = (uint16)((uint32)vector.x + (uint32)scalar);
+  result.y = (uint16)((uint32)vector.y + (uint32)scalar);
+  result.z = (uint16)((uint32)vector.z + (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: subtract a scalar from every vector component.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_subtract_scalar(BVector3u16 vector, uint16 scalar) {
+  BVector3u16 result;
+
+  result.x = (uint16)((uint32)vector.x - (uint32)scalar);
+  result.y = (uint16)((uint32)vector.y - (uint32)scalar);
+  result.z = (uint16)((uint32)vector.z - (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: multiply a scalar componentwise with a vector.
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_multiply_scalar(BVector3u16 vector, uint16 scalar) {
+  BVector3u16 result;
+
+  result.x = (uint16)((uint32)vector.x * (uint32)scalar);
+  result.y = (uint16)((uint32)vector.y * (uint32)scalar);
+  result.z = (uint16)((uint32)vector.z * (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: divide every vector component by a scalar.
+Errors: a zero scalar is a programmer error (asserts in developer mode).
+*/
+static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_divide_scalar(BVector3u16 vector, uint16 scalar) {
+  BVector3u16 result;
+
+  NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
+
+  result.x = (uint16)((uint32)vector.x / (uint32)scalar);
+  result.y = (uint16)((uint32)vector.y / (uint32)scalar);
+  result.z = (uint16)((uint32)vector.z / (uint32)scalar);
+
+  return result;
+}
+
+/*
+Summary: compute the scalar dot product of two BVector3u16 values.
+*/
+static NEXUS_MAYBE_UNUSED uint16 blaze_vector3u16_dot(BVector3u16 a, BVector3u16 b) {
+  return (uint16)((((uint32)a.x * (uint32)b.x) + ((uint32)a.y * (uint32)b.y)) + ((uint32)a.z * (uint32)b.z));
+}
+
+/*
+Summary: compute the Euclidean length of a BVector3u16.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_vector3u16_magnitude(BVector3u16 vector) {
+  return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
+}
+
+/*
 Summary: 3D vector with uint32 components.
 */
 typedef struct BVector3u32 {
@@ -4079,197 +5231,35 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector3u64_magnitude(BVector3u64 vector) 
 /* -------------------------------------------------------------------------- */
 
 /*
-Summary: a 3D position in a unit grid, split into an integer tile and local offset.
-Description:
-  Each offset is normalized to [0, 1). Absolute tile coordinates never pass
-  through floating point, preserving local precision far from the origin.
+Summary: an axis-aligned rectangle.
+Fields:
+  top_left  position of the rectangle's top-left corner
+  size      nonnegative width (x) and height (y)
 */
-typedef struct BGridPosition3 {
-  BVector3i64 tile;
-  BVector3f64 offset;
-} BGridPosition3;
+#define B_RECT(coordinate_type, extent_type, label)                                                                                                  \
+  typedef struct BRect##label {                                                                                                                      \
+    coordinate_type top_left;                                                                                                                        \
+    extent_type     size;                                                                                                                            \
+  } BRect##label;
 
-/*
-Summary: subtract split positions without rounding their absolute coordinates.
-Description: nearby displacements retain their local fractional precision.
-*/
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_geometry_position3_displacement(const BGridPosition3 *source, const BGridPosition3 *destination) {
-  BVector3f64 result;
+/* Floating-point rectangles. */
+B_RECT(BVector2f, BVector2f, Vector2f)
+B_RECT(BVector2f32, BVector2f32, Vector2f32)
+B_RECT(BVector2f64, BVector2f64, Vector2f64)
 
-  result.x = destination->tile.x >= source->tile.x ? (real64)((uint64)destination->tile.x - (uint64)source->tile.x)
-                                                   : -(real64)((uint64)source->tile.x - (uint64)destination->tile.x);
-  result.y = destination->tile.y >= source->tile.y ? (real64)((uint64)destination->tile.y - (uint64)source->tile.y)
-                                                   : -(real64)((uint64)source->tile.y - (uint64)destination->tile.y);
-  result.z = destination->tile.z >= source->tile.z ? (real64)((uint64)destination->tile.z - (uint64)source->tile.z)
-                                                   : -(real64)((uint64)source->tile.z - (uint64)destination->tile.z);
-  result.x += destination->offset.x - source->offset.x;
-  result.y += destination->offset.y - source->offset.y;
-  result.z += destination->offset.z - source->offset.z;
-  return result;
-}
+/* Signed-coordinate rectangles. */
+B_RECT(BVector2i8, BVector2u8, Vector2i8)
+B_RECT(BVector2i16, BVector2u16, Vector2i16)
+B_RECT(BVector2i32, BVector2u32, Vector2i32)
+B_RECT(BVector2i64, BVector2u64, Vector2i64)
 
-/*
-Summary: signed axis gaps between two boxes; touching axes have zero gap.
-*/
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_geometry_box3_gap(const BGridPosition3 *source, const BVector3i32 *source_size,
-                                                              const BGridPosition3 *destination, const BVector3i32 *destination_size) {
-  BVector3f64 gap;
+/* Unsigned-coordinate rectangles. */
+B_RECT(BVector2u8, BVector2u8, Vector2u8)
+B_RECT(BVector2u16, BVector2u16, Vector2u16)
+B_RECT(BVector2u32, BVector2u32, Vector2u32)
+B_RECT(BVector2u64, BVector2u64, Vector2u64)
 
-  gap = blaze_geometry_position3_displacement(source, destination);
-  if (gap.x > source_size->x) {
-    gap.x -= source_size->x;
-  } else if (gap.x < -(real64)destination_size->x) {
-    gap.x += destination_size->x;
-  } else {
-    gap.x = 0;
-  }
-  if (gap.y > source_size->y) {
-    gap.y -= source_size->y;
-  } else if (gap.y < -(real64)destination_size->y) {
-    gap.y += destination_size->y;
-  } else {
-    gap.y = 0;
-  }
-  if (gap.z > source_size->z) {
-    gap.z -= source_size->z;
-  } else if (gap.z < -(real64)destination_size->z) {
-    gap.z += destination_size->z;
-  } else {
-    gap.z = 0;
-  }
-  return gap;
-}
-
-/*
-Summary: displace a BGridPosition3 and normalize its local offsets.
-Description:
-  Whole-tile displacement and local fractions are processed separately.
-  Negative local coordinates borrow a tile, giving floor-based indexing.
-  No allocation or absolute floating-point position conversion is performed.
-Params:
-  result  output; may alias position; unchanged when FALSE is returned
-Returns:
-  TRUE on success; FALSE for invalid input offsets, non-finite displacement,
-  a displacement outside [-2^63, 2^63), or tile-coordinate overflow.
-Ownership: all pointers are borrowed for the duration of the call.
-Errors: NULL position, movement, or result is a programmer error (asserts).
-Thread-safety: safe concurrently with independent result storage.
-*/
-extern boolean blaze_geometry_position3_move(const BGridPosition3 *position, const BVector3f64 *movement, BGridPosition3 *result);
-
-/*
-Summary: find every unit tile intersected by a half-open 3D box.
-Description:
-  position is the minimum corner; size gives positive integer dimensions.
-  An offset greater than zero adds the partially covered tile at the far face.
-  Exactly touching a face does not occupy the tile beyond it.
-Params:
-  minimum/maximum  distinct outputs; inclusive tile bounds
-  tile_count  output; product of the three inclusive tile spans
-Returns:
-  TRUE on success; FALSE for invalid offsets/dimensions, int64 tile-bound
-  overflow, or uint64 count overflow. Outputs remain unchanged on failure.
-Ownership: all pointers are borrowed for the duration of the call.
-Errors: NULL pointers or aliased minimum/maximum are programmer errors (asserts).
-Thread-safety: safe concurrently with independent output storage.
-*/
-extern boolean blaze_geometry_box3_tiles_get(const BGridPosition3 *position, const BVector3i32 *size, BVector3i64 *minimum, BVector3i64 *maximum,
-                                             uint64 *tile_count);
-
-/*
-Summary: advance an inclusive integer tile range in X, then Y, then Z order.
-Description: initialize tile to minimum; FALSE means the range is exhausted.
-Returns: TRUE when tile was advanced; FALSE after the final coordinate.
-Ownership: pointers are borrowed; tile must not alias either bound.
-Errors: NULL/aliased pointers or a tile outside the bounds assert.
-*/
-static NEXUS_MAYBE_UNUSED boolean blaze_geometry_tile3_next(BVector3i64 *tile, const BVector3i64 *minimum, const BVector3i64 *maximum) {
-  NEXUS_PROGRAM_PRECONDITION(tile != NULL && minimum != NULL && maximum != NULL, "Tile range pointers must not be NULL");
-  NEXUS_PROGRAM_PRECONDITION(tile != minimum && tile != maximum, "Tile must not alias its bounds");
-  NEXUS_PROGRAM_PRECONDITION(tile->x >= minimum->x && tile->x <= maximum->x && tile->y >= minimum->y && tile->y <= maximum->y &&
-                                 tile->z >= minimum->z && tile->z <= maximum->z,
-                             "Tile must be inside its inclusive bounds");
-
-  if (tile->x != maximum->x) {
-    tile->x++;
-    return TRUE;
-  }
-
-  tile->x = minimum->x;
-
-  if (tile->y != maximum->y) {
-    tile->y++;
-    return TRUE;
-  }
-
-  tile->y = minimum->y;
-
-  if (tile->z != maximum->z) {
-    tile->z++;
-    return TRUE;
-  }
-
-  return FALSE;
-}
-
-/*
-Summary: test half-open intervals using integer origins and local offsets.
-Description: touching ends are allowed; integer gaps avoid floating absolute coordinates.
-Returns: TRUE when the intervals overlap.
-Errors: nonpositive sizes or offsets outside [0, 1) assert.
-*/
-static NEXUS_MAYBE_UNUSED boolean blaze_geometry_interval_overlap(int64 origin, real64 offset, int32 size, int64 other_origin, real64 other_offset,
-                                                                  int32 other_size) {
-  uint64 gap;
-
-  NEXUS_PROGRAM_PRECONDITION(size > 0 && other_size > 0, "Interval sizes must be positive");
-  NEXUS_PROGRAM_PRECONDITION(offset >= 0 && offset < 1 && other_offset >= 0 && other_offset < 1, "Interval offsets must be in [0, 1)");
-
-  if (origin <= other_origin) {
-    gap = (uint64)other_origin - (uint64)origin;
-
-    if (gap != (uint64)size) {
-      return gap < (uint64)size;
-    }
-
-    return other_offset < offset;
-  }
-
-  gap = (uint64)origin - (uint64)other_origin;
-
-  if (gap != (uint64)other_size) {
-    return gap < (uint64)other_size;
-  }
-
-  return offset < other_offset;
-}
-
-/*
-Summary: test two half-open 3D boxes for overlap.
-Description: positions are minimum corners; touching faces are allowed.
-Returns: TRUE when all three interval pairs overlap.
-Ownership: all pointers are borrowed for the duration of the call.
-Errors: NULL pointers, nonpositive dimensions, or invalid offsets assert.
-*/
-static NEXUS_MAYBE_UNUSED boolean blaze_geometry_box3_overlap(const BGridPosition3 *position, const BVector3i32 *size,
-                                                              const BGridPosition3 *other_position, const BVector3i32 *other_size) {
-  NEXUS_PROGRAM_PRECONDITION(position != NULL && size != NULL && other_position != NULL && other_size != NULL, "Box pointers must not be NULL");
-  NEXUS_PROGRAM_PRECONDITION(size->x > 0 && size->y > 0 && size->z > 0, "Box dimensions must be positive");
-  NEXUS_PROGRAM_PRECONDITION(other_size->x > 0 && other_size->y > 0 && other_size->z > 0, "Other box dimensions must be positive");
-  NEXUS_PROGRAM_PRECONDITION(position->offset.x >= 0 && position->offset.x < 1 && position->offset.y >= 0 && position->offset.y < 1 &&
-                                 position->offset.z >= 0 && position->offset.z < 1,
-                             "Box offsets must be in [0, 1)");
-  NEXUS_PROGRAM_PRECONDITION(other_position->offset.x >= 0 && other_position->offset.x < 1 && other_position->offset.y >= 0 &&
-                                 other_position->offset.y < 1 && other_position->offset.z >= 0 && other_position->offset.z < 1,
-                             "Other box offsets must be in [0, 1)");
-
-  return blaze_geometry_interval_overlap(position->tile.x, position->offset.x, size->x, other_position->tile.x, other_position->offset.x,
-                                         other_size->x) &&
-         blaze_geometry_interval_overlap(position->tile.y, position->offset.y, size->y, other_position->tile.y, other_position->offset.y,
-                                         other_size->y) &&
-         blaze_geometry_interval_overlap(position->tile.z, position->offset.z, size->z, other_position->tile.z, other_position->offset.z,
-                                         other_size->z);
-}
+#undef B_RECT
 
 /* -------------------------------------------------------------------------- */
 /* COLOR                                                                      */

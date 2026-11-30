@@ -58,6 +58,11 @@ if(BUILD_TESTING)
     target_link_libraries(blaze_affine_tests PRIVATE MergeSource::Options Blaze::Blaze)
     add_test(NAME blaze_affine_tests COMMAND blaze_affine_tests)
 
+    add_executable(blaze_affine_f64_tests tests/b_affine_tests.c)
+    target_link_libraries(blaze_affine_f64_tests PRIVATE MergeSource::Options Blaze::Blaze)
+    target_compile_definitions(blaze_affine_f64_tests PRIVATE NEXUS_FLOAT_DOUBLE_PRECISION=1)
+    add_test(NAME blaze_affine_f64_tests COMMAND blaze_affine_f64_tests)
+
     add_executable(blaze_color_tests tests/b_color_tests.c)
     target_link_libraries(blaze_color_tests PRIVATE MergeSource::Options Blaze::Blaze)
     add_test(NAME blaze_color_tests COMMAND blaze_color_tests)

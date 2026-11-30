@@ -1,7 +1,8 @@
 # Blaze
 
 Numerical primitives, batched projections, complex numbers, fixed-size vectors,
-and geometry, including rectangles and 2D affine transforms, in `blaze.h`.
+and geometry, including rectangles and 2D affine transforms (every signed
+primitive), in `blaze.h`.
 
 ## Numerics
 

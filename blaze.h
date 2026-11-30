@@ -5262,12 +5262,131 @@ B_RECT(BVector2u64, BVector2u64, Vector2u64)
 #undef B_RECT
 
 /*
-Summary: a 2D affine transform, mapping (x, y) to
-  (xx * x + xy * y + tx, yx * x + yy * y + ty).
-Fields:
-  xx, yx  where the x axis goes
-  xy, yy  where the y axis goes
-  tx, ty  where the origin goes
+2D affine transforms map (x, y) to (xx * x + xy * y + tx, yx * x + yy * y + ty):
+(xx, yx) is where the x axis goes, (xy, yy) where the y axis goes and (tx, ty)
+where the origin goes. They exist for the signed primitive types; unsigned ones
+could express neither mirroring nor the inverse of a translation. Integer
+arithmetic wraps, as it does for integer vectors.
+*/
+/*
+Summary: a 2D affine transform with f_real components.
+*/
+typedef struct BAffine2f {
+  f_real xx;
+  f_real yx;
+  f_real xy;
+  f_real yy;
+  f_real tx;
+  f_real ty;
+} BAffine2f;
+
+/* Summary: a transform from its axes and origin. */
+static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_make(f_real xx, f_real yx, f_real xy, f_real yy, f_real tx, f_real ty) {
+  BAffine2f result;
+
+  result.xx = xx;
+  result.yx = yx;
+  result.xy = xy;
+  result.yy = yy;
+  result.tx = tx;
+  result.ty = ty;
+
+  return result;
+}
+
+/* Summary: the transform that changes nothing. */
+static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_identity_make(void) {
+  return blaze_affine2f_make((f_real)1, (f_real)0, (f_real)0, (f_real)1, (f_real)0, (f_real)0);
+}
+
+/* Summary: moves points by (x, y). */
+static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_translation_make(f_real x, f_real y) {
+  return blaze_affine2f_make((f_real)1, (f_real)0, (f_real)0, (f_real)1, x, y);
+}
+
+/* Summary: scales about the origin by x and y. */
+static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_scale_make(f_real x, f_real y) {
+  return blaze_affine2f_make(x, (f_real)0, (f_real)0, y, (f_real)0, (f_real)0);
+}
+
+/* Summary: turns about the origin by radians, from the x axis towards the y axis. */
+static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_rotation_make(f_real radians) {
+  f_real cosine;
+  f_real sine;
+
+  cosine = blaze_numerics_cos(radians);
+  sine   = blaze_numerics_sin(radians);
+
+  return blaze_affine2f_make(cosine, sine, -sine, cosine, (f_real)0, (f_real)0);
+}
+
+/* Summary: the transform applying inner first and then outer. */
+static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_multiply(BAffine2f outer, BAffine2f inner) {
+  return blaze_affine2f_make((outer.xx * inner.xx) + (outer.xy * inner.yx), (outer.yx * inner.xx) + (outer.yy * inner.yx),
+                             (outer.xx * inner.xy) + (outer.xy * inner.yy), (outer.yx * inner.xy) + (outer.yy * inner.yy),
+                             (outer.xx * inner.tx) + (outer.xy * inner.ty) + outer.tx, (outer.yx * inner.tx) + (outer.yy * inner.ty) + outer.ty);
+}
+
+/* Summary: where a transform takes a point. */
+static NEXUS_MAYBE_UNUSED BVector2f blaze_affine2f_point_apply(BAffine2f transform, BVector2f point) {
+  BVector2f result;
+
+  result.x = (transform.xx * point.x) + (transform.xy * point.y) + transform.tx;
+  result.y = (transform.yx * point.x) + (transform.yy * point.y) + transform.ty;
+
+  return result;
+}
+
+/* Summary: where a transform takes a direction, which translation does not move. */
+static NEXUS_MAYBE_UNUSED BVector2f blaze_affine2f_vector_apply(BAffine2f transform, BVector2f vector) {
+  BVector2f result;
+
+  result.x = (transform.xx * vector.x) + (transform.xy * vector.y);
+  result.y = (transform.yx * vector.x) + (transform.yy * vector.y);
+
+  return result;
+}
+
+/* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
+static NEXUS_MAYBE_UNUSED f_real blaze_affine2f_determinant_get(BAffine2f transform) {
+  return (transform.xx * transform.yy) - (transform.xy * transform.yx);
+}
+
+/*
+Summary: the transform undoing another.
+Params: out  out; written only on success
+Returns: FALSE when the transform flattens the plane or its determinant or its
+  reciprocal is not finite.
+Errors: a NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_affine2f_invert(BAffine2f transform, BAffine2f *out) {
+  f_real determinant;
+  f_real inverse;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "affine inversion needs an output");
+
+  determinant = blaze_affine2f_determinant_get(transform);
+
+  /* A zero or undefined determinant fails both comparisons. */
+  if (!(determinant > (f_real)0 || determinant < (f_real)0)) {
+    return FALSE;
+  }
+
+  inverse = (f_real)1 / determinant;
+
+  if (!(inverse > -F_REAL_MAX && inverse < F_REAL_MAX) || !(inverse > (f_real)0 || inverse < (f_real)0)) {
+    return FALSE;
+  }
+
+  *out = blaze_affine2f_make(transform.yy * inverse, -transform.yx * inverse, -transform.xy * inverse, transform.xx * inverse,
+                             ((transform.xy * transform.ty) - (transform.yy * transform.tx)) * inverse,
+                             ((transform.yx * transform.tx) - (transform.xx * transform.ty)) * inverse);
+
+  return TRUE;
+}
+
+/*
+Summary: a 2D affine transform with real32 components.
 */
 typedef struct BAffine2f32 {
   real32 xx;
@@ -5327,13 +5446,22 @@ static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_multiply(BAffine2f32 oute
 
 /* Summary: where a transform takes a point. */
 static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_point_apply(BAffine2f32 transform, BVector2f32 point) {
-  return blaze_vector2f32_make((transform.xx * point.x) + (transform.xy * point.y) + transform.tx,
-                               (transform.yx * point.x) + (transform.yy * point.y) + transform.ty);
+  BVector2f32 result;
+
+  result.x = (transform.xx * point.x) + (transform.xy * point.y) + transform.tx;
+  result.y = (transform.yx * point.x) + (transform.yy * point.y) + transform.ty;
+
+  return result;
 }
 
 /* Summary: where a transform takes a direction, which translation does not move. */
 static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_vector_apply(BAffine2f32 transform, BVector2f32 vector) {
-  return blaze_vector2f32_make((transform.xx * vector.x) + (transform.xy * vector.y), (transform.yx * vector.x) + (transform.yy * vector.y));
+  BVector2f32 result;
+
+  result.x = (transform.xx * vector.x) + (transform.xy * vector.y);
+  result.y = (transform.yx * vector.x) + (transform.yy * vector.y);
+
+  return result;
 }
 
 /* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
@@ -5344,8 +5472,8 @@ static NEXUS_MAYBE_UNUSED real32 blaze_affine2f32_determinant_get(BAffine2f32 tr
 /*
 Summary: the transform undoing another.
 Params: out  out; written only on success
-Returns: FALSE when the transform flattens the plane or its determinant is not
-  finite.
+Returns: FALSE when the transform flattens the plane or its determinant or its
+  reciprocal is not finite.
 Errors: a NULL out asserts.
 */
 static NEXUS_MAYBE_UNUSED boolean blaze_affine2f32_invert(BAffine2f32 transform, BAffine2f32 *out) {
@@ -5356,20 +5484,573 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2f32_invert(BAffine2f32 transform,
 
   determinant = blaze_affine2f32_determinant_get(transform);
 
-  /* A zero, infinite or undefined determinant fails both comparisons or gives no finite reciprocal. */
+  /* A zero or undefined determinant fails both comparisons. */
   if (!(determinant > 0.0F || determinant < 0.0F)) {
     return FALSE;
   }
 
   inverse = 1.0F / determinant;
 
-  if (!(inverse > -REAL32_MAX_VAL && inverse < REAL32_MAX_VAL) || inverse == 0.0F) {
+  if (!(inverse > -REAL32_MAX_VAL && inverse < REAL32_MAX_VAL) || !(inverse > 0.0F || inverse < 0.0F)) {
     return FALSE;
   }
 
   *out = blaze_affine2f32_make(transform.yy * inverse, -transform.yx * inverse, -transform.xy * inverse, transform.xx * inverse,
                                ((transform.xy * transform.ty) - (transform.yy * transform.tx)) * inverse,
                                ((transform.yx * transform.tx) - (transform.xx * transform.ty)) * inverse);
+
+  return TRUE;
+}
+
+/*
+Summary: a 2D affine transform with real64 components.
+*/
+typedef struct BAffine2f64 {
+  real64 xx;
+  real64 yx;
+  real64 xy;
+  real64 yy;
+  real64 tx;
+  real64 ty;
+} BAffine2f64;
+
+/* Summary: a transform from its axes and origin. */
+static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_make(real64 xx, real64 yx, real64 xy, real64 yy, real64 tx, real64 ty) {
+  BAffine2f64 result;
+
+  result.xx = xx;
+  result.yx = yx;
+  result.xy = xy;
+  result.yy = yy;
+  result.tx = tx;
+  result.ty = ty;
+
+  return result;
+}
+
+/* Summary: the transform that changes nothing. */
+static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_identity_make(void) {
+  return blaze_affine2f64_make(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+}
+
+/* Summary: moves points by (x, y). */
+static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_translation_make(real64 x, real64 y) {
+  return blaze_affine2f64_make(1.0, 0.0, 0.0, 1.0, x, y);
+}
+
+/* Summary: scales about the origin by x and y. */
+static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_scale_make(real64 x, real64 y) {
+  return blaze_affine2f64_make(x, 0.0, 0.0, y, 0.0, 0.0);
+}
+
+/* Summary: turns about the origin by radians, from the x axis towards the y axis. */
+static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_rotation_make(real64 radians) {
+  real64 cosine;
+  real64 sine;
+
+  cosine = blaze_numerics_cosf64(radians);
+  sine   = blaze_numerics_sinf64(radians);
+
+  return blaze_affine2f64_make(cosine, sine, -sine, cosine, 0.0, 0.0);
+}
+
+/* Summary: the transform applying inner first and then outer. */
+static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_multiply(BAffine2f64 outer, BAffine2f64 inner) {
+  return blaze_affine2f64_make((outer.xx * inner.xx) + (outer.xy * inner.yx), (outer.yx * inner.xx) + (outer.yy * inner.yx),
+                               (outer.xx * inner.xy) + (outer.xy * inner.yy), (outer.yx * inner.xy) + (outer.yy * inner.yy),
+                               (outer.xx * inner.tx) + (outer.xy * inner.ty) + outer.tx, (outer.yx * inner.tx) + (outer.yy * inner.ty) + outer.ty);
+}
+
+/* Summary: where a transform takes a point. */
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_affine2f64_point_apply(BAffine2f64 transform, BVector2f64 point) {
+  BVector2f64 result;
+
+  result.x = (transform.xx * point.x) + (transform.xy * point.y) + transform.tx;
+  result.y = (transform.yx * point.x) + (transform.yy * point.y) + transform.ty;
+
+  return result;
+}
+
+/* Summary: where a transform takes a direction, which translation does not move. */
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_affine2f64_vector_apply(BAffine2f64 transform, BVector2f64 vector) {
+  BVector2f64 result;
+
+  result.x = (transform.xx * vector.x) + (transform.xy * vector.y);
+  result.y = (transform.yx * vector.x) + (transform.yy * vector.y);
+
+  return result;
+}
+
+/* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
+static NEXUS_MAYBE_UNUSED real64 blaze_affine2f64_determinant_get(BAffine2f64 transform) {
+  return (transform.xx * transform.yy) - (transform.xy * transform.yx);
+}
+
+/*
+Summary: the transform undoing another.
+Params: out  out; written only on success
+Returns: FALSE when the transform flattens the plane or its determinant or its
+  reciprocal is not finite.
+Errors: a NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_affine2f64_invert(BAffine2f64 transform, BAffine2f64 *out) {
+  real64 determinant;
+  real64 inverse;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "affine inversion needs an output");
+
+  determinant = blaze_affine2f64_determinant_get(transform);
+
+  /* A zero or undefined determinant fails both comparisons. */
+  if (!(determinant > 0.0 || determinant < 0.0)) {
+    return FALSE;
+  }
+
+  inverse = 1.0 / determinant;
+
+  if (!(inverse > -REAL64_MAX_VAL && inverse < REAL64_MAX_VAL) || !(inverse > 0.0 || inverse < 0.0)) {
+    return FALSE;
+  }
+
+  *out = blaze_affine2f64_make(transform.yy * inverse, -transform.yx * inverse, -transform.xy * inverse, transform.xx * inverse,
+                               ((transform.xy * transform.ty) - (transform.yy * transform.tx)) * inverse,
+                               ((transform.yx * transform.tx) - (transform.xx * transform.ty)) * inverse);
+
+  return TRUE;
+}
+
+/*
+Summary: a 2D affine transform with int8 components.
+*/
+typedef struct BAffine2i8 {
+  int8 xx;
+  int8 yx;
+  int8 xy;
+  int8 yy;
+  int8 tx;
+  int8 ty;
+} BAffine2i8;
+
+/* Summary: a transform from its axes and origin. */
+static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_make(int8 xx, int8 yx, int8 xy, int8 yy, int8 tx, int8 ty) {
+  BAffine2i8 result;
+
+  result.xx = xx;
+  result.yx = yx;
+  result.xy = xy;
+  result.yy = yy;
+  result.tx = tx;
+  result.ty = ty;
+
+  return result;
+}
+
+/* Summary: the transform that changes nothing. */
+static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_identity_make(void) {
+  return blaze_affine2i8_make(1, 0, 0, 1, 0, 0);
+}
+
+/* Summary: moves points by (x, y). */
+static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_translation_make(int8 x, int8 y) {
+  return blaze_affine2i8_make(1, 0, 0, 1, x, y);
+}
+
+/* Summary: scales about the origin by x and y. */
+static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_scale_make(int8 x, int8 y) {
+  return blaze_affine2i8_make(x, 0, 0, y, 0, 0);
+}
+
+/* Summary: the transform applying inner first and then outer. */
+static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_multiply(BAffine2i8 outer, BAffine2i8 inner) {
+  return blaze_affine2i8_make((int8)(((int32)outer.xx * (int32)inner.xx) + ((int32)outer.xy * (int32)inner.yx)),
+                              (int8)(((int32)outer.yx * (int32)inner.xx) + ((int32)outer.yy * (int32)inner.yx)),
+                              (int8)(((int32)outer.xx * (int32)inner.xy) + ((int32)outer.xy * (int32)inner.yy)),
+                              (int8)(((int32)outer.yx * (int32)inner.xy) + ((int32)outer.yy * (int32)inner.yy)),
+                              (int8)(((int32)outer.xx * (int32)inner.tx) + ((int32)outer.xy * (int32)inner.ty) + (int32)outer.tx),
+                              (int8)(((int32)outer.yx * (int32)inner.tx) + ((int32)outer.yy * (int32)inner.ty) + (int32)outer.ty));
+}
+
+/* Summary: where a transform takes a point. */
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_affine2i8_point_apply(BAffine2i8 transform, BVector2i8 point) {
+  BVector2i8 result;
+
+  result.x = (int8)(((int32)transform.xx * (int32)point.x) + ((int32)transform.xy * (int32)point.y) + (int32)transform.tx);
+  result.y = (int8)(((int32)transform.yx * (int32)point.x) + ((int32)transform.yy * (int32)point.y) + (int32)transform.ty);
+
+  return result;
+}
+
+/* Summary: where a transform takes a direction, which translation does not move. */
+static NEXUS_MAYBE_UNUSED BVector2i8 blaze_affine2i8_vector_apply(BAffine2i8 transform, BVector2i8 vector) {
+  BVector2i8 result;
+
+  result.x = (int8)(((int32)transform.xx * (int32)vector.x) + ((int32)transform.xy * (int32)vector.y));
+  result.y = (int8)(((int32)transform.yx * (int32)vector.x) + ((int32)transform.yy * (int32)vector.y));
+
+  return result;
+}
+
+/* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
+static NEXUS_MAYBE_UNUSED int8 blaze_affine2i8_determinant_get(BAffine2i8 transform) {
+  return (int8)(((int32)transform.xx * (int32)transform.yy) - ((int32)transform.xy * (int32)transform.yx));
+}
+
+/*
+Summary: the transform undoing another, in integers.
+Params: out  out; written only on success
+Returns: FALSE unless the determinant is exactly 1 or -1, the only transforms
+  integers can undo.
+Errors: a NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_affine2i8_invert(BAffine2i8 transform, BAffine2i8 *out) {
+  int64 determinant;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "affine inversion needs an output");
+
+  /* Exact: products of components this narrow fit in 64 bits. */
+  determinant = ((int64)transform.xx * (int64)transform.yy) - ((int64)transform.xy * (int64)transform.yx);
+
+  if (determinant != 1 && determinant != -1) {
+    return FALSE;
+  }
+
+  *out = blaze_affine2i8_make((int8)((int64)transform.yy * determinant), (int8)(-(int64)transform.yx * determinant),
+                              (int8)(-(int64)transform.xy * determinant), (int8)((int64)transform.xx * determinant),
+                              (int8)((((int64)transform.xy * (int64)transform.ty) - ((int64)transform.yy * (int64)transform.tx)) * determinant),
+                              (int8)((((int64)transform.yx * (int64)transform.tx) - ((int64)transform.xx * (int64)transform.ty)) * determinant));
+
+  return TRUE;
+}
+
+/*
+Summary: a 2D affine transform with int16 components.
+*/
+typedef struct BAffine2i16 {
+  int16 xx;
+  int16 yx;
+  int16 xy;
+  int16 yy;
+  int16 tx;
+  int16 ty;
+} BAffine2i16;
+
+/* Summary: a transform from its axes and origin. */
+static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_make(int16 xx, int16 yx, int16 xy, int16 yy, int16 tx, int16 ty) {
+  BAffine2i16 result;
+
+  result.xx = xx;
+  result.yx = yx;
+  result.xy = xy;
+  result.yy = yy;
+  result.tx = tx;
+  result.ty = ty;
+
+  return result;
+}
+
+/* Summary: the transform that changes nothing. */
+static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_identity_make(void) {
+  return blaze_affine2i16_make(1, 0, 0, 1, 0, 0);
+}
+
+/* Summary: moves points by (x, y). */
+static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_translation_make(int16 x, int16 y) {
+  return blaze_affine2i16_make(1, 0, 0, 1, x, y);
+}
+
+/* Summary: scales about the origin by x and y. */
+static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_scale_make(int16 x, int16 y) {
+  return blaze_affine2i16_make(x, 0, 0, y, 0, 0);
+}
+
+/* Summary: the transform applying inner first and then outer. */
+static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_multiply(BAffine2i16 outer, BAffine2i16 inner) {
+  return blaze_affine2i16_make((int16)(((int32)outer.xx * (int32)inner.xx) + ((int32)outer.xy * (int32)inner.yx)),
+                               (int16)(((int32)outer.yx * (int32)inner.xx) + ((int32)outer.yy * (int32)inner.yx)),
+                               (int16)(((int32)outer.xx * (int32)inner.xy) + ((int32)outer.xy * (int32)inner.yy)),
+                               (int16)(((int32)outer.yx * (int32)inner.xy) + ((int32)outer.yy * (int32)inner.yy)),
+                               (int16)(((int32)outer.xx * (int32)inner.tx) + ((int32)outer.xy * (int32)inner.ty) + (int32)outer.tx),
+                               (int16)(((int32)outer.yx * (int32)inner.tx) + ((int32)outer.yy * (int32)inner.ty) + (int32)outer.ty));
+}
+
+/* Summary: where a transform takes a point. */
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_affine2i16_point_apply(BAffine2i16 transform, BVector2i16 point) {
+  BVector2i16 result;
+
+  result.x = (int16)(((int32)transform.xx * (int32)point.x) + ((int32)transform.xy * (int32)point.y) + (int32)transform.tx);
+  result.y = (int16)(((int32)transform.yx * (int32)point.x) + ((int32)transform.yy * (int32)point.y) + (int32)transform.ty);
+
+  return result;
+}
+
+/* Summary: where a transform takes a direction, which translation does not move. */
+static NEXUS_MAYBE_UNUSED BVector2i16 blaze_affine2i16_vector_apply(BAffine2i16 transform, BVector2i16 vector) {
+  BVector2i16 result;
+
+  result.x = (int16)(((int32)transform.xx * (int32)vector.x) + ((int32)transform.xy * (int32)vector.y));
+  result.y = (int16)(((int32)transform.yx * (int32)vector.x) + ((int32)transform.yy * (int32)vector.y));
+
+  return result;
+}
+
+/* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
+static NEXUS_MAYBE_UNUSED int16 blaze_affine2i16_determinant_get(BAffine2i16 transform) {
+  return (int16)(((int32)transform.xx * (int32)transform.yy) - ((int32)transform.xy * (int32)transform.yx));
+}
+
+/*
+Summary: the transform undoing another, in integers.
+Params: out  out; written only on success
+Returns: FALSE unless the determinant is exactly 1 or -1, the only transforms
+  integers can undo.
+Errors: a NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_affine2i16_invert(BAffine2i16 transform, BAffine2i16 *out) {
+  int64 determinant;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "affine inversion needs an output");
+
+  /* Exact: products of components this narrow fit in 64 bits. */
+  determinant = ((int64)transform.xx * (int64)transform.yy) - ((int64)transform.xy * (int64)transform.yx);
+
+  if (determinant != 1 && determinant != -1) {
+    return FALSE;
+  }
+
+  *out = blaze_affine2i16_make((int16)((int64)transform.yy * determinant), (int16)(-(int64)transform.yx * determinant),
+                               (int16)(-(int64)transform.xy * determinant), (int16)((int64)transform.xx * determinant),
+                               (int16)((((int64)transform.xy * (int64)transform.ty) - ((int64)transform.yy * (int64)transform.tx)) * determinant),
+                               (int16)((((int64)transform.yx * (int64)transform.tx) - ((int64)transform.xx * (int64)transform.ty)) * determinant));
+
+  return TRUE;
+}
+
+/*
+Summary: a 2D affine transform with int32 components.
+*/
+typedef struct BAffine2i32 {
+  int32 xx;
+  int32 yx;
+  int32 xy;
+  int32 yy;
+  int32 tx;
+  int32 ty;
+} BAffine2i32;
+
+/* Summary: a transform from its axes and origin. */
+static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_make(int32 xx, int32 yx, int32 xy, int32 yy, int32 tx, int32 ty) {
+  BAffine2i32 result;
+
+  result.xx = xx;
+  result.yx = yx;
+  result.xy = xy;
+  result.yy = yy;
+  result.tx = tx;
+  result.ty = ty;
+
+  return result;
+}
+
+/* Summary: the transform that changes nothing. */
+static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_identity_make(void) {
+  return blaze_affine2i32_make(1, 0, 0, 1, 0, 0);
+}
+
+/* Summary: moves points by (x, y). */
+static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_translation_make(int32 x, int32 y) {
+  return blaze_affine2i32_make(1, 0, 0, 1, x, y);
+}
+
+/* Summary: scales about the origin by x and y. */
+static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_scale_make(int32 x, int32 y) {
+  return blaze_affine2i32_make(x, 0, 0, y, 0, 0);
+}
+
+/* Summary: the transform applying inner first and then outer. */
+static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_multiply(BAffine2i32 outer, BAffine2i32 inner) {
+  return blaze_affine2i32_make((outer.xx * inner.xx) + (outer.xy * inner.yx), (outer.yx * inner.xx) + (outer.yy * inner.yx),
+                               (outer.xx * inner.xy) + (outer.xy * inner.yy), (outer.yx * inner.xy) + (outer.yy * inner.yy),
+                               (outer.xx * inner.tx) + (outer.xy * inner.ty) + outer.tx, (outer.yx * inner.tx) + (outer.yy * inner.ty) + outer.ty);
+}
+
+/* Summary: where a transform takes a point. */
+static NEXUS_MAYBE_UNUSED BVector2i32 blaze_affine2i32_point_apply(BAffine2i32 transform, BVector2i32 point) {
+  BVector2i32 result;
+
+  result.x = (transform.xx * point.x) + (transform.xy * point.y) + transform.tx;
+  result.y = (transform.yx * point.x) + (transform.yy * point.y) + transform.ty;
+
+  return result;
+}
+
+/* Summary: where a transform takes a direction, which translation does not move. */
+static NEXUS_MAYBE_UNUSED BVector2i32 blaze_affine2i32_vector_apply(BAffine2i32 transform, BVector2i32 vector) {
+  BVector2i32 result;
+
+  result.x = (transform.xx * vector.x) + (transform.xy * vector.y);
+  result.y = (transform.yx * vector.x) + (transform.yy * vector.y);
+
+  return result;
+}
+
+/* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
+static NEXUS_MAYBE_UNUSED int32 blaze_affine2i32_determinant_get(BAffine2i32 transform) {
+  return (transform.xx * transform.yy) - (transform.xy * transform.yx);
+}
+
+/*
+Summary: the transform undoing another, in integers.
+Params: out  out; written only on success
+Returns: FALSE unless the determinant is exactly 1 or -1, the only transforms
+  integers can undo.
+Errors: a NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_affine2i32_invert(BAffine2i32 transform, BAffine2i32 *out) {
+  int64 determinant;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "affine inversion needs an output");
+
+  /* Exact: products of components this narrow fit in 64 bits. */
+  determinant = ((int64)transform.xx * (int64)transform.yy) - ((int64)transform.xy * (int64)transform.yx);
+
+  if (determinant != 1 && determinant != -1) {
+    return FALSE;
+  }
+
+  *out = blaze_affine2i32_make((int32)((int64)transform.yy * determinant), (int32)(-(int64)transform.yx * determinant),
+                               (int32)(-(int64)transform.xy * determinant), (int32)((int64)transform.xx * determinant),
+                               (int32)((((int64)transform.xy * (int64)transform.ty) - ((int64)transform.yy * (int64)transform.tx)) * determinant),
+                               (int32)((((int64)transform.yx * (int64)transform.tx) - ((int64)transform.xx * (int64)transform.ty)) * determinant));
+
+  return TRUE;
+}
+
+/*
+Summary: a 2D affine transform with int64 components.
+*/
+typedef struct BAffine2i64 {
+  int64 xx;
+  int64 yx;
+  int64 xy;
+  int64 yy;
+  int64 tx;
+  int64 ty;
+} BAffine2i64;
+
+/* Summary: a transform from its axes and origin. */
+static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_make(int64 xx, int64 yx, int64 xy, int64 yy, int64 tx, int64 ty) {
+  BAffine2i64 result;
+
+  result.xx = xx;
+  result.yx = yx;
+  result.xy = xy;
+  result.yy = yy;
+  result.tx = tx;
+  result.ty = ty;
+
+  return result;
+}
+
+/* Summary: the transform that changes nothing. */
+static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_identity_make(void) {
+  return blaze_affine2i64_make(1, 0, 0, 1, 0, 0);
+}
+
+/* Summary: moves points by (x, y). */
+static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_translation_make(int64 x, int64 y) {
+  return blaze_affine2i64_make(1, 0, 0, 1, x, y);
+}
+
+/* Summary: scales about the origin by x and y. */
+static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_scale_make(int64 x, int64 y) {
+  return blaze_affine2i64_make(x, 0, 0, y, 0, 0);
+}
+
+/* Summary: the transform applying inner first and then outer. */
+static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_multiply(BAffine2i64 outer, BAffine2i64 inner) {
+  return blaze_affine2i64_make((outer.xx * inner.xx) + (outer.xy * inner.yx), (outer.yx * inner.xx) + (outer.yy * inner.yx),
+                               (outer.xx * inner.xy) + (outer.xy * inner.yy), (outer.yx * inner.xy) + (outer.yy * inner.yy),
+                               (outer.xx * inner.tx) + (outer.xy * inner.ty) + outer.tx, (outer.yx * inner.tx) + (outer.yy * inner.ty) + outer.ty);
+}
+
+/* Summary: where a transform takes a point. */
+static NEXUS_MAYBE_UNUSED BVector2i64 blaze_affine2i64_point_apply(BAffine2i64 transform, BVector2i64 point) {
+  BVector2i64 result;
+
+  result.x = (transform.xx * point.x) + (transform.xy * point.y) + transform.tx;
+  result.y = (transform.yx * point.x) + (transform.yy * point.y) + transform.ty;
+
+  return result;
+}
+
+/* Summary: where a transform takes a direction, which translation does not move. */
+static NEXUS_MAYBE_UNUSED BVector2i64 blaze_affine2i64_vector_apply(BAffine2i64 transform, BVector2i64 vector) {
+  BVector2i64 result;
+
+  result.x = (transform.xx * vector.x) + (transform.xy * vector.y);
+  result.y = (transform.yx * vector.x) + (transform.yy * vector.y);
+
+  return result;
+}
+
+/* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
+static NEXUS_MAYBE_UNUSED int64 blaze_affine2i64_determinant_get(BAffine2i64 transform) {
+  return (transform.xx * transform.yy) - (transform.xy * transform.yx);
+}
+
+/*
+Summary: the transform undoing another, in integers.
+Params: out  out; written only on success
+Returns: FALSE unless the determinant is exactly 1 or -1, the only transforms
+  integers can undo.
+Errors: a NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_affine2i64_invert(BAffine2i64 transform, BAffine2i64 *out) {
+  int64   determinant;
+  uint128 straight;
+  uint128 crossed;
+  uint128 next;
+  boolean straight_negative;
+  boolean crossed_negative;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "affine inversion needs an output");
+
+  /* The determinant is checked exactly, from 128-bit magnitudes: a wrapped product could pass for 1. */
+  straight          = nexus_uint128_mul(nexus_uint128_make(transform.xx < 0 ? (uint64)0 - (uint64)transform.xx : (uint64)transform.xx, 0U),
+                                        nexus_uint128_make(transform.yy < 0 ? (uint64)0 - (uint64)transform.yy : (uint64)transform.yy, 0U));
+  crossed           = nexus_uint128_mul(nexus_uint128_make(transform.xy < 0 ? (uint64)0 - (uint64)transform.xy : (uint64)transform.xy, 0U),
+                                        nexus_uint128_make(transform.yx < 0 ? (uint64)0 - (uint64)transform.yx : (uint64)transform.yx, 0U));
+  straight_negative = (transform.xx < 0) != (transform.yy < 0) ? TRUE : FALSE;
+  crossed_negative  = (transform.xy < 0) != (transform.yx < 0) ? TRUE : FALSE;
+
+  if (straight_negative != crossed_negative) {
+    /* Opposite signs add their magnitudes. */
+    next = nexus_uint128_add(straight, crossed);
+
+    if (next.lo != 1U || next.hi != 0U) {
+      return FALSE;
+    }
+
+    determinant = straight_negative ? -1 : 1;
+  } else {
+    next = nexus_uint128_add(crossed, nexus_uint128_make(1U, 0U));
+
+    if (next.lo == straight.lo && next.hi == straight.hi) {
+      determinant = straight_negative ? -1 : 1;
+    } else {
+      next = nexus_uint128_add(straight, nexus_uint128_make(1U, 0U));
+
+      if (next.lo != crossed.lo || next.hi != crossed.hi) {
+        return FALSE;
+      }
+
+      determinant = straight_negative ? 1 : -1;
+    }
+  }
+
+  *out = blaze_affine2i64_make(transform.yy * determinant, -transform.yx * determinant, -transform.xy * determinant, transform.xx * determinant,
+                               ((transform.xy * transform.ty) - (transform.yy * transform.tx)) * determinant,
+                               ((transform.yx * transform.tx) - (transform.xx * transform.ty)) * determinant);
 
   return TRUE;
 }

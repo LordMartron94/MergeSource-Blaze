@@ -68,5 +68,56 @@ int main(void) {
   B_COLOR_REQUIRE(blaze_numerics_fabsf64(first.b - 67.2032) < 0.001);
   (void)nexus_stdio_stdout_write_cstring("34 CIEDE2000 vectors, symmetry, WCAG, APCA, D65 and compositing passed\n");
 
+  /* Conversions to sRGB, against the values CSS gives these colours. */
+  {
+    BColorSrgb  srgb;
+    BColorOklab oklab;
+
+    blaze_color_hsl_srgb_get(210.0 * BLAZE_NUMERICS_RADIANS_PER_DEGREE_F64, 0.5, 0.4, &srgb);
+    B_COLOR_REQUIRE(blaze_color_srgb_pack_get(&srgb, 1.0) == 0x336699FFU);
+    blaze_color_hsl_srgb_get(-240.0 * BLAZE_NUMERICS_RADIANS_PER_DEGREE_F64, 1.0, 0.5, &srgb);
+    B_COLOR_REQUIRE(blaze_color_srgb_pack_get(&srgb, 0.5) == 0x00FF0080U);
+    blaze_color_hsv_srgb_get(240.0 * BLAZE_NUMERICS_RADIANS_PER_DEGREE_F64, 1.0, 1.0, &srgb);
+    B_COLOR_REQUIRE(blaze_color_srgb_pack_get(&srgb, 1.0) == 0x0000FFFFU);
+    blaze_color_hsv_srgb_get(0.0, 0.0, 0.5, &srgb);
+    B_COLOR_REQUIRE(blaze_color_srgb_pack_get(&srgb, 1.0) == 0x808080FFU);
+    blaze_color_hwb_srgb_get(0.0, 0.0, 0.0, &srgb);
+    B_COLOR_REQUIRE(blaze_color_srgb_pack_get(&srgb, 1.0) == 0xFF0000FFU);
+    blaze_color_hwb_srgb_get(0.0, 0.6, 0.6, &srgb);
+    B_COLOR_REQUIRE(blaze_color_srgb_pack_get(&srgb, 1.0) == 0x808080FFU);
+
+    /* Lab, round trip with the D65 conversion, and the D50 red CSS gives. */
+    blaze_color_srgb_lab_get(0x336699FFU, &first);
+    blaze_color_lab_srgb_get(&first, BCW_D65, &srgb);
+    B_COLOR_REQUIRE(blaze_color_srgb_pack_get(&srgb, 1.0) == 0x336699FFU);
+    first.l = 54.29;
+    first.a = 80.8;
+    first.b = 69.89;
+    blaze_color_lab_srgb_get(&first, BCW_D50, &srgb);
+    B_COLOR_REQUIRE(blaze_numerics_fabsf64(srgb.red - 1.0) < 0.002 && blaze_numerics_fabsf64(srgb.green) < 0.01 &&
+                    blaze_numerics_fabsf64(srgb.blue) < 0.01);
+    blaze_color_lch_lab_get(54.29, 106.84, 40.85 * BLAZE_NUMERICS_RADIANS_PER_DEGREE_F64, &first);
+    B_COLOR_REQUIRE(blaze_numerics_fabsf64(first.a - 80.8) < 0.05 && blaze_numerics_fabsf64(first.b - 69.89) < 0.05);
+
+    /* Oklab and Oklch red. */
+    oklab.l = 0.62796;
+    oklab.a = 0.22486;
+    oklab.b = 0.12585;
+    blaze_color_oklab_srgb_get(&oklab, &srgb);
+    B_COLOR_REQUIRE(blaze_color_srgb_pack_get(&srgb, 1.0) == 0xFF0000FFU);
+    blaze_color_oklch_oklab_get(0.62796, 0.25768, 29.23 * BLAZE_NUMERICS_RADIANS_PER_DEGREE_F64, &oklab);
+    B_COLOR_REQUIRE(blaze_numerics_fabsf64(oklab.a - 0.22486) < 0.0005 && blaze_numerics_fabsf64(oklab.b - 0.12585) < 0.0005);
+
+    /* The transfer function inverts the decoding the other conversions use, and out-of-gamut values are clamped when packed. */
+    B_COLOR_REQUIRE(blaze_numerics_fabsf64(blaze_color_srgb_encode_get(0.2140411404) - 0.5) < 1e-6);
+    B_COLOR_REQUIRE(blaze_color_srgb_encode_get(-0.001) < 0.0);
+    srgb.red   = 1.7;
+    srgb.green = -0.4;
+    srgb.blue  = 0.5;
+    B_COLOR_REQUIRE(blaze_color_srgb_pack_get(&srgb, 2.0) == 0xFF0080FFU);
+  }
+
+  (void)nexus_stdio_stdout_write_cstring("sRGB conversions of HSL, HSV, HWB, Lab, Lch, Oklab and Oklch passed\n");
+
   return 0;
 }

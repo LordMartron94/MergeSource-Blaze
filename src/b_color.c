@@ -92,8 +92,12 @@ real64 blaze_color_srgb_apca_contrast_get(uint32 text, uint32 background) {
   return contrast > -0.1 ? 0.0 : (contrast + 0.027) * 100.0;
 }
 
+/* The CIE constants of the Lab conversions. */
+#define B_COLOR_LAB_EPSILON (216.0 / 24389.0)
+#define B_COLOR_LAB_KAPPA   (24389.0 / 27.0)
+
 static real64 b_color_lab_f(real64 value) {
-  return value > (216.0 / 24389.0) ? blaze_numerics_powf64(value, 1.0 / 3.0) : ((24389.0 / 27.0) * value + 16.0) / 116.0;
+  return value > B_COLOR_LAB_EPSILON ? blaze_numerics_powf64(value, 1.0 / 3.0) : ((B_COLOR_LAB_KAPPA * value) + 16.0) / 116.0;
 }
 
 void blaze_color_srgb_lab_get(uint32 color, BColorLab *out) {
@@ -221,4 +225,183 @@ real64 blaze_color_srgb_delta_e_2000_get(uint32 first, uint32 second) {
   blaze_color_srgb_lab_get(second, &b);
 
   return blaze_color_lab_delta_e_2000_get(&a, &b);
+}
+
+/* ---------------------------------------------------------------------------- */
+/* TO sRGB                                                                      */
+/* ---------------------------------------------------------------------------- */
+
+#define B_COLOR_ENCODE_KNEE 0.0031308
+
+real64 blaze_color_srgb_encode_get(real64 linear) {
+  real64 magnitude;
+  real64 encoded;
+
+  magnitude = blaze_numerics_fabsf64(linear);
+  encoded   = magnitude <= B_COLOR_ENCODE_KNEE ? magnitude * 12.92 : (1.055 * blaze_numerics_powf64(magnitude, 1.0 / 2.4)) - 0.055;
+
+  return linear < 0.0 ? -encoded : encoded;
+}
+
+/* A hue as a turn from 0 up to 1. */
+static real64 b_color_hue_turns(real64 hue) {
+  real64 turns;
+
+  turns = hue / BLAZE_NUMERICS_TAU_F64;
+
+  return turns - blaze_numerics_floorf64(turns);
+}
+
+/* One channel of HSL, n being 0, 8 and 4 for red, green and blue, as the CSS Color 4 sample code has it. */
+static real64 b_color_hsl_channel(real64 offset, real64 hue, real64 saturation, real64 lightness) {
+  real64 sector;
+  real64 spread;
+
+  sector = blaze_numerics_fmodf64(offset + (b_color_hue_turns(hue) * 12.0), 12.0);
+  spread = saturation * blaze_numerics_minf64(lightness, 1.0 - lightness);
+
+  return lightness - (spread * blaze_numerics_maxf64(-1.0, blaze_numerics_minf64(sector - 3.0, blaze_numerics_minf64(9.0 - sector, 1.0))));
+}
+
+void blaze_color_hsl_srgb_get(real64 hue, real64 saturation, real64 lightness, BColorSrgb *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Output must be non-NULL");
+
+  out->red   = b_color_hsl_channel(0.0, hue, saturation, lightness);
+  out->green = b_color_hsl_channel(8.0, hue, saturation, lightness);
+  out->blue  = b_color_hsl_channel(4.0, hue, saturation, lightness);
+}
+
+static real64 b_color_hsv_channel(real64 offset, real64 hue, real64 saturation, real64 value) {
+  real64 sector;
+
+  sector = blaze_numerics_fmodf64(offset + (b_color_hue_turns(hue) * 6.0), 6.0);
+
+  return value - (value * saturation * blaze_numerics_maxf64(0.0, blaze_numerics_minf64(sector, blaze_numerics_minf64(4.0 - sector, 1.0))));
+}
+
+void blaze_color_hsv_srgb_get(real64 hue, real64 saturation, real64 value, BColorSrgb *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Output must be non-NULL");
+
+  out->red   = b_color_hsv_channel(5.0, hue, saturation, value);
+  out->green = b_color_hsv_channel(3.0, hue, saturation, value);
+  out->blue  = b_color_hsv_channel(1.0, hue, saturation, value);
+}
+
+void blaze_color_hwb_srgb_get(real64 hue, real64 whiteness, real64 blackness, BColorSrgb *out) {
+  real64 share;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Output must be non-NULL");
+
+  if (whiteness + blackness >= 1.0) {
+    out->red   = whiteness / (whiteness + blackness);
+    out->green = out->red;
+    out->blue  = out->red;
+
+    return;
+  }
+
+  share = 1.0 - whiteness - blackness;
+  blaze_color_hsl_srgb_get(hue, 1.0, 0.5, out);
+  out->red   = (out->red * share) + whiteness;
+  out->green = (out->green * share) + whiteness;
+  out->blue  = (out->blue * share) + whiteness;
+}
+
+/* XYZ relative to D65 as sRGB. */
+static void b_color_xyz_srgb(const real64 *xyz, BColorSrgb *out) {
+  out->red   = blaze_color_srgb_encode_get((3.2404542 * xyz[0]) - (1.5371385 * xyz[1]) - (0.4985314 * xyz[2]));
+  out->green = blaze_color_srgb_encode_get((-0.9692660 * xyz[0]) + (1.8760108 * xyz[1]) + (0.0415560 * xyz[2]));
+  out->blue  = blaze_color_srgb_encode_get((0.0556434 * xyz[0]) - (0.2040259 * xyz[1]) + (1.0572252 * xyz[2]));
+}
+
+void blaze_color_lab_srgb_get(const BColorLab *color, BColorWhite white, BColorSrgb *out) {
+  static const real64 whites[BCW_COUNT][3] = {{0.95047, 1.0, 1.08883}, {0.96429567643, 1.0, 0.82510460251}};
+  real64              fraction[3];
+  real64              xyz[3];
+  uint32              index;
+
+  NEXUS_PROGRAM_PRECONDITION(color != NULL && out != NULL && (uint32)white < (uint32)BCW_COUNT, "Arguments must be valid");
+
+  fraction[1] = (color->l + 16.0) / 116.0;
+  fraction[0] = fraction[1] + (color->a / 500.0);
+  fraction[2] = fraction[1] - (color->b / 200.0);
+
+  for (index = 0; index < 3U; index++) {
+    real64 cube;
+
+    cube = fraction[index] * fraction[index] * fraction[index];
+
+    if (index == 1U) {
+      xyz[index] = color->l > B_COLOR_LAB_KAPPA * B_COLOR_LAB_EPSILON ? cube : color->l / B_COLOR_LAB_KAPPA;
+    } else {
+      xyz[index] = cube > B_COLOR_LAB_EPSILON ? cube : ((116.0 * fraction[index]) - 16.0) / B_COLOR_LAB_KAPPA;
+    }
+
+    xyz[index] *= whites[white][index];
+  }
+
+  if (white == BCW_D50) {
+    real64 adapted[3];
+
+    /* Bradford adaptation from D50 to D65. */
+    adapted[0] = (0.9554734527042182 * xyz[0]) - (0.023098536874261423 * xyz[1]) + (0.0632593086610217 * xyz[2]);
+    adapted[1] = (-0.028369706963208136 * xyz[0]) + (1.0099954580058226 * xyz[1]) + (0.021041398966943008 * xyz[2]);
+    adapted[2] = (0.012314001688319899 * xyz[0]) - (0.020507696433477912 * xyz[1]) + (1.3303659366080753 * xyz[2]);
+    b_color_xyz_srgb(adapted, out);
+
+    return;
+  }
+
+  b_color_xyz_srgb(xyz, out);
+}
+
+void blaze_color_lch_lab_get(real64 lightness, real64 chroma, real64 hue, BColorLab *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Output must be non-NULL");
+
+  out->l = lightness;
+  out->a = chroma * blaze_numerics_cosf64(hue);
+  out->b = chroma * blaze_numerics_sinf64(hue);
+}
+
+void blaze_color_oklab_srgb_get(const BColorOklab *color, BColorSrgb *out) {
+  real64 long_cone;
+  real64 medium_cone;
+  real64 short_cone;
+
+  NEXUS_PROGRAM_PRECONDITION(color != NULL && out != NULL, "Arguments must be non-NULL");
+
+  long_cone   = color->l + (0.3963377774 * color->a) + (0.2158037573 * color->b);
+  medium_cone = color->l - (0.1055613458 * color->a) - (0.0638541728 * color->b);
+  short_cone  = color->l - (0.0894841775 * color->a) - (1.2914855480 * color->b);
+  long_cone   = long_cone * long_cone * long_cone;
+  medium_cone = medium_cone * medium_cone * medium_cone;
+  short_cone  = short_cone * short_cone * short_cone;
+
+  out->red   = blaze_color_srgb_encode_get((4.0767416621 * long_cone) - (3.3077115913 * medium_cone) + (0.2309699292 * short_cone));
+  out->green = blaze_color_srgb_encode_get((-1.2684380046 * long_cone) + (2.6097574011 * medium_cone) - (0.3413193965 * short_cone));
+  out->blue  = blaze_color_srgb_encode_get((-0.0041960863 * long_cone) - (0.7034186147 * medium_cone) + (1.7076147010 * short_cone));
+}
+
+void blaze_color_oklch_oklab_get(real64 lightness, real64 chroma, real64 hue, BColorOklab *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Output must be non-NULL");
+
+  out->l = lightness;
+  out->a = chroma * blaze_numerics_cosf64(hue);
+  out->b = chroma * blaze_numerics_sinf64(hue);
+}
+
+uint32 blaze_color_srgb_pack_get(const BColorSrgb *color, real64 alpha) {
+  uint32 red;
+  uint32 green;
+  uint32 blue;
+  uint32 opacity;
+
+  NEXUS_PROGRAM_PRECONDITION(color != NULL, "Colour must be non-NULL");
+
+  red     = (uint32)((blaze_numerics_clampf64(color->red, 0.0, 1.0) * 255.0) + 0.5);
+  green   = (uint32)((blaze_numerics_clampf64(color->green, 0.0, 1.0) * 255.0) + 0.5);
+  blue    = (uint32)((blaze_numerics_clampf64(color->blue, 0.0, 1.0) * 255.0) + 0.5);
+  opacity = (uint32)((blaze_numerics_clampf64(alpha, 0.0, 1.0) * 255.0) + 0.5);
+
+  return (red << 24U) | (green << 16U) | (blue << 8U) | opacity;
 }

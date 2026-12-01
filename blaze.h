@@ -19668,6 +19668,105 @@ Errors: a non-opaque colour asserts.
 */
 extern real64 blaze_color_srgb_delta_e_2000_get(uint32 first, uint32 second);
 
+/*
+Summary: an sRGB colour as encoded components from 0 to 1, which may lie outside the gamut.
+Ownership: a plain value owned by the caller.
+*/
+typedef struct BColorSrgb {
+  real64 red;
+  real64 green;
+  real64 blue;
+} BColorSrgb;
+
+/*
+Summary: an Oklab colour: l is lightness from 0 to 1, a the green/red axis and b the blue/yellow axis.
+Ownership: a plain value owned by the caller.
+*/
+typedef struct BColorOklab {
+  real64 l;
+  real64 a;
+  real64 b;
+} BColorOklab;
+
+/*
+Summary: the reference white a CIELAB colour is relative to.
+Values:
+  BCW_D65  daylight, as blaze_color_srgb_lab_get uses
+  BCW_D50  horizon light, as CSS Color 4 uses for lab() and lch()
+*/
+typedef enum BColorWhite {
+  BCW_D65,
+  BCW_D50,
+
+  BCW_COUNT
+} BColorWhite;
+
+/*
+Summary: the sRGB transfer function: a linear-light component as the encoded one.
+Description: odd, so a negative component keeps its sign.
+Returns: the encoded component.
+*/
+extern real64 blaze_color_srgb_encode_get(real64 linear);
+
+/*
+Summary: converts HSL to sRGB, with the hue in radians and saturation and lightness from 0 to 1.
+Params: out  receives the converted colour
+Errors: NULL out asserts.
+*/
+extern void blaze_color_hsl_srgb_get(real64 hue, real64 saturation, real64 lightness, BColorSrgb *out);
+
+/*
+Summary: converts HSV to sRGB, with the hue in radians and saturation and value from 0 to 1.
+Params: out  receives the converted colour
+Errors: NULL out asserts.
+*/
+extern void blaze_color_hsv_srgb_get(real64 hue, real64 saturation, real64 value, BColorSrgb *out);
+
+/*
+Summary: converts HWB to sRGB, with the hue in radians and whiteness and blackness from 0 to 1.
+Description: where they sum to 1 or more the result is the grey they make together.
+Params: out  receives the converted colour
+Errors: NULL out asserts.
+*/
+extern void blaze_color_hwb_srgb_get(real64 hue, real64 whiteness, real64 blackness, BColorSrgb *out);
+
+/*
+Summary: converts CIELAB relative to a reference white to sRGB.
+Description: D50 colours are adapted to D65 with the Bradford transform. The result is not clamped to the gamut.
+Params: out  receives the converted colour
+Errors: NULL arguments or an unknown white assert.
+*/
+extern void blaze_color_lab_srgb_get(const BColorLab *color, BColorWhite white, BColorSrgb *out);
+
+/*
+Summary: CIELCH as CIELAB: lightness, chroma and a hue in radians.
+Params: out  receives the converted colour
+Errors: NULL out asserts.
+*/
+extern void blaze_color_lch_lab_get(real64 lightness, real64 chroma, real64 hue, BColorLab *out);
+
+/*
+Summary: converts Oklab to sRGB; the result is not clamped to the gamut.
+Params: out  receives the converted colour
+Errors: NULL arguments assert.
+*/
+extern void blaze_color_oklab_srgb_get(const BColorOklab *color, BColorSrgb *out);
+
+/*
+Summary: Oklch as Oklab: lightness, chroma and a hue in radians.
+Params: out  receives the converted colour
+Errors: NULL out asserts.
+*/
+extern void blaze_color_oklch_oklab_get(real64 lightness, real64 chroma, real64 hue, BColorOklab *out);
+
+/*
+Summary: packs an sRGB colour and an opacity from 0 to 1 as 0xRRGGBBAA.
+Description: components outside 0 to 1 are clamped, then rounded to the nearest byte.
+Returns: the packed colour.
+Errors: a NULL colour asserts.
+*/
+extern uint32 blaze_color_srgb_pack_get(const BColorSrgb *color, real64 alpha);
+
 /* -------------------------------------------------------------------------- */
 /* NOISE                                                                      */
 /* -------------------------------------------------------------------------- */

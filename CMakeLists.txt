@@ -90,6 +90,10 @@ if(BUILD_TESTING)
 
         set(numerics_test_target "blaze_numerics_f${vector_precision}_tests")
         add_executable(${numerics_test_target} tests/b_numerics_tests.c)
+
+        # These tests use C99 NAN/INFINITY macros, also on strict MinGW builds.
+        set_target_properties(${numerics_test_target} PROPERTIES C_STANDARD 99)
+
         target_link_libraries(${numerics_test_target} PRIVATE Blaze::Blaze)
         if(vector_precision EQUAL 64)
             target_compile_definitions(${numerics_test_target} PRIVATE NEXUS_FLOAT_DOUBLE_PRECISION=1)

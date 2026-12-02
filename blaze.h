@@ -19465,6 +19465,41 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_calculus_root_find(BFunctionf *funct
 /* -------------------------------------------------------------------------- */
 
 /*
+Summary: normalized RGBA channels, each finite in 0..1. Fixed real32 fields keep this value independent of f_real.
+*/
+typedef struct BColor {
+  real32 red;
+  real32 green;
+  real32 blue;
+  real32 alpha;
+} BColor;
+
+/*
+Summary: constructs normalized RGBA. Invalid or non-finite channels assert.
+*/
+extern BColor blaze_color_rgba_make(real32 red, real32 green, real32 blue, real32 alpha);
+
+/*
+Summary: converts HSVA or HSLA to normalized RGBA. Hue is finite in 0..360; other channels are finite in 0..1.
+Description: hue 360 is equivalent to zero. Invalid channels assert.
+*/
+extern BColor blaze_color_hsva_make(real32 hue, real32 saturation, real32 value, real32 alpha);
+extern BColor blaze_color_hsla_make(real32 hue, real32 saturation, real32 lightness, real32 alpha);
+
+/*
+Summary: converts normalized RGBA to/from packed 0xRRGGBBAA, rounding normalized channels to the nearest byte.
+Errors: pack asserts on invalid or non-finite channels; unpack accepts every packed value.
+*/
+extern uint32 blaze_color_srgb_pack(BColor color);
+extern BColor blaze_color_srgb_unpack(uint32 color);
+
+/*
+Summary: composites normalized encoded-sRGB RGBA over an opaque background without first quantizing alpha to a byte.
+Errors: invalid channels or a non-opaque background assert.
+*/
+extern BColor blaze_color_composite(BColor foreground, BColor background);
+
+/*
 Summary: a CIELAB colour with a caller-selected reference white.
 Description: L is lightness, a is the green/red axis, b is the blue/yellow axis. Fixed real64 fields keep the ABI independent of f_real.
 Ownership: a plain value owned by the caller.

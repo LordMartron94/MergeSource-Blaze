@@ -36,6 +36,17 @@ int main(void) {
   BColorLab second;
   real64    forward;
   real64    reverse;
+  BColor    color;
+
+  color = blaze_color_hsva_make(30.0f, 0.5f, 0.8f, 1.0f);
+  B_COLOR_REQUIRE(blaze_color_srgb_pack(color) == 0xcc9966ffu);
+  color = blaze_color_hsla_make(30.0f, 0.5f, 0.5f, 1.0f);
+  B_COLOR_REQUIRE(blaze_numerics_fabsf64((real64)color.red - 0.75) < 1e-6);
+  B_COLOR_REQUIRE(blaze_numerics_fabsf64((real64)color.green - 0.5) < 1e-6);
+  B_COLOR_REQUIRE(blaze_numerics_fabsf64((real64)color.blue - 0.25) < 1e-6);
+  B_COLOR_REQUIRE(blaze_color_srgb_pack(blaze_color_srgb_unpack(0x12345678u)) == 0x12345678u);
+  color = blaze_color_composite(blaze_color_rgba_make(1.0f, 0.0f, 0.0f, 0.5f), blaze_color_rgba_make(0.0f, 0.0f, 1.0f, 1.0f));
+  B_COLOR_REQUIRE(blaze_color_srgb_pack(color) == 0x800080ffu);
 
   for (index = 0; index < 34; index++) {
     first.l  = b_color_vectors[index][0];

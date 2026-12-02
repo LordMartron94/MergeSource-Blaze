@@ -329,7 +329,7 @@ Runtime checks include padded rectangular matrices, tile boundaries,
 in-place transposes, multiple-RHS solves, runtime inverses/determinants,
 scaled determinant products, descriptor overflow, and transactional failures.
 
-From the MergeSource root, with NumPy, SciPy, and mpmath installed in the
+From the consuming CMake project root, with NumPy, SciPy, and mpmath installed in the
 chosen Python environment:
 
 ```sh

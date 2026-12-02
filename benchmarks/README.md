@@ -1,9 +1,9 @@
 # Voronoi diagram benchmark
 
-Build and run the opt-in target from MergeSource:
+Build and run the opt-in target from the consuming CMake project:
 
 ```sh
-make configure BUILD_TYPE=Release COMPILE_COMMANDS=/tmp/blaze-release-compile_commands.json
+cmake -S . -B build/Release -DCMAKE_BUILD_TYPE=Release
 cmake --build build/Release --parallel 4 --target blaze_voronoi_diagram_benchmark
 build/Release/bin/blaze_voronoi_diagram_benchmark
 ```

@@ -357,13 +357,45 @@ focused kernel measurement, not a claim about whole-application performance.
 
 ## Colour
 
-`blaze_color_*` provides reusable sRGB compositing, WCAG luminance and contrast, signed APCA 0.0.98G-4g contrast, D65 CIELAB conversion
-and CIEDE2000 differences. Inputs use packed `0xRRGGBBAA`; metrics require opaque colours, so composite alpha onto the intended
-backdrop first. `BColorLab` and returned measurements use fixed `real64` precision independently of `f_real`.
+`BColor` is the single caller-owned color value. Construct it through
+`blaze_color_from_srgb`, `from_linear_rgb`, `from_rgba8`, `from_hsl`,
+`from_hsv`, `from_hwb`, `from_lab`, `from_lch`, `from_oklab` or `from_oklch`.
+Every representation has a matching `blaze_color_to_*` converter. Lab/LCH
+boundaries explicitly select `BCW_D50` or `BCW_D65`; hue angles are radians.
 
-There are no allocations, I/O or application dependencies in these operations. `blaze_color_tests` checks all 34 of the
-[authors' CIEDE2000 vectors](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/dataNprograms/ciede2000testdata.txt), symmetry,
-WCAG limits, APCA polarity, D65 conversion and compositing. See the public header for contracts and input ranges.
+```c
+BColor color;
+real64 oklch[4];
+uint32 packed;
+
+blaze_color_from_hsl(BLAZE_NUMERICS_PI_F64, 0.7, 0.5, 0.8, &color);
+blaze_color_to_oklch(&color, oklch); /* lightness, chroma, hue, alpha */
+packed = blaze_color_to_rgba8(&color);
+```
+
+All component-array converters write three representation components and
+alpha. `BColor` retains fixed `real64` precision, straight alpha and extended
+sRGB without allocation. Copy values normally, and use the API to initialize
+or change them. Out-of-gamut RGB survives floating conversion; `to_rgba8`
+clips and rounds to packed `0xRRGGBBAA`. HSL/HSV/HWB output requires in-gamut
+sRGB. Constructors assert invalid ranges; parsers must normalize user input.
+
+Compositing, WCAG luminance/contrast, signed APCA 0.0.98G-4g contrast and
+CIEDE2000 consume `BColor` directly. Metrics require opaque colors, and
+luminance/contrast require in-gamut RGB. Composite transparency onto the
+intended backdrop first. Source-over operates in encoded sRGB and supports
+translucent backgrounds. The existing packed sRGB metrics remain available.
+Raw Lab CIEDE2000 accepts three-component arrays under the same white.
+
+This replaces `BColorSrgb`, `BColorLab`, `BColorOklab` and the pairwise
+conversion entry points. See the draft [0001-unified-color-value](adr/0001-unified-color-value.md)
+for the storage choice and migration rationale. Conversion mechanics follow
+[CSS Color 4](https://www.w3.org/TR/css-color-4/#color-conversion-code).
+
+`blaze_color_tests` retains all 34 [published CIEDE2000 reference pairs](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/dataNprograms/ciede2000testdata.txt)
+and covers all representation round trips, alpha, byte packing, both whites,
+out-of-gamut preservation, contrast and compositing. No allocations or I/O
+occur in color operations.
 
 ## Noise
 

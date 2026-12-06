@@ -21117,6 +21117,181 @@ static NEXUS_MAYBE_UNUSED real64 blaze_samplingf64_power_heuristic(real64 pdf_a,
 }
 
 /* -------------------------------------------------------------------------- */
+/* SPECIAL FUNCTIONS                                                          */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: the normalized sinc function, sin(pi * x) / (pi * x), equal to 1 at 0.
+Description:
+  Zero at every nonzero integer and even in x, so sinc(0.5) is 2 / pi. This is
+  the ideal low-pass impulse response used to build resampling kernels; the
+  argument is scaled by pi inside. A NaN argument yields NaN.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sinc(f_real x) {
+  f_real scaled;
+
+  scaled = BLAZE_NUMERICS_PI * x;
+
+  if (scaled > 0 || scaled < 0) {
+    return blaze_numerics_sin(scaled) / scaled;
+  }
+
+  /* Zero gives 1; NaN is the only other value that gets here and propagates through the addition. */
+  return (f_real)1 + scaled;
+}
+
+/*
+Summary: the modified Bessel function of the first kind of order zero, I0(x).
+Description:
+  Even in x and at least 1. Summed from its power series, whose terms are all
+  positive, so the sum is stable for every finite x until it overflows to
+  infinity (about 713 in 64-bit, about 88 in 32-bit). The Kaiser window is
+  built from it. A NaN argument yields NaN. Accuracy is a few ulps.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_numerics_bessel_i0(f_real x) {
+  f_real    quarter_square;
+  f_real    term;
+  f_real    sum;
+  uint32 order;
+
+  quarter_square = (x * x) / (f_real)4;
+
+  /* Both NaN and the terms that would make no progress end the series at once. */
+  if (!(quarter_square >= 0)) {
+    return quarter_square;
+  }
+
+  term = (f_real)1;
+  sum  = (f_real)1;
+
+  /* The terms peak near order |x| / 2 and then fall off faster than any geometric series, so the cap is never reached for finite results. */
+  for (order = 1U; order < 1000U; order++) {
+    term *= quarter_square / ((f_real)order * (f_real)order);
+    sum += term;
+
+    if (term <= sum * F_REAL_EPSILON) {
+      break;
+    }
+  }
+
+  return sum;
+}
+
+/*
+Summary: the normalized sinc function, sin(pi * x) / (pi * x), equal to 1 at 0.
+Description:
+  Zero at every nonzero integer and even in x, so sinc(0.5) is 2 / pi. This is
+  the ideal low-pass impulse response used to build resampling kernels; the
+  argument is scaled by pi inside. A NaN argument yields NaN.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_numerics_sincf32(real32 x) {
+  real32 scaled;
+
+  scaled = BLAZE_NUMERICS_PI_F32 * x;
+
+  if (scaled > 0 || scaled < 0) {
+    return blaze_numerics_sinf32(scaled) / scaled;
+  }
+
+  /* Zero gives 1; NaN is the only other value that gets here and propagates through the addition. */
+  return (real32)1 + scaled;
+}
+
+/*
+Summary: the modified Bessel function of the first kind of order zero, I0(x).
+Description:
+  Even in x and at least 1. Summed from its power series, whose terms are all
+  positive, so the sum is stable for every finite x until it overflows to
+  infinity (about 713 in 64-bit, about 88 in 32-bit). The Kaiser window is
+  built from it. A NaN argument yields NaN. Accuracy is a few ulps.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_numerics_bessel_i0f32(real32 x) {
+  real32    quarter_square;
+  real32    term;
+  real32    sum;
+  uint32 order;
+
+  quarter_square = (x * x) / (real32)4;
+
+  /* Both NaN and the terms that would make no progress end the series at once. */
+  if (!(quarter_square >= 0)) {
+    return quarter_square;
+  }
+
+  term = (real32)1;
+  sum  = (real32)1;
+
+  /* The terms peak near order |x| / 2 and then fall off faster than any geometric series, so the cap is never reached for finite results. */
+  for (order = 1U; order < 1000U; order++) {
+    term *= quarter_square / ((real32)order * (real32)order);
+    sum += term;
+
+    if (term <= sum * REAL32_EPSILON) {
+      break;
+    }
+  }
+
+  return sum;
+}
+
+/*
+Summary: the normalized sinc function, sin(pi * x) / (pi * x), equal to 1 at 0.
+Description:
+  Zero at every nonzero integer and even in x, so sinc(0.5) is 2 / pi. This is
+  the ideal low-pass impulse response used to build resampling kernels; the
+  argument is scaled by pi inside. A NaN argument yields NaN.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_sincf64(real64 x) {
+  real64 scaled;
+
+  scaled = BLAZE_NUMERICS_PI_F64 * x;
+
+  if (scaled > 0 || scaled < 0) {
+    return blaze_numerics_sinf64(scaled) / scaled;
+  }
+
+  /* Zero gives 1; NaN is the only other value that gets here and propagates through the addition. */
+  return (real64)1 + scaled;
+}
+
+/*
+Summary: the modified Bessel function of the first kind of order zero, I0(x).
+Description:
+  Even in x and at least 1. Summed from its power series, whose terms are all
+  positive, so the sum is stable for every finite x until it overflows to
+  infinity (about 713 in 64-bit, about 88 in 32-bit). The Kaiser window is
+  built from it. A NaN argument yields NaN. Accuracy is a few ulps.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_numerics_bessel_i0f64(real64 x) {
+  real64    quarter_square;
+  real64    term;
+  real64    sum;
+  uint32 order;
+
+  quarter_square = (x * x) / (real64)4;
+
+  /* Both NaN and the terms that would make no progress end the series at once. */
+  if (!(quarter_square >= 0)) {
+    return quarter_square;
+  }
+
+  term = (real64)1;
+  sum  = (real64)1;
+
+  /* The terms peak near order |x| / 2 and then fall off faster than any geometric series, so the cap is never reached for finite results. */
+  for (order = 1U; order < 1000U; order++) {
+    term *= quarter_square / ((real64)order * (real64)order);
+    sum += term;
+
+    if (term <= sum * REAL64_EPSILON) {
+      break;
+    }
+  }
+
+  return sum;
+}
+
+/* -------------------------------------------------------------------------- */
 /* POLYNOMIALS                                                                */
 /* -------------------------------------------------------------------------- */
 

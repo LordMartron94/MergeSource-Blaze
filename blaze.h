@@ -21291,6 +21291,27 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_bessel_i0f64(real64 x) {
   return sum;
 }
 
+/*
+Summary: whether a value is a finite number: neither NaN nor an infinity.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_finite(f_real value) {
+  return value >= -F_REAL_MAX && value <= F_REAL_MAX;
+}
+
+/*
+Summary: whether a value is a finite number: neither NaN nor an infinity.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_finitef32(real32 value) {
+  return value >= -REAL32_MAX_VAL && value <= REAL32_MAX_VAL;
+}
+
+/*
+Summary: whether a value is a finite number: neither NaN nor an infinity.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_finitef64(real64 value) {
+  return value >= -REAL64_MAX_VAL && value <= REAL64_MAX_VAL;
+}
+
 /* -------------------------------------------------------------------------- */
 /* POLYNOMIALS                                                                */
 /* -------------------------------------------------------------------------- */

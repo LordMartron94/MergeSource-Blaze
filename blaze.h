@@ -17621,6 +17621,3502 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_quaternionf64_vector_apply(BQuaterni
 }
 
 /* -------------------------------------------------------------------------- */
+/* ROTATIONS AND TRANSFORMS                                                   */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: normalized linear interpolation of BQuaternionf rotations along the shortest arc.
+Description:
+  Inputs should be unit quaternions. weight 0 yields a and 1 yields b (up to
+  sign); weights outside [0, 1] extrapolate. Cheaper than slerp but the
+  angular speed is not constant.
+Returns: FALSE for non-finite input or a zero-length blend, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_nlerp(BQuaternionf a, BQuaternionf b, f_real weight, BQuaternionf *out) {
+  BQuaternionf blended;
+  f_real       sign;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  sign = blaze_quaternionf_dot(a, b) < 0 ? (f_real)-1 : (f_real)1;
+
+  blended = blaze_quaternionf_make((a.x * ((f_real)1 - weight)) + (b.x * sign * weight), (a.y * ((f_real)1 - weight)) + (b.y * sign * weight),
+                                   (a.z * ((f_real)1 - weight)) + (b.z * sign * weight), (a.w * ((f_real)1 - weight)) + (b.w * sign * weight));
+
+  return blaze_quaternionf_normalize(blended, out);
+}
+
+/*
+Summary: spherical linear interpolation of BQuaternionf rotations along the shortest arc.
+Description:
+  Inputs should be unit quaternions. The angular speed is constant in weight;
+  nearly parallel inputs fall back to nlerp. weight 0 yields a and 1 yields b
+  (up to sign); weights outside [0, 1] extrapolate.
+Returns: FALSE for non-finite input or a zero-length blend, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_slerp(BQuaternionf a, BQuaternionf b, f_real weight, BQuaternionf *out) {
+  BQuaternionf blended;
+  f_real       cosine;
+  f_real       sign;
+  f_real       angle;
+  f_real       sine;
+  f_real       scale_a;
+  f_real       scale_b;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  cosine = blaze_quaternionf_dot(a, b);
+  sign   = (f_real)1;
+
+  if (cosine < 0) {
+    cosine = -cosine;
+    sign   = (f_real)-1;
+  }
+
+  if (!(cosine >= 0)) {
+    return FALSE;
+  }
+
+  if (cosine > (f_real)0.9995) {
+    return blaze_quaternionf_nlerp(a, b, weight, out);
+  }
+
+  angle   = blaze_numerics_acos(cosine);
+  sine    = blaze_numerics_sin(angle);
+  scale_a = blaze_numerics_sin(((f_real)1 - weight) * angle) / sine;
+  scale_b = sign * blaze_numerics_sin(weight * angle) / sine;
+
+  blended = blaze_quaternionf_make((a.x * scale_a) + (b.x * scale_b), (a.y * scale_a) + (b.y * scale_b), (a.z * scale_a) + (b.z * scale_b),
+                                   (a.w * scale_a) + (b.w * scale_b));
+
+  return blaze_quaternionf_normalize(blended, out);
+}
+
+/*
+Summary: build the BMatrix3f rotation matrix of a unit BQuaternionf.
+Description: the matrix acts on column vectors; normalize the quaternion first.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_quaternionf_matrix3_make(BQuaternionf quaternion, BMatrix3f *out) {
+  f_real xx;
+  f_real yy;
+  f_real zz;
+  f_real xy;
+  f_real xz;
+  f_real yz;
+  f_real wx;
+  f_real wy;
+  f_real wz;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  xx = quaternion.x * quaternion.x;
+  yy = quaternion.y * quaternion.y;
+  zz = quaternion.z * quaternion.z;
+  xy = quaternion.x * quaternion.y;
+  xz = quaternion.x * quaternion.z;
+  yz = quaternion.y * quaternion.z;
+  wx = quaternion.w * quaternion.x;
+  wy = quaternion.w * quaternion.y;
+  wz = quaternion.w * quaternion.z;
+
+  out->elements[0][0] = (f_real)1 - ((f_real)2 * (yy + zz));
+  out->elements[0][1] = (f_real)2 * (xy - wz);
+  out->elements[0][2] = (f_real)2 * (xz + wy);
+  out->elements[1][0] = (f_real)2 * (xy + wz);
+  out->elements[1][1] = (f_real)1 - ((f_real)2 * (xx + zz));
+  out->elements[1][2] = (f_real)2 * (yz - wx);
+  out->elements[2][0] = (f_real)2 * (xz - wy);
+  out->elements[2][1] = (f_real)2 * (yz + wx);
+  out->elements[2][2] = (f_real)1 - ((f_real)2 * (xx + yy));
+}
+
+/*
+Summary: recover the unit BQuaternionf of a BMatrix3f rotation.
+Description: the matrix should be orthonormal with determinant one; the result is normalized.
+Returns: FALSE for non-finite input or a degenerate matrix, preserving out.
+Ownership: pointers are borrowed.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_from_matrix3(const BMatrix3f *matrix, BQuaternionf *out) {
+  BQuaternionf result;
+  f_real       trace;
+  f_real       scale;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix and quaternion pointers must not be NULL");
+
+  trace = matrix->elements[0][0] + matrix->elements[1][1] + matrix->elements[2][2];
+
+  if (trace > 0) {
+    scale = blaze_numerics_sqrt(trace + (f_real)1) * (f_real)2;
+    result =
+        blaze_quaternionf_make((matrix->elements[2][1] - matrix->elements[1][2]) / scale, (matrix->elements[0][2] - matrix->elements[2][0]) / scale,
+                               (matrix->elements[1][0] - matrix->elements[0][1]) / scale, (f_real)0.25 * scale);
+  } else if (matrix->elements[0][0] > matrix->elements[1][1] && matrix->elements[0][0] > matrix->elements[2][2]) {
+    scale = blaze_numerics_sqrt((f_real)1 + matrix->elements[0][0] - matrix->elements[1][1] - matrix->elements[2][2]) * (f_real)2;
+    result =
+        blaze_quaternionf_make((f_real)0.25 * scale, (matrix->elements[0][1] + matrix->elements[1][0]) / scale,
+                               (matrix->elements[0][2] + matrix->elements[2][0]) / scale, (matrix->elements[2][1] - matrix->elements[1][2]) / scale);
+  } else if (matrix->elements[1][1] > matrix->elements[2][2]) {
+    scale = blaze_numerics_sqrt((f_real)1 + matrix->elements[1][1] - matrix->elements[0][0] - matrix->elements[2][2]) * (f_real)2;
+    result =
+        blaze_quaternionf_make((matrix->elements[0][1] + matrix->elements[1][0]) / scale, (f_real)0.25 * scale,
+                               (matrix->elements[1][2] + matrix->elements[2][1]) / scale, (matrix->elements[0][2] - matrix->elements[2][0]) / scale);
+  } else {
+    scale = blaze_numerics_sqrt((f_real)1 + matrix->elements[2][2] - matrix->elements[0][0] - matrix->elements[1][1]) * (f_real)2;
+    result =
+        blaze_quaternionf_make((matrix->elements[0][2] + matrix->elements[2][0]) / scale, (matrix->elements[1][2] + matrix->elements[2][1]) / scale,
+                               (f_real)0.25 * scale, (matrix->elements[1][0] - matrix->elements[0][1]) / scale);
+  }
+
+  return blaze_quaternionf_normalize(result, out);
+}
+
+/*
+Summary: build a BQuaternionf from rotations about x, then y, then z (fixed axes), in radians.
+Description: equals multiply(about_z, multiply(about_y, about_x)); the x rotation applies first.
+Returns: FALSE for non-finite angles, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_euler_make(f_real x_angle, f_real y_angle, f_real z_angle, BQuaternionf *out) {
+  BQuaternionf about_x;
+  BQuaternionf about_y;
+  BQuaternionf about_z;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!blaze_quaternionf_axis_angle_make(blaze_vector3f_make(1, 0, 0), x_angle, &about_x) ||
+      !blaze_quaternionf_axis_angle_make(blaze_vector3f_make(0, 1, 0), y_angle, &about_y) ||
+      !blaze_quaternionf_axis_angle_make(blaze_vector3f_make(0, 0, 1), z_angle, &about_z)) {
+    return FALSE;
+  }
+
+  *out = blaze_quaternionf_multiply(about_z, blaze_quaternionf_multiply(about_y, about_x));
+
+  return TRUE;
+}
+
+/*
+Summary: recover the x, y and z angles (radians) that blaze_quaternionf_euler_make would turn into this unit quaternion.
+Description: the y angle lies in [-pi/2, pi/2]; at the poles the x and z angles are not unique.
+Returns: FALSE for non-finite input, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_euler_get(BQuaternionf quaternion, BVector3f *out) {
+  f_real row0_column0;
+  f_real row1_column0;
+  f_real row2_column0;
+  f_real row2_column1;
+  f_real row2_column2;
+  f_real horizontal;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  if (!(quaternion.x >= -F_REAL_MAX && quaternion.x <= F_REAL_MAX) || !(quaternion.y >= -F_REAL_MAX && quaternion.y <= F_REAL_MAX) ||
+      !(quaternion.z >= -F_REAL_MAX && quaternion.z <= F_REAL_MAX) || !(quaternion.w >= -F_REAL_MAX && quaternion.w <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  /* Entries of the rotation matrix; atan2 of them stays accurate at the poles, where asin of the pitch sine loses half its digits. */
+  row0_column0 = (f_real)1 - ((f_real)2 * ((quaternion.y * quaternion.y) + (quaternion.z * quaternion.z)));
+  row1_column0 = (f_real)2 * ((quaternion.x * quaternion.y) + (quaternion.w * quaternion.z));
+  row2_column0 = (f_real)2 * ((quaternion.x * quaternion.z) - (quaternion.w * quaternion.y));
+  row2_column1 = (f_real)2 * ((quaternion.y * quaternion.z) + (quaternion.w * quaternion.x));
+  row2_column2 = (f_real)1 - ((f_real)2 * ((quaternion.x * quaternion.x) + (quaternion.y * quaternion.y)));
+  horizontal   = blaze_numerics_sqrt((row0_column0 * row0_column0) + (row1_column0 * row1_column0));
+
+  *out = blaze_vector3f_make(blaze_numerics_atan2(row2_column1, row2_column2), blaze_numerics_atan2(-row2_column0, horizontal),
+                             blaze_numerics_atan2(row1_column0, row0_column0));
+
+  return TRUE;
+}
+
+/*
+Summary: the shortest-arc unit BQuaternionf that turns direction source onto direction target.
+Description: both vectors are normalized first; opposite directions yield a half turn about an axis perpendicular to source.
+Returns: FALSE for zero or non-finite vectors, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_rotation_between(BVector3f source, BVector3f target, BQuaternionf *out) {
+  BVector3f unit_source;
+  BVector3f unit_target;
+  BVector3f axis;
+  f_real    cosine;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!blaze_vector3f_normalize(source, &unit_source) || !blaze_vector3f_normalize(target, &unit_target)) {
+    return FALSE;
+  }
+
+  cosine = blaze_vector3f_dot(unit_source, unit_target);
+
+  if (cosine > (f_real)0.999999) {
+    *out = blaze_quaternionf_identity_make();
+
+    return TRUE;
+  }
+
+  if (cosine < (f_real)-0.999999) {
+    axis = blaze_vector3f_cross(unit_source, blaze_vector3f_make(1, 0, 0));
+
+    if (blaze_vector3f_magnitude_squared(axis) < (f_real)0.000001) {
+      axis = blaze_vector3f_cross(unit_source, blaze_vector3f_make(0, 1, 0));
+    }
+
+    return blaze_quaternionf_axis_angle_make(axis, BLAZE_NUMERICS_PI, out);
+  }
+
+  axis = blaze_vector3f_cross(unit_source, unit_target);
+
+  return blaze_quaternionf_normalize(blaze_quaternionf_make(axis.x, axis.y, axis.z, (f_real)1 + cosine), out);
+}
+
+/*
+Summary: construct the BMatrix4f that translates column points by translation.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_translation_make(BVector3f translation, BMatrix4f *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_matrix4f_identity_make(out);
+
+  out->elements[0][3] = translation.x;
+  out->elements[1][3] = translation.y;
+  out->elements[2][3] = translation.z;
+}
+
+/*
+Summary: construct the BMatrix4f that scales each axis by the matching component of scale.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_scale_make(BVector3f scale, BMatrix4f *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_matrix4f_identity_make(out);
+
+  out->elements[0][0] = scale.x;
+  out->elements[1][1] = scale.y;
+  out->elements[2][2] = scale.z;
+}
+
+/*
+Summary: construct the BMatrix4f rotation of a unit BQuaternionf.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_rotation_make(BQuaternionf rotation, BMatrix4f *out) {
+  BMatrix3f rotation_matrix;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_quaternionf_matrix3_make(rotation, &rotation_matrix);
+  blaze_matrix4f_identity_make(out);
+
+  out->elements[0][0] = rotation_matrix.elements[0][0];
+  out->elements[0][1] = rotation_matrix.elements[0][1];
+  out->elements[0][2] = rotation_matrix.elements[0][2];
+  out->elements[1][0] = rotation_matrix.elements[1][0];
+  out->elements[1][1] = rotation_matrix.elements[1][1];
+  out->elements[1][2] = rotation_matrix.elements[1][2];
+  out->elements[2][0] = rotation_matrix.elements[2][0];
+  out->elements[2][1] = rotation_matrix.elements[2][1];
+  out->elements[2][2] = rotation_matrix.elements[2][2];
+}
+
+/*
+Summary: compose translation, rotation and scale into one BMatrix4f (translate after rotate after scale).
+Description: rotation must be a unit quaternion. Column points map to translation + rotation * (scale * point).
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f_compose(BVector3f translation, BQuaternionf rotation, BVector3f scale, BMatrix4f *out) {
+  BMatrix3f rotation_matrix;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_quaternionf_matrix3_make(rotation, &rotation_matrix);
+
+  out->elements[0][0] = rotation_matrix.elements[0][0] * scale.x;
+  out->elements[0][1] = rotation_matrix.elements[0][1] * scale.y;
+  out->elements[0][2] = rotation_matrix.elements[0][2] * scale.z;
+  out->elements[0][3] = translation.x;
+  out->elements[1][0] = rotation_matrix.elements[1][0] * scale.x;
+  out->elements[1][1] = rotation_matrix.elements[1][1] * scale.y;
+  out->elements[1][2] = rotation_matrix.elements[1][2] * scale.z;
+  out->elements[1][3] = translation.y;
+  out->elements[2][0] = rotation_matrix.elements[2][0] * scale.x;
+  out->elements[2][1] = rotation_matrix.elements[2][1] * scale.y;
+  out->elements[2][2] = rotation_matrix.elements[2][2] * scale.z;
+  out->elements[2][3] = translation.z;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: split a BMatrix4f made of translation, rotation and scale (no shear, no projection) into its parts.
+Description: a negative determinant becomes a negative x scale. The rotation is a unit quaternion.
+Returns: FALSE for non-finite input or a zero scale axis, preserving every output.
+Ownership: pointers are borrowed.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_decompose(const BMatrix4f *matrix, BVector3f *out_translation, BQuaternionf *out_rotation,
+                                                           BVector3f *out_scale) {
+  BMatrix3f    rotation_matrix;
+  BQuaternionf rotation;
+  BVector3f    column_x;
+  BVector3f    column_y;
+  BVector3f    column_z;
+  f_real       scale_x;
+  f_real       scale_y;
+  f_real       scale_z;
+  f_real       determinant;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out_translation != NULL && out_rotation != NULL && out_scale != NULL,
+                             "Matrix and output pointers must not be NULL");
+
+  column_x = blaze_vector3f_make(matrix->elements[0][0], matrix->elements[1][0], matrix->elements[2][0]);
+  column_y = blaze_vector3f_make(matrix->elements[0][1], matrix->elements[1][1], matrix->elements[2][1]);
+  column_z = blaze_vector3f_make(matrix->elements[0][2], matrix->elements[1][2], matrix->elements[2][2]);
+
+  scale_x = blaze_vector3f_magnitude(column_x);
+  scale_y = blaze_vector3f_magnitude(column_y);
+  scale_z = blaze_vector3f_magnitude(column_z);
+
+  if (!(scale_x > 0 && scale_x <= F_REAL_MAX) || !(scale_y > 0 && scale_y <= F_REAL_MAX) || !(scale_z > 0 && scale_z <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  determinant = blaze_vector3f_dot(column_x, blaze_vector3f_cross(column_y, column_z));
+
+  if (determinant < 0) {
+    scale_x = -scale_x;
+  }
+
+  rotation_matrix.elements[0][0] = column_x.x / scale_x;
+  rotation_matrix.elements[1][0] = column_x.y / scale_x;
+  rotation_matrix.elements[2][0] = column_x.z / scale_x;
+  rotation_matrix.elements[0][1] = column_y.x / scale_y;
+  rotation_matrix.elements[1][1] = column_y.y / scale_y;
+  rotation_matrix.elements[2][1] = column_y.z / scale_y;
+  rotation_matrix.elements[0][2] = column_z.x / scale_z;
+  rotation_matrix.elements[1][2] = column_z.y / scale_z;
+  rotation_matrix.elements[2][2] = column_z.z / scale_z;
+
+  if (!blaze_quaternionf_from_matrix3(&rotation_matrix, &rotation)) {
+    return FALSE;
+  }
+
+  *out_translation = blaze_vector3f_make(matrix->elements[0][3], matrix->elements[1][3], matrix->elements[2][3]);
+  *out_rotation    = rotation;
+  *out_scale       = blaze_vector3f_make(scale_x, scale_y, scale_z);
+
+  return TRUE;
+}
+
+/*
+Summary: transform a point by a BMatrix4f as a column vector with w = 1, ignoring the last row.
+Description: exact for affine matrices; use blaze_matrix4f_point_project for projections.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_matrix4f_point_apply(const BMatrix4f *matrix, BVector3f point) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return blaze_vector3f_make(
+      (matrix->elements[0][0] * point.x) + (matrix->elements[0][1] * point.y) + (matrix->elements[0][2] * point.z) + matrix->elements[0][3],
+      (matrix->elements[1][0] * point.x) + (matrix->elements[1][1] * point.y) + (matrix->elements[1][2] * point.z) + matrix->elements[1][3],
+      (matrix->elements[2][0] * point.x) + (matrix->elements[2][1] * point.y) + (matrix->elements[2][2] * point.z) + matrix->elements[2][3]);
+}
+
+/*
+Summary: transform a direction by a BMatrix4f as a column vector with w = 0 (no translation).
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_matrix4f_direction_apply(const BMatrix4f *matrix, BVector3f direction) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return blaze_vector3f_make((matrix->elements[0][0] * direction.x) + (matrix->elements[0][1] * direction.y) + (matrix->elements[0][2] * direction.z),
+                             (matrix->elements[1][0] * direction.x) + (matrix->elements[1][1] * direction.y) + (matrix->elements[1][2] * direction.z),
+                             (matrix->elements[2][0] * direction.x) + (matrix->elements[2][1] * direction.y) +
+                                 (matrix->elements[2][2] * direction.z));
+}
+
+/*
+Summary: transform a point by a BMatrix4f with w = 1 and divide by the resulting w.
+Returns: FALSE when the resulting w is zero or not finite, preserving out.
+Ownership: pointers are borrowed.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_point_project(const BMatrix4f *matrix, BVector3f point, BVector3f *out) {
+  f_real w;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix and output pointers must not be NULL");
+
+  w = (matrix->elements[3][0] * point.x) + (matrix->elements[3][1] * point.y) + (matrix->elements[3][2] * point.z) + matrix->elements[3][3];
+
+  if (!(w > 0 || w < 0) || !(w >= -F_REAL_MAX && w <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  *out = blaze_vector3f_multiply_scalar(blaze_matrix4f_point_apply(matrix, point), (f_real)1 / w);
+
+  return TRUE;
+}
+
+/*
+Summary: construct a right-handed view BMatrix4f that looks from eye towards target (camera looks along -z, y up).
+Returns: FALSE when eye equals target, up is zero or parallel to the view direction, or an input is not finite; out is preserved.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_look_at(BVector3f eye, BVector3f target, BVector3f up, BMatrix4f *out) {
+  BVector3f forward;
+  BVector3f right;
+  BVector3f true_up;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  if (!blaze_vector3f_normalize(blaze_vector3f_subtract(target, eye), &forward) ||
+      !blaze_vector3f_normalize(blaze_vector3f_cross(forward, up), &right)) {
+    return FALSE;
+  }
+
+  true_up = blaze_vector3f_cross(right, forward);
+
+  out->elements[0][0] = right.x;
+  out->elements[0][1] = right.y;
+  out->elements[0][2] = right.z;
+  out->elements[0][3] = -blaze_vector3f_dot(right, eye);
+  out->elements[1][0] = true_up.x;
+  out->elements[1][1] = true_up.y;
+  out->elements[1][2] = true_up.z;
+  out->elements[1][3] = -blaze_vector3f_dot(true_up, eye);
+  out->elements[2][0] = -forward.x;
+  out->elements[2][1] = -forward.y;
+  out->elements[2][2] = -forward.z;
+  out->elements[2][3] = blaze_vector3f_dot(forward, eye);
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+
+  return TRUE;
+}
+
+/*
+Summary: construct a right-handed perspective BMatrix4f mapping view depth -near_plane..-far_plane to clip depth 0..1.
+Description: vertical field of view in radians; aspect is width over height; y is up.
+Returns: FALSE unless 0 < fov < pi, aspect > 0 and 0 < near_plane < far_plane, all finite; out is preserved.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_perspective(f_real fov_y, f_real aspect, f_real near_plane, f_real far_plane, BMatrix4f *out) {
+  f_real focal;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  if (!(fov_y > 0 && fov_y < BLAZE_NUMERICS_PI) || !(aspect > 0 && aspect <= F_REAL_MAX) ||
+      !(near_plane > 0 && near_plane < far_plane && far_plane <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  focal = (f_real)1 / blaze_numerics_tan(fov_y * (f_real)0.5);
+
+  blaze_matrix4f_zero_make(out);
+
+  out->elements[0][0] = focal / aspect;
+  out->elements[1][1] = focal;
+  out->elements[2][2] = far_plane / (near_plane - far_plane);
+  out->elements[2][3] = (near_plane * far_plane) / (near_plane - far_plane);
+  out->elements[3][2] = -1;
+
+  return TRUE;
+}
+
+/*
+Summary: construct a right-handed orthographic BMatrix4f mapping view depth -near_plane..-far_plane to clip depth 0..1.
+Returns: FALSE for an empty or non-finite volume (right == left, top == bottom, near_plane == far_plane); out is preserved.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_orthographic(f_real left, f_real right, f_real bottom, f_real top, f_real near_plane,
+                                                              f_real far_plane, BMatrix4f *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  if (!(right - left > 0 || right - left < 0) || !(top - bottom > 0 || top - bottom < 0) ||
+      !(far_plane - near_plane > 0 || far_plane - near_plane < 0) || !(left >= -F_REAL_MAX && left <= F_REAL_MAX) ||
+      !(right >= -F_REAL_MAX && right <= F_REAL_MAX) || !(bottom >= -F_REAL_MAX && bottom <= F_REAL_MAX) ||
+      !(top >= -F_REAL_MAX && top <= F_REAL_MAX) || !(near_plane >= -F_REAL_MAX && near_plane <= F_REAL_MAX) ||
+      !(far_plane >= -F_REAL_MAX && far_plane <= F_REAL_MAX)) {
+    return FALSE;
+  }
+
+  blaze_matrix4f_zero_make(out);
+
+  out->elements[0][0] = (f_real)2 / (right - left);
+  out->elements[0][3] = -(right + left) / (right - left);
+  out->elements[1][1] = (f_real)2 / (top - bottom);
+  out->elements[1][3] = -(top + bottom) / (top - bottom);
+  out->elements[2][2] = (f_real)1 / (near_plane - far_plane);
+  out->elements[2][3] = near_plane / (near_plane - far_plane);
+  out->elements[3][3] = 1;
+
+  return TRUE;
+}
+
+/*
+Summary: normalized linear interpolation of BQuaternionf32 rotations along the shortest arc.
+Description:
+  Inputs should be unit quaternions. weight 0 yields a and 1 yields b (up to
+  sign); weights outside [0, 1] extrapolate. Cheaper than slerp but the
+  angular speed is not constant.
+Returns: FALSE for non-finite input or a zero-length blend, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_nlerp(BQuaternionf32 a, BQuaternionf32 b, real32 weight, BQuaternionf32 *out) {
+  BQuaternionf32 blended;
+  real32         sign;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  sign = blaze_quaternionf32_dot(a, b) < 0 ? (real32)-1 : (real32)1;
+
+  blended = blaze_quaternionf32_make((a.x * ((real32)1 - weight)) + (b.x * sign * weight), (a.y * ((real32)1 - weight)) + (b.y * sign * weight),
+                                     (a.z * ((real32)1 - weight)) + (b.z * sign * weight), (a.w * ((real32)1 - weight)) + (b.w * sign * weight));
+
+  return blaze_quaternionf32_normalize(blended, out);
+}
+
+/*
+Summary: spherical linear interpolation of BQuaternionf32 rotations along the shortest arc.
+Description:
+  Inputs should be unit quaternions. The angular speed is constant in weight;
+  nearly parallel inputs fall back to nlerp. weight 0 yields a and 1 yields b
+  (up to sign); weights outside [0, 1] extrapolate.
+Returns: FALSE for non-finite input or a zero-length blend, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_slerp(BQuaternionf32 a, BQuaternionf32 b, real32 weight, BQuaternionf32 *out) {
+  BQuaternionf32 blended;
+  real32         cosine;
+  real32         sign;
+  real32         angle;
+  real32         sine;
+  real32         scale_a;
+  real32         scale_b;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  cosine = blaze_quaternionf32_dot(a, b);
+  sign   = (real32)1;
+
+  if (cosine < 0) {
+    cosine = -cosine;
+    sign   = (real32)-1;
+  }
+
+  if (!(cosine >= 0)) {
+    return FALSE;
+  }
+
+  if (cosine > (real32)0.9995) {
+    return blaze_quaternionf32_nlerp(a, b, weight, out);
+  }
+
+  angle   = blaze_numerics_acosf32(cosine);
+  sine    = blaze_numerics_sinf32(angle);
+  scale_a = blaze_numerics_sinf32(((real32)1 - weight) * angle) / sine;
+  scale_b = sign * blaze_numerics_sinf32(weight * angle) / sine;
+
+  blended = blaze_quaternionf32_make((a.x * scale_a) + (b.x * scale_b), (a.y * scale_a) + (b.y * scale_b), (a.z * scale_a) + (b.z * scale_b),
+                                     (a.w * scale_a) + (b.w * scale_b));
+
+  return blaze_quaternionf32_normalize(blended, out);
+}
+
+/*
+Summary: build the BMatrix3f32 rotation matrix of a unit BQuaternionf32.
+Description: the matrix acts on column vectors; normalize the quaternion first.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_quaternionf32_matrix3_make(BQuaternionf32 quaternion, BMatrix3f32 *out) {
+  real32 xx;
+  real32 yy;
+  real32 zz;
+  real32 xy;
+  real32 xz;
+  real32 yz;
+  real32 wx;
+  real32 wy;
+  real32 wz;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  xx = quaternion.x * quaternion.x;
+  yy = quaternion.y * quaternion.y;
+  zz = quaternion.z * quaternion.z;
+  xy = quaternion.x * quaternion.y;
+  xz = quaternion.x * quaternion.z;
+  yz = quaternion.y * quaternion.z;
+  wx = quaternion.w * quaternion.x;
+  wy = quaternion.w * quaternion.y;
+  wz = quaternion.w * quaternion.z;
+
+  out->elements[0][0] = (real32)1 - ((real32)2 * (yy + zz));
+  out->elements[0][1] = (real32)2 * (xy - wz);
+  out->elements[0][2] = (real32)2 * (xz + wy);
+  out->elements[1][0] = (real32)2 * (xy + wz);
+  out->elements[1][1] = (real32)1 - ((real32)2 * (xx + zz));
+  out->elements[1][2] = (real32)2 * (yz - wx);
+  out->elements[2][0] = (real32)2 * (xz - wy);
+  out->elements[2][1] = (real32)2 * (yz + wx);
+  out->elements[2][2] = (real32)1 - ((real32)2 * (xx + yy));
+}
+
+/*
+Summary: recover the unit BQuaternionf32 of a BMatrix3f32 rotation.
+Description: the matrix should be orthonormal with determinant one; the result is normalized.
+Returns: FALSE for non-finite input or a degenerate matrix, preserving out.
+Ownership: pointers are borrowed.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_from_matrix3(const BMatrix3f32 *matrix, BQuaternionf32 *out) {
+  BQuaternionf32 result;
+  real32         trace;
+  real32         scale;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix and quaternion pointers must not be NULL");
+
+  trace = matrix->elements[0][0] + matrix->elements[1][1] + matrix->elements[2][2];
+
+  if (trace > 0) {
+    scale = blaze_numerics_sqrtf32(trace + (real32)1) * (real32)2;
+    result =
+        blaze_quaternionf32_make((matrix->elements[2][1] - matrix->elements[1][2]) / scale, (matrix->elements[0][2] - matrix->elements[2][0]) / scale,
+                                 (matrix->elements[1][0] - matrix->elements[0][1]) / scale, (real32)0.25 * scale);
+  } else if (matrix->elements[0][0] > matrix->elements[1][1] && matrix->elements[0][0] > matrix->elements[2][2]) {
+    scale  = blaze_numerics_sqrtf32((real32)1 + matrix->elements[0][0] - matrix->elements[1][1] - matrix->elements[2][2]) * (real32)2;
+    result = blaze_quaternionf32_make((real32)0.25 * scale, (matrix->elements[0][1] + matrix->elements[1][0]) / scale,
+                                      (matrix->elements[0][2] + matrix->elements[2][0]) / scale,
+                                      (matrix->elements[2][1] - matrix->elements[1][2]) / scale);
+  } else if (matrix->elements[1][1] > matrix->elements[2][2]) {
+    scale  = blaze_numerics_sqrtf32((real32)1 + matrix->elements[1][1] - matrix->elements[0][0] - matrix->elements[2][2]) * (real32)2;
+    result = blaze_quaternionf32_make((matrix->elements[0][1] + matrix->elements[1][0]) / scale, (real32)0.25 * scale,
+                                      (matrix->elements[1][2] + matrix->elements[2][1]) / scale,
+                                      (matrix->elements[0][2] - matrix->elements[2][0]) / scale);
+  } else {
+    scale = blaze_numerics_sqrtf32((real32)1 + matrix->elements[2][2] - matrix->elements[0][0] - matrix->elements[1][1]) * (real32)2;
+    result =
+        blaze_quaternionf32_make((matrix->elements[0][2] + matrix->elements[2][0]) / scale, (matrix->elements[1][2] + matrix->elements[2][1]) / scale,
+                                 (real32)0.25 * scale, (matrix->elements[1][0] - matrix->elements[0][1]) / scale);
+  }
+
+  return blaze_quaternionf32_normalize(result, out);
+}
+
+/*
+Summary: build a BQuaternionf32 from rotations about x, then y, then z (fixed axes), in radians.
+Description: equals multiply(about_z, multiply(about_y, about_x)); the x rotation applies first.
+Returns: FALSE for non-finite angles, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_euler_make(real32 x_angle, real32 y_angle, real32 z_angle, BQuaternionf32 *out) {
+  BQuaternionf32 about_x;
+  BQuaternionf32 about_y;
+  BQuaternionf32 about_z;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!blaze_quaternionf32_axis_angle_make(blaze_vector3f32_make(1, 0, 0), x_angle, &about_x) ||
+      !blaze_quaternionf32_axis_angle_make(blaze_vector3f32_make(0, 1, 0), y_angle, &about_y) ||
+      !blaze_quaternionf32_axis_angle_make(blaze_vector3f32_make(0, 0, 1), z_angle, &about_z)) {
+    return FALSE;
+  }
+
+  *out = blaze_quaternionf32_multiply(about_z, blaze_quaternionf32_multiply(about_y, about_x));
+
+  return TRUE;
+}
+
+/*
+Summary: recover the x, y and z angles (radians) that blaze_quaternionf32_euler_make would turn into this unit quaternion.
+Description: the y angle lies in [-pi/2, pi/2]; at the poles the x and z angles are not unique.
+Returns: FALSE for non-finite input, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_euler_get(BQuaternionf32 quaternion, BVector3f32 *out) {
+  real32 row0_column0;
+  real32 row1_column0;
+  real32 row2_column0;
+  real32 row2_column1;
+  real32 row2_column2;
+  real32 horizontal;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  if (!(quaternion.x >= -REAL32_MAX_VAL && quaternion.x <= REAL32_MAX_VAL) || !(quaternion.y >= -REAL32_MAX_VAL && quaternion.y <= REAL32_MAX_VAL) ||
+      !(quaternion.z >= -REAL32_MAX_VAL && quaternion.z <= REAL32_MAX_VAL) || !(quaternion.w >= -REAL32_MAX_VAL && quaternion.w <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  /* Entries of the rotation matrix; atan2 of them stays accurate at the poles, where asin of the pitch sine loses half its digits. */
+  row0_column0 = (real32)1 - ((real32)2 * ((quaternion.y * quaternion.y) + (quaternion.z * quaternion.z)));
+  row1_column0 = (real32)2 * ((quaternion.x * quaternion.y) + (quaternion.w * quaternion.z));
+  row2_column0 = (real32)2 * ((quaternion.x * quaternion.z) - (quaternion.w * quaternion.y));
+  row2_column1 = (real32)2 * ((quaternion.y * quaternion.z) + (quaternion.w * quaternion.x));
+  row2_column2 = (real32)1 - ((real32)2 * ((quaternion.x * quaternion.x) + (quaternion.y * quaternion.y)));
+  horizontal   = blaze_numerics_sqrtf32((row0_column0 * row0_column0) + (row1_column0 * row1_column0));
+
+  *out = blaze_vector3f32_make(blaze_numerics_atan2f32(row2_column1, row2_column2), blaze_numerics_atan2f32(-row2_column0, horizontal),
+                               blaze_numerics_atan2f32(row1_column0, row0_column0));
+
+  return TRUE;
+}
+
+/*
+Summary: the shortest-arc unit BQuaternionf32 that turns direction source onto direction target.
+Description: both vectors are normalized first; opposite directions yield a half turn about an axis perpendicular to source.
+Returns: FALSE for zero or non-finite vectors, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_rotation_between(BVector3f32 source, BVector3f32 target, BQuaternionf32 *out) {
+  BVector3f32 unit_source;
+  BVector3f32 unit_target;
+  BVector3f32 axis;
+  real32      cosine;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!blaze_vector3f32_normalize(source, &unit_source) || !blaze_vector3f32_normalize(target, &unit_target)) {
+    return FALSE;
+  }
+
+  cosine = blaze_vector3f32_dot(unit_source, unit_target);
+
+  if (cosine > (real32)0.999999) {
+    *out = blaze_quaternionf32_identity_make();
+
+    return TRUE;
+  }
+
+  if (cosine < (real32)-0.999999) {
+    axis = blaze_vector3f32_cross(unit_source, blaze_vector3f32_make(1, 0, 0));
+
+    if (blaze_vector3f32_magnitude_squared(axis) < (real32)0.000001) {
+      axis = blaze_vector3f32_cross(unit_source, blaze_vector3f32_make(0, 1, 0));
+    }
+
+    return blaze_quaternionf32_axis_angle_make(axis, BLAZE_NUMERICS_PI_F32, out);
+  }
+
+  axis = blaze_vector3f32_cross(unit_source, unit_target);
+
+  return blaze_quaternionf32_normalize(blaze_quaternionf32_make(axis.x, axis.y, axis.z, (real32)1 + cosine), out);
+}
+
+/*
+Summary: construct the BMatrix4f32 that translates column points by translation.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_translation_make(BVector3f32 translation, BMatrix4f32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_matrix4f32_identity_make(out);
+
+  out->elements[0][3] = translation.x;
+  out->elements[1][3] = translation.y;
+  out->elements[2][3] = translation.z;
+}
+
+/*
+Summary: construct the BMatrix4f32 that scales each axis by the matching component of scale.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_scale_make(BVector3f32 scale, BMatrix4f32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_matrix4f32_identity_make(out);
+
+  out->elements[0][0] = scale.x;
+  out->elements[1][1] = scale.y;
+  out->elements[2][2] = scale.z;
+}
+
+/*
+Summary: construct the BMatrix4f32 rotation of a unit BQuaternionf32.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_rotation_make(BQuaternionf32 rotation, BMatrix4f32 *out) {
+  BMatrix3f32 rotation_matrix;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_quaternionf32_matrix3_make(rotation, &rotation_matrix);
+  blaze_matrix4f32_identity_make(out);
+
+  out->elements[0][0] = rotation_matrix.elements[0][0];
+  out->elements[0][1] = rotation_matrix.elements[0][1];
+  out->elements[0][2] = rotation_matrix.elements[0][2];
+  out->elements[1][0] = rotation_matrix.elements[1][0];
+  out->elements[1][1] = rotation_matrix.elements[1][1];
+  out->elements[1][2] = rotation_matrix.elements[1][2];
+  out->elements[2][0] = rotation_matrix.elements[2][0];
+  out->elements[2][1] = rotation_matrix.elements[2][1];
+  out->elements[2][2] = rotation_matrix.elements[2][2];
+}
+
+/*
+Summary: compose translation, rotation and scale into one BMatrix4f32 (translate after rotate after scale).
+Description: rotation must be a unit quaternion. Column points map to translation + rotation * (scale * point).
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_compose(BVector3f32 translation, BQuaternionf32 rotation, BVector3f32 scale, BMatrix4f32 *out) {
+  BMatrix3f32 rotation_matrix;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_quaternionf32_matrix3_make(rotation, &rotation_matrix);
+
+  out->elements[0][0] = rotation_matrix.elements[0][0] * scale.x;
+  out->elements[0][1] = rotation_matrix.elements[0][1] * scale.y;
+  out->elements[0][2] = rotation_matrix.elements[0][2] * scale.z;
+  out->elements[0][3] = translation.x;
+  out->elements[1][0] = rotation_matrix.elements[1][0] * scale.x;
+  out->elements[1][1] = rotation_matrix.elements[1][1] * scale.y;
+  out->elements[1][2] = rotation_matrix.elements[1][2] * scale.z;
+  out->elements[1][3] = translation.y;
+  out->elements[2][0] = rotation_matrix.elements[2][0] * scale.x;
+  out->elements[2][1] = rotation_matrix.elements[2][1] * scale.y;
+  out->elements[2][2] = rotation_matrix.elements[2][2] * scale.z;
+  out->elements[2][3] = translation.z;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: split a BMatrix4f32 made of translation, rotation and scale (no shear, no projection) into its parts.
+Description: a negative determinant becomes a negative x scale. The rotation is a unit quaternion.
+Returns: FALSE for non-finite input or a zero scale axis, preserving every output.
+Ownership: pointers are borrowed.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_decompose(const BMatrix4f32 *matrix, BVector3f32 *out_translation, BQuaternionf32 *out_rotation,
+                                                             BVector3f32 *out_scale) {
+  BMatrix3f32    rotation_matrix;
+  BQuaternionf32 rotation;
+  BVector3f32    column_x;
+  BVector3f32    column_y;
+  BVector3f32    column_z;
+  real32         scale_x;
+  real32         scale_y;
+  real32         scale_z;
+  real32         determinant;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out_translation != NULL && out_rotation != NULL && out_scale != NULL,
+                             "Matrix and output pointers must not be NULL");
+
+  column_x = blaze_vector3f32_make(matrix->elements[0][0], matrix->elements[1][0], matrix->elements[2][0]);
+  column_y = blaze_vector3f32_make(matrix->elements[0][1], matrix->elements[1][1], matrix->elements[2][1]);
+  column_z = blaze_vector3f32_make(matrix->elements[0][2], matrix->elements[1][2], matrix->elements[2][2]);
+
+  scale_x = blaze_vector3f32_magnitude(column_x);
+  scale_y = blaze_vector3f32_magnitude(column_y);
+  scale_z = blaze_vector3f32_magnitude(column_z);
+
+  if (!(scale_x > 0 && scale_x <= REAL32_MAX_VAL) || !(scale_y > 0 && scale_y <= REAL32_MAX_VAL) || !(scale_z > 0 && scale_z <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  determinant = blaze_vector3f32_dot(column_x, blaze_vector3f32_cross(column_y, column_z));
+
+  if (determinant < 0) {
+    scale_x = -scale_x;
+  }
+
+  rotation_matrix.elements[0][0] = column_x.x / scale_x;
+  rotation_matrix.elements[1][0] = column_x.y / scale_x;
+  rotation_matrix.elements[2][0] = column_x.z / scale_x;
+  rotation_matrix.elements[0][1] = column_y.x / scale_y;
+  rotation_matrix.elements[1][1] = column_y.y / scale_y;
+  rotation_matrix.elements[2][1] = column_y.z / scale_y;
+  rotation_matrix.elements[0][2] = column_z.x / scale_z;
+  rotation_matrix.elements[1][2] = column_z.y / scale_z;
+  rotation_matrix.elements[2][2] = column_z.z / scale_z;
+
+  if (!blaze_quaternionf32_from_matrix3(&rotation_matrix, &rotation)) {
+    return FALSE;
+  }
+
+  *out_translation = blaze_vector3f32_make(matrix->elements[0][3], matrix->elements[1][3], matrix->elements[2][3]);
+  *out_rotation    = rotation;
+  *out_scale       = blaze_vector3f32_make(scale_x, scale_y, scale_z);
+
+  return TRUE;
+}
+
+/*
+Summary: transform a point by a BMatrix4f32 as a column vector with w = 1, ignoring the last row.
+Description: exact for affine matrices; use blaze_matrix4f32_point_project for projections.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_matrix4f32_point_apply(const BMatrix4f32 *matrix, BVector3f32 point) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return blaze_vector3f32_make(
+      (matrix->elements[0][0] * point.x) + (matrix->elements[0][1] * point.y) + (matrix->elements[0][2] * point.z) + matrix->elements[0][3],
+      (matrix->elements[1][0] * point.x) + (matrix->elements[1][1] * point.y) + (matrix->elements[1][2] * point.z) + matrix->elements[1][3],
+      (matrix->elements[2][0] * point.x) + (matrix->elements[2][1] * point.y) + (matrix->elements[2][2] * point.z) + matrix->elements[2][3]);
+}
+
+/*
+Summary: transform a direction by a BMatrix4f32 as a column vector with w = 0 (no translation).
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_matrix4f32_direction_apply(const BMatrix4f32 *matrix, BVector3f32 direction) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return blaze_vector3f32_make(
+      (matrix->elements[0][0] * direction.x) + (matrix->elements[0][1] * direction.y) + (matrix->elements[0][2] * direction.z),
+      (matrix->elements[1][0] * direction.x) + (matrix->elements[1][1] * direction.y) + (matrix->elements[1][2] * direction.z),
+      (matrix->elements[2][0] * direction.x) + (matrix->elements[2][1] * direction.y) + (matrix->elements[2][2] * direction.z));
+}
+
+/*
+Summary: transform a point by a BMatrix4f32 with w = 1 and divide by the resulting w.
+Returns: FALSE when the resulting w is zero or not finite, preserving out.
+Ownership: pointers are borrowed.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_point_project(const BMatrix4f32 *matrix, BVector3f32 point, BVector3f32 *out) {
+  real32 w;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix and output pointers must not be NULL");
+
+  w = (matrix->elements[3][0] * point.x) + (matrix->elements[3][1] * point.y) + (matrix->elements[3][2] * point.z) + matrix->elements[3][3];
+
+  if (!(w > 0 || w < 0) || !(w >= -REAL32_MAX_VAL && w <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  *out = blaze_vector3f32_multiply_scalar(blaze_matrix4f32_point_apply(matrix, point), (real32)1 / w);
+
+  return TRUE;
+}
+
+/*
+Summary: construct a right-handed view BMatrix4f32 that looks from eye towards target (camera looks along -z, y up).
+Returns: FALSE when eye equals target, up is zero or parallel to the view direction, or an input is not finite; out is preserved.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_look_at(BVector3f32 eye, BVector3f32 target, BVector3f32 up, BMatrix4f32 *out) {
+  BVector3f32 forward;
+  BVector3f32 right;
+  BVector3f32 true_up;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  if (!blaze_vector3f32_normalize(blaze_vector3f32_subtract(target, eye), &forward) ||
+      !blaze_vector3f32_normalize(blaze_vector3f32_cross(forward, up), &right)) {
+    return FALSE;
+  }
+
+  true_up = blaze_vector3f32_cross(right, forward);
+
+  out->elements[0][0] = right.x;
+  out->elements[0][1] = right.y;
+  out->elements[0][2] = right.z;
+  out->elements[0][3] = -blaze_vector3f32_dot(right, eye);
+  out->elements[1][0] = true_up.x;
+  out->elements[1][1] = true_up.y;
+  out->elements[1][2] = true_up.z;
+  out->elements[1][3] = -blaze_vector3f32_dot(true_up, eye);
+  out->elements[2][0] = -forward.x;
+  out->elements[2][1] = -forward.y;
+  out->elements[2][2] = -forward.z;
+  out->elements[2][3] = blaze_vector3f32_dot(forward, eye);
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+
+  return TRUE;
+}
+
+/*
+Summary: construct a right-handed perspective BMatrix4f32 mapping view depth -near_plane..-far_plane to clip depth 0..1.
+Description: vertical field of view in radians; aspect is width over height; y is up.
+Returns: FALSE unless 0 < fov < pi, aspect > 0 and 0 < near_plane < far_plane, all finite; out is preserved.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_perspective(real32 fov_y, real32 aspect, real32 near_plane, real32 far_plane, BMatrix4f32 *out) {
+  real32 focal;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  if (!(fov_y > 0 && fov_y < BLAZE_NUMERICS_PI_F32) || !(aspect > 0 && aspect <= REAL32_MAX_VAL) ||
+      !(near_plane > 0 && near_plane < far_plane && far_plane <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  focal = (real32)1 / blaze_numerics_tanf32(fov_y * (real32)0.5);
+
+  blaze_matrix4f32_zero_make(out);
+
+  out->elements[0][0] = focal / aspect;
+  out->elements[1][1] = focal;
+  out->elements[2][2] = far_plane / (near_plane - far_plane);
+  out->elements[2][3] = (near_plane * far_plane) / (near_plane - far_plane);
+  out->elements[3][2] = -1;
+
+  return TRUE;
+}
+
+/*
+Summary: construct a right-handed orthographic BMatrix4f32 mapping view depth -near_plane..-far_plane to clip depth 0..1.
+Returns: FALSE for an empty or non-finite volume (right == left, top == bottom, near_plane == far_plane); out is preserved.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_orthographic(real32 left, real32 right, real32 bottom, real32 top, real32 near_plane,
+                                                                real32 far_plane, BMatrix4f32 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  if (!(right - left > 0 || right - left < 0) || !(top - bottom > 0 || top - bottom < 0) ||
+      !(far_plane - near_plane > 0 || far_plane - near_plane < 0) || !(left >= -REAL32_MAX_VAL && left <= REAL32_MAX_VAL) ||
+      !(right >= -REAL32_MAX_VAL && right <= REAL32_MAX_VAL) || !(bottom >= -REAL32_MAX_VAL && bottom <= REAL32_MAX_VAL) ||
+      !(top >= -REAL32_MAX_VAL && top <= REAL32_MAX_VAL) || !(near_plane >= -REAL32_MAX_VAL && near_plane <= REAL32_MAX_VAL) ||
+      !(far_plane >= -REAL32_MAX_VAL && far_plane <= REAL32_MAX_VAL)) {
+    return FALSE;
+  }
+
+  blaze_matrix4f32_zero_make(out);
+
+  out->elements[0][0] = (real32)2 / (right - left);
+  out->elements[0][3] = -(right + left) / (right - left);
+  out->elements[1][1] = (real32)2 / (top - bottom);
+  out->elements[1][3] = -(top + bottom) / (top - bottom);
+  out->elements[2][2] = (real32)1 / (near_plane - far_plane);
+  out->elements[2][3] = near_plane / (near_plane - far_plane);
+  out->elements[3][3] = 1;
+
+  return TRUE;
+}
+
+/*
+Summary: normalized linear interpolation of BQuaternionf64 rotations along the shortest arc.
+Description:
+  Inputs should be unit quaternions. weight 0 yields a and 1 yields b (up to
+  sign); weights outside [0, 1] extrapolate. Cheaper than slerp but the
+  angular speed is not constant.
+Returns: FALSE for non-finite input or a zero-length blend, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_nlerp(BQuaternionf64 a, BQuaternionf64 b, real64 weight, BQuaternionf64 *out) {
+  BQuaternionf64 blended;
+  real64         sign;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  sign = blaze_quaternionf64_dot(a, b) < 0 ? (real64)-1 : (real64)1;
+
+  blended = blaze_quaternionf64_make((a.x * ((real64)1 - weight)) + (b.x * sign * weight), (a.y * ((real64)1 - weight)) + (b.y * sign * weight),
+                                     (a.z * ((real64)1 - weight)) + (b.z * sign * weight), (a.w * ((real64)1 - weight)) + (b.w * sign * weight));
+
+  return blaze_quaternionf64_normalize(blended, out);
+}
+
+/*
+Summary: spherical linear interpolation of BQuaternionf64 rotations along the shortest arc.
+Description:
+  Inputs should be unit quaternions. The angular speed is constant in weight;
+  nearly parallel inputs fall back to nlerp. weight 0 yields a and 1 yields b
+  (up to sign); weights outside [0, 1] extrapolate.
+Returns: FALSE for non-finite input or a zero-length blend, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_slerp(BQuaternionf64 a, BQuaternionf64 b, real64 weight, BQuaternionf64 *out) {
+  BQuaternionf64 blended;
+  real64         cosine;
+  real64         sign;
+  real64         angle;
+  real64         sine;
+  real64         scale_a;
+  real64         scale_b;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  cosine = blaze_quaternionf64_dot(a, b);
+  sign   = (real64)1;
+
+  if (cosine < 0) {
+    cosine = -cosine;
+    sign   = (real64)-1;
+  }
+
+  if (!(cosine >= 0)) {
+    return FALSE;
+  }
+
+  if (cosine > (real64)0.9995) {
+    return blaze_quaternionf64_nlerp(a, b, weight, out);
+  }
+
+  angle   = blaze_numerics_acosf64(cosine);
+  sine    = blaze_numerics_sinf64(angle);
+  scale_a = blaze_numerics_sinf64(((real64)1 - weight) * angle) / sine;
+  scale_b = sign * blaze_numerics_sinf64(weight * angle) / sine;
+
+  blended = blaze_quaternionf64_make((a.x * scale_a) + (b.x * scale_b), (a.y * scale_a) + (b.y * scale_b), (a.z * scale_a) + (b.z * scale_b),
+                                     (a.w * scale_a) + (b.w * scale_b));
+
+  return blaze_quaternionf64_normalize(blended, out);
+}
+
+/*
+Summary: build the BMatrix3f64 rotation matrix of a unit BQuaternionf64.
+Description: the matrix acts on column vectors; normalize the quaternion first.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_quaternionf64_matrix3_make(BQuaternionf64 quaternion, BMatrix3f64 *out) {
+  real64 xx;
+  real64 yy;
+  real64 zz;
+  real64 xy;
+  real64 xz;
+  real64 yz;
+  real64 wx;
+  real64 wy;
+  real64 wz;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  xx = quaternion.x * quaternion.x;
+  yy = quaternion.y * quaternion.y;
+  zz = quaternion.z * quaternion.z;
+  xy = quaternion.x * quaternion.y;
+  xz = quaternion.x * quaternion.z;
+  yz = quaternion.y * quaternion.z;
+  wx = quaternion.w * quaternion.x;
+  wy = quaternion.w * quaternion.y;
+  wz = quaternion.w * quaternion.z;
+
+  out->elements[0][0] = (real64)1 - ((real64)2 * (yy + zz));
+  out->elements[0][1] = (real64)2 * (xy - wz);
+  out->elements[0][2] = (real64)2 * (xz + wy);
+  out->elements[1][0] = (real64)2 * (xy + wz);
+  out->elements[1][1] = (real64)1 - ((real64)2 * (xx + zz));
+  out->elements[1][2] = (real64)2 * (yz - wx);
+  out->elements[2][0] = (real64)2 * (xz - wy);
+  out->elements[2][1] = (real64)2 * (yz + wx);
+  out->elements[2][2] = (real64)1 - ((real64)2 * (xx + yy));
+}
+
+/*
+Summary: recover the unit BQuaternionf64 of a BMatrix3f64 rotation.
+Description: the matrix should be orthonormal with determinant one; the result is normalized.
+Returns: FALSE for non-finite input or a degenerate matrix, preserving out.
+Ownership: pointers are borrowed.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_from_matrix3(const BMatrix3f64 *matrix, BQuaternionf64 *out) {
+  BQuaternionf64 result;
+  real64         trace;
+  real64         scale;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix and quaternion pointers must not be NULL");
+
+  trace = matrix->elements[0][0] + matrix->elements[1][1] + matrix->elements[2][2];
+
+  if (trace > 0) {
+    scale = blaze_numerics_sqrtf64(trace + (real64)1) * (real64)2;
+    result =
+        blaze_quaternionf64_make((matrix->elements[2][1] - matrix->elements[1][2]) / scale, (matrix->elements[0][2] - matrix->elements[2][0]) / scale,
+                                 (matrix->elements[1][0] - matrix->elements[0][1]) / scale, (real64)0.25 * scale);
+  } else if (matrix->elements[0][0] > matrix->elements[1][1] && matrix->elements[0][0] > matrix->elements[2][2]) {
+    scale  = blaze_numerics_sqrtf64((real64)1 + matrix->elements[0][0] - matrix->elements[1][1] - matrix->elements[2][2]) * (real64)2;
+    result = blaze_quaternionf64_make((real64)0.25 * scale, (matrix->elements[0][1] + matrix->elements[1][0]) / scale,
+                                      (matrix->elements[0][2] + matrix->elements[2][0]) / scale,
+                                      (matrix->elements[2][1] - matrix->elements[1][2]) / scale);
+  } else if (matrix->elements[1][1] > matrix->elements[2][2]) {
+    scale  = blaze_numerics_sqrtf64((real64)1 + matrix->elements[1][1] - matrix->elements[0][0] - matrix->elements[2][2]) * (real64)2;
+    result = blaze_quaternionf64_make((matrix->elements[0][1] + matrix->elements[1][0]) / scale, (real64)0.25 * scale,
+                                      (matrix->elements[1][2] + matrix->elements[2][1]) / scale,
+                                      (matrix->elements[0][2] - matrix->elements[2][0]) / scale);
+  } else {
+    scale = blaze_numerics_sqrtf64((real64)1 + matrix->elements[2][2] - matrix->elements[0][0] - matrix->elements[1][1]) * (real64)2;
+    result =
+        blaze_quaternionf64_make((matrix->elements[0][2] + matrix->elements[2][0]) / scale, (matrix->elements[1][2] + matrix->elements[2][1]) / scale,
+                                 (real64)0.25 * scale, (matrix->elements[1][0] - matrix->elements[0][1]) / scale);
+  }
+
+  return blaze_quaternionf64_normalize(result, out);
+}
+
+/*
+Summary: build a BQuaternionf64 from rotations about x, then y, then z (fixed axes), in radians.
+Description: equals multiply(about_z, multiply(about_y, about_x)); the x rotation applies first.
+Returns: FALSE for non-finite angles, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_euler_make(real64 x_angle, real64 y_angle, real64 z_angle, BQuaternionf64 *out) {
+  BQuaternionf64 about_x;
+  BQuaternionf64 about_y;
+  BQuaternionf64 about_z;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!blaze_quaternionf64_axis_angle_make(blaze_vector3f64_make(1, 0, 0), x_angle, &about_x) ||
+      !blaze_quaternionf64_axis_angle_make(blaze_vector3f64_make(0, 1, 0), y_angle, &about_y) ||
+      !blaze_quaternionf64_axis_angle_make(blaze_vector3f64_make(0, 0, 1), z_angle, &about_z)) {
+    return FALSE;
+  }
+
+  *out = blaze_quaternionf64_multiply(about_z, blaze_quaternionf64_multiply(about_y, about_x));
+
+  return TRUE;
+}
+
+/*
+Summary: recover the x, y and z angles (radians) that blaze_quaternionf64_euler_make would turn into this unit quaternion.
+Description: the y angle lies in [-pi/2, pi/2]; at the poles the x and z angles are not unique.
+Returns: FALSE for non-finite input, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_euler_get(BQuaternionf64 quaternion, BVector3f64 *out) {
+  real64 row0_column0;
+  real64 row1_column0;
+  real64 row2_column0;
+  real64 row2_column1;
+  real64 row2_column2;
+  real64 horizontal;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Vector output must not be NULL");
+
+  if (!(quaternion.x >= -REAL64_MAX_VAL && quaternion.x <= REAL64_MAX_VAL) || !(quaternion.y >= -REAL64_MAX_VAL && quaternion.y <= REAL64_MAX_VAL) ||
+      !(quaternion.z >= -REAL64_MAX_VAL && quaternion.z <= REAL64_MAX_VAL) || !(quaternion.w >= -REAL64_MAX_VAL && quaternion.w <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  /* Entries of the rotation matrix; atan2 of them stays accurate at the poles, where asin of the pitch sine loses half its digits. */
+  row0_column0 = (real64)1 - ((real64)2 * ((quaternion.y * quaternion.y) + (quaternion.z * quaternion.z)));
+  row1_column0 = (real64)2 * ((quaternion.x * quaternion.y) + (quaternion.w * quaternion.z));
+  row2_column0 = (real64)2 * ((quaternion.x * quaternion.z) - (quaternion.w * quaternion.y));
+  row2_column1 = (real64)2 * ((quaternion.y * quaternion.z) + (quaternion.w * quaternion.x));
+  row2_column2 = (real64)1 - ((real64)2 * ((quaternion.x * quaternion.x) + (quaternion.y * quaternion.y)));
+  horizontal   = blaze_numerics_sqrtf64((row0_column0 * row0_column0) + (row1_column0 * row1_column0));
+
+  *out = blaze_vector3f64_make(blaze_numerics_atan2f64(row2_column1, row2_column2), blaze_numerics_atan2f64(-row2_column0, horizontal),
+                               blaze_numerics_atan2f64(row1_column0, row0_column0));
+
+  return TRUE;
+}
+
+/*
+Summary: the shortest-arc unit BQuaternionf64 that turns direction source onto direction target.
+Description: both vectors are normalized first; opposite directions yield a half turn about an axis perpendicular to source.
+Returns: FALSE for zero or non-finite vectors, preserving out.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_rotation_between(BVector3f64 source, BVector3f64 target, BQuaternionf64 *out) {
+  BVector3f64 unit_source;
+  BVector3f64 unit_target;
+  BVector3f64 axis;
+  real64      cosine;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
+
+  if (!blaze_vector3f64_normalize(source, &unit_source) || !blaze_vector3f64_normalize(target, &unit_target)) {
+    return FALSE;
+  }
+
+  cosine = blaze_vector3f64_dot(unit_source, unit_target);
+
+  if (cosine > (real64)0.999999) {
+    *out = blaze_quaternionf64_identity_make();
+
+    return TRUE;
+  }
+
+  if (cosine < (real64)-0.999999) {
+    axis = blaze_vector3f64_cross(unit_source, blaze_vector3f64_make(1, 0, 0));
+
+    if (blaze_vector3f64_magnitude_squared(axis) < (real64)0.000001) {
+      axis = blaze_vector3f64_cross(unit_source, blaze_vector3f64_make(0, 1, 0));
+    }
+
+    return blaze_quaternionf64_axis_angle_make(axis, BLAZE_NUMERICS_PI_F64, out);
+  }
+
+  axis = blaze_vector3f64_cross(unit_source, unit_target);
+
+  return blaze_quaternionf64_normalize(blaze_quaternionf64_make(axis.x, axis.y, axis.z, (real64)1 + cosine), out);
+}
+
+/*
+Summary: construct the BMatrix4f64 that translates column points by translation.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_translation_make(BVector3f64 translation, BMatrix4f64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_matrix4f64_identity_make(out);
+
+  out->elements[0][3] = translation.x;
+  out->elements[1][3] = translation.y;
+  out->elements[2][3] = translation.z;
+}
+
+/*
+Summary: construct the BMatrix4f64 that scales each axis by the matching component of scale.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_scale_make(BVector3f64 scale, BMatrix4f64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_matrix4f64_identity_make(out);
+
+  out->elements[0][0] = scale.x;
+  out->elements[1][1] = scale.y;
+  out->elements[2][2] = scale.z;
+}
+
+/*
+Summary: construct the BMatrix4f64 rotation of a unit BQuaternionf64.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_rotation_make(BQuaternionf64 rotation, BMatrix4f64 *out) {
+  BMatrix3f64 rotation_matrix;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_quaternionf64_matrix3_make(rotation, &rotation_matrix);
+  blaze_matrix4f64_identity_make(out);
+
+  out->elements[0][0] = rotation_matrix.elements[0][0];
+  out->elements[0][1] = rotation_matrix.elements[0][1];
+  out->elements[0][2] = rotation_matrix.elements[0][2];
+  out->elements[1][0] = rotation_matrix.elements[1][0];
+  out->elements[1][1] = rotation_matrix.elements[1][1];
+  out->elements[1][2] = rotation_matrix.elements[1][2];
+  out->elements[2][0] = rotation_matrix.elements[2][0];
+  out->elements[2][1] = rotation_matrix.elements[2][1];
+  out->elements[2][2] = rotation_matrix.elements[2][2];
+}
+
+/*
+Summary: compose translation, rotation and scale into one BMatrix4f64 (translate after rotate after scale).
+Description: rotation must be a unit quaternion. Column points map to translation + rotation * (scale * point).
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_compose(BVector3f64 translation, BQuaternionf64 rotation, BVector3f64 scale, BMatrix4f64 *out) {
+  BMatrix3f64 rotation_matrix;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  blaze_quaternionf64_matrix3_make(rotation, &rotation_matrix);
+
+  out->elements[0][0] = rotation_matrix.elements[0][0] * scale.x;
+  out->elements[0][1] = rotation_matrix.elements[0][1] * scale.y;
+  out->elements[0][2] = rotation_matrix.elements[0][2] * scale.z;
+  out->elements[0][3] = translation.x;
+  out->elements[1][0] = rotation_matrix.elements[1][0] * scale.x;
+  out->elements[1][1] = rotation_matrix.elements[1][1] * scale.y;
+  out->elements[1][2] = rotation_matrix.elements[1][2] * scale.z;
+  out->elements[1][3] = translation.y;
+  out->elements[2][0] = rotation_matrix.elements[2][0] * scale.x;
+  out->elements[2][1] = rotation_matrix.elements[2][1] * scale.y;
+  out->elements[2][2] = rotation_matrix.elements[2][2] * scale.z;
+  out->elements[2][3] = translation.z;
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+}
+
+/*
+Summary: split a BMatrix4f64 made of translation, rotation and scale (no shear, no projection) into its parts.
+Description: a negative determinant becomes a negative x scale. The rotation is a unit quaternion.
+Returns: FALSE for non-finite input or a zero scale axis, preserving every output.
+Ownership: pointers are borrowed.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_decompose(const BMatrix4f64 *matrix, BVector3f64 *out_translation, BQuaternionf64 *out_rotation,
+                                                             BVector3f64 *out_scale) {
+  BMatrix3f64    rotation_matrix;
+  BQuaternionf64 rotation;
+  BVector3f64    column_x;
+  BVector3f64    column_y;
+  BVector3f64    column_z;
+  real64         scale_x;
+  real64         scale_y;
+  real64         scale_z;
+  real64         determinant;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out_translation != NULL && out_rotation != NULL && out_scale != NULL,
+                             "Matrix and output pointers must not be NULL");
+
+  column_x = blaze_vector3f64_make(matrix->elements[0][0], matrix->elements[1][0], matrix->elements[2][0]);
+  column_y = blaze_vector3f64_make(matrix->elements[0][1], matrix->elements[1][1], matrix->elements[2][1]);
+  column_z = blaze_vector3f64_make(matrix->elements[0][2], matrix->elements[1][2], matrix->elements[2][2]);
+
+  scale_x = blaze_vector3f64_magnitude(column_x);
+  scale_y = blaze_vector3f64_magnitude(column_y);
+  scale_z = blaze_vector3f64_magnitude(column_z);
+
+  if (!(scale_x > 0 && scale_x <= REAL64_MAX_VAL) || !(scale_y > 0 && scale_y <= REAL64_MAX_VAL) || !(scale_z > 0 && scale_z <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  determinant = blaze_vector3f64_dot(column_x, blaze_vector3f64_cross(column_y, column_z));
+
+  if (determinant < 0) {
+    scale_x = -scale_x;
+  }
+
+  rotation_matrix.elements[0][0] = column_x.x / scale_x;
+  rotation_matrix.elements[1][0] = column_x.y / scale_x;
+  rotation_matrix.elements[2][0] = column_x.z / scale_x;
+  rotation_matrix.elements[0][1] = column_y.x / scale_y;
+  rotation_matrix.elements[1][1] = column_y.y / scale_y;
+  rotation_matrix.elements[2][1] = column_y.z / scale_y;
+  rotation_matrix.elements[0][2] = column_z.x / scale_z;
+  rotation_matrix.elements[1][2] = column_z.y / scale_z;
+  rotation_matrix.elements[2][2] = column_z.z / scale_z;
+
+  if (!blaze_quaternionf64_from_matrix3(&rotation_matrix, &rotation)) {
+    return FALSE;
+  }
+
+  *out_translation = blaze_vector3f64_make(matrix->elements[0][3], matrix->elements[1][3], matrix->elements[2][3]);
+  *out_rotation    = rotation;
+  *out_scale       = blaze_vector3f64_make(scale_x, scale_y, scale_z);
+
+  return TRUE;
+}
+
+/*
+Summary: transform a point by a BMatrix4f64 as a column vector with w = 1, ignoring the last row.
+Description: exact for affine matrices; use blaze_matrix4f64_point_project for projections.
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_matrix4f64_point_apply(const BMatrix4f64 *matrix, BVector3f64 point) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return blaze_vector3f64_make(
+      (matrix->elements[0][0] * point.x) + (matrix->elements[0][1] * point.y) + (matrix->elements[0][2] * point.z) + matrix->elements[0][3],
+      (matrix->elements[1][0] * point.x) + (matrix->elements[1][1] * point.y) + (matrix->elements[1][2] * point.z) + matrix->elements[1][3],
+      (matrix->elements[2][0] * point.x) + (matrix->elements[2][1] * point.y) + (matrix->elements[2][2] * point.z) + matrix->elements[2][3]);
+}
+
+/*
+Summary: transform a direction by a BMatrix4f64 as a column vector with w = 0 (no translation).
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_matrix4f64_direction_apply(const BMatrix4f64 *matrix, BVector3f64 direction) {
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  return blaze_vector3f64_make(
+      (matrix->elements[0][0] * direction.x) + (matrix->elements[0][1] * direction.y) + (matrix->elements[0][2] * direction.z),
+      (matrix->elements[1][0] * direction.x) + (matrix->elements[1][1] * direction.y) + (matrix->elements[1][2] * direction.z),
+      (matrix->elements[2][0] * direction.x) + (matrix->elements[2][1] * direction.y) + (matrix->elements[2][2] * direction.z));
+}
+
+/*
+Summary: transform a point by a BMatrix4f64 with w = 1 and divide by the resulting w.
+Returns: FALSE when the resulting w is zero or not finite, preserving out.
+Ownership: pointers are borrowed.
+Errors: NULL pointers assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_point_project(const BMatrix4f64 *matrix, BVector3f64 point, BVector3f64 *out) {
+  real64 w;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix and output pointers must not be NULL");
+
+  w = (matrix->elements[3][0] * point.x) + (matrix->elements[3][1] * point.y) + (matrix->elements[3][2] * point.z) + matrix->elements[3][3];
+
+  if (!(w > 0 || w < 0) || !(w >= -REAL64_MAX_VAL && w <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  *out = blaze_vector3f64_multiply_scalar(blaze_matrix4f64_point_apply(matrix, point), (real64)1 / w);
+
+  return TRUE;
+}
+
+/*
+Summary: construct a right-handed view BMatrix4f64 that looks from eye towards target (camera looks along -z, y up).
+Returns: FALSE when eye equals target, up is zero or parallel to the view direction, or an input is not finite; out is preserved.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_look_at(BVector3f64 eye, BVector3f64 target, BVector3f64 up, BMatrix4f64 *out) {
+  BVector3f64 forward;
+  BVector3f64 right;
+  BVector3f64 true_up;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  if (!blaze_vector3f64_normalize(blaze_vector3f64_subtract(target, eye), &forward) ||
+      !blaze_vector3f64_normalize(blaze_vector3f64_cross(forward, up), &right)) {
+    return FALSE;
+  }
+
+  true_up = blaze_vector3f64_cross(right, forward);
+
+  out->elements[0][0] = right.x;
+  out->elements[0][1] = right.y;
+  out->elements[0][2] = right.z;
+  out->elements[0][3] = -blaze_vector3f64_dot(right, eye);
+  out->elements[1][0] = true_up.x;
+  out->elements[1][1] = true_up.y;
+  out->elements[1][2] = true_up.z;
+  out->elements[1][3] = -blaze_vector3f64_dot(true_up, eye);
+  out->elements[2][0] = -forward.x;
+  out->elements[2][1] = -forward.y;
+  out->elements[2][2] = -forward.z;
+  out->elements[2][3] = blaze_vector3f64_dot(forward, eye);
+  out->elements[3][0] = 0;
+  out->elements[3][1] = 0;
+  out->elements[3][2] = 0;
+  out->elements[3][3] = 1;
+
+  return TRUE;
+}
+
+/*
+Summary: construct a right-handed perspective BMatrix4f64 mapping view depth -near_plane..-far_plane to clip depth 0..1.
+Description: vertical field of view in radians; aspect is width over height; y is up.
+Returns: FALSE unless 0 < fov < pi, aspect > 0 and 0 < near_plane < far_plane, all finite; out is preserved.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_perspective(real64 fov_y, real64 aspect, real64 near_plane, real64 far_plane, BMatrix4f64 *out) {
+  real64 focal;
+
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  if (!(fov_y > 0 && fov_y < BLAZE_NUMERICS_PI_F64) || !(aspect > 0 && aspect <= REAL64_MAX_VAL) ||
+      !(near_plane > 0 && near_plane < far_plane && far_plane <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  focal = (real64)1 / blaze_numerics_tanf64(fov_y * (real64)0.5);
+
+  blaze_matrix4f64_zero_make(out);
+
+  out->elements[0][0] = focal / aspect;
+  out->elements[1][1] = focal;
+  out->elements[2][2] = far_plane / (near_plane - far_plane);
+  out->elements[2][3] = (near_plane * far_plane) / (near_plane - far_plane);
+  out->elements[3][2] = -1;
+
+  return TRUE;
+}
+
+/*
+Summary: construct a right-handed orthographic BMatrix4f64 mapping view depth -near_plane..-far_plane to clip depth 0..1.
+Returns: FALSE for an empty or non-finite volume (right == left, top == bottom, near_plane == far_plane); out is preserved.
+Ownership: out is borrowed.
+Errors: NULL out asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_orthographic(real64 left, real64 right, real64 bottom, real64 top, real64 near_plane,
+                                                                real64 far_plane, BMatrix4f64 *out) {
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
+
+  if (!(right - left > 0 || right - left < 0) || !(top - bottom > 0 || top - bottom < 0) ||
+      !(far_plane - near_plane > 0 || far_plane - near_plane < 0) || !(left >= -REAL64_MAX_VAL && left <= REAL64_MAX_VAL) ||
+      !(right >= -REAL64_MAX_VAL && right <= REAL64_MAX_VAL) || !(bottom >= -REAL64_MAX_VAL && bottom <= REAL64_MAX_VAL) ||
+      !(top >= -REAL64_MAX_VAL && top <= REAL64_MAX_VAL) || !(near_plane >= -REAL64_MAX_VAL && near_plane <= REAL64_MAX_VAL) ||
+      !(far_plane >= -REAL64_MAX_VAL && far_plane <= REAL64_MAX_VAL)) {
+    return FALSE;
+  }
+
+  blaze_matrix4f64_zero_make(out);
+
+  out->elements[0][0] = (real64)2 / (right - left);
+  out->elements[0][3] = -(right + left) / (right - left);
+  out->elements[1][1] = (real64)2 / (top - bottom);
+  out->elements[1][3] = -(top + bottom) / (top - bottom);
+  out->elements[2][2] = (real64)1 / (near_plane - far_plane);
+  out->elements[2][3] = near_plane / (near_plane - far_plane);
+  out->elements[3][3] = 1;
+
+  return TRUE;
+}
+
+/* -------------------------------------------------------------------------- */
+/* BOUNDS, RAYS AND TRIANGLES                                                 */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: axis-aligned 3D box (BAabb3) and ray (BRay3) values with the selected component type.
+Description:
+  A box is valid when min <= max on every axis. The empty box has min above
+  max, so that expanding it by a point yields that point's box. A ray's
+  direction need not be unit length; intersection parameters are in units of
+  the direction.
+*/
+#define B_AABB3(label)                                                                                                                               \
+  typedef struct BAabb3##label {                                                                                                                     \
+    BVector3##label min;                                                                                                                             \
+    BVector3##label max;                                                                                                                             \
+  } BAabb3##label;                                                                                                                                   \
+                                                                                                                                                     \
+  typedef struct BRay3##label {                                                                                                                      \
+    BVector3##label origin;                                                                                                                          \
+    BVector3##label direction;                                                                                                                       \
+  } BRay3##label;
+
+B_AABB3(f)
+B_AABB3(f32)
+B_AABB3(f64)
+
+/*
+Summary: construct a BAabb3f from its corners.
+Description: the box is valid when minimum <= maximum on every axis.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_make(BVector3f minimum, BVector3f maximum) {
+  BAabb3f result;
+
+  result.min = minimum;
+  result.max = maximum;
+
+  return result;
+}
+
+/*
+Summary: construct the empty BAabb3f, which expanding by a point turns into that point's box.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_empty_make(void) {
+  return blaze_aabb3f_make(blaze_vector3f_make(F_REAL_MAX, F_REAL_MAX, F_REAL_MAX), blaze_vector3f_make(-F_REAL_MAX, -F_REAL_MAX, -F_REAL_MAX));
+}
+
+/*
+Summary: whether a BAabb3f has minimum <= maximum on every axis (NaN is invalid).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f_is_valid(BAabb3f box) {
+  return box.min.x <= box.max.x && box.min.y <= box.max.y && box.min.z <= box.max.z;
+}
+
+/*
+Summary: the smallest BAabb3f containing a box and a point.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_expand_point(BAabb3f box, BVector3f point) {
+  return blaze_aabb3f_make(blaze_vector3f_min(box.min, point), blaze_vector3f_max(box.max, point));
+}
+
+/*
+Summary: the smallest BAabb3f containing both boxes.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_union(BAabb3f a, BAabb3f b) {
+  return blaze_aabb3f_make(blaze_vector3f_min(a.min, b.min), blaze_vector3f_max(a.max, b.max));
+}
+
+/*
+Summary: the centre of a valid BAabb3f.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_aabb3f_center_get(BAabb3f box) {
+  return blaze_vector3f_multiply_scalar(blaze_vector3f_add(box.min, box.max), (f_real)0.5);
+}
+
+/*
+Summary: the size (maximum minus minimum) of a valid BAabb3f.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_aabb3f_extent_get(BAabb3f box) {
+  return blaze_vector3f_subtract(box.max, box.min);
+}
+
+/*
+Summary: the surface area of a BAabb3f, zero for an invalid or empty box.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_aabb3f_surface_area_get(BAabb3f box) {
+  BVector3f extent;
+
+  if (!blaze_aabb3f_is_valid(box)) {
+    return 0;
+  }
+
+  extent = blaze_aabb3f_extent_get(box);
+
+  return (f_real)2 * ((extent.x * extent.y) + (extent.y * extent.z) + (extent.z * extent.x));
+}
+
+/*
+Summary: whether a BAabb3f contains a point, boundary included.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f_contains_point(BAabb3f box, BVector3f point) {
+  return point.x >= box.min.x && point.x <= box.max.x && point.y >= box.min.y && point.y <= box.max.y && point.z >= box.min.z && point.z <= box.max.z;
+}
+
+/*
+Summary: whether two BAabb3f boxes share at least a boundary point.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f_overlaps(BAabb3f a, BAabb3f b) {
+  return a.min.x <= b.max.x && a.max.x >= b.min.x && a.min.y <= b.max.y && a.max.y >= b.min.y && a.min.z <= b.max.z && a.max.z >= b.min.z;
+}
+
+/*
+Summary: the BAabb3f bounding a valid box after an affine BMatrix4f transform (Arvo's method, exact for affine matrices).
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_transform(BAabb3f box, const BMatrix4f *matrix) {
+  f_real low[3];
+  f_real high[3];
+  f_real source_low[3];
+  f_real source_high[3];
+  f_real a;
+  f_real b;
+  int    row;
+  int    column;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  source_low[0]  = box.min.x;
+  source_low[1]  = box.min.y;
+  source_low[2]  = box.min.z;
+  source_high[0] = box.max.x;
+  source_high[1] = box.max.y;
+  source_high[2] = box.max.z;
+
+  for (row = 0; row < 3; row++) {
+    low[row]  = matrix->elements[row][3];
+    high[row] = matrix->elements[row][3];
+
+    for (column = 0; column < 3; column++) {
+      a = matrix->elements[row][column] * source_low[column];
+      b = matrix->elements[row][column] * source_high[column];
+
+      low[row] += a < b ? a : b;
+      high[row] += a < b ? b : a;
+    }
+  }
+
+  return blaze_aabb3f_make(blaze_vector3f_make(low[0], low[1], low[2]), blaze_vector3f_make(high[0], high[1], high[2]));
+}
+
+/*
+Summary: construct a BRay3f from an origin and a direction (not required to be unit length).
+*/
+static NEXUS_MAYBE_UNUSED BRay3f blaze_ray3f_make(BVector3f origin, BVector3f direction) {
+  BRay3f result;
+
+  result.origin    = origin;
+  result.direction = direction;
+
+  return result;
+}
+
+/*
+Summary: the point origin + direction * distance along a BRay3f.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_ray3f_point_get(BRay3f ray, f_real distance) {
+  return blaze_vector3f_add(ray.origin, blaze_vector3f_multiply_scalar(ray.direction, distance));
+}
+
+/*
+Summary: intersect a BRay3f with a BAabb3f over the interval [t_min, t_max] (slab test).
+Description: a zero direction component is handled through IEEE infinities; an origin exactly on a slab boundary of a parallel axis counts as inside. out_t_near is the entry parameter, at least t_min.
+Returns: FALSE when the ray misses the box inside the interval, preserving out_t_near.
+Ownership: out_t_near is borrowed.
+Errors: NULL out_t_near asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_ray3f_aabb3_intersect(BRay3f ray, BAabb3f box, f_real t_min, f_real t_max, f_real *out_t_near) {
+  f_real origin[3];
+  f_real direction[3];
+  f_real low[3];
+  f_real high[3];
+  f_real enter;
+  f_real exit_t;
+  f_real inverse;
+  f_real near_t;
+  f_real far_t;
+  f_real swap;
+  int    axis;
+
+  NEXUS_PROGRAM_PRECONDITION(out_t_near != NULL, "Distance output must not be NULL");
+
+  origin[0]    = ray.origin.x;
+  origin[1]    = ray.origin.y;
+  origin[2]    = ray.origin.z;
+  direction[0] = ray.direction.x;
+  direction[1] = ray.direction.y;
+  direction[2] = ray.direction.z;
+  low[0]       = box.min.x;
+  low[1]       = box.min.y;
+  low[2]       = box.min.z;
+  high[0]      = box.max.x;
+  high[1]      = box.max.y;
+  high[2]      = box.max.z;
+  enter        = t_min;
+  exit_t       = t_max;
+
+  for (axis = 0; axis < 3; axis++) {
+    inverse = (f_real)1 / direction[axis];
+    near_t  = (low[axis] - origin[axis]) * inverse;
+    far_t   = (high[axis] - origin[axis]) * inverse;
+
+    if (near_t > far_t) {
+      swap   = near_t;
+      near_t = far_t;
+      far_t  = swap;
+    }
+
+    enter  = near_t > enter ? near_t : enter;
+    exit_t = far_t < exit_t ? far_t : exit_t;
+
+    if (enter > exit_t) {
+      return FALSE;
+    }
+  }
+
+  *out_t_near = enter;
+
+  return TRUE;
+}
+
+/*
+Summary: intersect a BRay3f with the triangle a, b, c (Moller-Trumbore, both sides) over [t_min, t_max].
+Description: out_u and out_v are the barycentric weights of b and c; the hit point is a + u (b - a) + v (c - a).
+Returns: FALSE for a miss, a ray parallel to the triangle or a hit outside the interval, preserving the outputs.
+Ownership: outputs are borrowed.
+Errors: NULL outputs assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_ray3f_triangle_intersect(BRay3f ray, BVector3f a, BVector3f b, BVector3f c, f_real t_min, f_real t_max,
+                                                                 f_real *out_t, f_real *out_u, f_real *out_v) {
+  BVector3f edge_ab;
+  BVector3f edge_ac;
+  BVector3f cross_direction;
+  BVector3f offset;
+  BVector3f cross_offset;
+  f_real    determinant;
+  f_real    inverse;
+  f_real    u;
+  f_real    v;
+  f_real    hit;
+
+  NEXUS_PROGRAM_PRECONDITION(out_t != NULL && out_u != NULL && out_v != NULL, "Intersection outputs must not be NULL");
+
+  edge_ab         = blaze_vector3f_subtract(b, a);
+  edge_ac         = blaze_vector3f_subtract(c, a);
+  cross_direction = blaze_vector3f_cross(ray.direction, edge_ac);
+  determinant     = blaze_vector3f_dot(edge_ab, cross_direction);
+
+  if (!(determinant > 0 || determinant < 0)) {
+    return FALSE;
+  }
+
+  inverse = (f_real)1 / determinant;
+  offset  = blaze_vector3f_subtract(ray.origin, a);
+  u       = blaze_vector3f_dot(offset, cross_direction) * inverse;
+
+  if (!(u >= 0 && u <= 1)) {
+    return FALSE;
+  }
+
+  cross_offset = blaze_vector3f_cross(offset, edge_ab);
+  v            = blaze_vector3f_dot(ray.direction, cross_offset) * inverse;
+
+  if (!(v >= 0 && u + v <= 1)) {
+    return FALSE;
+  }
+
+  hit = blaze_vector3f_dot(edge_ac, cross_offset) * inverse;
+
+  if (!(hit >= t_min && hit <= t_max)) {
+    return FALSE;
+  }
+
+  *out_t = hit;
+  *out_u = u;
+  *out_v = v;
+
+  return TRUE;
+}
+
+/*
+Summary: intersect a BRay3f with a sphere over [t_min, t_max], returning the nearest hit inside the interval.
+Returns: FALSE for a miss or a zero direction, preserving out_t.
+Ownership: out_t is borrowed.
+Errors: NULL out_t asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_ray3f_sphere_intersect(BRay3f ray, BVector3f center, f_real radius, f_real t_min, f_real t_max,
+                                                               f_real *out_t) {
+  BVector3f offset;
+  f_real    a;
+  f_real    half_b;
+  f_real    c;
+  f_real    discriminant;
+  f_real    root;
+  f_real    hit;
+
+  NEXUS_PROGRAM_PRECONDITION(out_t != NULL, "Distance output must not be NULL");
+
+  offset = blaze_vector3f_subtract(ray.origin, center);
+  a      = blaze_vector3f_dot(ray.direction, ray.direction);
+
+  if (!(a > 0)) {
+    return FALSE;
+  }
+
+  half_b       = blaze_vector3f_dot(offset, ray.direction);
+  c            = blaze_vector3f_dot(offset, offset) - (radius * radius);
+  discriminant = (half_b * half_b) - (a * c);
+
+  if (!(discriminant >= 0)) {
+    return FALSE;
+  }
+
+  root = blaze_numerics_sqrt(discriminant);
+  hit  = (-half_b - root) / a;
+
+  if (!(hit >= t_min && hit <= t_max)) {
+    hit = (-half_b + root) / a;
+
+    if (!(hit >= t_min && hit <= t_max)) {
+      return FALSE;
+    }
+  }
+
+  *out_t = hit;
+
+  return TRUE;
+}
+
+/*
+Summary: the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the area.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_triangle3f_normal_get(BVector3f a, BVector3f b, BVector3f c) {
+  return blaze_vector3f_cross(blaze_vector3f_subtract(b, a), blaze_vector3f_subtract(c, a));
+}
+
+/*
+Summary: the area of a triangle.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_triangle3f_area_get(BVector3f a, BVector3f b, BVector3f c) {
+  return (f_real)0.5 * blaze_vector3f_magnitude(blaze_triangle3f_normal_get(a, b, c));
+}
+
+/*
+Summary: the barycentric weights of the projection of a point onto the plane of triangle a, b, c.
+Description: point = u a + v b + w c with u + v + w = 1.
+Returns: FALSE for a degenerate triangle, preserving the outputs.
+Ownership: outputs are borrowed.
+Errors: NULL outputs assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f_barycentric_get(BVector3f point, BVector3f a, BVector3f b, BVector3f c, f_real *out_u,
+                                                                   f_real *out_v, f_real *out_w) {
+  BVector3f edge_ab;
+  BVector3f edge_ac;
+  BVector3f to_point;
+  f_real    d00;
+  f_real    d01;
+  f_real    d11;
+  f_real    d20;
+  f_real    d21;
+  f_real    denominator;
+  f_real    v;
+  f_real    w;
+
+  NEXUS_PROGRAM_PRECONDITION(out_u != NULL && out_v != NULL && out_w != NULL, "Barycentric outputs must not be NULL");
+
+  edge_ab     = blaze_vector3f_subtract(b, a);
+  edge_ac     = blaze_vector3f_subtract(c, a);
+  to_point    = blaze_vector3f_subtract(point, a);
+  d00         = blaze_vector3f_dot(edge_ab, edge_ab);
+  d01         = blaze_vector3f_dot(edge_ab, edge_ac);
+  d11         = blaze_vector3f_dot(edge_ac, edge_ac);
+  d20         = blaze_vector3f_dot(to_point, edge_ab);
+  d21         = blaze_vector3f_dot(to_point, edge_ac);
+  denominator = (d00 * d11) - (d01 * d01);
+
+  if (!(denominator > 0)) {
+    return FALSE;
+  }
+
+  v = ((d11 * d20) - (d01 * d21)) / denominator;
+  w = ((d00 * d21) - (d01 * d20)) / denominator;
+
+  *out_u = (f_real)1 - v - w;
+  *out_v = v;
+  *out_w = w;
+
+  return TRUE;
+}
+
+/*
+Summary: the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision Detection 5.1.5).
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_triangle3f_closest_point_get(BVector3f point, BVector3f a, BVector3f b, BVector3f c) {
+  BVector3f edge_ab;
+  BVector3f edge_ac;
+  BVector3f to_a;
+  BVector3f to_b;
+  BVector3f to_c;
+  f_real    dot_ab_a;
+  f_real    dot_ac_a;
+  f_real    dot_ab_b;
+  f_real    dot_ac_b;
+  f_real    dot_ab_c;
+  f_real    dot_ac_c;
+  f_real    area_a;
+  f_real    area_b;
+  f_real    area_c;
+  f_real    denominator;
+  f_real    v;
+  f_real    w;
+
+  edge_ab  = blaze_vector3f_subtract(b, a);
+  edge_ac  = blaze_vector3f_subtract(c, a);
+  to_a     = blaze_vector3f_subtract(point, a);
+  dot_ab_a = blaze_vector3f_dot(edge_ab, to_a);
+  dot_ac_a = blaze_vector3f_dot(edge_ac, to_a);
+
+  if (dot_ab_a <= 0 && dot_ac_a <= 0) {
+    return a;
+  }
+
+  to_b     = blaze_vector3f_subtract(point, b);
+  dot_ab_b = blaze_vector3f_dot(edge_ab, to_b);
+  dot_ac_b = blaze_vector3f_dot(edge_ac, to_b);
+
+  if (dot_ab_b >= 0 && dot_ac_b <= dot_ab_b) {
+    return b;
+  }
+
+  area_c = (dot_ab_a * dot_ac_b) - (dot_ab_b * dot_ac_a);
+
+  if (area_c <= 0 && dot_ab_a >= 0 && dot_ab_b <= 0) {
+    v = dot_ab_a / (dot_ab_a - dot_ab_b);
+
+    return blaze_vector3f_add(a, blaze_vector3f_multiply_scalar(edge_ab, v));
+  }
+
+  to_c     = blaze_vector3f_subtract(point, c);
+  dot_ab_c = blaze_vector3f_dot(edge_ab, to_c);
+  dot_ac_c = blaze_vector3f_dot(edge_ac, to_c);
+
+  if (dot_ac_c >= 0 && dot_ab_c <= dot_ac_c) {
+    return c;
+  }
+
+  area_b = (dot_ab_c * dot_ac_a) - (dot_ab_a * dot_ac_c);
+
+  if (area_b <= 0 && dot_ac_a >= 0 && dot_ac_c <= 0) {
+    w = dot_ac_a / (dot_ac_a - dot_ac_c);
+
+    return blaze_vector3f_add(a, blaze_vector3f_multiply_scalar(edge_ac, w));
+  }
+
+  area_a = (dot_ab_b * dot_ac_c) - (dot_ab_c * dot_ac_b);
+
+  if (area_a <= 0 && (dot_ac_b - dot_ab_b) >= 0 && (dot_ab_c - dot_ac_c) >= 0) {
+    w = (dot_ac_b - dot_ab_b) / ((dot_ac_b - dot_ab_b) + (dot_ab_c - dot_ac_c));
+
+    return blaze_vector3f_add(b, blaze_vector3f_multiply_scalar(blaze_vector3f_subtract(c, b), w));
+  }
+
+  denominator = (f_real)1 / (area_a + area_b + area_c);
+  v           = area_b * denominator;
+  w           = area_c * denominator;
+
+  return blaze_vector3f_add(a, blaze_vector3f_add(blaze_vector3f_multiply_scalar(edge_ab, v), blaze_vector3f_multiply_scalar(edge_ac, w)));
+}
+
+/*
+Summary: the point of segment a, b closest to a point; a degenerate segment yields a.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_segment3f_closest_point_get(BVector3f point, BVector3f a, BVector3f b) {
+  BVector3f edge;
+  f_real    length_squared;
+  f_real    hit;
+
+  edge           = blaze_vector3f_subtract(b, a);
+  length_squared = blaze_vector3f_dot(edge, edge);
+
+  if (!(length_squared > 0)) {
+    return a;
+  }
+
+  hit = blaze_vector3f_dot(blaze_vector3f_subtract(point, a), edge) / length_squared;
+
+  if (hit < 0) {
+    hit = 0;
+  } else if (hit > 1) {
+    hit = 1;
+  }
+
+  return blaze_vector3f_add(a, blaze_vector3f_multiply_scalar(edge, hit));
+}
+
+/*
+Summary: construct a BAabb3f32 from its corners.
+Description: the box is valid when minimum <= maximum on every axis.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_make(BVector3f32 minimum, BVector3f32 maximum) {
+  BAabb3f32 result;
+
+  result.min = minimum;
+  result.max = maximum;
+
+  return result;
+}
+
+/*
+Summary: construct the empty BAabb3f32, which expanding by a point turns into that point's box.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_empty_make(void) {
+  return blaze_aabb3f32_make(blaze_vector3f32_make(REAL32_MAX_VAL, REAL32_MAX_VAL, REAL32_MAX_VAL),
+                             blaze_vector3f32_make(-REAL32_MAX_VAL, -REAL32_MAX_VAL, -REAL32_MAX_VAL));
+}
+
+/*
+Summary: whether a BAabb3f32 has minimum <= maximum on every axis (NaN is invalid).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f32_is_valid(BAabb3f32 box) {
+  return box.min.x <= box.max.x && box.min.y <= box.max.y && box.min.z <= box.max.z;
+}
+
+/*
+Summary: the smallest BAabb3f32 containing a box and a point.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_expand_point(BAabb3f32 box, BVector3f32 point) {
+  return blaze_aabb3f32_make(blaze_vector3f32_min(box.min, point), blaze_vector3f32_max(box.max, point));
+}
+
+/*
+Summary: the smallest BAabb3f32 containing both boxes.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_union(BAabb3f32 a, BAabb3f32 b) {
+  return blaze_aabb3f32_make(blaze_vector3f32_min(a.min, b.min), blaze_vector3f32_max(a.max, b.max));
+}
+
+/*
+Summary: the centre of a valid BAabb3f32.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_aabb3f32_center_get(BAabb3f32 box) {
+  return blaze_vector3f32_multiply_scalar(blaze_vector3f32_add(box.min, box.max), (real32)0.5);
+}
+
+/*
+Summary: the size (maximum minus minimum) of a valid BAabb3f32.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_aabb3f32_extent_get(BAabb3f32 box) {
+  return blaze_vector3f32_subtract(box.max, box.min);
+}
+
+/*
+Summary: the surface area of a BAabb3f32, zero for an invalid or empty box.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_aabb3f32_surface_area_get(BAabb3f32 box) {
+  BVector3f32 extent;
+
+  if (!blaze_aabb3f32_is_valid(box)) {
+    return 0;
+  }
+
+  extent = blaze_aabb3f32_extent_get(box);
+
+  return (real32)2 * ((extent.x * extent.y) + (extent.y * extent.z) + (extent.z * extent.x));
+}
+
+/*
+Summary: whether a BAabb3f32 contains a point, boundary included.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f32_contains_point(BAabb3f32 box, BVector3f32 point) {
+  return point.x >= box.min.x && point.x <= box.max.x && point.y >= box.min.y && point.y <= box.max.y && point.z >= box.min.z && point.z <= box.max.z;
+}
+
+/*
+Summary: whether two BAabb3f32 boxes share at least a boundary point.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f32_overlaps(BAabb3f32 a, BAabb3f32 b) {
+  return a.min.x <= b.max.x && a.max.x >= b.min.x && a.min.y <= b.max.y && a.max.y >= b.min.y && a.min.z <= b.max.z && a.max.z >= b.min.z;
+}
+
+/*
+Summary: the BAabb3f32 bounding a valid box after an affine BMatrix4f32 transform (Arvo's method, exact for affine matrices).
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_transform(BAabb3f32 box, const BMatrix4f32 *matrix) {
+  real32 low[3];
+  real32 high[3];
+  real32 source_low[3];
+  real32 source_high[3];
+  real32 a;
+  real32 b;
+  int    row;
+  int    column;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  source_low[0]  = box.min.x;
+  source_low[1]  = box.min.y;
+  source_low[2]  = box.min.z;
+  source_high[0] = box.max.x;
+  source_high[1] = box.max.y;
+  source_high[2] = box.max.z;
+
+  for (row = 0; row < 3; row++) {
+    low[row]  = matrix->elements[row][3];
+    high[row] = matrix->elements[row][3];
+
+    for (column = 0; column < 3; column++) {
+      a = matrix->elements[row][column] * source_low[column];
+      b = matrix->elements[row][column] * source_high[column];
+
+      low[row] += a < b ? a : b;
+      high[row] += a < b ? b : a;
+    }
+  }
+
+  return blaze_aabb3f32_make(blaze_vector3f32_make(low[0], low[1], low[2]), blaze_vector3f32_make(high[0], high[1], high[2]));
+}
+
+/*
+Summary: construct a BRay3f32 from an origin and a direction (not required to be unit length).
+*/
+static NEXUS_MAYBE_UNUSED BRay3f32 blaze_ray3f32_make(BVector3f32 origin, BVector3f32 direction) {
+  BRay3f32 result;
+
+  result.origin    = origin;
+  result.direction = direction;
+
+  return result;
+}
+
+/*
+Summary: the point origin + direction * distance along a BRay3f32.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_ray3f32_point_get(BRay3f32 ray, real32 distance) {
+  return blaze_vector3f32_add(ray.origin, blaze_vector3f32_multiply_scalar(ray.direction, distance));
+}
+
+/*
+Summary: intersect a BRay3f32 with a BAabb3f32 over the interval [t_min, t_max] (slab test).
+Description: a zero direction component is handled through IEEE infinities; an origin exactly on a slab boundary of a parallel axis counts as inside. out_t_near is the entry parameter, at least t_min.
+Returns: FALSE when the ray misses the box inside the interval, preserving out_t_near.
+Ownership: out_t_near is borrowed.
+Errors: NULL out_t_near asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_ray3f32_aabb3_intersect(BRay3f32 ray, BAabb3f32 box, real32 t_min, real32 t_max, real32 *out_t_near) {
+  real32 origin[3];
+  real32 direction[3];
+  real32 low[3];
+  real32 high[3];
+  real32 enter;
+  real32 exit_t;
+  real32 inverse;
+  real32 near_t;
+  real32 far_t;
+  real32 swap;
+  int    axis;
+
+  NEXUS_PROGRAM_PRECONDITION(out_t_near != NULL, "Distance output must not be NULL");
+
+  origin[0]    = ray.origin.x;
+  origin[1]    = ray.origin.y;
+  origin[2]    = ray.origin.z;
+  direction[0] = ray.direction.x;
+  direction[1] = ray.direction.y;
+  direction[2] = ray.direction.z;
+  low[0]       = box.min.x;
+  low[1]       = box.min.y;
+  low[2]       = box.min.z;
+  high[0]      = box.max.x;
+  high[1]      = box.max.y;
+  high[2]      = box.max.z;
+  enter        = t_min;
+  exit_t       = t_max;
+
+  for (axis = 0; axis < 3; axis++) {
+    inverse = (real32)1 / direction[axis];
+    near_t  = (low[axis] - origin[axis]) * inverse;
+    far_t   = (high[axis] - origin[axis]) * inverse;
+
+    if (near_t > far_t) {
+      swap   = near_t;
+      near_t = far_t;
+      far_t  = swap;
+    }
+
+    enter  = near_t > enter ? near_t : enter;
+    exit_t = far_t < exit_t ? far_t : exit_t;
+
+    if (enter > exit_t) {
+      return FALSE;
+    }
+  }
+
+  *out_t_near = enter;
+
+  return TRUE;
+}
+
+/*
+Summary: intersect a BRay3f32 with the triangle a, b, c (Moller-Trumbore, both sides) over [t_min, t_max].
+Description: out_u and out_v are the barycentric weights of b and c; the hit point is a + u (b - a) + v (c - a).
+Returns: FALSE for a miss, a ray parallel to the triangle or a hit outside the interval, preserving the outputs.
+Ownership: outputs are borrowed.
+Errors: NULL outputs assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_ray3f32_triangle_intersect(BRay3f32 ray, BVector3f32 a, BVector3f32 b, BVector3f32 c, real32 t_min,
+                                                                   real32 t_max, real32 *out_t, real32 *out_u, real32 *out_v) {
+  BVector3f32 edge_ab;
+  BVector3f32 edge_ac;
+  BVector3f32 cross_direction;
+  BVector3f32 offset;
+  BVector3f32 cross_offset;
+  real32      determinant;
+  real32      inverse;
+  real32      u;
+  real32      v;
+  real32      hit;
+
+  NEXUS_PROGRAM_PRECONDITION(out_t != NULL && out_u != NULL && out_v != NULL, "Intersection outputs must not be NULL");
+
+  edge_ab         = blaze_vector3f32_subtract(b, a);
+  edge_ac         = blaze_vector3f32_subtract(c, a);
+  cross_direction = blaze_vector3f32_cross(ray.direction, edge_ac);
+  determinant     = blaze_vector3f32_dot(edge_ab, cross_direction);
+
+  if (!(determinant > 0 || determinant < 0)) {
+    return FALSE;
+  }
+
+  inverse = (real32)1 / determinant;
+  offset  = blaze_vector3f32_subtract(ray.origin, a);
+  u       = blaze_vector3f32_dot(offset, cross_direction) * inverse;
+
+  if (!(u >= 0 && u <= 1)) {
+    return FALSE;
+  }
+
+  cross_offset = blaze_vector3f32_cross(offset, edge_ab);
+  v            = blaze_vector3f32_dot(ray.direction, cross_offset) * inverse;
+
+  if (!(v >= 0 && u + v <= 1)) {
+    return FALSE;
+  }
+
+  hit = blaze_vector3f32_dot(edge_ac, cross_offset) * inverse;
+
+  if (!(hit >= t_min && hit <= t_max)) {
+    return FALSE;
+  }
+
+  *out_t = hit;
+  *out_u = u;
+  *out_v = v;
+
+  return TRUE;
+}
+
+/*
+Summary: intersect a BRay3f32 with a sphere over [t_min, t_max], returning the nearest hit inside the interval.
+Returns: FALSE for a miss or a zero direction, preserving out_t.
+Ownership: out_t is borrowed.
+Errors: NULL out_t asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_ray3f32_sphere_intersect(BRay3f32 ray, BVector3f32 center, real32 radius, real32 t_min, real32 t_max,
+                                                                 real32 *out_t) {
+  BVector3f32 offset;
+  real32      a;
+  real32      half_b;
+  real32      c;
+  real32      discriminant;
+  real32      root;
+  real32      hit;
+
+  NEXUS_PROGRAM_PRECONDITION(out_t != NULL, "Distance output must not be NULL");
+
+  offset = blaze_vector3f32_subtract(ray.origin, center);
+  a      = blaze_vector3f32_dot(ray.direction, ray.direction);
+
+  if (!(a > 0)) {
+    return FALSE;
+  }
+
+  half_b       = blaze_vector3f32_dot(offset, ray.direction);
+  c            = blaze_vector3f32_dot(offset, offset) - (radius * radius);
+  discriminant = (half_b * half_b) - (a * c);
+
+  if (!(discriminant >= 0)) {
+    return FALSE;
+  }
+
+  root = blaze_numerics_sqrtf32(discriminant);
+  hit  = (-half_b - root) / a;
+
+  if (!(hit >= t_min && hit <= t_max)) {
+    hit = (-half_b + root) / a;
+
+    if (!(hit >= t_min && hit <= t_max)) {
+      return FALSE;
+    }
+  }
+
+  *out_t = hit;
+
+  return TRUE;
+}
+
+/*
+Summary: the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the area.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_triangle3f32_normal_get(BVector3f32 a, BVector3f32 b, BVector3f32 c) {
+  return blaze_vector3f32_cross(blaze_vector3f32_subtract(b, a), blaze_vector3f32_subtract(c, a));
+}
+
+/*
+Summary: the area of a triangle.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_triangle3f32_area_get(BVector3f32 a, BVector3f32 b, BVector3f32 c) {
+  return (real32)0.5 * blaze_vector3f32_magnitude(blaze_triangle3f32_normal_get(a, b, c));
+}
+
+/*
+Summary: the barycentric weights of the projection of a point onto the plane of triangle a, b, c.
+Description: point = u a + v b + w c with u + v + w = 1.
+Returns: FALSE for a degenerate triangle, preserving the outputs.
+Ownership: outputs are borrowed.
+Errors: NULL outputs assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f32_barycentric_get(BVector3f32 point, BVector3f32 a, BVector3f32 b, BVector3f32 c, real32 *out_u,
+                                                                     real32 *out_v, real32 *out_w) {
+  BVector3f32 edge_ab;
+  BVector3f32 edge_ac;
+  BVector3f32 to_point;
+  real32      d00;
+  real32      d01;
+  real32      d11;
+  real32      d20;
+  real32      d21;
+  real32      denominator;
+  real32      v;
+  real32      w;
+
+  NEXUS_PROGRAM_PRECONDITION(out_u != NULL && out_v != NULL && out_w != NULL, "Barycentric outputs must not be NULL");
+
+  edge_ab     = blaze_vector3f32_subtract(b, a);
+  edge_ac     = blaze_vector3f32_subtract(c, a);
+  to_point    = blaze_vector3f32_subtract(point, a);
+  d00         = blaze_vector3f32_dot(edge_ab, edge_ab);
+  d01         = blaze_vector3f32_dot(edge_ab, edge_ac);
+  d11         = blaze_vector3f32_dot(edge_ac, edge_ac);
+  d20         = blaze_vector3f32_dot(to_point, edge_ab);
+  d21         = blaze_vector3f32_dot(to_point, edge_ac);
+  denominator = (d00 * d11) - (d01 * d01);
+
+  if (!(denominator > 0)) {
+    return FALSE;
+  }
+
+  v = ((d11 * d20) - (d01 * d21)) / denominator;
+  w = ((d00 * d21) - (d01 * d20)) / denominator;
+
+  *out_u = (real32)1 - v - w;
+  *out_v = v;
+  *out_w = w;
+
+  return TRUE;
+}
+
+/*
+Summary: the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision Detection 5.1.5).
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_triangle3f32_closest_point_get(BVector3f32 point, BVector3f32 a, BVector3f32 b, BVector3f32 c) {
+  BVector3f32 edge_ab;
+  BVector3f32 edge_ac;
+  BVector3f32 to_a;
+  BVector3f32 to_b;
+  BVector3f32 to_c;
+  real32      dot_ab_a;
+  real32      dot_ac_a;
+  real32      dot_ab_b;
+  real32      dot_ac_b;
+  real32      dot_ab_c;
+  real32      dot_ac_c;
+  real32      area_a;
+  real32      area_b;
+  real32      area_c;
+  real32      denominator;
+  real32      v;
+  real32      w;
+
+  edge_ab  = blaze_vector3f32_subtract(b, a);
+  edge_ac  = blaze_vector3f32_subtract(c, a);
+  to_a     = blaze_vector3f32_subtract(point, a);
+  dot_ab_a = blaze_vector3f32_dot(edge_ab, to_a);
+  dot_ac_a = blaze_vector3f32_dot(edge_ac, to_a);
+
+  if (dot_ab_a <= 0 && dot_ac_a <= 0) {
+    return a;
+  }
+
+  to_b     = blaze_vector3f32_subtract(point, b);
+  dot_ab_b = blaze_vector3f32_dot(edge_ab, to_b);
+  dot_ac_b = blaze_vector3f32_dot(edge_ac, to_b);
+
+  if (dot_ab_b >= 0 && dot_ac_b <= dot_ab_b) {
+    return b;
+  }
+
+  area_c = (dot_ab_a * dot_ac_b) - (dot_ab_b * dot_ac_a);
+
+  if (area_c <= 0 && dot_ab_a >= 0 && dot_ab_b <= 0) {
+    v = dot_ab_a / (dot_ab_a - dot_ab_b);
+
+    return blaze_vector3f32_add(a, blaze_vector3f32_multiply_scalar(edge_ab, v));
+  }
+
+  to_c     = blaze_vector3f32_subtract(point, c);
+  dot_ab_c = blaze_vector3f32_dot(edge_ab, to_c);
+  dot_ac_c = blaze_vector3f32_dot(edge_ac, to_c);
+
+  if (dot_ac_c >= 0 && dot_ab_c <= dot_ac_c) {
+    return c;
+  }
+
+  area_b = (dot_ab_c * dot_ac_a) - (dot_ab_a * dot_ac_c);
+
+  if (area_b <= 0 && dot_ac_a >= 0 && dot_ac_c <= 0) {
+    w = dot_ac_a / (dot_ac_a - dot_ac_c);
+
+    return blaze_vector3f32_add(a, blaze_vector3f32_multiply_scalar(edge_ac, w));
+  }
+
+  area_a = (dot_ab_b * dot_ac_c) - (dot_ab_c * dot_ac_b);
+
+  if (area_a <= 0 && (dot_ac_b - dot_ab_b) >= 0 && (dot_ab_c - dot_ac_c) >= 0) {
+    w = (dot_ac_b - dot_ab_b) / ((dot_ac_b - dot_ab_b) + (dot_ab_c - dot_ac_c));
+
+    return blaze_vector3f32_add(b, blaze_vector3f32_multiply_scalar(blaze_vector3f32_subtract(c, b), w));
+  }
+
+  denominator = (real32)1 / (area_a + area_b + area_c);
+  v           = area_b * denominator;
+  w           = area_c * denominator;
+
+  return blaze_vector3f32_add(a, blaze_vector3f32_add(blaze_vector3f32_multiply_scalar(edge_ab, v), blaze_vector3f32_multiply_scalar(edge_ac, w)));
+}
+
+/*
+Summary: the point of segment a, b closest to a point; a degenerate segment yields a.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_segment3f32_closest_point_get(BVector3f32 point, BVector3f32 a, BVector3f32 b) {
+  BVector3f32 edge;
+  real32      length_squared;
+  real32      hit;
+
+  edge           = blaze_vector3f32_subtract(b, a);
+  length_squared = blaze_vector3f32_dot(edge, edge);
+
+  if (!(length_squared > 0)) {
+    return a;
+  }
+
+  hit = blaze_vector3f32_dot(blaze_vector3f32_subtract(point, a), edge) / length_squared;
+
+  if (hit < 0) {
+    hit = 0;
+  } else if (hit > 1) {
+    hit = 1;
+  }
+
+  return blaze_vector3f32_add(a, blaze_vector3f32_multiply_scalar(edge, hit));
+}
+
+/*
+Summary: construct a BAabb3f64 from its corners.
+Description: the box is valid when minimum <= maximum on every axis.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_make(BVector3f64 minimum, BVector3f64 maximum) {
+  BAabb3f64 result;
+
+  result.min = minimum;
+  result.max = maximum;
+
+  return result;
+}
+
+/*
+Summary: construct the empty BAabb3f64, which expanding by a point turns into that point's box.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_empty_make(void) {
+  return blaze_aabb3f64_make(blaze_vector3f64_make(REAL64_MAX_VAL, REAL64_MAX_VAL, REAL64_MAX_VAL),
+                             blaze_vector3f64_make(-REAL64_MAX_VAL, -REAL64_MAX_VAL, -REAL64_MAX_VAL));
+}
+
+/*
+Summary: whether a BAabb3f64 has minimum <= maximum on every axis (NaN is invalid).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f64_is_valid(BAabb3f64 box) {
+  return box.min.x <= box.max.x && box.min.y <= box.max.y && box.min.z <= box.max.z;
+}
+
+/*
+Summary: the smallest BAabb3f64 containing a box and a point.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_expand_point(BAabb3f64 box, BVector3f64 point) {
+  return blaze_aabb3f64_make(blaze_vector3f64_min(box.min, point), blaze_vector3f64_max(box.max, point));
+}
+
+/*
+Summary: the smallest BAabb3f64 containing both boxes.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_union(BAabb3f64 a, BAabb3f64 b) {
+  return blaze_aabb3f64_make(blaze_vector3f64_min(a.min, b.min), blaze_vector3f64_max(a.max, b.max));
+}
+
+/*
+Summary: the centre of a valid BAabb3f64.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_aabb3f64_center_get(BAabb3f64 box) {
+  return blaze_vector3f64_multiply_scalar(blaze_vector3f64_add(box.min, box.max), (real64)0.5);
+}
+
+/*
+Summary: the size (maximum minus minimum) of a valid BAabb3f64.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_aabb3f64_extent_get(BAabb3f64 box) {
+  return blaze_vector3f64_subtract(box.max, box.min);
+}
+
+/*
+Summary: the surface area of a BAabb3f64, zero for an invalid or empty box.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_aabb3f64_surface_area_get(BAabb3f64 box) {
+  BVector3f64 extent;
+
+  if (!blaze_aabb3f64_is_valid(box)) {
+    return 0;
+  }
+
+  extent = blaze_aabb3f64_extent_get(box);
+
+  return (real64)2 * ((extent.x * extent.y) + (extent.y * extent.z) + (extent.z * extent.x));
+}
+
+/*
+Summary: whether a BAabb3f64 contains a point, boundary included.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f64_contains_point(BAabb3f64 box, BVector3f64 point) {
+  return point.x >= box.min.x && point.x <= box.max.x && point.y >= box.min.y && point.y <= box.max.y && point.z >= box.min.z && point.z <= box.max.z;
+}
+
+/*
+Summary: whether two BAabb3f64 boxes share at least a boundary point.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f64_overlaps(BAabb3f64 a, BAabb3f64 b) {
+  return a.min.x <= b.max.x && a.max.x >= b.min.x && a.min.y <= b.max.y && a.max.y >= b.min.y && a.min.z <= b.max.z && a.max.z >= b.min.z;
+}
+
+/*
+Summary: the BAabb3f64 bounding a valid box after an affine BMatrix4f64 transform (Arvo's method, exact for affine matrices).
+Errors: NULL matrix asserts.
+*/
+static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_transform(BAabb3f64 box, const BMatrix4f64 *matrix) {
+  real64 low[3];
+  real64 high[3];
+  real64 source_low[3];
+  real64 source_high[3];
+  real64 a;
+  real64 b;
+  int    row;
+  int    column;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
+
+  source_low[0]  = box.min.x;
+  source_low[1]  = box.min.y;
+  source_low[2]  = box.min.z;
+  source_high[0] = box.max.x;
+  source_high[1] = box.max.y;
+  source_high[2] = box.max.z;
+
+  for (row = 0; row < 3; row++) {
+    low[row]  = matrix->elements[row][3];
+    high[row] = matrix->elements[row][3];
+
+    for (column = 0; column < 3; column++) {
+      a = matrix->elements[row][column] * source_low[column];
+      b = matrix->elements[row][column] * source_high[column];
+
+      low[row] += a < b ? a : b;
+      high[row] += a < b ? b : a;
+    }
+  }
+
+  return blaze_aabb3f64_make(blaze_vector3f64_make(low[0], low[1], low[2]), blaze_vector3f64_make(high[0], high[1], high[2]));
+}
+
+/*
+Summary: construct a BRay3f64 from an origin and a direction (not required to be unit length).
+*/
+static NEXUS_MAYBE_UNUSED BRay3f64 blaze_ray3f64_make(BVector3f64 origin, BVector3f64 direction) {
+  BRay3f64 result;
+
+  result.origin    = origin;
+  result.direction = direction;
+
+  return result;
+}
+
+/*
+Summary: the point origin + direction * distance along a BRay3f64.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_ray3f64_point_get(BRay3f64 ray, real64 distance) {
+  return blaze_vector3f64_add(ray.origin, blaze_vector3f64_multiply_scalar(ray.direction, distance));
+}
+
+/*
+Summary: intersect a BRay3f64 with a BAabb3f64 over the interval [t_min, t_max] (slab test).
+Description: a zero direction component is handled through IEEE infinities; an origin exactly on a slab boundary of a parallel axis counts as inside. out_t_near is the entry parameter, at least t_min.
+Returns: FALSE when the ray misses the box inside the interval, preserving out_t_near.
+Ownership: out_t_near is borrowed.
+Errors: NULL out_t_near asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_ray3f64_aabb3_intersect(BRay3f64 ray, BAabb3f64 box, real64 t_min, real64 t_max, real64 *out_t_near) {
+  real64 origin[3];
+  real64 direction[3];
+  real64 low[3];
+  real64 high[3];
+  real64 enter;
+  real64 exit_t;
+  real64 inverse;
+  real64 near_t;
+  real64 far_t;
+  real64 swap;
+  int    axis;
+
+  NEXUS_PROGRAM_PRECONDITION(out_t_near != NULL, "Distance output must not be NULL");
+
+  origin[0]    = ray.origin.x;
+  origin[1]    = ray.origin.y;
+  origin[2]    = ray.origin.z;
+  direction[0] = ray.direction.x;
+  direction[1] = ray.direction.y;
+  direction[2] = ray.direction.z;
+  low[0]       = box.min.x;
+  low[1]       = box.min.y;
+  low[2]       = box.min.z;
+  high[0]      = box.max.x;
+  high[1]      = box.max.y;
+  high[2]      = box.max.z;
+  enter        = t_min;
+  exit_t       = t_max;
+
+  for (axis = 0; axis < 3; axis++) {
+    inverse = (real64)1 / direction[axis];
+    near_t  = (low[axis] - origin[axis]) * inverse;
+    far_t   = (high[axis] - origin[axis]) * inverse;
+
+    if (near_t > far_t) {
+      swap   = near_t;
+      near_t = far_t;
+      far_t  = swap;
+    }
+
+    enter  = near_t > enter ? near_t : enter;
+    exit_t = far_t < exit_t ? far_t : exit_t;
+
+    if (enter > exit_t) {
+      return FALSE;
+    }
+  }
+
+  *out_t_near = enter;
+
+  return TRUE;
+}
+
+/*
+Summary: intersect a BRay3f64 with the triangle a, b, c (Moller-Trumbore, both sides) over [t_min, t_max].
+Description: out_u and out_v are the barycentric weights of b and c; the hit point is a + u (b - a) + v (c - a).
+Returns: FALSE for a miss, a ray parallel to the triangle or a hit outside the interval, preserving the outputs.
+Ownership: outputs are borrowed.
+Errors: NULL outputs assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_ray3f64_triangle_intersect(BRay3f64 ray, BVector3f64 a, BVector3f64 b, BVector3f64 c, real64 t_min,
+                                                                   real64 t_max, real64 *out_t, real64 *out_u, real64 *out_v) {
+  BVector3f64 edge_ab;
+  BVector3f64 edge_ac;
+  BVector3f64 cross_direction;
+  BVector3f64 offset;
+  BVector3f64 cross_offset;
+  real64      determinant;
+  real64      inverse;
+  real64      u;
+  real64      v;
+  real64      hit;
+
+  NEXUS_PROGRAM_PRECONDITION(out_t != NULL && out_u != NULL && out_v != NULL, "Intersection outputs must not be NULL");
+
+  edge_ab         = blaze_vector3f64_subtract(b, a);
+  edge_ac         = blaze_vector3f64_subtract(c, a);
+  cross_direction = blaze_vector3f64_cross(ray.direction, edge_ac);
+  determinant     = blaze_vector3f64_dot(edge_ab, cross_direction);
+
+  if (!(determinant > 0 || determinant < 0)) {
+    return FALSE;
+  }
+
+  inverse = (real64)1 / determinant;
+  offset  = blaze_vector3f64_subtract(ray.origin, a);
+  u       = blaze_vector3f64_dot(offset, cross_direction) * inverse;
+
+  if (!(u >= 0 && u <= 1)) {
+    return FALSE;
+  }
+
+  cross_offset = blaze_vector3f64_cross(offset, edge_ab);
+  v            = blaze_vector3f64_dot(ray.direction, cross_offset) * inverse;
+
+  if (!(v >= 0 && u + v <= 1)) {
+    return FALSE;
+  }
+
+  hit = blaze_vector3f64_dot(edge_ac, cross_offset) * inverse;
+
+  if (!(hit >= t_min && hit <= t_max)) {
+    return FALSE;
+  }
+
+  *out_t = hit;
+  *out_u = u;
+  *out_v = v;
+
+  return TRUE;
+}
+
+/*
+Summary: intersect a BRay3f64 with a sphere over [t_min, t_max], returning the nearest hit inside the interval.
+Returns: FALSE for a miss or a zero direction, preserving out_t.
+Ownership: out_t is borrowed.
+Errors: NULL out_t asserts.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_ray3f64_sphere_intersect(BRay3f64 ray, BVector3f64 center, real64 radius, real64 t_min, real64 t_max,
+                                                                 real64 *out_t) {
+  BVector3f64 offset;
+  real64      a;
+  real64      half_b;
+  real64      c;
+  real64      discriminant;
+  real64      root;
+  real64      hit;
+
+  NEXUS_PROGRAM_PRECONDITION(out_t != NULL, "Distance output must not be NULL");
+
+  offset = blaze_vector3f64_subtract(ray.origin, center);
+  a      = blaze_vector3f64_dot(ray.direction, ray.direction);
+
+  if (!(a > 0)) {
+    return FALSE;
+  }
+
+  half_b       = blaze_vector3f64_dot(offset, ray.direction);
+  c            = blaze_vector3f64_dot(offset, offset) - (radius * radius);
+  discriminant = (half_b * half_b) - (a * c);
+
+  if (!(discriminant >= 0)) {
+    return FALSE;
+  }
+
+  root = blaze_numerics_sqrtf64(discriminant);
+  hit  = (-half_b - root) / a;
+
+  if (!(hit >= t_min && hit <= t_max)) {
+    hit = (-half_b + root) / a;
+
+    if (!(hit >= t_min && hit <= t_max)) {
+      return FALSE;
+    }
+  }
+
+  *out_t = hit;
+
+  return TRUE;
+}
+
+/*
+Summary: the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the area.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_triangle3f64_normal_get(BVector3f64 a, BVector3f64 b, BVector3f64 c) {
+  return blaze_vector3f64_cross(blaze_vector3f64_subtract(b, a), blaze_vector3f64_subtract(c, a));
+}
+
+/*
+Summary: the area of a triangle.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_triangle3f64_area_get(BVector3f64 a, BVector3f64 b, BVector3f64 c) {
+  return (real64)0.5 * blaze_vector3f64_magnitude(blaze_triangle3f64_normal_get(a, b, c));
+}
+
+/*
+Summary: the barycentric weights of the projection of a point onto the plane of triangle a, b, c.
+Description: point = u a + v b + w c with u + v + w = 1.
+Returns: FALSE for a degenerate triangle, preserving the outputs.
+Ownership: outputs are borrowed.
+Errors: NULL outputs assert.
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f64_barycentric_get(BVector3f64 point, BVector3f64 a, BVector3f64 b, BVector3f64 c, real64 *out_u,
+                                                                     real64 *out_v, real64 *out_w) {
+  BVector3f64 edge_ab;
+  BVector3f64 edge_ac;
+  BVector3f64 to_point;
+  real64      d00;
+  real64      d01;
+  real64      d11;
+  real64      d20;
+  real64      d21;
+  real64      denominator;
+  real64      v;
+  real64      w;
+
+  NEXUS_PROGRAM_PRECONDITION(out_u != NULL && out_v != NULL && out_w != NULL, "Barycentric outputs must not be NULL");
+
+  edge_ab     = blaze_vector3f64_subtract(b, a);
+  edge_ac     = blaze_vector3f64_subtract(c, a);
+  to_point    = blaze_vector3f64_subtract(point, a);
+  d00         = blaze_vector3f64_dot(edge_ab, edge_ab);
+  d01         = blaze_vector3f64_dot(edge_ab, edge_ac);
+  d11         = blaze_vector3f64_dot(edge_ac, edge_ac);
+  d20         = blaze_vector3f64_dot(to_point, edge_ab);
+  d21         = blaze_vector3f64_dot(to_point, edge_ac);
+  denominator = (d00 * d11) - (d01 * d01);
+
+  if (!(denominator > 0)) {
+    return FALSE;
+  }
+
+  v = ((d11 * d20) - (d01 * d21)) / denominator;
+  w = ((d00 * d21) - (d01 * d20)) / denominator;
+
+  *out_u = (real64)1 - v - w;
+  *out_v = v;
+  *out_w = w;
+
+  return TRUE;
+}
+
+/*
+Summary: the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision Detection 5.1.5).
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_triangle3f64_closest_point_get(BVector3f64 point, BVector3f64 a, BVector3f64 b, BVector3f64 c) {
+  BVector3f64 edge_ab;
+  BVector3f64 edge_ac;
+  BVector3f64 to_a;
+  BVector3f64 to_b;
+  BVector3f64 to_c;
+  real64      dot_ab_a;
+  real64      dot_ac_a;
+  real64      dot_ab_b;
+  real64      dot_ac_b;
+  real64      dot_ab_c;
+  real64      dot_ac_c;
+  real64      area_a;
+  real64      area_b;
+  real64      area_c;
+  real64      denominator;
+  real64      v;
+  real64      w;
+
+  edge_ab  = blaze_vector3f64_subtract(b, a);
+  edge_ac  = blaze_vector3f64_subtract(c, a);
+  to_a     = blaze_vector3f64_subtract(point, a);
+  dot_ab_a = blaze_vector3f64_dot(edge_ab, to_a);
+  dot_ac_a = blaze_vector3f64_dot(edge_ac, to_a);
+
+  if (dot_ab_a <= 0 && dot_ac_a <= 0) {
+    return a;
+  }
+
+  to_b     = blaze_vector3f64_subtract(point, b);
+  dot_ab_b = blaze_vector3f64_dot(edge_ab, to_b);
+  dot_ac_b = blaze_vector3f64_dot(edge_ac, to_b);
+
+  if (dot_ab_b >= 0 && dot_ac_b <= dot_ab_b) {
+    return b;
+  }
+
+  area_c = (dot_ab_a * dot_ac_b) - (dot_ab_b * dot_ac_a);
+
+  if (area_c <= 0 && dot_ab_a >= 0 && dot_ab_b <= 0) {
+    v = dot_ab_a / (dot_ab_a - dot_ab_b);
+
+    return blaze_vector3f64_add(a, blaze_vector3f64_multiply_scalar(edge_ab, v));
+  }
+
+  to_c     = blaze_vector3f64_subtract(point, c);
+  dot_ab_c = blaze_vector3f64_dot(edge_ab, to_c);
+  dot_ac_c = blaze_vector3f64_dot(edge_ac, to_c);
+
+  if (dot_ac_c >= 0 && dot_ab_c <= dot_ac_c) {
+    return c;
+  }
+
+  area_b = (dot_ab_c * dot_ac_a) - (dot_ab_a * dot_ac_c);
+
+  if (area_b <= 0 && dot_ac_a >= 0 && dot_ac_c <= 0) {
+    w = dot_ac_a / (dot_ac_a - dot_ac_c);
+
+    return blaze_vector3f64_add(a, blaze_vector3f64_multiply_scalar(edge_ac, w));
+  }
+
+  area_a = (dot_ab_b * dot_ac_c) - (dot_ab_c * dot_ac_b);
+
+  if (area_a <= 0 && (dot_ac_b - dot_ab_b) >= 0 && (dot_ab_c - dot_ac_c) >= 0) {
+    w = (dot_ac_b - dot_ab_b) / ((dot_ac_b - dot_ab_b) + (dot_ab_c - dot_ac_c));
+
+    return blaze_vector3f64_add(b, blaze_vector3f64_multiply_scalar(blaze_vector3f64_subtract(c, b), w));
+  }
+
+  denominator = (real64)1 / (area_a + area_b + area_c);
+  v           = area_b * denominator;
+  w           = area_c * denominator;
+
+  return blaze_vector3f64_add(a, blaze_vector3f64_add(blaze_vector3f64_multiply_scalar(edge_ab, v), blaze_vector3f64_multiply_scalar(edge_ac, w)));
+}
+
+/*
+Summary: the point of segment a, b closest to a point; a degenerate segment yields a.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_segment3f64_closest_point_get(BVector3f64 point, BVector3f64 a, BVector3f64 b) {
+  BVector3f64 edge;
+  real64      length_squared;
+  real64      hit;
+
+  edge           = blaze_vector3f64_subtract(b, a);
+  length_squared = blaze_vector3f64_dot(edge, edge);
+
+  if (!(length_squared > 0)) {
+    return a;
+  }
+
+  hit = blaze_vector3f64_dot(blaze_vector3f64_subtract(point, a), edge) / length_squared;
+
+  if (hit < 0) {
+    hit = 0;
+  } else if (hit > 1) {
+    hit = 1;
+  }
+
+  return blaze_vector3f64_add(a, blaze_vector3f64_multiply_scalar(edge, hit));
+}
+
+/* -------------------------------------------------------------------------- */
+/* SAMPLING                                                                   */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: map two uniform numbers in [0, 1) to a point of the unit disk with Shirley-Chiu concentric mapping.
+Description: keeps neighbouring samples neighbouring, which suits stratified and low-discrepancy sequences.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f blaze_samplingf_disk_concentric(f_real u, f_real v) {
+  f_real a;
+  f_real b;
+  f_real radius;
+  f_real angle;
+
+  a = ((f_real)2 * u) - (f_real)1;
+  b = ((f_real)2 * v) - (f_real)1;
+
+  if (!(a > 0 || a < 0) && !(b > 0 || b < 0)) {
+    return blaze_vector2f_make(0, 0);
+  }
+
+  if (blaze_numerics_fabs(a) > blaze_numerics_fabs(b)) {
+    radius = a;
+    angle  = BLAZE_NUMERICS_QUARTER_PI * (b / a);
+  } else {
+    radius = b;
+    angle  = BLAZE_NUMERICS_HALF_PI - (BLAZE_NUMERICS_QUARTER_PI * (a / b));
+  }
+
+  return blaze_vector2f_make(radius * blaze_numerics_cos(angle), radius * blaze_numerics_sin(angle));
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the sphere.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_sphere_uniform(f_real u, f_real v) {
+  f_real z;
+  f_real radius;
+  f_real angle;
+
+  z      = (f_real)1 - ((f_real)2 * u);
+  radius = (f_real)1 - (z * z);
+  radius = radius > 0 ? blaze_numerics_sqrt(radius) : 0;
+  angle  = BLAZE_NUMERICS_TAU * v;
+
+  return blaze_vector3f_make(radius * blaze_numerics_cos(angle), radius * blaze_numerics_sin(angle), z);
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the hemisphere around +z.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_hemisphere_uniform(f_real u, f_real v) {
+  f_real radius;
+  f_real angle;
+
+  radius = (f_real)1 - (u * u);
+  radius = radius > 0 ? blaze_numerics_sqrt(radius) : 0;
+  angle  = BLAZE_NUMERICS_TAU * v;
+
+  return blaze_vector3f_make(radius * blaze_numerics_cos(angle), radius * blaze_numerics_sin(angle), u);
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a cosine-weighted unit vector on the hemisphere around +z.
+Description: the density is cos(theta) / pi, so the z component is the cosine of the angle to the axis.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_hemisphere_cosine(f_real u, f_real v) {
+  BVector2f disk;
+  f_real    height;
+
+  disk   = blaze_samplingf_disk_concentric(u, v);
+  height = (f_real)1 - (disk.x * disk.x) - (disk.y * disk.y);
+  height = height > 0 ? blaze_numerics_sqrt(height) : 0;
+
+  return blaze_vector3f_make(disk.x, disk.y, height);
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector inside the cone around +z whose half-angle has cosine cos_theta_max.
+Description: cos_theta_max in [-1, 1]; 1 yields +z and -1 the whole sphere.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_cone_uniform(f_real u, f_real v, f_real cos_theta_max) {
+  f_real z;
+  f_real radius;
+  f_real angle;
+
+  z      = (f_real)1 - (u * ((f_real)1 - cos_theta_max));
+  radius = (f_real)1 - (z * z);
+  radius = radius > 0 ? blaze_numerics_sqrt(radius) : 0;
+  angle  = BLAZE_NUMERICS_TAU * v;
+
+  return blaze_vector3f_make(radius * blaze_numerics_cos(angle), radius * blaze_numerics_sin(angle), z);
+}
+
+/*
+Summary: build two unit vectors that with a unit normal form a right-handed orthonormal basis (Duff et al., branchless).
+Ownership: outputs are borrowed.
+Errors: NULL outputs assert; the normal must be unit length.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_samplingf_orthonormal_basis(BVector3f normal, BVector3f *out_tangent, BVector3f *out_bitangent) {
+  f_real sign;
+  f_real a;
+  f_real b;
+
+  NEXUS_PROGRAM_PRECONDITION(out_tangent != NULL && out_bitangent != NULL, "Basis outputs must not be NULL");
+
+  sign = blaze_numerics_copysign((f_real)1, normal.z);
+  a    = -(f_real)1 / (sign + normal.z);
+  b    = normal.x * normal.y * a;
+
+  *out_tangent   = blaze_vector3f_make((f_real)1 + (sign * normal.x * normal.x * a), sign * b, -sign * normal.x);
+  *out_bitangent = blaze_vector3f_make(b, sign + (normal.y * normal.y * a), -normal.y);
+}
+
+/*
+Summary: Veach's power heuristic (exponent 2) weight of sampling strategy a against b for multiple importance sampling.
+Description: returns 0 when both densities are zero.
+*/
+static NEXUS_MAYBE_UNUSED f_real blaze_samplingf_power_heuristic(f_real pdf_a, f_real pdf_b) {
+  f_real a_squared;
+  f_real sum;
+
+  a_squared = pdf_a * pdf_a;
+  sum       = a_squared + (pdf_b * pdf_b);
+
+  return sum > 0 ? a_squared / sum : 0;
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a point of the unit disk with Shirley-Chiu concentric mapping.
+Description: keeps neighbouring samples neighbouring, which suits stratified and low-discrepancy sequences.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f32 blaze_samplingf32_disk_concentric(real32 u, real32 v) {
+  real32 a;
+  real32 b;
+  real32 radius;
+  real32 angle;
+
+  a = ((real32)2 * u) - (real32)1;
+  b = ((real32)2 * v) - (real32)1;
+
+  if (!(a > 0 || a < 0) && !(b > 0 || b < 0)) {
+    return blaze_vector2f32_make(0, 0);
+  }
+
+  if (blaze_numerics_fabsf32(a) > blaze_numerics_fabsf32(b)) {
+    radius = a;
+    angle  = BLAZE_NUMERICS_QUARTER_PI_F32 * (b / a);
+  } else {
+    radius = b;
+    angle  = BLAZE_NUMERICS_HALF_PI_F32 - (BLAZE_NUMERICS_QUARTER_PI_F32 * (a / b));
+  }
+
+  return blaze_vector2f32_make(radius * blaze_numerics_cosf32(angle), radius * blaze_numerics_sinf32(angle));
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the sphere.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_sphere_uniform(real32 u, real32 v) {
+  real32 z;
+  real32 radius;
+  real32 angle;
+
+  z      = (real32)1 - ((real32)2 * u);
+  radius = (real32)1 - (z * z);
+  radius = radius > 0 ? blaze_numerics_sqrtf32(radius) : 0;
+  angle  = BLAZE_NUMERICS_TAU_F32 * v;
+
+  return blaze_vector3f32_make(radius * blaze_numerics_cosf32(angle), radius * blaze_numerics_sinf32(angle), z);
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the hemisphere around +z.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_hemisphere_uniform(real32 u, real32 v) {
+  real32 radius;
+  real32 angle;
+
+  radius = (real32)1 - (u * u);
+  radius = radius > 0 ? blaze_numerics_sqrtf32(radius) : 0;
+  angle  = BLAZE_NUMERICS_TAU_F32 * v;
+
+  return blaze_vector3f32_make(radius * blaze_numerics_cosf32(angle), radius * blaze_numerics_sinf32(angle), u);
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a cosine-weighted unit vector on the hemisphere around +z.
+Description: the density is cos(theta) / pi, so the z component is the cosine of the angle to the axis.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_hemisphere_cosine(real32 u, real32 v) {
+  BVector2f32 disk;
+  real32      height;
+
+  disk   = blaze_samplingf32_disk_concentric(u, v);
+  height = (real32)1 - (disk.x * disk.x) - (disk.y * disk.y);
+  height = height > 0 ? blaze_numerics_sqrtf32(height) : 0;
+
+  return blaze_vector3f32_make(disk.x, disk.y, height);
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector inside the cone around +z whose half-angle has cosine cos_theta_max.
+Description: cos_theta_max in [-1, 1]; 1 yields +z and -1 the whole sphere.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_cone_uniform(real32 u, real32 v, real32 cos_theta_max) {
+  real32 z;
+  real32 radius;
+  real32 angle;
+
+  z      = (real32)1 - (u * ((real32)1 - cos_theta_max));
+  radius = (real32)1 - (z * z);
+  radius = radius > 0 ? blaze_numerics_sqrtf32(radius) : 0;
+  angle  = BLAZE_NUMERICS_TAU_F32 * v;
+
+  return blaze_vector3f32_make(radius * blaze_numerics_cosf32(angle), radius * blaze_numerics_sinf32(angle), z);
+}
+
+/*
+Summary: build two unit vectors that with a unit normal form a right-handed orthonormal basis (Duff et al., branchless).
+Ownership: outputs are borrowed.
+Errors: NULL outputs assert; the normal must be unit length.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_samplingf32_orthonormal_basis(BVector3f32 normal, BVector3f32 *out_tangent, BVector3f32 *out_bitangent) {
+  real32 sign;
+  real32 a;
+  real32 b;
+
+  NEXUS_PROGRAM_PRECONDITION(out_tangent != NULL && out_bitangent != NULL, "Basis outputs must not be NULL");
+
+  sign = blaze_numerics_copysignf32((real32)1, normal.z);
+  a    = -(real32)1 / (sign + normal.z);
+  b    = normal.x * normal.y * a;
+
+  *out_tangent   = blaze_vector3f32_make((real32)1 + (sign * normal.x * normal.x * a), sign * b, -sign * normal.x);
+  *out_bitangent = blaze_vector3f32_make(b, sign + (normal.y * normal.y * a), -normal.y);
+}
+
+/*
+Summary: Veach's power heuristic (exponent 2) weight of sampling strategy a against b for multiple importance sampling.
+Description: returns 0 when both densities are zero.
+*/
+static NEXUS_MAYBE_UNUSED real32 blaze_samplingf32_power_heuristic(real32 pdf_a, real32 pdf_b) {
+  real32 a_squared;
+  real32 sum;
+
+  a_squared = pdf_a * pdf_a;
+  sum       = a_squared + (pdf_b * pdf_b);
+
+  return sum > 0 ? a_squared / sum : 0;
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a point of the unit disk with Shirley-Chiu concentric mapping.
+Description: keeps neighbouring samples neighbouring, which suits stratified and low-discrepancy sequences.
+*/
+static NEXUS_MAYBE_UNUSED BVector2f64 blaze_samplingf64_disk_concentric(real64 u, real64 v) {
+  real64 a;
+  real64 b;
+  real64 radius;
+  real64 angle;
+
+  a = ((real64)2 * u) - (real64)1;
+  b = ((real64)2 * v) - (real64)1;
+
+  if (!(a > 0 || a < 0) && !(b > 0 || b < 0)) {
+    return blaze_vector2f64_make(0, 0);
+  }
+
+  if (blaze_numerics_fabsf64(a) > blaze_numerics_fabsf64(b)) {
+    radius = a;
+    angle  = BLAZE_NUMERICS_QUARTER_PI_F64 * (b / a);
+  } else {
+    radius = b;
+    angle  = BLAZE_NUMERICS_HALF_PI_F64 - (BLAZE_NUMERICS_QUARTER_PI_F64 * (a / b));
+  }
+
+  return blaze_vector2f64_make(radius * blaze_numerics_cosf64(angle), radius * blaze_numerics_sinf64(angle));
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the sphere.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_sphere_uniform(real64 u, real64 v) {
+  real64 z;
+  real64 radius;
+  real64 angle;
+
+  z      = (real64)1 - ((real64)2 * u);
+  radius = (real64)1 - (z * z);
+  radius = radius > 0 ? blaze_numerics_sqrtf64(radius) : 0;
+  angle  = BLAZE_NUMERICS_TAU_F64 * v;
+
+  return blaze_vector3f64_make(radius * blaze_numerics_cosf64(angle), radius * blaze_numerics_sinf64(angle), z);
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the hemisphere around +z.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_hemisphere_uniform(real64 u, real64 v) {
+  real64 radius;
+  real64 angle;
+
+  radius = (real64)1 - (u * u);
+  radius = radius > 0 ? blaze_numerics_sqrtf64(radius) : 0;
+  angle  = BLAZE_NUMERICS_TAU_F64 * v;
+
+  return blaze_vector3f64_make(radius * blaze_numerics_cosf64(angle), radius * blaze_numerics_sinf64(angle), u);
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a cosine-weighted unit vector on the hemisphere around +z.
+Description: the density is cos(theta) / pi, so the z component is the cosine of the angle to the axis.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_hemisphere_cosine(real64 u, real64 v) {
+  BVector2f64 disk;
+  real64      height;
+
+  disk   = blaze_samplingf64_disk_concentric(u, v);
+  height = (real64)1 - (disk.x * disk.x) - (disk.y * disk.y);
+  height = height > 0 ? blaze_numerics_sqrtf64(height) : 0;
+
+  return blaze_vector3f64_make(disk.x, disk.y, height);
+}
+
+/*
+Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector inside the cone around +z whose half-angle has cosine cos_theta_max.
+Description: cos_theta_max in [-1, 1]; 1 yields +z and -1 the whole sphere.
+*/
+static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_cone_uniform(real64 u, real64 v, real64 cos_theta_max) {
+  real64 z;
+  real64 radius;
+  real64 angle;
+
+  z      = (real64)1 - (u * ((real64)1 - cos_theta_max));
+  radius = (real64)1 - (z * z);
+  radius = radius > 0 ? blaze_numerics_sqrtf64(radius) : 0;
+  angle  = BLAZE_NUMERICS_TAU_F64 * v;
+
+  return blaze_vector3f64_make(radius * blaze_numerics_cosf64(angle), radius * blaze_numerics_sinf64(angle), z);
+}
+
+/*
+Summary: build two unit vectors that with a unit normal form a right-handed orthonormal basis (Duff et al., branchless).
+Ownership: outputs are borrowed.
+Errors: NULL outputs assert; the normal must be unit length.
+*/
+static NEXUS_MAYBE_UNUSED void blaze_samplingf64_orthonormal_basis(BVector3f64 normal, BVector3f64 *out_tangent, BVector3f64 *out_bitangent) {
+  real64 sign;
+  real64 a;
+  real64 b;
+
+  NEXUS_PROGRAM_PRECONDITION(out_tangent != NULL && out_bitangent != NULL, "Basis outputs must not be NULL");
+
+  sign = blaze_numerics_copysignf64((real64)1, normal.z);
+  a    = -(real64)1 / (sign + normal.z);
+  b    = normal.x * normal.y * a;
+
+  *out_tangent   = blaze_vector3f64_make((real64)1 + (sign * normal.x * normal.x * a), sign * b, -sign * normal.x);
+  *out_bitangent = blaze_vector3f64_make(b, sign + (normal.y * normal.y * a), -normal.y);
+}
+
+/*
+Summary: Veach's power heuristic (exponent 2) weight of sampling strategy a against b for multiple importance sampling.
+Description: returns 0 when both densities are zero.
+*/
+static NEXUS_MAYBE_UNUSED real64 blaze_samplingf64_power_heuristic(real64 pdf_a, real64 pdf_b) {
+  real64 a_squared;
+  real64 sum;
+
+  a_squared = pdf_a * pdf_a;
+  sum       = a_squared + (pdf_b * pdf_b);
+
+  return sum > 0 ? a_squared / sum : 0;
+}
+
+/* -------------------------------------------------------------------------- */
 /* POLYNOMIALS                                                                */
 /* -------------------------------------------------------------------------- */
 

@@ -30,6 +30,9 @@ validation references. Planned work is listed separately at the end.
 | Moore–Penrose pseudoinverse | `blaze_matrixnd_pseudoinverse*` | Minimum-norm/rank-deficient systems, truncated inversion | Explicit relative cutoff; unrepresentable arithmetic fails; factor solves are preferable when applicable |
 | Sparse real matrix products | `blaze_sparse_csr_validate*`, `_multiply*`, `_product_size_get*`, `_product*` | Large matrices with few stored entries; batched sparse/dense or sparse/sparse multiplication | Canonical sorted CSR; caller storage/scratch; explicit zeros retained in structural products |
 | Sparse iterative systems | `blaze_sparse_csr_solve*` | CG for SPD operators; BiCGSTAB for nonsymmetric operators | Caller initial guess, tolerances, and budget; true residual checked; no hidden preconditioner |
+| Streaming/mergeable descriptive moments | `blaze_statistics_moments_*` | Online mean, variance/deviation, skewness, kurtosis; combine independent shards | Owned real64 state; explicit maximum order and bias/denominator conventions; atomic updates |
+| Buffer mean and order statistics | `blaze_statistics_mean*`, `_quantiles*`, `_median*`, `_mode*` | Numerical summaries, empirical percentiles, exact-value frequencies | real64 output/accumulation for either input precision; type-7 quantiles; finite inputs only |
+| Covariance and correlation | `blaze_statistics_covariance*` | Covariance factors, Gaussian estimation, PCA inputs, variable relationships | Rows are observations; real64 symmetric output and means; explicit ddof; constant correlations rejected |
 | Polynomial evaluation and algebraic derivatives/integrals | `blaze_polynomial_*` | A polynomial is already available as coefficients | Coefficients are in ascending powers; Horner arithmetic can still suffer cancellation |
 | Derivatives of callback functions | `blaze_calculus_differentiate*` | First/second numerical derivatives without a symbolic expression | Smoothness and step size matter; Richardson estimates are not certificates |
 | Finite-interval integration | `blaze_calculus_integrate*` | Adaptive numerical integrals of callbacks | Embedded Gauss–Kronrod 7/15; split known discontinuities/narrow features; explicit budget and workspace |
@@ -328,25 +331,79 @@ Validation: `b_sparse_tests.c` builds in both configurable precisions;
 products and iterative solvers, independent true residuals, analytical systems,
 canonical patterns, empty rows, malformed metadata, capacities, and breakdown.
 
+## Descriptive and streaming statistics
+
+`BStatisticsMoments` owns an opaque fixed-size real64 accumulator. Choose order
+1 for means, 2 for variance/deviation, 3 for skewness, or 4 for kurtosis. Welford
+updates and Pébay pairwise merge formulas retain centered sums rather than
+subtracting large raw powers. Add/merge allocate nothing and commit only after
+all requested moments are finite and even central sums remain nonnegative.
+Order selection matters: a fourth central sum can overflow while variance is
+still representable. Count overflow returns a limit without changing state;
+integer counts remain exact, while real64 denominators round above 2^53.
+
+The snapshot contains count, extrema, mean, and unnormalized central sums.
+It is detached and cannot mutate the accumulator. Mean-only updates/merges can
+use weighted arithmetic when the difference between finite means overflows.
+Raw centered sums remain unscaled: overflow can fail even if a divided moment
+would fit; underflow and large offsets can erase small terms. Welford is more
+stable than raw-sum subtraction, not a forward-error guarantee. A nonzero
+second moment with a zero fourth sum is an explicit kurtosis roundoff failure.
+
+Variance is M2/(n-ddof): choose zero for population and one for the conventional
+sample estimate. Skewness uses the Fisher-Pearson standardized third moment;
+the corrected coefficient requires n>=3. Kurtosis can be Pearson (normal
+reference three) or excess (normal reference zero); its sample correction needs
+n>=4. These corrections do not establish independence or make every ratio an
+unbiased estimator for every underlying process. Empty/insufficient samples and
+undefined constant-sample skewness/kurtosis return explicit errors.
+
+Buffer `mean`, `quantiles`, `median`, and `mode` accept contiguous f32/f64 input
+and produce real64 outputs. Type-7 quantiles use h=(n-1)*q and convex interpolation
+between adjacent sorted observations; endpoints select extrema and q=0.5 gives
+the usual median. Batched quantiles sort once with Nexus introsort. The exact
+numeric mode breaks ties by smallest value; this is distinct from estimating
+a continuous density's mode. Sorting takes O(n log n) time and n real64 caller
+scratch entries. Buffer means use O(n) time and O(1) scratch. Nonfinite values
+are rejected; there is no missing-value/data-cleaning policy in Blaze.
+
+`covariance` accepts a strided matrix of observations, computes real64 column
+means and a symmetric real64 covariance or Pearson correlation matrix, and uses
+D*(D+1)/2+2*D real64 caller scratch entries. Centered updates accumulate only a
+packed lower triangle. Correlation rejects constant variables, uses an exact
+unit diagonal, and clips rounding excursions to [-1,1]. It is neither a test of
+significance nor a positive-definiteness certificate. Work is O(M*D^2), scratch
+O(D^2). Matrix/mean outputs commit together only on success; padding is preserved.
+
+No numerical loop allocates. Streaming objects allocate once at creation;
+buffer operations borrow caller storage. API design draft:
+[0007-owned-moments-and-real64-statistics](adr/0007-owned-moments-and-real64-statistics.md).
+Definitions: [Pébay's Sandia moment/merge report](https://www.sandia.gov/research/publications/details/formulas-for-robust-one-pass-parallel-computation-of-covariances-and-arbitr-2008-09-01/),
+[SciPy skewness](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.skew.html),
+[SciPy kurtosis](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kurtosis.html).
+Validation: `b_statistics_tests.c` builds in both configurable precisions;
+`tests/statistics_reference.py` checks actual calls against NumPy/SciPy, analytical
+moments, merge partitions, exact count overflow, extrema, quantiles/mode ties,
+covariance/correlation, padded views, extreme endpoints, and failure outputs.
+
 ## Further computational batches — not implemented yet
 
 Update this section as batches land; do not describe planned APIs as available.
 The dependency order is:
 
-1. Streaming/descriptive statistics and probability foundations now build on
-   implemented dense factors, spectral kernels, CSR products, and iterative solves.
-2. Streaming/descriptive statistics, covariance/correlation, stable likelihood
-   arithmetic, common probability distributions, and multivariate Gaussians.
-3. General numerical optimization and least-squares machinery; PCA and regression;
+1. Stable likelihood arithmetic, common probability distributions, and
+   multivariate Gaussians now build on the implemented descriptive statistics,
+   dense factors, spectral kernels, CSR products, and iterative solves.
+2. General numerical optimization and least-squares machinery; PCA and regression;
    K-means/K-means++; Gaussian mixtures with regularized EM and explicit convergence.
-4. Inference and information measures: confidence intervals, tests, resampling,
+3. Inference and information measures: confidence intervals, tests, resampling,
    KDE, Bayesian calculations, Monte Carlo/MCMC, HMMs, Kalman filtering, and
    numerical time-series operations.
-5. Further independent computational estimators and optimization: density and
+4. Further independent computational estimators and optimization: density and
    hierarchical clustering, nearest neighbours, Naive Bayes, trees/ensembles,
    SVMs, constrained/global solvers, loss and evaluation functions.
-6. FFT/IFFT, convolution, and FIR/IIR signal filtering.
-7. Tensor operations and automatic differentiation; mathematical neural-network
+5. FFT/IFFT, convolution, and FIR/IIR signal filtering.
+6. Tensor operations and automatic differentiation; mathematical neural-network
    and optimization kernels that do not manage datasets or deployment.
 
 Every nontrivial addition needs a mathematical definition and authoritative

@@ -1000,3 +1000,7 @@ operation, workspace sizes, numerical limits, and reference validation.
 Canonical CSR products and bounded CG/BiCGSTAB solves are available through
 `blaze_sparse_csr_*`; see [sparse linear algebra](ALGORITHMS.md#sparse-linear-algebra)
 for storage, use cases, convergence assumptions, and verified residuals.
+
+Mergeable moments, empirical quantiles/modes, and covariance/correlation are
+available under `blaze_statistics_*`; their conventions and numerical limits
+are recorded in the [statistics guide](ALGORITHMS.md#descriptive-and-streaming-statistics).

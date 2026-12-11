@@ -24423,6 +24423,284 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_solvef(co
 }
 
 /* -------------------------------------------------------------------------- */
+/* DESCRIPTIVE AND STREAMING STATISTICS                                         */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: detached snapshot of an owned streaming accumulator.
+Description: second/third/fourth are unnormalized central sums, not divided
+  moments. Fields above maximum_order are zero. With count zero the numerical
+  fields are zero and do not denote a measured minimum/maximum/mean.
+  Integer count is exact; real64 arithmetic/denominators round above 2^53.
+*/
+typedef struct BStatisticsMomentsDescriptor {
+  uint64 count;
+  uint32 maximum_order;
+  real64 mean;
+  real64 minimum;
+  real64 maximum;
+  real64 second;
+  real64 third;
+  real64 fourth;
+} BStatisticsMomentsDescriptor;
+
+typedef struct BStatisticsMoments BStatisticsMoments;
+
+/*
+Summary: create/destroy/reset an opaque real64 streaming moment accumulator.
+Description: maximum_order must be 1..4 (asserts otherwise). Select order 1
+  for means, 2 for variance, 3 for skewness, 4 for kurtosis. Higher raw central
+  sums can overflow while lower moments remain representable; select only
+  required orders. Welford/Pebay recurrences reduce cancellation but do not
+  certify accuracy or prevent all overflow/underflow. No missing-value policy:
+  every supplied observation must be finite. Reset preserves configured order.
+Ownership: create allocates through Nexus; destroy releases. Other operations
+  do not allocate. NULL required model/output pointers assert.
+Thread-safety: caller synchronizes shared mutable accumulators.
+Complexity: O(1) storage/time per create/reset/update/query/merge.
+*/
+extern BStatisticsMoments *blaze_statistics_moments_create(uint32 maximum_order);
+extern void                blaze_statistics_moments_destroy(BStatisticsMoments *moments);
+extern void                blaze_statistics_moments_reset(BStatisticsMoments *moments);
+extern void                blaze_statistics_moments_state_get(const BStatisticsMoments *moments, BStatisticsMomentsDescriptor *out);
+
+/*
+Summary: append one observation or merge independently accumulated central sums.
+Description: add/merge commit atomically on success. Merge requires equal orders;
+  self-merge duplicates the represented observations. Empty accumulators merge
+  naturally. Mean-only updates use a weighted fallback if subtraction overflows.
+Returns: BMS_SUCCESS; INVALID_ARGUMENT for different merge orders; NONFINITE
+  for input/arithmetic overflow; ROUNDOFF for a negative even central sum;
+  LIMIT for uint64 count overflow. NULL pointers assert.
+Ownership: owned internals; no allocation. Thread-safety: synchronize mutations.
+Complexity: O(1) time/scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_moments_add(BStatisticsMoments *moments, real64 value);
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_moments_merge(BStatisticsMoments *moments, const BStatisticsMoments *other);
+
+/*
+Summary: query mean, variance/deviation, Fisher-Pearson skewness, or kurtosis.
+Description: variance uses sum((x-mean)^2)/(count-degrees_of_freedom): zero is
+  population, one is the usual unbiased sample variance. Corrected skewness
+  uses sqrt(n*(n-1))/(n-2) times the biased coefficient; corrected kurtosis
+  uses the usual finite-sample correction. excess selects normal reference
+  zero (otherwise Pearson normal reference three). Constant samples have
+  undefined skewness/kurtosis and are rejected. Corrections do not guarantee
+  unbiasedness for arbitrary dependent observations or model misspecification.
+Returns: BMS_SUCCESS; INVALID_ARGUMENT for empty/insufficient samples, unavailable
+  moment order, invalid degrees of freedom, or zero dispersion; NONFINITE or
+  ROUNDOFF for arithmetic failure. Output commits only on success. NULL asserts.
+Ownership: read-only model/caller scalar output. Thread-safety: shared read access.
+Complexity: O(1); no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_moments_mean_get(const BStatisticsMoments *moments, real64 *out);
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_moments_variance_get(const BStatisticsMoments *moments, uint64 degrees_of_freedom, real64 *out);
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_moments_standard_deviation_get(const BStatisticsMoments *moments, uint64 degrees_of_freedom,
+                                                                                   real64 *out);
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_moments_skewness_get(const BStatisticsMoments *moments, boolean bias_corrected, real64 *out);
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_moments_kurtosis_get(const BStatisticsMoments *moments, boolean bias_corrected, boolean excess,
+                                                                         real64 *out);
+
+/*
+Summary: covariance workspace count in real64 elements: D*(D+1)/2+2*D.
+Returns: BMS_SUCCESS; INVALID_ARGUMENT for zero dimension/count overflow.
+  out_count commits on success; NULL asserts. Reentrant, allocation-free, O(1).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_covariance_workspace_count_get(uint32 dimension, size_t *out_count);
+
+/*
+Summary: blaze_statistics_meanf32 computes a nonempty buffer mean with real64 streaming arithmetic.
+Description: input is contiguous and finite. Mean-only recurrence can avoid
+  overflow of x-mean through a weighted fallback. Output is always real64.
+Returns: SUCCESS, INVALID_ARGUMENT for zero count/spans, OVERLAP for input/output,
+  or NONFINITE for invalid observations/arithmetic. NULL pointers assert.
+Ownership: caller buffers; output commits on success; no allocation.
+Thread-safety: independent output. Complexity: O(count) time, O(1) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_meanf32(const real32 *values, size_t count, real64 *out);
+
+/*
+Summary: blaze_statistics_quantilesf32 computes batched type-7 linear empirical quantiles in real64.
+Description: h=(count-1)*q with q in [0,1]; interpolate adjacent sorted values.
+  Requires nonzero counts and count<=1/REAL64_EPSILON for exact index range.
+  Copies finite input into count real64 scratch slots and sorts using Nexus
+  introsort once. Endpoints select extrema; midpoint is the usual median.
+  Numerical convex interpolation avoids subtracting opposite huge endpoints.
+Returns: SUCCESS; INVALID_ARGUMENT for spans/counts/quantiles; WORKSPACE_TOO_SMALL,
+  OVERLAP, or NONFINITE as applicable. NULL required pointers assert.
+Ownership: all buffers borrowed; writable scratch/output disjoint from inputs,
+  queries, and each other. Output commits only on success; scratch may change.
+Thread-safety: independent writable buffers. Complexity: O(count*log(count)+queries)
+  time, O(count) caller real64 scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_quantilesf32(const real32 *values, size_t count, const real64 *quantiles, size_t quantile_count,
+                                                                 real64 *out, size_t out_capacity, real64 *workspace, size_t workspace_count);
+
+/*
+Summary: blaze_statistics_medianf32 computes the type-7 midpoint empirical quantile.
+Description: delegates quantiles with q=0.5. Input/output/scratch and failures
+  follow that operation; output is real64. NULL required pointers assert.
+Ownership: caller buffers; output commits on success. Thread-safety: independent buffers.
+Complexity: O(count*log(count)) time, O(count) caller scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_medianf32(const real32 *values, size_t count, real64 *out, real64 *workspace,
+                                                              size_t workspace_count);
+
+/*
+Summary: blaze_statistics_modef32 finds the exact-value mode, breaking ties by smallest value.
+Description: copies finite input to count real64 scratch entries and sorts with
+  Nexus introsort. Equality is exact numeric equality; signed zeros compare
+  equal. Continuous-density mode estimation instead needs KDE or a model.
+Returns: SUCCESS; INVALID_ARGUMENT for empty input/spans; WORKSPACE_TOO_SMALL,
+  OVERLAP, or NONFINITE. NULL required pointers assert. Both outputs commit
+  only on success; all writable buffers must be disjoint from inputs/each other.
+Ownership: caller buffers; no allocation. Thread-safety: independent buffers.
+Complexity: O(count*log(count)) time, O(count) real64 scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_modef32(const real32 *values, size_t count, real64 *out_value, uint64 *out_frequency,
+                                                            real64 *workspace, size_t workspace_count);
+
+/*
+Summary: blaze_statistics_covariancef32 computes covariance or Pearson correlation and column means.
+Description: rows are observations and D columns are numerical variables.
+  Uses online centered real64 updates with packed lower-triangle scratch.
+  Output is a symmetric D-by-D real64 matrix and D real64 means. degrees_of_freedom
+  controls the covariance denominator count-ddof; zero is population and one
+  sample. Correlation cancels that denominator, rejects constant columns, and
+  clips roundoff to [-1,1]. It is not a significance test or an SPD certificate.
+  Native raw central sums can overflow even if divided covariance would fit.
+Returns: SUCCESS; INVALID_ARGUMENT for spans/insufficient count/constant
+  correlation; SHAPE_MISMATCH for output shape; WORKSPACE_TOO_SMALL, OVERLAP,
+  NONFINITE, or ROUNDOFF. NULL required pointers assert. All writable buffers
+  are mutually disjoint and disjoint from input. Final matrix/means commit only
+  on success; padding preserved; scratch may change.
+Ownership: caller buffers; no allocation. Thread-safety: independent outputs.
+Complexity: O(observations*D^2) time; O(D^2) packed caller real64 scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_covariancef32(const BMatrixNdConstf32 *observations, uint64 degrees_of_freedom,
+                                                                  boolean correlation, BMatrixNdf64 *out, real64 *out_mean, size_t mean_capacity,
+                                                                  real64 *workspace, size_t workspace_count);
+
+/*
+Summary: blaze_statistics_meanf64 computes a nonempty buffer mean with real64 streaming arithmetic.
+Description: input is contiguous and finite. Mean-only recurrence can avoid
+  overflow of x-mean through a weighted fallback. Output is always real64.
+Returns: SUCCESS, INVALID_ARGUMENT for zero count/spans, OVERLAP for input/output,
+  or NONFINITE for invalid observations/arithmetic. NULL pointers assert.
+Ownership: caller buffers; output commits on success; no allocation.
+Thread-safety: independent output. Complexity: O(count) time, O(1) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_meanf64(const real64 *values, size_t count, real64 *out);
+
+/*
+Summary: blaze_statistics_quantilesf64 computes batched type-7 linear empirical quantiles in real64.
+Description: h=(count-1)*q with q in [0,1]; interpolate adjacent sorted values.
+  Requires nonzero counts and count<=1/REAL64_EPSILON for exact index range.
+  Copies finite input into count real64 scratch slots and sorts using Nexus
+  introsort once. Endpoints select extrema; midpoint is the usual median.
+  Numerical convex interpolation avoids subtracting opposite huge endpoints.
+Returns: SUCCESS; INVALID_ARGUMENT for spans/counts/quantiles; WORKSPACE_TOO_SMALL,
+  OVERLAP, or NONFINITE as applicable. NULL required pointers assert.
+Ownership: all buffers borrowed; writable scratch/output disjoint from inputs,
+  queries, and each other. Output commits only on success; scratch may change.
+Thread-safety: independent writable buffers. Complexity: O(count*log(count)+queries)
+  time, O(count) caller real64 scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_quantilesf64(const real64 *values, size_t count, const real64 *quantiles, size_t quantile_count,
+                                                                 real64 *out, size_t out_capacity, real64 *workspace, size_t workspace_count);
+
+/*
+Summary: blaze_statistics_medianf64 computes the type-7 midpoint empirical quantile.
+Description: delegates quantiles with q=0.5. Input/output/scratch and failures
+  follow that operation; output is real64. NULL required pointers assert.
+Ownership: caller buffers; output commits on success. Thread-safety: independent buffers.
+Complexity: O(count*log(count)) time, O(count) caller scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_medianf64(const real64 *values, size_t count, real64 *out, real64 *workspace,
+                                                              size_t workspace_count);
+
+/*
+Summary: blaze_statistics_modef64 finds the exact-value mode, breaking ties by smallest value.
+Description: copies finite input to count real64 scratch entries and sorts with
+  Nexus introsort. Equality is exact numeric equality; signed zeros compare
+  equal. Continuous-density mode estimation instead needs KDE or a model.
+Returns: SUCCESS; INVALID_ARGUMENT for empty input/spans; WORKSPACE_TOO_SMALL,
+  OVERLAP, or NONFINITE. NULL required pointers assert. Both outputs commit
+  only on success; all writable buffers must be disjoint from inputs/each other.
+Ownership: caller buffers; no allocation. Thread-safety: independent buffers.
+Complexity: O(count*log(count)) time, O(count) real64 scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_modef64(const real64 *values, size_t count, real64 *out_value, uint64 *out_frequency,
+                                                            real64 *workspace, size_t workspace_count);
+
+/*
+Summary: blaze_statistics_covariancef64 computes covariance or Pearson correlation and column means.
+Description: rows are observations and D columns are numerical variables.
+  Uses online centered real64 updates with packed lower-triangle scratch.
+  Output is a symmetric D-by-D real64 matrix and D real64 means. degrees_of_freedom
+  controls the covariance denominator count-ddof; zero is population and one
+  sample. Correlation cancels that denominator, rejects constant columns, and
+  clips roundoff to [-1,1]. It is not a significance test or an SPD certificate.
+  Native raw central sums can overflow even if divided covariance would fit.
+Returns: SUCCESS; INVALID_ARGUMENT for spans/insufficient count/constant
+  correlation; SHAPE_MISMATCH for output shape; WORKSPACE_TOO_SMALL, OVERLAP,
+  NONFINITE, or ROUNDOFF. NULL required pointers assert. All writable buffers
+  are mutually disjoint and disjoint from input. Final matrix/means commit only
+  on success; padding preserved; scratch may change.
+Ownership: caller buffers; no allocation. Thread-safety: independent outputs.
+Complexity: O(observations*D^2) time; O(D^2) packed caller real64 scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_covariancef64(const BMatrixNdConstf64 *observations, uint64 degrees_of_freedom,
+                                                                  boolean correlation, BMatrixNdf64 *out, real64 *out_mean, size_t mean_capacity,
+                                                                  real64 *workspace, size_t workspace_count);
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_meanf(const f_real *values, size_t count, real64 *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_statistics_meanf64(values, count, out);
+#else
+  return blaze_statistics_meanf32(values, count, out);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_quantilesf(const f_real *values, size_t count, const real64 *quantiles,
+                                                                                  size_t quantile_count, real64 *out, size_t out_capacity,
+                                                                                  real64 *workspace, size_t workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_statistics_quantilesf64(values, count, quantiles, quantile_count, out, out_capacity, workspace, workspace_count);
+#else
+  return blaze_statistics_quantilesf32(values, count, quantiles, quantile_count, out, out_capacity, workspace, workspace_count);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_medianf(const f_real *values, size_t count, real64 *out, real64 *workspace,
+                                                                               size_t workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_statistics_medianf64(values, count, out, workspace, workspace_count);
+#else
+  return blaze_statistics_medianf32(values, count, out, workspace, workspace_count);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_modef(const f_real *values, size_t count, real64 *out_value,
+                                                                             uint64 *out_frequency, real64 *workspace, size_t workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_statistics_modef64(values, count, out_value, out_frequency, workspace, workspace_count);
+#else
+  return blaze_statistics_modef32(values, count, out_value, out_frequency, workspace, workspace_count);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_covariancef(const BMatrixNdConstf *observations, uint64 degrees_of_freedom,
+                                                                                   boolean correlation, BMatrixNdf64 *out, real64 *out_mean,
+                                                                                   size_t mean_capacity, real64 *workspace, size_t workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_statistics_covariancef64(observations, degrees_of_freedom, correlation, out, out_mean, mean_capacity, workspace, workspace_count);
+#else
+  return blaze_statistics_covariancef32(observations, degrees_of_freedom, correlation, out, out_mean, mean_capacity, workspace, workspace_count);
+#endif
+}
+
+/* -------------------------------------------------------------------------- */
 /* COLOR                                                                      */
 /* -------------------------------------------------------------------------- */
 

@@ -36,6 +36,7 @@ validation references. Planned work is listed separately at the end.
 | Log-domain normalization | `blaze_numerics_log_sum_exp*` | Likelihood sums, mixture responsibilities, stable normalizers | Max shift and compensated sum; explicit empty/infinity/NaN semantics |
 | Regularized gamma/beta functions | `blaze_numerics_gamma_regularized*`, `_beta_regularized*` | Distribution CDFs, incomplete-integral probabilities, inference | Explicit recurrence tolerance/budget; diagnostics are not certified errors; complement tail can lose relative accuracy |
 | Stable scalar log kernels | `blaze_numerics_log_beta*`, `_log1p_minus_x*` | Beta normalizers and cancellation-sensitive likelihood terms | Positive beta shapes; bounded Taylor kernel near zero; native exponent-range limits |
+| Centered likelihood kernels | `blaze_numerics_gamma_log_kernel*`, `_beta_log_kernel*`, `_log_ratio*` | Gamma/Poisson likelihoods, beta/F normalizers, close scaled arguments | Centered deviance avoids large near-mode cancellation; explicit recurrence/arithmetic limits |
 | Polynomial evaluation and algebraic derivatives/integrals | `blaze_polynomial_*` | A polynomial is already available as coefficients | Coefficients are in ascending powers; Horner arithmetic can still suffer cancellation |
 | Derivatives of callback functions | `blaze_calculus_differentiate*` | First/second numerical derivatives without a symbolic expression | Smoothness and step size matter; Richardson estimates are not certificates |
 | Finite-interval integration | `blaze_calculus_integrate*` | Adaptive numerical integrals of callbacks | Embedded Gauss–Kronrod 7/15; split known discontinuities/narrow features; explicit budget and workspace |
@@ -415,9 +416,22 @@ It selects a lower positive series when x-a<1 and a modified Lentz upper
 continued fraction otherwise. Near x=a the log-prefactor uses the stable
 log1p-minus-x kernel and a Stirling correction. `beta_regularized` returns
 I_x(a,b)=B_x(a,b)/B(a,b) and its complement, using symmetry and modified Lentz
-iteration with log-beta normalization. Both have exact domain endpoints,
-explicit native f32/f64 arithmetic, caller tolerance/budgets, O(budget) time,
+iteration with centered log-kernel normalization. Endpoints and the beta
+symmetry case a=b,x=0.5 are exact. Both have explicit
+native f32/f64 arithmetic, caller tolerance/budgets, O(budget) time,
 and O(1) scratch. No numerical loop allocates.
+
+The shared likelihood kernels expose log(x^a*exp(-x)/Gamma(a)) and
+log(x^a*(1-x)^b/B(a,b)). Near their modes, centered log1p-minus-x deviances,
+fused residuals, compensated shape sums, and Stirling corrections retain
+values that raw differences of enormous logarithms would erase. The beta CDF
+reuses this kernel. If both beta shapes cannot represent unit recurrence
+increments, the iterative path returns roundoff rather than accepting
+coefficient stagnation; the exact symmetry case remains available. `log_ratio`
+uses log1p near equal positive inputs and logarithm differences elsewhere,
+retaining a finite logarithm when the quotient overflows or underflows. Shared
+quiet-NaN constants support explicit failure callbacks without generating a
+new invalid arithmetic operation.
 
 Recurrence update diagnostics are not probability error certificates. The
 complementary probability is formed by subtraction and can lose relative

@@ -18,6 +18,9 @@ def main():
         accuracy=2e-5 if dtype==np.float32 else 2e-12
         def api(name,*arguments):
             f=getattr(lib,'blaze_numerics_'+name+suffix);f.restype=ct.c_int;f.argtypes=arguments;return f
+        gamma_kernel=api('gamma_log_kernel',scalar,scalar,scalar,ct.c_uint32,pointer)
+        beta_kernel=api('beta_log_kernel',scalar,scalar,scalar,scalar,ct.c_uint32,pointer)
+        log_ratio=api('log_ratio',scalar,scalar,pointer)
         logbeta=api('log_beta',scalar,scalar,pointer)
         log1pmx=api('log1p_minus_x',scalar,scalar,ct.c_uint32,pointer,ct.POINTER(Result))
         gamma=api('gamma_regularized',scalar,scalar,scalar,ct.c_uint32,pointer,pointer,ct.POINTER(Result))
@@ -26,6 +29,38 @@ def main():
         def close(actual,expected,rtol=accuracy,atol=accuracy):
             nonlocal checks
             np.testing.assert_allclose(actual,expected,rtol=rtol,atol=atol);checks+=1
+        high=1e30 if dtype==np.float32 else 1e300
+        for a in [0.1,1,8,100,1e6,high]:
+            a=float(dtype(a));x=a;out=scalar(-77)
+            assert gamma_kernel(a,x,target,20000,ct.byref(out))==0
+            with mp.workdps(380):reference=float(mp.mpf(a)*mp.log(x)-mp.mpf(x)-mp.loggamma(a))
+            close(out.value,reference)
+        for a,b in [(0.5,10),(8,8),(100,200),(1e6,2e6),(high,high)]:
+            for x in [0.1,a/(a+b),0.9]:
+                a,b,x=float(dtype(a)),float(dtype(b)),float(dtype(x));out=scalar(-77)
+                code=beta_kernel(a,b,x,target,20000,ct.byref(out));assert code==0,(suffix,'beta kernel',a,b,x,code)
+                with mp.workdps(380):
+                    reference=float(mp.mpf(a)*mp.log(x)+mp.mpf(b)*mp.log1p(-mp.mpf(x))-mp.loggamma(a)-mp.loggamma(b)+mp.loggamma(mp.mpf(a)+mp.mpf(b)))
+                close(out.value,reference,atol=accuracy*10)
+        for a,b in [(np.finfo(dtype).max,np.finfo(dtype).tiny),(np.finfo(dtype).tiny,np.finfo(dtype).max),(1,1),
+                    (1,float(np.nextafter(dtype(1),dtype(2))))]:
+            a,b=float(dtype(a)),float(dtype(b));out=scalar(-77)
+            assert log_ratio(a,b,ct.byref(out))==0
+            with mp.workdps(90):reference=float(mp.log(mp.mpf(a)/mp.mpf(b)))
+            close(out.value,reference,atol=abs(reference)*accuracy)
+        lower=scalar(-77);upper=scalar(-77);result=Result()
+        assert beta(high,2*high,0.3,target,100,ct.byref(lower),ct.byref(upper),ct.byref(result))==4
+        assert lower.value==-77 and upper.value==-77
+        assert beta(high,high,0.5,target,0,ct.byref(lower),ct.byref(upper),ct.byref(result))==0
+        assert lower.value==0.5 and upper.value==0.5
+        checks+=3
+        # At the first missing integer increment, ties can round upward rather
+        # than stagnate; either behavior is outside the recurrence's unit grid.
+        boundary=float(np.nextafter(dtype(2/eps),dtype(np.inf)))
+        lower=scalar(-77);upper=scalar(-77);result=Result()
+        assert beta(boundary,2*boundary,0.3,target,100,ct.byref(lower),ct.byref(upper),ct.byref(result))==4
+        assert lower.value==-77 and upper.value==-77
+        checks+=1
         for a,b in [(1,1),(0.1,0.2),(8,8),(100,500),(1e-5,1000),(1000,1e-5)]+list(np.exp(rng.uniform(-6,8,size=(100,2)))):
             a,b=float(dtype(a)),float(dtype(b));out=scalar(-77)
             code=logbeta(a,b,ct.byref(out));assert code==0,(suffix,'logbeta',a,b,code)
@@ -50,6 +85,15 @@ def main():
                 close([lower.value,upper.value],[special.gammainc(a,x),special.gammaincc(a,x)],atol=accuracy*10)
                 assert 0<=lower.value<=1 and 0<=upper.value<=1
                 close(lower.value+upper.value,1,atol=eps*2)
+        # Large balanced shapes test the centered normalization near the mode.
+        if dtype==np.float64:
+            a,b=1e8,2e8
+            mean=a/(a+b);deviation=np.sqrt(a*b/((a+b)**2*(a+b+1)))
+            for x in [mean-deviation,mean,mean+deviation]:
+                lower=scalar(-77);upper=scalar(-77);result=Result()
+                code=beta(a,b,x,target,100000,ct.byref(lower),ct.byref(upper),ct.byref(result))
+                assert code==0,('large beta',x,code,result.iterations)
+                close([lower.value,upper.value],[special.betainc(a,b,x),special.betaincc(a,b,x)],rtol=2e-8,atol=2e-9)
         for a,b in [(0.01,0.02),(0.1,5),(0.5,0.5),(1,1),(2,3),(8,8),(30,70),(1000,2000)]:
             for x in [0,1e-8,0.001,0.1,0.3,0.5,0.9,0.999,1]:
                 a,b,x=float(dtype(a)),float(dtype(b)),float(dtype(x));lower=scalar(-77);upper=scalar(-77);result=Result()

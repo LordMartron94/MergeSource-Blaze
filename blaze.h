@@ -18,6 +18,10 @@ BLAZE_NUMERICS_<name>, the last in f_real precision.
 #define BLAZE_NUMERICS_INFINITY_F32 ((real32)INFINITY)
 #define BLAZE_NUMERICS_INFINITY_F64 ((real64)INFINITY)
 
+/* Summary: quiet NaN for explicit undefined callback results. */
+#define BLAZE_NUMERICS_NAN_F32 ((real32)NAN)
+#define BLAZE_NUMERICS_NAN_F64 ((real64)NAN)
+
 /* Summary: pi, half a turn in radians. */
 #define BLAZE_NUMERICS_PI_F32 3.14159265358979323846264338327950288F
 #define BLAZE_NUMERICS_PI_F64 3.14159265358979323846264338327950288
@@ -79,6 +83,7 @@ BLAZE_NUMERICS_<name>, the last in f_real precision.
 #define BLAZE_NUMERICS_DEGREES_PER_RADIAN_F64 57.2957795130823208767981548141051703
 
 #if NEXUS_FLOAT_DOUBLE_PRECISION
+#  define BLAZE_NUMERICS_NAN                BLAZE_NUMERICS_NAN_F64
 #  define BLAZE_NUMERICS_INFINITY           BLAZE_NUMERICS_INFINITY_F64
 #  define BLAZE_NUMERICS_PI                 BLAZE_NUMERICS_PI_F64
 #  define BLAZE_NUMERICS_TAU                BLAZE_NUMERICS_TAU_F64
@@ -96,6 +101,7 @@ BLAZE_NUMERICS_<name>, the last in f_real precision.
 #  define BLAZE_NUMERICS_RADIANS_PER_DEGREE BLAZE_NUMERICS_RADIANS_PER_DEGREE_F64
 #  define BLAZE_NUMERICS_DEGREES_PER_RADIAN BLAZE_NUMERICS_DEGREES_PER_RADIAN_F64
 #else
+#  define BLAZE_NUMERICS_NAN                BLAZE_NUMERICS_NAN_F32
 #  define BLAZE_NUMERICS_INFINITY           BLAZE_NUMERICS_INFINITY_F32
 #  define BLAZE_NUMERICS_PI                 BLAZE_NUMERICS_PI_F32
 #  define BLAZE_NUMERICS_TAU                BLAZE_NUMERICS_TAU_F32
@@ -24726,8 +24732,8 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_covarianc
 Summary: diagnostics for bounded scalar recurrences.
 Description: iterations counts primary recurrence updates; relative_update is
   the last relative series term or continued-fraction multiplicative change.
-  Neither is a certified error estimate. Gamma's log-prefactor can additionally
-  use up to maximum_iterations Taylor updates before the primary recurrence.
+  Neither is a certified error estimate. Gamma/beta log-prefactors can additionally
+  use bounded Taylor updates before the primary recurrence, each with the same budget.
 */
 typedef struct BSpecialFunctionResult {
   uint32 iterations;
@@ -24756,7 +24762,8 @@ Returns: SUCCESS; INVALID_ARGUMENT for domain or tolerance not in (0,1);
 Ownership: disjoint caller scalars. Thread-safety: reentrant. Complexity: O(budget)
   time, O(1) scratch; no allocation.
 */
-extern NEXUS_NODISCARD BMathStatus blaze_numerics_log1p_minus_xf32(real32 value, real32 tolerance, uint32 maximum_iterations, real32 *out, BSpecialFunctionResult *result);
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_log1p_minus_xf32(real32 value, real32 tolerance, uint32 maximum_iterations, real32 *out,
+                                                                   BSpecialFunctionResult *result);
 
 /*
 Summary: blaze_numerics_gamma_regularizedf32 computes regularized lower/upper incomplete gamma probabilities P(a,x), Q(a,x).
@@ -24774,12 +24781,15 @@ Returns: SUCCESS; INVALID_ARGUMENT for domain/tolerance; OVERLAP for outputs;
 Ownership: caller storage. Thread-safety: reentrant. Complexity: O(budget) time,
   O(1) scratch; no allocation.
 */
-extern NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_regularizedf32(real32 shape, real32 value, real32 tolerance, uint32 maximum_iterations, real32 *out_lower, real32 *out_upper, BSpecialFunctionResult *result);
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_regularizedf32(real32 shape, real32 value, real32 tolerance, uint32 maximum_iterations,
+                                                                       real32 *out_lower, real32 *out_upper, BSpecialFunctionResult *result);
 
 /*
 Summary: blaze_numerics_beta_regularizedf32 computes I_x(a,b) and its complement for positive finite shapes.
 Description: finite x in [0,1]. Uses symmetry and a modified Lentz continued
-  fraction with log-beta normalization. Endpoints are exact without updates.
+  fraction with a centered log-kernel. Endpoints and a=b,x=0.5 are exact without
+  updates. If both shapes cannot retain unit recurrence increments, returns
+  ROUNDOFF instead of treating coefficient stagnation as convergence.
   tolerance in (0,1) controls multiplicative updates, not a certified probability
   error. Complement subtraction can lose relative tail accuracy; large shape
   log-prefactor cancellation and native exponent range limit accuracy.
@@ -24790,7 +24800,9 @@ Returns: SUCCESS; INVALID_ARGUMENT for domain/tolerance; OVERLAP for outputs;
 Ownership: caller storage. Thread-safety: reentrant. Complexity: O(budget) time,
   O(1) scratch; no allocation.
 */
-extern NEXUS_NODISCARD BMathStatus blaze_numerics_beta_regularizedf32(real32 first_shape, real32 second_shape, real32 value, real32 tolerance, uint32 maximum_iterations, real32 *out_lower, real32 *out_upper, BSpecialFunctionResult *result);
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_beta_regularizedf32(real32 first_shape, real32 second_shape, real32 value, real32 tolerance,
+                                                                      uint32 maximum_iterations, real32 *out_lower, real32 *out_upper,
+                                                                      BSpecialFunctionResult *result);
 
 /*
 Summary: blaze_numerics_log_sum_expf32 computes log(sum(exp(values))) with max shifting and compensated accumulation.
@@ -24827,7 +24839,8 @@ Returns: SUCCESS; INVALID_ARGUMENT for domain or tolerance not in (0,1);
 Ownership: disjoint caller scalars. Thread-safety: reentrant. Complexity: O(budget)
   time, O(1) scratch; no allocation.
 */
-extern NEXUS_NODISCARD BMathStatus blaze_numerics_log1p_minus_xf64(real64 value, real64 tolerance, uint32 maximum_iterations, real64 *out, BSpecialFunctionResult *result);
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_log1p_minus_xf64(real64 value, real64 tolerance, uint32 maximum_iterations, real64 *out,
+                                                                   BSpecialFunctionResult *result);
 
 /*
 Summary: blaze_numerics_gamma_regularizedf64 computes regularized lower/upper incomplete gamma probabilities P(a,x), Q(a,x).
@@ -24845,12 +24858,15 @@ Returns: SUCCESS; INVALID_ARGUMENT for domain/tolerance; OVERLAP for outputs;
 Ownership: caller storage. Thread-safety: reentrant. Complexity: O(budget) time,
   O(1) scratch; no allocation.
 */
-extern NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_regularizedf64(real64 shape, real64 value, real64 tolerance, uint32 maximum_iterations, real64 *out_lower, real64 *out_upper, BSpecialFunctionResult *result);
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_regularizedf64(real64 shape, real64 value, real64 tolerance, uint32 maximum_iterations,
+                                                                       real64 *out_lower, real64 *out_upper, BSpecialFunctionResult *result);
 
 /*
 Summary: blaze_numerics_beta_regularizedf64 computes I_x(a,b) and its complement for positive finite shapes.
 Description: finite x in [0,1]. Uses symmetry and a modified Lentz continued
-  fraction with log-beta normalization. Endpoints are exact without updates.
+  fraction with a centered log-kernel. Endpoints and a=b,x=0.5 are exact without
+  updates. If both shapes cannot retain unit recurrence increments, returns
+  ROUNDOFF instead of treating coefficient stagnation as convergence.
   tolerance in (0,1) controls multiplicative updates, not a certified probability
   error. Complement subtraction can lose relative tail accuracy; large shape
   log-prefactor cancellation and native exponent range limit accuracy.
@@ -24861,7 +24877,9 @@ Returns: SUCCESS; INVALID_ARGUMENT for domain/tolerance; OVERLAP for outputs;
 Ownership: caller storage. Thread-safety: reentrant. Complexity: O(budget) time,
   O(1) scratch; no allocation.
 */
-extern NEXUS_NODISCARD BMathStatus blaze_numerics_beta_regularizedf64(real64 first_shape, real64 second_shape, real64 value, real64 tolerance, uint32 maximum_iterations, real64 *out_lower, real64 *out_upper, BSpecialFunctionResult *result);
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_beta_regularizedf64(real64 first_shape, real64 second_shape, real64 value, real64 tolerance,
+                                                                      uint32 maximum_iterations, real64 *out_lower, real64 *out_upper,
+                                                                      BSpecialFunctionResult *result);
 
 /*
 Summary: blaze_numerics_log_sum_expf64 computes log(sum(exp(values))) with max shifting and compensated accumulation.
@@ -24918,6 +24936,108 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log_sum_exp
   return blaze_numerics_log_sum_expf64(values, count, out);
 #else
   return blaze_numerics_log_sum_expf32(values, count, out);
+#endif
+}
+
+/*
+Summary: blaze_numerics_gamma_log_kernelf32 computes log(x^a*exp(-x)/Gamma(a)) with a stable near-mode form.
+Description: finite a>0, x>=0; positive infinity x and zero return negative
+  infinity. Near x=a uses log1p-minus-x and a Stirling correction. This kernel
+  supports Gamma/Poisson likelihoods without subtracting huge lgamma terms.
+  tolerance in (0,1) and budget bound the near-mode Taylor recurrence.
+Returns: SUCCESS, INVALID_ARGUMENT, LIMIT, or NONFINITE for unrepresentable
+  arithmetic. NULL output asserts; output commits only on success.
+Ownership: caller scalar. Thread-safety: reentrant. Complexity: O(budget) time,
+  O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_log_kernelf32(real32 shape, real32 value, real32 tolerance, uint32 maximum_iterations,
+                                                                      real32 *out);
+
+/*
+Summary: blaze_numerics_beta_log_kernelf32 computes log(x^a*(1-x)^b/B(a,b)) without large near-mode cancellation.
+Description: positive finite a,b and x in [0,1]; endpoints return negative
+  infinity. For both shapes>=8 uses a centered deviance, compensated shape sum,
+  fused residual, and Stirling correction. Smaller shapes use log-beta directly.
+  tolerance in (0,1) and budget bound each of two possible Taylor recurrences.
+  Shape-sum overflow and unrepresentable arithmetic remain explicit failures.
+Returns: SUCCESS, INVALID_ARGUMENT, LIMIT, or NONFINITE. NULL output asserts;
+  output commits only on success. No certified forward-error bound is implied.
+Ownership: caller scalar. Thread-safety: reentrant. Complexity: O(budget) time,
+  O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_beta_log_kernelf32(real32 first_shape, real32 second_shape, real32 value, real32 tolerance,
+                                                                     uint32 maximum_iterations, real32 *out);
+
+/*
+Summary: blaze_numerics_gamma_log_kernelf64 computes log(x^a*exp(-x)/Gamma(a)) with a stable near-mode form.
+Description: finite a>0, x>=0; positive infinity x and zero return negative
+  infinity. Near x=a uses log1p-minus-x and a Stirling correction. This kernel
+  supports Gamma/Poisson likelihoods without subtracting huge lgamma terms.
+  tolerance in (0,1) and budget bound the near-mode Taylor recurrence.
+Returns: SUCCESS, INVALID_ARGUMENT, LIMIT, or NONFINITE for unrepresentable
+  arithmetic. NULL output asserts; output commits only on success.
+Ownership: caller scalar. Thread-safety: reentrant. Complexity: O(budget) time,
+  O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_log_kernelf64(real64 shape, real64 value, real64 tolerance, uint32 maximum_iterations,
+                                                                      real64 *out);
+
+/*
+Summary: blaze_numerics_beta_log_kernelf64 computes log(x^a*(1-x)^b/B(a,b)) without large near-mode cancellation.
+Description: positive finite a,b and x in [0,1]; endpoints return negative
+  infinity. For both shapes>=8 uses a centered deviance, compensated shape sum,
+  fused residual, and Stirling correction. Smaller shapes use log-beta directly.
+  tolerance in (0,1) and budget bound each of two possible Taylor recurrences.
+  Shape-sum overflow and unrepresentable arithmetic remain explicit failures.
+Returns: SUCCESS, INVALID_ARGUMENT, LIMIT, or NONFINITE. NULL output asserts;
+  output commits only on success. No certified forward-error bound is implied.
+Ownership: caller scalar. Thread-safety: reentrant. Complexity: O(budget) time,
+  O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_beta_log_kernelf64(real64 first_shape, real64 second_shape, real64 value, real64 tolerance,
+                                                                     uint32 maximum_iterations, real64 *out);
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_log_kernelf(f_real shape, f_real value, f_real tolerance,
+                                                                                       uint32 maximum_iterations, f_real *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_numerics_gamma_log_kernelf64(shape, value, tolerance, maximum_iterations, out);
+#else
+  return blaze_numerics_gamma_log_kernelf32(shape, value, tolerance, maximum_iterations, out);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_beta_log_kernelf(f_real first_shape, f_real second_shape, f_real value,
+                                                                                      f_real tolerance, uint32 maximum_iterations, f_real *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_numerics_beta_log_kernelf64(first_shape, second_shape, value, tolerance, maximum_iterations, out);
+#else
+  return blaze_numerics_beta_log_kernelf32(first_shape, second_shape, value, tolerance, maximum_iterations, out);
+#endif
+}
+
+/*
+Summary: compute log(numerator/denominator) for positive finite arguments.
+Description: uses log1p of a relative difference near one; elsewhere subtracts
+  logarithms so the quotient can overflow/underflow without losing the log ratio.
+Returns: SUCCESS or INVALID_ARGUMENT. NULL output asserts; output commits on success.
+Ownership: caller scalar. Thread-safety: reentrant. Complexity: O(1), no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_log_ratiof32(real32 numerator, real32 denominator, real32 *out);
+
+/*
+Summary: compute log(numerator/denominator) for positive finite arguments.
+Description: uses log1p of a relative difference near one; elsewhere subtracts
+  logarithms so the quotient can overflow/underflow without losing the log ratio.
+Returns: SUCCESS or INVALID_ARGUMENT. NULL output asserts; output commits on success.
+Ownership: caller scalar. Thread-safety: reentrant. Complexity: O(1), no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_numerics_log_ratiof64(real64 numerator, real64 denominator, real64 *out);
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log_ratiof(f_real numerator, f_real denominator, f_real *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_numerics_log_ratiof64(numerator, denominator, out);
+#else
+  return blaze_numerics_log_ratiof32(numerator, denominator, out);
 #endif
 }
 

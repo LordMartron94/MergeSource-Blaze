@@ -263,7 +263,7 @@ BMathStatus blaze_numerics_beta_regularizedf32(real32 first_shape, real32 second
   real32      argument;
   real32      scale;
   real32      threshold;
-  real32      log_beta;
+  real32      log_kernel;
   real32      total;
   real32      plus;
   real32      minus;
@@ -295,7 +295,15 @@ BMathStatus blaze_numerics_beta_regularizedf32(real32 first_shape, real32 second
     *out_upper = 1 - value;
     return BMS_SUCCESS;
   }
-  status = blaze_numerics_log_betaf32(first_shape, second_shape, &log_beta);
+  if (first_shape == second_shape && value == 0.5) {
+    *out_lower = (real32)0.5;
+    *out_upper = (real32)0.5;
+    return BMS_SUCCESS;
+  }
+  if (first_shape >= 2 / REAL32_EPSILON && second_shape >= 2 / REAL32_EPSILON) {
+    return BMS_ROUNDOFF;
+  }
+  status = blaze_numerics_beta_log_kernelf32(first_shape, second_shape, value, tolerance, maximum_iterations, &log_kernel);
   if (status != BMS_SUCCESS) {
     return status;
   }
@@ -351,8 +359,7 @@ BMathStatus blaze_numerics_beta_regularizedf32(real32 first_shape, real32 second
     result->iterations      = iteration + 1U;
     result->relative_update = blaze_numerics_fabsf32(change - 1);
     if (result->relative_update <= tolerance) {
-      probability = blaze_numerics_expf32((first * blaze_numerics_logf32(argument)) + (second * blaze_numerics_log1pf32(-argument)) - log_beta +
-                                          blaze_numerics_logf32(fraction) - blaze_numerics_logf32(first));
+      probability = blaze_numerics_expf32(log_kernel + blaze_numerics_logf32(fraction) - blaze_numerics_logf32(first));
       if (!blaze_numerics_is_finitef32(probability)) {
         return BMS_NONFINITE;
       }
@@ -691,7 +698,7 @@ BMathStatus blaze_numerics_beta_regularizedf64(real64 first_shape, real64 second
   real64      argument;
   real64      scale;
   real64      threshold;
-  real64      log_beta;
+  real64      log_kernel;
   real64      total;
   real64      plus;
   real64      minus;
@@ -723,7 +730,15 @@ BMathStatus blaze_numerics_beta_regularizedf64(real64 first_shape, real64 second
     *out_upper = 1 - value;
     return BMS_SUCCESS;
   }
-  status = blaze_numerics_log_betaf64(first_shape, second_shape, &log_beta);
+  if (first_shape == second_shape && value == 0.5) {
+    *out_lower = 0.5;
+    *out_upper = 0.5;
+    return BMS_SUCCESS;
+  }
+  if (first_shape >= 2 / REAL64_EPSILON && second_shape >= 2 / REAL64_EPSILON) {
+    return BMS_ROUNDOFF;
+  }
+  status = blaze_numerics_beta_log_kernelf64(first_shape, second_shape, value, tolerance, maximum_iterations, &log_kernel);
   if (status != BMS_SUCCESS) {
     return status;
   }
@@ -779,8 +794,7 @@ BMathStatus blaze_numerics_beta_regularizedf64(real64 first_shape, real64 second
     result->iterations      = iteration + 1U;
     result->relative_update = blaze_numerics_fabsf64(change - 1);
     if (result->relative_update <= tolerance) {
-      probability = blaze_numerics_expf64((first * blaze_numerics_logf64(argument)) + (second * blaze_numerics_log1pf64(-argument)) - log_beta +
-                                          blaze_numerics_logf64(fraction) - blaze_numerics_logf64(first));
+      probability = blaze_numerics_expf64(log_kernel + blaze_numerics_logf64(fraction) - blaze_numerics_logf64(first));
       if (!blaze_numerics_is_finitef64(probability)) {
         return BMS_NONFINITE;
       }
@@ -856,5 +870,243 @@ BMathStatus blaze_numerics_log_sum_expf64(const real64 *values, size_t count, re
     return BMS_NONFINITE;
   }
   *out = next;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_numerics_gamma_log_kernelf32(real32 shape, real32 value, real32 tolerance, uint32 maximum_iterations, real32 *out) {
+  BMathStatus status;
+  real32      candidate;
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "%s", "gamma log kernel output must not be NULL");
+  if (!blaze_numerics_is_finitef32(shape) || shape <= 0 || blaze_numerics_is_nanf32(value) || value < 0 || !blaze_numerics_is_finitef32(tolerance) ||
+      tolerance <= 0 || tolerance >= 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (value == 0 || value > REAL32_MAX_VAL) {
+    *out = -BLAZE_NUMERICS_INFINITY_F32;
+    return BMS_SUCCESS;
+  }
+  status = b_numerics_gamma_log_prefactorf32(shape, value, tolerance, maximum_iterations, &candidate);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  *out = candidate;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_numerics_beta_log_kernelf32(real32 first_shape, real32 second_shape, real32 value, real32 tolerance, uint32 maximum_iterations,
+                                              real32 *out) {
+  BSpecialFunctionResult diagnostics;
+  BMathStatus            status;
+  real32                 log_beta;
+  real32                 total;
+  real32                 total_low;
+  real32                 log_total;
+  real32                 log_first_ratio;
+  real32                 log_second_ratio;
+  real32                 first_ratio;
+  real32                 second_ratio;
+  real32                 delta;
+  real32                 complement;
+  real32                 first_deviance;
+  real32                 second_deviance;
+  real32                 candidate;
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "%s", "beta log kernel output must not be NULL");
+  if (!blaze_numerics_is_finitef32(first_shape) || first_shape <= 0 || !blaze_numerics_is_finitef32(second_shape) || second_shape <= 0 ||
+      !blaze_numerics_is_finitef32(value) || value < 0 || value > 1 || !blaze_numerics_is_finitef32(tolerance) || tolerance <= 0 || tolerance >= 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (value == 0 || value == 1) {
+    *out = -BLAZE_NUMERICS_INFINITY_F32;
+    return BMS_SUCCESS;
+  }
+  if (first_shape < 8 || second_shape < 8) {
+    status = blaze_numerics_log_betaf32(first_shape, second_shape, &log_beta);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    candidate = (first_shape * blaze_numerics_logf32(value)) + (second_shape * blaze_numerics_log1pf32(-value)) - log_beta;
+  } else {
+    total = first_shape + second_shape;
+    if (!blaze_numerics_is_finitef32(total)) {
+      return BMS_NONFINITE;
+    }
+    total_low = first_shape >= second_shape ? (first_shape - total) + second_shape : (second_shape - total) + first_shape;
+    log_total = blaze_numerics_logf32(total) + blaze_numerics_log1pf32(total_low / total);
+    if (first_shape >= second_shape) {
+      log_first_ratio  = blaze_numerics_log1pf32(-(second_shape / total) / (1 + (total_low / total)));
+      log_second_ratio = blaze_numerics_logf32(second_shape) - log_total;
+    } else {
+      log_second_ratio = blaze_numerics_log1pf32(-(first_shape / total) / (1 + (total_low / total)));
+      log_first_ratio  = blaze_numerics_logf32(first_shape) - log_total;
+    }
+    complement = 1 - value;
+    if (value <= (real32)0.5) {
+      delta = blaze_numerics_fmaf32(value, total, -first_shape) + (value * total_low);
+    } else {
+      delta = blaze_numerics_fmaf32(-complement, total, second_shape) - (complement * total_low);
+    }
+    first_ratio  = delta / first_shape;
+    second_ratio = -delta / second_shape;
+    if (blaze_numerics_fabsf32(first_ratio) <= (real32)0.25) {
+      status = blaze_numerics_log1p_minus_xf32(first_ratio, tolerance, maximum_iterations, &first_deviance, &diagnostics);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+    } else {
+      first_deviance = blaze_numerics_logf32(value) - log_first_ratio - first_ratio;
+    }
+    if (blaze_numerics_fabsf32(second_ratio) <= (real32)0.25) {
+      status = blaze_numerics_log1p_minus_xf32(second_ratio, tolerance, maximum_iterations, &second_deviance, &diagnostics);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+    } else {
+      second_deviance = blaze_numerics_log1pf32(-value) - log_second_ratio - second_ratio;
+    }
+    candidate = (first_shape * first_deviance) + (second_shape * second_deviance) +
+                ((real32)0.5 * (log_first_ratio + log_second_ratio + log_total - blaze_numerics_logf32(BLAZE_NUMERICS_TAU_F32))) -
+                b_numerics_stirling_correctionf32(1 / first_shape) - b_numerics_stirling_correctionf32(1 / second_shape) +
+                b_numerics_stirling_correctionf32((1 / total) / (1 + (total_low / total)));
+  }
+  if (!blaze_numerics_is_finitef32(candidate)) {
+    return BMS_NONFINITE;
+  }
+  *out = candidate;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_numerics_gamma_log_kernelf64(real64 shape, real64 value, real64 tolerance, uint32 maximum_iterations, real64 *out) {
+  BMathStatus status;
+  real64      candidate;
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "%s", "gamma log kernel output must not be NULL");
+  if (!blaze_numerics_is_finitef64(shape) || shape <= 0 || blaze_numerics_is_nanf64(value) || value < 0 || !blaze_numerics_is_finitef64(tolerance) ||
+      tolerance <= 0 || tolerance >= 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (value == 0 || value > REAL64_MAX_VAL) {
+    *out = -BLAZE_NUMERICS_INFINITY_F64;
+    return BMS_SUCCESS;
+  }
+  status = b_numerics_gamma_log_prefactorf64(shape, value, tolerance, maximum_iterations, &candidate);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  *out = candidate;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_numerics_beta_log_kernelf64(real64 first_shape, real64 second_shape, real64 value, real64 tolerance, uint32 maximum_iterations,
+                                              real64 *out) {
+  BSpecialFunctionResult diagnostics;
+  BMathStatus            status;
+  real64                 log_beta;
+  real64                 total;
+  real64                 total_low;
+  real64                 log_total;
+  real64                 log_first_ratio;
+  real64                 log_second_ratio;
+  real64                 first_ratio;
+  real64                 second_ratio;
+  real64                 delta;
+  real64                 complement;
+  real64                 first_deviance;
+  real64                 second_deviance;
+  real64                 candidate;
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "%s", "beta log kernel output must not be NULL");
+  if (!blaze_numerics_is_finitef64(first_shape) || first_shape <= 0 || !blaze_numerics_is_finitef64(second_shape) || second_shape <= 0 ||
+      !blaze_numerics_is_finitef64(value) || value < 0 || value > 1 || !blaze_numerics_is_finitef64(tolerance) || tolerance <= 0 || tolerance >= 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (value == 0 || value == 1) {
+    *out = -BLAZE_NUMERICS_INFINITY_F64;
+    return BMS_SUCCESS;
+  }
+  if (first_shape < 8 || second_shape < 8) {
+    status = blaze_numerics_log_betaf64(first_shape, second_shape, &log_beta);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    candidate = (first_shape * blaze_numerics_logf64(value)) + (second_shape * blaze_numerics_log1pf64(-value)) - log_beta;
+  } else {
+    total = first_shape + second_shape;
+    if (!blaze_numerics_is_finitef64(total)) {
+      return BMS_NONFINITE;
+    }
+    total_low = first_shape >= second_shape ? (first_shape - total) + second_shape : (second_shape - total) + first_shape;
+    log_total = blaze_numerics_logf64(total) + blaze_numerics_log1pf64(total_low / total);
+    if (first_shape >= second_shape) {
+      log_first_ratio  = blaze_numerics_log1pf64(-(second_shape / total) / (1 + (total_low / total)));
+      log_second_ratio = blaze_numerics_logf64(second_shape) - log_total;
+    } else {
+      log_second_ratio = blaze_numerics_log1pf64(-(first_shape / total) / (1 + (total_low / total)));
+      log_first_ratio  = blaze_numerics_logf64(first_shape) - log_total;
+    }
+    complement = 1 - value;
+    if (value <= (real64)0.5) {
+      delta = blaze_numerics_fmaf64(value, total, -first_shape) + (value * total_low);
+    } else {
+      delta = blaze_numerics_fmaf64(-complement, total, second_shape) - (complement * total_low);
+    }
+    first_ratio  = delta / first_shape;
+    second_ratio = -delta / second_shape;
+    if (blaze_numerics_fabsf64(first_ratio) <= (real64)0.25) {
+      status = blaze_numerics_log1p_minus_xf64(first_ratio, tolerance, maximum_iterations, &first_deviance, &diagnostics);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+    } else {
+      first_deviance = blaze_numerics_logf64(value) - log_first_ratio - first_ratio;
+    }
+    if (blaze_numerics_fabsf64(second_ratio) <= (real64)0.25) {
+      status = blaze_numerics_log1p_minus_xf64(second_ratio, tolerance, maximum_iterations, &second_deviance, &diagnostics);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+    } else {
+      second_deviance = blaze_numerics_log1pf64(-value) - log_second_ratio - second_ratio;
+    }
+    candidate = (first_shape * first_deviance) + (second_shape * second_deviance) +
+                ((real64)0.5 * (log_first_ratio + log_second_ratio + log_total - blaze_numerics_logf64(BLAZE_NUMERICS_TAU_F64))) -
+                b_numerics_stirling_correctionf64(1 / first_shape) - b_numerics_stirling_correctionf64(1 / second_shape) +
+                b_numerics_stirling_correctionf64((1 / total) / (1 + (total_low / total)));
+  }
+  if (!blaze_numerics_is_finitef64(candidate)) {
+    return BMS_NONFINITE;
+  }
+  *out = candidate;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_numerics_log_ratiof32(real32 numerator, real32 denominator, real32 *out) {
+  real32 ratio;
+  real32 value;
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "%s", "log ratio output must not be NULL");
+  if (!blaze_numerics_is_finitef32(numerator) || numerator <= 0 || !blaze_numerics_is_finitef32(denominator) || denominator <= 0) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  ratio = numerator / denominator;
+  if (ratio >= (real32)0.5 && ratio <= 2) {
+    value = blaze_numerics_log1pf32((numerator - denominator) / denominator);
+  } else {
+    value = blaze_numerics_logf32(numerator) - blaze_numerics_logf32(denominator);
+  }
+  *out = value;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_numerics_log_ratiof64(real64 numerator, real64 denominator, real64 *out) {
+  real64 ratio;
+  real64 value;
+  NEXUS_PROGRAM_PRECONDITION(out != NULL, "%s", "log ratio output must not be NULL");
+  if (!blaze_numerics_is_finitef64(numerator) || numerator <= 0 || !blaze_numerics_is_finitef64(denominator) || denominator <= 0) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  ratio = numerator / denominator;
+  if (ratio >= (real64)0.5 && ratio <= 2) {
+    value = blaze_numerics_log1pf64((numerator - denominator) / denominator);
+  } else {
+    value = blaze_numerics_logf64(numerator) - blaze_numerics_logf64(denominator);
+  }
+  *out = value;
   return BMS_SUCCESS;
 }

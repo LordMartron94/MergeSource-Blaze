@@ -14,7 +14,7 @@ int main(void) {
   tolerance = 128 * F_REAL_EPSILON;
   NEXUS_PROGRAM_ASSERT_ALWAYS(!blaze_numerics_is_finite(BLAZE_NUMERICS_INFINITY) && !blaze_numerics_is_nan(BLAZE_NUMERICS_INFINITY), "%s",
                               "infinity classification failed");
-  NEXUS_PROGRAM_ASSERT_ALWAYS(blaze_numerics_is_nanf64(blaze_numerics_sqrtf64(-1)) && blaze_numerics_is_nanf32(blaze_numerics_sqrtf32(-1)), "%s",
+  NEXUS_PROGRAM_ASSERT_ALWAYS(blaze_numerics_is_nanf64(BLAZE_NUMERICS_NAN_F64) && blaze_numerics_is_nanf32(BLAZE_NUMERICS_NAN_F32), "%s",
                               "NaN classification failed");
   lower  = -77;
   upper  = -77;
@@ -29,6 +29,14 @@ int main(void) {
   status   = blaze_numerics_log1p_minus_xf((f_real)0.1, 8 * F_REAL_EPSILON, 1000U, &lower, &result);
   expected = (f_real)(blaze_numerics_log1pf64(0.1) - 0.1);
   NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_fabs(lower - expected) < tolerance, "%s", "log1pmx identity failed");
+  status   = blaze_numerics_gamma_log_kernelf(8, 8, 8 * F_REAL_EPSILON, 1000U, &lower);
+  expected = (f_real)((8 * blaze_numerics_logf64(8)) - 8 - blaze_numerics_lgammaf64(8));
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_fabs(lower - expected) < tolerance, "%s", "gamma log kernel failed");
+  status   = blaze_numerics_beta_log_kernelf(8, 8, (f_real)0.5, 8 * F_REAL_EPSILON, 1000U, &lower);
+  expected = (f_real)((16 * blaze_numerics_logf64(0.5)) - (2 * blaze_numerics_lgammaf64(8)) + blaze_numerics_lgammaf64(16));
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_fabs(lower - expected) < tolerance, "%s", "beta log kernel failed");
+  status = blaze_numerics_log_ratiof(F_REAL_MAX, F_REAL_MIN, &lower);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_is_finite(lower), "%s", "overflowing quotient lost its finite logarithm");
   values[0] = 1000;
   values[1] = 1001;
   values[2] = -BLAZE_NUMERICS_INFINITY;

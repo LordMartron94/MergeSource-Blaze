@@ -48,6 +48,7 @@ validation references. Planned work is listed separately at the end.
 | Color computation | `blaze_color_*` | Color-space conversions, perceptual differences, compositing, interpolation, gamut operations | Explicit white points and transfer functions; not every operation accepts out-of-gamut inputs |
 | Procedural scalar/vector fields | `blaze_noise_*` | Perlin, improved Perlin, simplex, value, Voronoi/Worley, compositions, warps, tiled and N-dimensional fields | Noise is not an independent probability distribution or statistical sampling guarantee |
 | Scalar probability distributions | `blaze_probability_distribution_*` | Densities/log likelihoods, complementary CDFs, quantiles, random variates | 18 continuous/count families; cached owned parameters; external RNG; explicit arithmetic and iteration limits |
+| Weighted categorical choices | `blaze_probability_categorical_*` | Independently mutable unsigned relative weights; stochastic decisions and mixture-component selection | Positive checked uint64 total; cached real64 cumulative bands; finite RNG resolution |
 | Discrete stochastic trajectories | `blaze_probability_markov_model_*` | Finite first-order, time-homogeneous transition models | Relative unsigned counts; externally supplied RNG; empty rows absorb |
 | Higher-order symbol sequences | `blaze_probability_markov_sequence_*` | Fixed N-symbol contexts, variable-order supported suffixes, and backoff | Explicit training/compilation; fixed terminals stop symbol generation |
 | Independent-observation sample budgets | `blaze_probability_sample_count_estimate` | Fixed-sample Hoeffding bounds for one bounded mean/frequency | Independence required; does not establish a Markov mixing time |
@@ -622,12 +623,50 @@ and untouched failure outputs. `tests/probability_discrete_reference.py`
 compares actual calls with SciPy and high-precision mpmath at CDF jumps and
 large near-mode counts, plus empirical sampler means and frequencies.
 
+## Unsigned-weight categorical sampling
+
+`BProbabilityCategorical` owns a fixed number of zero-based categories. Create it
+from a copied uint64 weight array, change one weight with `_weight_set`, inspect
+its detached `_descriptor_get`/`_item_get` snapshots, and release with `_destroy`.
+The normalized probability is `w[i]/sum(w)`; callers never normalize weights.
+This supports relative stochastic choices, observed-frequency tables, and future
+mixture-component selection without constructing a transition graph.
+
+A zero weight disables a category. Empty support, an invalid index, or a total
+that exceeds uint64 is rejected with INVALID_ARGUMENT; failed setters preserve
+all weights and caches. Positive totals remain exact unsigned integers even
+above 2^53. Probability getters and cached cumulative bands use real64, so very
+small bands may contain no real64 RNG draw. Reported theoretical probabilities
+and a finite-resolution sampler have that intrinsic distinction.
+
+`_sample` receives an external Nexus generator. Binary upper-bound search over
+cached cumulative bands chooses the first band strictly above a uniform [0,1)
+variate. Zero weights cannot be selected, and the final positive band ends at
+one. A sole positive category returns directly without consuming RNG data.
+Generator failure propagates its original cause and leaves the output untouched.
+Shared const models can serve independent generators; synchronize edits.
+
+Construction/setters use O(K) time to rebuild cumulative bands, with O(K) owned
+storage. Getters cost O(1); sampling uses O(log(K+1)) comparisons and O(1) scratch.
+No successful setter, getter, or sample allocates. The owned numerical-model
+boundary follows [0008-owned-scalar-probability-models](adr/0008-owned-scalar-probability-models.md);
+relative-weight conversion follows the same contract as
+[0002-owned-weighted-markov-model](adr/0002-owned-weighted-markov-model.md).
+
+Validation: both C probability precision targets cover copied ownership,
+unsigned overflow, failed-mutation rollback, upper-index rejection, source
+exhaustion, and deterministic no-RNG support. The independent
+`tests/probability_categorical_reference.py` checks exact snapshots and normalized
+probabilities against Python integers/NumPy, zero-weight exclusion, seed replay,
+and fixed-partition empirical frequencies with simultaneous Hoeffding bounds.
+Cases include sparse/512-category tables and totals through UINT64_MAX.
+
 ## Further computational batches — not implemented yet
 
 Update this section as batches land; do not describe planned APIs as available.
 The dependency order is:
 
-1. Categorical and multivariate probability distributions now build on the implemented descriptive statistics,
+1. Multivariate probability distributions now build on the implemented descriptive statistics,
    dense factors, spectral kernels, CSR products, and iterative solves.
 2. General numerical optimization and least-squares machinery; PCA and regression;
    K-means/K-means++; Gaussian mixtures with regularized EM and explicit convergence.

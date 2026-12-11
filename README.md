@@ -1023,3 +1023,8 @@ zero; all scalar count outputs are exact integers through 2^53-1. Near unresolve
 CDF jumps, quantile inversion reports ROUNDOFF. See
 [discrete probability models](ALGORITHMS.md#discrete-scalar-probability-models)
 for conventions, bounded samplers, and validation.
+
+`blaze_probability_categorical_*` provides independent weighted choices from
+copied uint64 weights, cached real64 probabilities, transactional setters, and
+binary-search sampling with an external Nexus generator. See
+[unsigned-weight categorical sampling](ALGORITHMS.md#unsigned-weight-categorical-sampling).

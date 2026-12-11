@@ -3283,3 +3283,133 @@ NexusError *blaze_probability_distribution_sample(const BProbabilityDistribution
   *out = value;
   return NEXUS_PROGRAM_ERROR_SUCCESS();
 }
+
+struct BProbabilityCategorical {
+  uint64    *weights;
+  real64    *cumulative;
+  uint_large count;
+  uint_large positive_count;
+  uint_large last_positive;
+  uint64     total_weight;
+};
+
+/* Build only after validating total; rebuilding cannot fail. */
+static void b_probability_categorical_rebuild(BProbabilityCategorical *model) {
+  uint_large index;
+  uint64     accumulated;
+  accumulated           = 0;
+  model->positive_count = 0;
+  model->last_positive  = 0;
+  for (index = 0; index < model->count; index++) {
+    accumulated += model->weights[index];
+    if (model->weights[index] != 0U) {
+      model->positive_count++;
+      model->last_positive = index;
+    }
+    model->cumulative[index] = (real64)accumulated / (real64)model->total_weight;
+  }
+  model->cumulative[model->last_positive] = 1;
+}
+
+BMathStatus blaze_probability_categorical_create(const uint64 *weights, uint_large count, BProbabilityCategorical **out_model) {
+  BProbabilityCategorical *model;
+  uint64                   total;
+  uint_large               index;
+  size_t                   span;
+  NEXUS_PROGRAM_PRECONDITION(weights != NULL && out_model != NULL, "%s", "categorical configuration/output must not be NULL");
+  if (count == 0 || !b_matrixnd_array_span_validate(weights, (size_t)count, NEXUS_SIZEOF(*weights), &span) ||
+      count > (size_t)-1 / NEXUS_SIZEOF(real64)) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  total = 0;
+  for (index = 0; index < count; index++) {
+    if (weights[index] > UINT64_MAX_VAL - total) {
+      return BMS_INVALID_ARGUMENT;
+    }
+    total += weights[index];
+  }
+  if (total == 0) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  model               = (BProbabilityCategorical *)nexus_memory_allocate(NEXUS_SIZEOF(*model));
+  model->count        = count;
+  model->total_weight = total;
+  model->weights      = (uint64 *)nexus_memory_allocate(span);
+  model->cumulative   = (real64 *)nexus_memory_allocate((size_t)count * NEXUS_SIZEOF(real64));
+  nexus_memory_bytes_copy(weights, model->weights, span);
+  b_probability_categorical_rebuild(model);
+  *out_model = model;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_probability_categorical_weight_set(BProbabilityCategorical *model, uint_large index, uint64 weight) {
+  uint64 total;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL, "%s", "categorical model must not be NULL");
+  if (index >= model->count) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  total = model->total_weight - model->weights[index];
+  if (weight > UINT64_MAX_VAL - total || total + weight == 0) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  model->weights[index] = weight;
+  model->total_weight   = total + weight;
+  b_probability_categorical_rebuild(model);
+  return BMS_SUCCESS;
+}
+
+void blaze_probability_categorical_descriptor_get(const BProbabilityCategorical *model, BProbabilityCategoricalDescriptor *out) {
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && out != NULL, "%s", "categorical descriptor storage must not be NULL");
+  out->count        = model->count;
+  out->total_weight = model->total_weight;
+}
+
+BMathStatus blaze_probability_categorical_item_get(const BProbabilityCategorical *model, uint_large index, BProbabilityCategoricalItem *out) {
+  BProbabilityCategoricalItem candidate;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && out != NULL, "%s", "categorical item storage must not be NULL");
+  if (index >= model->count) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  candidate.weight      = model->weights[index];
+  candidate.probability = (real64)candidate.weight / (real64)model->total_weight;
+  *out                  = candidate;
+  return BMS_SUCCESS;
+}
+
+void blaze_probability_categorical_destroy(BProbabilityCategorical *model) {
+  NEXUS_PROGRAM_PRECONDITION(model != NULL, "%s", "categorical model must not be NULL");
+  nexus_memory_deallocate(model->weights);
+  nexus_memory_deallocate(model->cumulative);
+  nexus_memory_deallocate(model);
+}
+
+NexusError *blaze_probability_categorical_sample(const BProbabilityCategorical *model, NexusRandomGenerator *generator, uint_large *out_index) {
+  NexusError *error;
+  real64      uniform;
+  uint_large  lower;
+  uint_large  upper;
+  uint_large  middle;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && generator != NULL && out_index != NULL, "%s", "categorical sampling storage must not be NULL");
+  if (model->positive_count == 1U) {
+    *out_index = model->last_positive;
+    return NEXUS_PROGRAM_ERROR_SUCCESS();
+  }
+  uniform = BLAZE_NUMERICS_NAN_F64;
+  error   = nexus_random_generator_real64_get(generator, &uniform);
+  if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+    return error;
+  }
+  lower = 0;
+  upper = model->count;
+  while (lower < upper) {
+    middle = lower + ((upper - lower) / 2U);
+    if (uniform < model->cumulative[middle]) {
+      upper = middle;
+    } else {
+      lower = middle + 1U;
+    }
+  }
+  NEXUS_PROGRAM_INVARIANT(lower < model->count && model->weights[lower] != 0U, "%s", "categorical cumulative sampling invariant failed");
+  *out_index = lower;
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}

@@ -27075,6 +27075,69 @@ Complexity: algorithm-dependent bounded work; no per-draw heap allocation.
 extern NEXUS_NODISCARD NexusError *blaze_probability_distribution_sample(const BProbabilityDistribution *model, NexusRandomGenerator *generator,
                                                                          uint32 maximum_iterations, real64 *out);
 
+/* -------------------------------------------------------------------------- */
+/* WEIGHTED CATEGORICAL DISTRIBUTIONS                                           */
+/* -------------------------------------------------------------------------- */
+
+typedef struct BProbabilityCategorical BProbabilityCategorical;
+
+/*
+Summary: detached categorical size and exact unsigned total weight.
+Ownership: no owned pointers; editing a snapshot does not edit the model.
+*/
+typedef struct BProbabilityCategoricalDescriptor {
+  uint_large count;
+  uint64     total_weight;
+} BProbabilityCategoricalDescriptor;
+
+/*
+Summary: detached category weight and its real64 normalized probability.
+Ownership: no owned pointers; editing a snapshot does not edit the model.
+*/
+typedef struct BProbabilityCategoricalItem {
+  uint64 weight;
+  real64 probability;
+} BProbabilityCategoricalItem;
+
+/*
+Summary: create/update/inspect/destroy an owned unsigned-weight categorical law.
+Description: categories are stable zero-based indices. Zero weights disable
+  categories; at least one must remain positive. The exact uint64 total must not
+  overflow. Weights are copied and cached cumulative real64 bands end at one.
+  A setter validates the replacement total before committing. Descriptor and
+  item getters return detached snapshots. No RNG is stored.
+Returns: create/set/item_get return SUCCESS or INVALID_ARGUMENT for zero size,
+  invalid index, overflowing total, or all-zero weights. Outputs/state commit
+  on success. Required NULL pointers assert; create allocates through Nexus.
+Ownership: create owns a model released by destroy; input weights are borrowed
+  only during create. Getters copy into caller storage.
+Thread-safety: const inspection/sampling can be shared; synchronize mutations.
+Complexity: O(K) setup and setter time, O(K) model storage; O(1) getters. Setters
+  and successful sampling allocate nothing.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_probability_categorical_create(const uint64 *weights, uint_large count, BProbabilityCategorical **out_model);
+extern NEXUS_NODISCARD BMathStatus blaze_probability_categorical_weight_set(BProbabilityCategorical *model, uint_large index, uint64 weight);
+extern void blaze_probability_categorical_descriptor_get(const BProbabilityCategorical *model, BProbabilityCategoricalDescriptor *out);
+extern NEXUS_NODISCARD BMathStatus blaze_probability_categorical_item_get(const BProbabilityCategorical *model, uint_large index,
+                                                                          BProbabilityCategoricalItem *out);
+extern void                        blaze_probability_categorical_destroy(BProbabilityCategorical *model);
+
+/*
+Summary: sample one categorical index using an externally supplied generator.
+Description: binary search selects the first cumulative band strictly above a
+  uniform [0,1) variate. Zero weights are never selected. A sole positive weight
+  is deterministic and draws no randomness. Extremely small positive weights
+  can have no real64 RNG draw in their rounded band. Original RNG errors are
+  propagated; output commits on success and RNG state can advance on failure.
+Ownership: borrowed const model and generator; caller owns output index.
+Errors: required NULL pointers assert; otherwise returns Nexus success or the
+  original generator failure chain. No successful-path allocation.
+Thread-safety: shared const model, independent or synchronized generators.
+Complexity: O(log(K+1)) search time and O(1) scratch.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_probability_categorical_sample(const BProbabilityCategorical *model, NexusRandomGenerator *generator,
+                                                                        uint_large *out_index);
+
 /*
 Summary: Markov model input and output failures.
 */

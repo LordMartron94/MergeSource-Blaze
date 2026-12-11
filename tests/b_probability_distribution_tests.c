@@ -3,6 +3,13 @@
 #include "../blaze.h"
 
 int main(void) {
+  BProbabilityCategorical           *categorical;
+  BProbabilityCategorical           *invalid_categorical;
+  BProbabilityCategoricalDescriptor  categorical_descriptor;
+  BProbabilityCategoricalItem        categorical_item;
+  uint64                             weights[4]   = {50U, 0, 30U, 20U};
+  uint64                             excessive[2] = {UINT64_MAX_VAL, 1U};
+  uint_large                         selected;
   BProbabilityDistributionDescriptor descriptor;
   BProbabilityDistributionDescriptor snapshot;
   BProbabilityDistribution          *model;
@@ -153,6 +160,43 @@ int main(void) {
   quantile.value = -77;
   status         = blaze_probability_distribution_quantile(model, 0.01, 1e-12, 1e-12, 256U, 1024U, &quantile);
   NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_ROUNDOFF && quantile.value == -77, "%s", "unresolved discrete CDF jump silently selected an integer");
+  categorical = NULL;
+  status      = blaze_probability_categorical_create(weights, 4U, &categorical);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && categorical != NULL, "%s", "categorical construction failed");
+  weights[0] = 0;
+  status     = blaze_probability_categorical_item_get(categorical, 0, &categorical_item);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && categorical_item.weight == 50U && categorical_item.probability == 0.5, "%s",
+                              "categorical weights were borrowed");
+  invalid_categorical = NULL;
+  status              = blaze_probability_categorical_create(excessive, 2U, &invalid_categorical);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_INVALID_ARGUMENT && invalid_categorical == NULL, "%s", "categorical total overflow accepted");
+  status = blaze_probability_categorical_weight_set(categorical, 0, UINT64_MAX_VAL);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_INVALID_ARGUMENT, "%s", "categorical replacement overflow accepted");
+  blaze_probability_categorical_descriptor_get(categorical, &categorical_descriptor);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(categorical_descriptor.count == 4U && categorical_descriptor.total_weight == 100U, "%s",
+                              "failed categorical mutation changed total");
+  nexus_random_generator_initialize_tape(&generator, tape, 8U);
+  error = blaze_probability_categorical_sample(categorical, &generator, &selected);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && selected == 0U, "%s", "categorical zero uniform failed");
+  selected = 99U;
+  nexus_random_generator_initialize_tape(&generator, NULL, 0);
+  error = blaze_probability_categorical_sample(categorical, &generator, &selected);
+  while (error->contained_error != NULL) {
+    error = error->contained_error;
+  }
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_RANDOM_ERROR_TAPE_EXHAUSTED && selected == 99U, "%s",
+                              "categorical source failure lost its cause/output");
+  status = blaze_probability_categorical_weight_set(categorical, 0, 0);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS, "%s", "categorical weight removal failed");
+  status = blaze_probability_categorical_weight_set(categorical, 2U, 0);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS, "%s", "categorical second weight removal failed");
+  error = blaze_probability_categorical_sample(categorical, &generator, &selected);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && selected == 3U, "%s", "deterministic category consumed randomness");
+  status = blaze_probability_categorical_weight_set(categorical, 3U, 0);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_INVALID_ARGUMENT, "%s", "empty categorical support accepted");
+  status = blaze_probability_categorical_item_get(categorical, 4U, &categorical_item);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_INVALID_ARGUMENT, "%s", "categorical upper bound was not rejected");
+  blaze_probability_categorical_destroy(categorical);
   blaze_probability_distribution_destroy(model);
   return 0;
 }

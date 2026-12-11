@@ -300,6 +300,12 @@ BMathStatus blaze_numerics_beta_regularizedf32(real32 first_shape, real32 second
     *out_upper = (real32)0.5;
     return BMS_SUCCESS;
   }
+  if (first_shape == 1 || second_shape == 1) {
+    probability = first_shape == 1 ? second_shape * blaze_numerics_log1pf32(-value) : first_shape * blaze_numerics_logf32(value);
+    *out_lower  = first_shape == 1 ? -blaze_numerics_expm1f32(probability) : blaze_numerics_expf32(probability);
+    *out_upper  = first_shape == 1 ? blaze_numerics_expf32(probability) : -blaze_numerics_expm1f32(probability);
+    return BMS_SUCCESS;
+  }
   if (first_shape >= 2 / REAL32_EPSILON && second_shape >= 2 / REAL32_EPSILON) {
     return BMS_ROUNDOFF;
   }
@@ -313,15 +319,20 @@ BMathStatus blaze_numerics_beta_regularizedf32(real32 first_shape, real32 second
   first      = complement ? second_shape : first_shape;
   second     = complement ? first_shape : second_shape;
   argument   = complement ? 1 - value : value;
-  total      = first + second;
-  plus       = first + 1;
-  minus      = first - 1;
+  if (complement && value < 0.5 && blaze_numerics_fabsf32((1 - argument) - value) > tolerance * value) {
+    return BMS_ROUNDOFF;
+  }
+  total = first + second;
+  plus  = first + 1;
+  minus = first - 1;
   if (!blaze_numerics_is_finitef32(total)) {
     return BMS_NONFINITE;
   }
-  tiny     = REAL32_MIN_VAL / REAL32_EPSILON;
-  forward  = 1;
-  backward = 1 - ((total / plus) * argument);
+  tiny    = REAL32_MIN_VAL / REAL32_EPSILON;
+  forward = 1;
+  /* Preserve the original small complement instead of subtracting its
+     rounded reflection from one in the first continued-fraction denominator. */
+  backward = blaze_numerics_fmaf32(-((second - 1) / plus), argument, complement ? value : 1 - value);
   if (blaze_numerics_fabsf32(backward) < tiny) {
     backward = blaze_numerics_copysignf32(tiny, backward);
   }
@@ -735,6 +746,12 @@ BMathStatus blaze_numerics_beta_regularizedf64(real64 first_shape, real64 second
     *out_upper = 0.5;
     return BMS_SUCCESS;
   }
+  if (first_shape == 1 || second_shape == 1) {
+    probability = first_shape == 1 ? second_shape * blaze_numerics_log1pf64(-value) : first_shape * blaze_numerics_logf64(value);
+    *out_lower  = first_shape == 1 ? -blaze_numerics_expm1f64(probability) : blaze_numerics_expf64(probability);
+    *out_upper  = first_shape == 1 ? blaze_numerics_expf64(probability) : -blaze_numerics_expm1f64(probability);
+    return BMS_SUCCESS;
+  }
   if (first_shape >= 2 / REAL64_EPSILON && second_shape >= 2 / REAL64_EPSILON) {
     return BMS_ROUNDOFF;
   }
@@ -748,15 +765,20 @@ BMathStatus blaze_numerics_beta_regularizedf64(real64 first_shape, real64 second
   first      = complement ? second_shape : first_shape;
   second     = complement ? first_shape : second_shape;
   argument   = complement ? 1 - value : value;
-  total      = first + second;
-  plus       = first + 1;
-  minus      = first - 1;
+  if (complement && value < 0.5 && blaze_numerics_fabsf64((1 - argument) - value) > tolerance * value) {
+    return BMS_ROUNDOFF;
+  }
+  total = first + second;
+  plus  = first + 1;
+  minus = first - 1;
   if (!blaze_numerics_is_finitef64(total)) {
     return BMS_NONFINITE;
   }
-  tiny     = REAL64_MIN_VAL / REAL64_EPSILON;
-  forward  = 1;
-  backward = 1 - ((total / plus) * argument);
+  tiny    = REAL64_MIN_VAL / REAL64_EPSILON;
+  forward = 1;
+  /* Preserve the original small complement instead of subtracting its
+     rounded reflection from one in the first continued-fraction denominator. */
+  backward = blaze_numerics_fmaf64(-((second - 1) / plus), argument, complement ? value : 1 - value);
   if (blaze_numerics_fabsf64(backward) < tiny) {
     backward = blaze_numerics_copysignf64(tiny, backward);
   }

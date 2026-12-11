@@ -61,6 +61,28 @@ def main():
         assert beta(boundary,2*boundary,0.3,target,100,ct.byref(lower),ct.byref(upper),ct.byref(result))==4
         assert lower.value==-77 and upper.value==-77
         checks+=1
+        # Small original x must survive reflection in the first CF denominator.
+        for a in [.1,1,2.5,8]:
+            for x in [2e-9,1e-8,1e-7]:
+                a,b,x=float(dtype(a)),float(dtype(230258509)),float(dtype(x))
+                lower=scalar(-77);upper=scalar(-77);result=Result()
+                code=beta(a,b,x,target,20000,ct.byref(lower),ct.byref(upper),ct.byref(result))
+                reflected=float(dtype(dtype(1)-dtype(x)))
+                mapping_error=abs(float(dtype(dtype(1)-dtype(reflected)))-x)
+                if code==4:
+                    assert a!=1 and x>(a+1)/(a+b+2) and mapping_error>target*x
+                    assert lower.value==-77 and upper.value==-77
+                    checks+=2
+                    continue
+                assert code==0,(suffix,a,b,x,code)
+                with mp.workdps(90):
+                    p0=mp.betainc(mp.mpf(a),mp.mpf(b),0,mp.mpf(x),regularized=True)
+                    expected=[float(p0),float(1-p0)]
+                # Log-beta shifting can cancel low prefactor digits at these
+                # asymmetric shapes; preserve the suite's native absolute
+                # accuracy contract. Unit-shape closed tails retain relative checks.
+                absolute=accuracy if a!=1 else 8*np.finfo(dtype).tiny
+                close([lower.value,upper.value],expected,rtol=500*eps,atol=absolute)
         for a,b in [(1,1),(0.1,0.2),(8,8),(100,500),(1e-5,1000),(1000,1e-5)]+list(np.exp(rng.uniform(-6,8,size=(100,2)))):
             a,b=float(dtype(a)),float(dtype(b));out=scalar(-77)
             code=logbeta(a,b,ct.byref(out));assert code==0,(suffix,'logbeta',a,b,code)

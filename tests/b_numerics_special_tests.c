@@ -24,6 +24,10 @@ int main(void) {
                               "%s", "exponential gamma identity failed");
   status = blaze_numerics_beta_regularizedf(1, 1, (f_real)0.25, 8 * F_REAL_EPSILON, 1000U, &lower, &upper, &result);
   NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_fabs(lower - (f_real)0.25) < tolerance, "%s", "uniform beta identity failed");
+  status   = blaze_numerics_beta_regularizedf(1, (f_real)230258509, (f_real)1e-8, 8 * F_REAL_EPSILON, 1000U, &lower, &upper, &result);
+  expected = blaze_numerics_exp((f_real)230258509 * blaze_numerics_log1p((f_real)-1e-8));
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_fabs((upper / expected) - 1) < tolerance, "%s",
+                              "reflected beta fraction lost its original small complement");
   status = blaze_numerics_log_betaf(1, 1, &lower);
   NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_fabs(lower) < tolerance, "%s", "log beta identity failed");
   status   = blaze_numerics_log1p_minus_xf((f_real)0.1, 8 * F_REAL_EPSILON, 1000U, &lower, &result);

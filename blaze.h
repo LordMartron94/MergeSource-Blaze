@@ -23822,6 +23822,257 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_solve(const BMatrixNdCon
 }
 
 /* -------------------------------------------------------------------------- */
+/* REAL SPECTRAL DECOMPOSITIONS                                                 */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: diagnostics for bounded Jacobi spectral iteration.
+Description: sweeps counts completed cyclic sweeps. residual is maximum absolute
+  normalized column correlation for SVD, or maximum off-diagonal entry divided
+  by the largest original entry for symmetric eigen iteration. These are working
+  residuals, not certified forward errors or condition estimates.
+*/
+typedef struct BMatrixSpectralResult {
+  uint32 sweeps;
+  real64 residual;
+} BMatrixSpectralResult;
+
+/*
+Summary: obtain spectral workspace capacities in scalar elements, without allocation.
+Description: eigen needs 2*N*N; SVD needs M*N+K*K+K, K=min(M,N).
+  Pseudoinverse adds M*K+K*N+K for thin factors to the SVD workspace.
+  The typed calls also check byte/address representability.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for zero sizes/count overflow.
+  out_count is assigned only on success. NULL output asserts.
+Ownership: output is caller-owned. Thread-safety: reentrant. Complexity: O(1).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetric_workspace_count_get(uint32 dimension, size_t *out_count);
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_svd_workspace_count_get(uint32 rows, uint32 columns, size_t *out_count);
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinverse_workspace_count_get(uint32 rows, uint32 columns, size_t *out_count);
+
+/*
+Summary: blaze_matrixnd_eigen_symmetricf32 computes a real symmetric eigendecomposition by cyclic Jacobi rotations.
+Description:
+  A=V*diag(eigenvalues)*V^T; eigenvalues ascend and eigenvectors are columns.
+  Requires square input and N-by-N output. Finite symmetry_tolerance is in
+  [0,1), relative to maximum absolute input entry; zero requires raw equality.
+  The lower triangle is authoritative after validation. tolerance is in (0,1)
+  and controls the working off-diagonal residual. Small eigenvalues need not
+  have small relative error. Repeated eigenvalues permit arbitrary bases.
+  Zero/diagonal inputs may converge with zero sweeps.
+Complexity: O(maximum_sweeps*N^3) time plus O(N^2) validation/output; O(N^2) scratch.
+
+Params: matrix is a borrowed finite strided input; outputs/scratch are caller-owned.
+  Capacity arguments are scalar element counts. Padding is preserved.
+  Outputs may alias input after it has been copied; outputs must be mutually
+  disjoint, and scratch/result must be disjoint from all input/output storage.
+Returns: BMS_SUCCESS on convergence. NULL required descriptors/storage assert.
+  Returns BMS_INVALID_ARGUMENT for spans/tolerances/symmetry; BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL, BMS_OVERLAP, BMS_NONFINITE as applicable.
+  BMS_LIMIT means sweep exhaustion; BMS_ROUNDOFF means representable refinement
+  failed. Final outputs are untouched on failure; workspace may change. result
+  is updated once iteration starts; otherwise it is untouched.
+Ownership: no allocation or retained pointers. Thread-safety: reentrant with independent writable buffers.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetricf32(const BMatrixNdConstf32 *matrix, real32 symmetry_tolerance, real32 tolerance,
+                                                                     uint32 maximum_sweeps, real32 *eigenvalues, size_t eigenvalue_capacity,
+                                                                     BMatrixNdf32 *eigenvectors, real32 *workspace, size_t workspace_count,
+                                                                     BMatrixSpectralResult *result);
+
+/*
+Summary: blaze_matrixnd_svdf32 computes a thin real singular value decomposition with one-sided Jacobi rotations.
+Description:
+  A=U*diag(s)*V^T, K=min(M,N); left_vectors is M-by-K, right_transpose is
+  K-by-N, singular_values has K nonnegative entries in descending order.
+  Wide inputs are handled by transposing into workspace. Never forms A^T*A.
+  tolerance is finite in (0,1), controlling normalized column correlation.
+  Values near machine epsilon times dimension are usually appropriate; tighter
+  targets can fail through roundoff. Zero singular columns receive a completed
+  orthonormal basis. Signs/repeated-singular-value bases are unspecified.
+  Rotated subnormal columns are deflated to zero after normal relative
+  precision is exhausted; untouched tiny orthogonal columns are retained.
+  Norm/rotation overflow and unrepresentable scale ratios fail explicitly;
+  this unscaled implementation does not guarantee success across every finite
+  input's exponent range. Zero/orthogonal inputs may need zero sweeps.
+Complexity: O(maximum_sweeps*M*N*K) time plus O(max(M,N)*K^2) basis completion;
+  O(M*N+K^2) caller scratch.
+
+Params: matrix is a borrowed finite strided input; outputs/scratch are caller-owned.
+  Capacity arguments are scalar element counts. Padding is preserved.
+  Outputs may alias input after it has been copied; outputs must be mutually
+  disjoint, and scratch/result must be disjoint from all input/output storage.
+Returns: BMS_SUCCESS on convergence. NULL required descriptors/storage assert.
+  Returns BMS_INVALID_ARGUMENT for spans/tolerances/symmetry; BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL, BMS_OVERLAP, BMS_NONFINITE as applicable.
+  BMS_LIMIT means sweep exhaustion; BMS_ROUNDOFF means representable refinement
+  failed. Final outputs are untouched on failure; workspace may change. result
+  is updated once iteration starts; otherwise it is untouched.
+Ownership: no allocation or retained pointers. Thread-safety: reentrant with independent writable buffers.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolerance, uint32 maximum_sweeps,
+                                                         BMatrixNdf32 *left_vectors, real32 *singular_values, size_t singular_capacity,
+                                                         BMatrixNdf32 *right_transpose, real32 *workspace, size_t workspace_count,
+                                                         BMatrixSpectralResult *result);
+
+/*
+Summary: blaze_matrixnd_pseudoinversef32 computes an SVD-truncated Moore-Penrose pseudoinverse.
+Description:
+  Output is N-by-M. Drops s==0 or s/s_max<=relative_cutoff, finite in [0,1).
+  Retained modes contribute V*(1/s)*U^T; exponent-scaled products avoid
+  prematurely overflowing the reciprocal of a tiny singular value. Final
+  sums can still overflow or lose precision through cancellation. A positive
+  cutoff gives the pseudoinverse of the truncated model, not of discarded modes.
+  Inherits SVD tolerance/sweep limits. Use for minimum-norm/rank-deficient
+  systems; prefer QR/LU/Cholesky solves when their assumptions apply.
+Complexity: SVD cost plus O(M*N*K); caller scratch from the count query.
+
+Params: matrix is a borrowed finite strided input; outputs/scratch are caller-owned.
+  Capacity arguments are scalar element counts. Padding is preserved.
+  Outputs may alias input after it has been copied; outputs must be mutually
+  disjoint, and scratch/result must be disjoint from all input/output storage.
+Returns: BMS_SUCCESS on convergence. NULL required descriptors/storage assert.
+  Returns BMS_INVALID_ARGUMENT for spans/tolerances/symmetry; BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL, BMS_OVERLAP, BMS_NONFINITE as applicable.
+  BMS_LIMIT means sweep exhaustion; BMS_ROUNDOFF means representable refinement
+  failed. Final outputs are untouched on failure; workspace may change. result
+  is updated once iteration starts; otherwise it is untouched.
+Ownership: no allocation or retained pointers. Thread-safety: reentrant with independent writable buffers.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinversef32(const BMatrixNdConstf32 *matrix, real32 relative_cutoff, real32 tolerance,
+                                                                   uint32 maximum_sweeps, BMatrixNdf32 *out, real32 *workspace,
+                                                                   size_t workspace_count, BMatrixSpectralResult *result);
+
+/*
+Summary: blaze_matrixnd_eigen_symmetricf64 computes a real symmetric eigendecomposition by cyclic Jacobi rotations.
+Description:
+  A=V*diag(eigenvalues)*V^T; eigenvalues ascend and eigenvectors are columns.
+  Requires square input and N-by-N output. Finite symmetry_tolerance is in
+  [0,1), relative to maximum absolute input entry; zero requires raw equality.
+  The lower triangle is authoritative after validation. tolerance is in (0,1)
+  and controls the working off-diagonal residual. Small eigenvalues need not
+  have small relative error. Repeated eigenvalues permit arbitrary bases.
+  Zero/diagonal inputs may converge with zero sweeps.
+Complexity: O(maximum_sweeps*N^3) time plus O(N^2) validation/output; O(N^2) scratch.
+
+Params: matrix is a borrowed finite strided input; outputs/scratch are caller-owned.
+  Capacity arguments are scalar element counts. Padding is preserved.
+  Outputs may alias input after it has been copied; outputs must be mutually
+  disjoint, and scratch/result must be disjoint from all input/output storage.
+Returns: BMS_SUCCESS on convergence. NULL required descriptors/storage assert.
+  Returns BMS_INVALID_ARGUMENT for spans/tolerances/symmetry; BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL, BMS_OVERLAP, BMS_NONFINITE as applicable.
+  BMS_LIMIT means sweep exhaustion; BMS_ROUNDOFF means representable refinement
+  failed. Final outputs are untouched on failure; workspace may change. result
+  is updated once iteration starts; otherwise it is untouched.
+Ownership: no allocation or retained pointers. Thread-safety: reentrant with independent writable buffers.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetricf64(const BMatrixNdConstf64 *matrix, real64 symmetry_tolerance, real64 tolerance,
+                                                                     uint32 maximum_sweeps, real64 *eigenvalues, size_t eigenvalue_capacity,
+                                                                     BMatrixNdf64 *eigenvectors, real64 *workspace, size_t workspace_count,
+                                                                     BMatrixSpectralResult *result);
+
+/*
+Summary: blaze_matrixnd_svdf64 computes a thin real singular value decomposition with one-sided Jacobi rotations.
+Description:
+  A=U*diag(s)*V^T, K=min(M,N); left_vectors is M-by-K, right_transpose is
+  K-by-N, singular_values has K nonnegative entries in descending order.
+  Wide inputs are handled by transposing into workspace. Never forms A^T*A.
+  tolerance is finite in (0,1), controlling normalized column correlation.
+  Values near machine epsilon times dimension are usually appropriate; tighter
+  targets can fail through roundoff. Zero singular columns receive a completed
+  orthonormal basis. Signs/repeated-singular-value bases are unspecified.
+  Rotated subnormal columns are deflated to zero after normal relative
+  precision is exhausted; untouched tiny orthogonal columns are retained.
+  Norm/rotation overflow and unrepresentable scale ratios fail explicitly;
+  this unscaled implementation does not guarantee success across every finite
+  input's exponent range. Zero/orthogonal inputs may need zero sweeps.
+Complexity: O(maximum_sweeps*M*N*K) time plus O(max(M,N)*K^2) basis completion;
+  O(M*N+K^2) caller scratch.
+
+Params: matrix is a borrowed finite strided input; outputs/scratch are caller-owned.
+  Capacity arguments are scalar element counts. Padding is preserved.
+  Outputs may alias input after it has been copied; outputs must be mutually
+  disjoint, and scratch/result must be disjoint from all input/output storage.
+Returns: BMS_SUCCESS on convergence. NULL required descriptors/storage assert.
+  Returns BMS_INVALID_ARGUMENT for spans/tolerances/symmetry; BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL, BMS_OVERLAP, BMS_NONFINITE as applicable.
+  BMS_LIMIT means sweep exhaustion; BMS_ROUNDOFF means representable refinement
+  failed. Final outputs are untouched on failure; workspace may change. result
+  is updated once iteration starts; otherwise it is untouched.
+Ownership: no allocation or retained pointers. Thread-safety: reentrant with independent writable buffers.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolerance, uint32 maximum_sweeps,
+                                                         BMatrixNdf64 *left_vectors, real64 *singular_values, size_t singular_capacity,
+                                                         BMatrixNdf64 *right_transpose, real64 *workspace, size_t workspace_count,
+                                                         BMatrixSpectralResult *result);
+
+/*
+Summary: blaze_matrixnd_pseudoinversef64 computes an SVD-truncated Moore-Penrose pseudoinverse.
+Description:
+  Output is N-by-M. Drops s==0 or s/s_max<=relative_cutoff, finite in [0,1).
+  Retained modes contribute V*(1/s)*U^T; exponent-scaled products avoid
+  prematurely overflowing the reciprocal of a tiny singular value. Final
+  sums can still overflow or lose precision through cancellation. A positive
+  cutoff gives the pseudoinverse of the truncated model, not of discarded modes.
+  Inherits SVD tolerance/sweep limits. Use for minimum-norm/rank-deficient
+  systems; prefer QR/LU/Cholesky solves when their assumptions apply.
+Complexity: SVD cost plus O(M*N*K); caller scratch from the count query.
+
+Params: matrix is a borrowed finite strided input; outputs/scratch are caller-owned.
+  Capacity arguments are scalar element counts. Padding is preserved.
+  Outputs may alias input after it has been copied; outputs must be mutually
+  disjoint, and scratch/result must be disjoint from all input/output storage.
+Returns: BMS_SUCCESS on convergence. NULL required descriptors/storage assert.
+  Returns BMS_INVALID_ARGUMENT for spans/tolerances/symmetry; BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL, BMS_OVERLAP, BMS_NONFINITE as applicable.
+  BMS_LIMIT means sweep exhaustion; BMS_ROUNDOFF means representable refinement
+  failed. Final outputs are untouched on failure; workspace may change. result
+  is updated once iteration starts; otherwise it is untouched.
+Ownership: no allocation or retained pointers. Thread-safety: reentrant with independent writable buffers.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinversef64(const BMatrixNdConstf64 *matrix, real64 relative_cutoff, real64 tolerance,
+                                                                   uint32 maximum_sweeps, BMatrixNdf64 *out, real64 *workspace,
+                                                                   size_t workspace_count, BMatrixSpectralResult *result);
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetricf(const BMatrixNdConstf *matrix, f_real symmetry_tolerance,
+                                                                                      f_real tolerance, uint32 maximum_sweeps, f_real *eigenvalues,
+                                                                                      size_t eigenvalue_capacity, BMatrixNdf *eigenvectors,
+                                                                                      f_real *workspace, size_t workspace_count,
+                                                                                      BMatrixSpectralResult *result) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_eigen_symmetricf64(matrix, symmetry_tolerance, tolerance, maximum_sweeps, eigenvalues, eigenvalue_capacity, eigenvectors,
+                                           workspace, workspace_count, result);
+#else
+  return blaze_matrixnd_eigen_symmetricf32(matrix, symmetry_tolerance, tolerance, maximum_sweeps, eigenvalues, eigenvalue_capacity, eigenvectors,
+                                           workspace, workspace_count, result);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_svdf(const BMatrixNdConstf *matrix, f_real tolerance, uint32 maximum_sweeps,
+                                                                          BMatrixNdf *left_vectors, f_real *singular_values, size_t singular_capacity,
+                                                                          BMatrixNdf *right_transpose, f_real *workspace, size_t workspace_count,
+                                                                          BMatrixSpectralResult *result) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_svdf64(matrix, tolerance, maximum_sweeps, left_vectors, singular_values, singular_capacity, right_transpose, workspace,
+                               workspace_count, result);
+#else
+  return blaze_matrixnd_svdf32(matrix, tolerance, maximum_sweeps, left_vectors, singular_values, singular_capacity, right_transpose, workspace,
+                               workspace_count, result);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinversef(const BMatrixNdConstf *matrix, f_real relative_cutoff,
+                                                                                    f_real tolerance, uint32 maximum_sweeps, BMatrixNdf *out,
+                                                                                    f_real *workspace, size_t workspace_count,
+                                                                                    BMatrixSpectralResult *result) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_pseudoinversef64(matrix, relative_cutoff, tolerance, maximum_sweeps, out, workspace, workspace_count, result);
+#else
+  return blaze_matrixnd_pseudoinversef32(matrix, relative_cutoff, tolerance, maximum_sweeps, out, workspace, workspace_count, result);
+#endif
+}
+
+/* -------------------------------------------------------------------------- */
 /* COLOR                                                                      */
 /* -------------------------------------------------------------------------- */
 

@@ -25,6 +25,9 @@ validation references. Planned work is listed separately at the end.
 | Pivoted Householder QR | `blaze_matrixnd_qr_factor*`, `_qr_apply*`, `_qr_solve*` | Full-column-rank least squares, rank estimates, orthogonal transforms | Caller rank cutoff; packed reflectors; underdetermined/minimum-norm problems require SVD |
 | Cholesky factors and log determinants | `blaze_matrixnd_cholesky_factor*`, `_cholesky_solve*`, `_cholesky_log_determinant*` | SPD systems, covariance factors, Gaussian likelihoods | Explicit symmetry tolerance; no implicit regularization; nonpositive pivots fail |
 | Triangular systems | `blaze_matrixnd_triangular_solve*` | Whitening, factor solves, multiple right-hand sides | Lower/upper, transpose, and unit-diagonal modes; in-place RHS |
+| Symmetric eigendecomposition | `blaze_matrixnd_eigen_symmetric*` | Real symmetric modes, covariance eigensystems, spectral analysis | Cyclic Jacobi; ascending eigenvalues; explicit sweep limit and off-diagonal tolerance |
+| Singular value decomposition | `blaze_matrixnd_svd*` | Rank inspection, low-rank reconstruction, principal components | Thin one-sided Jacobi; rectangular inputs; descending singular values; no normal equations |
+| Moore–Penrose pseudoinverse | `blaze_matrixnd_pseudoinverse*` | Minimum-norm/rank-deficient systems, truncated inversion | Explicit relative cutoff; unrepresentable arithmetic fails; factor solves are preferable when applicable |
 | Polynomial evaluation and algebraic derivatives/integrals | `blaze_polynomial_*` | A polynomial is already available as coefficients | Coefficients are in ascending powers; Horner arithmetic can still suffer cancellation |
 | Derivatives of callback functions | `blaze_calculus_differentiate*` | First/second numerical derivatives without a symbolic expression | Smoothness and step size matter; Richardson estimates are not certificates |
 | Finite-interval integration | `blaze_calculus_integrate*` | Adaptive numerical integrals of callbacks | Embedded Gauss–Kronrod 7/15; split known discontinuities/narrow features; explicit budget and workspace |
@@ -225,13 +228,64 @@ checks. The Python suite checks actual Blaze propagation against NumPy matrix
 powers, stationary vectors against LAPACK solves, mixing bounds against computed
 total variation, and Hoeffding counts against Python's mathematical functions.
 
+## Spectral decompositions
+
+`blaze_matrixnd_eigen_symmetric*` computes a real symmetric eigensystem with
+cyclic Jacobi rotations. It checks symmetry relative to the largest input entry;
+zero symmetry tolerance requires equality before scaling. The lower triangle is
+authoritative. Its stopping residual is the maximum off-diagonal working entry
+divided by the largest original entry. This controls a backward-error proxy,
+not relative accuracy of tiny eigenvalues or a certified forward error. Values
+are ascending; vector columns form an orthonormal basis. Repeated eigenvalues
+allow different equally valid bases. General nonsymmetric eigensystems are not
+implemented by this operation.
+
+`blaze_matrixnd_svd*` returns thin U, descending nonnegative singular values, and
+V-transpose for any nonempty real rectangular matrix. It uses one-sided cyclic
+Jacobi rotations on a tall workspace copy, transposing wide inputs internally.
+It does not form A-transpose*A. The stopping residual is maximum absolute
+normalized column correlation. Caller tolerance and maximum sweeps are explicit;
+zero/orthogonal inputs can succeed with zero sweeps. Exactly zero columns receive
+an orthonormal completion. Rotated subnormal columns are deflated once normal
+relative precision is exhausted; untouched tiny orthogonal columns are retained.
+Norm overflow or an unrepresentable rotation can still fail: this native,
+unscaled implementation does not promise relative accuracy across every finite
+input's exponent range. SVD signs and bases of repeated values are unspecified.
+
+`blaze_matrixnd_pseudoinverse*` composes SVD with a caller relative cutoff.
+Positive cutoff discards s/s_max <= cutoff; zero retains every nonzero mode,
+including ratios too small to represent. Exponent-scaled products avoid first
+forming an overflowing reciprocal. The result is the pseudoinverse of the
+retained model. Cancellation and final-sum overflow remain possible. Choose
+QR for full-column-rank least squares or a factor solve for nonsingular square
+systems; use a pseudoinverse when its minimum-norm/truncation semantics matter.
+
+All operations use strided borrowed views and explicit caller scratch. Count
+queries report scalar elements with checked size arithmetic. Output matrices,
+values, and scratch must be mutually disjoint; final outputs can alias input
+after copying. Output padding is preserved. Final outputs commit only on success;
+scratch may change on failure. Diagnostics record completed sweeps and the last
+working residual once iteration begins. A limit is a failure, never an implicit
+convergence claim. Work per sweep is O(N^3) for symmetric eigen iteration and
+O(M*N*min(M,N)) for SVD. Scratch is O(N^2) and O(M*N+min(M,N)^2), respectively.
+
+Definitions and background: [LAPACK Jacobi SVD](https://www.netlib.org/lapack/explore-html/d9/deb/group__gesvj.html),
+[Jacobi eigenvalue algorithm](https://www.cs.cornell.edu/courses/cs6210/2025fa/lec/2025-11-05.html).
+Decision draft: [0005-native-jacobi-spectral-kernels](adr/0005-native-jacobi-spectral-kernels.md).
+Validation: `b_matrixnd_spectral_tests.c` builds in both configurable precisions;
+`tests/spectral_reference.py` compares actual exported f32/f64 kernels with
+NumPy/SciPy, using reconstruction, orthogonality, singular/eigenvalue comparisons,
+Moore–Penrose identities, repeated/rank-deficient/zero matrices, padded views,
+wide exponent ranges, aliasing, and failure-output invariants. Python libraries
+remain test dependencies only.
+
 ## Further computational batches — not implemented yet
 
 Update this section as batches land; do not describe planned APIs as available.
 The dependency order is:
 
-1. Remaining linear algebra: symmetric eigenanalysis, SVD, pseudoinverse, and
-   sparse matrix operations. Reusable LU, QR, and Cholesky are implemented above.
+1. Sparse matrix operations and iterative solves. Dense reusable factors,
+   symmetric eigenanalysis, thin SVD, and pseudoinverse are implemented.
 2. Streaming/descriptive statistics, covariance/correlation, stable likelihood
    arithmetic, common probability distributions, and multivariate Gaussians.
 3. General numerical optimization and least-squares machinery; PCA and regression;
@@ -242,7 +296,8 @@ The dependency order is:
 5. Further independent computational estimators and optimization: density and
    hierarchical clustering, nearest neighbours, Naive Bayes, trees/ensembles,
    SVMs, constrained/global solvers, loss and evaluation functions.
-6. Tensor operations and automatic differentiation; mathematical neural-network
+6. FFT/IFFT, convolution, and FIR/IIR signal filtering.
+7. Tensor operations and automatic differentiation; mathematical neural-network
    and optimization kernels that do not manage datasets or deployment.
 
 Every nontrivial addition needs a mathematical definition and authoritative

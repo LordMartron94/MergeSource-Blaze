@@ -991,3 +991,8 @@ family adds packed LU, column-pivoted Householder QR, Cholesky, and reusable
 triangular/factor solves for both floating precisions, with caller-owned storage.
 Run `tests/factor_reference.py` against the built shared library for NumPy/SciPy
 differential validation.
+
+Real symmetric eigendecomposition, thin rectangular SVD, and cutoff-controlled
+pseudoinverses are available through `blaze_matrixnd_*`. See the
+[spectral algorithm guide](ALGORITHMS.md#spectral-decompositions) for choosing an
+operation, workspace sizes, numerical limits, and reference validation.

@@ -1602,3 +1602,1223 @@ BMathStatus blaze_matrixnd_qr_solvef64(const BMatrixNdConstf64 *factor, const re
 
   return BMS_SUCCESS;
 }
+
+/* Validate an ordinary typed array using native byte/address limits. */
+static boolean b_matrixnd_array_span_validate(const void *elements, size_t count, size_t scalar_size, size_t *out_span) {
+  if (elements == NULL || count > (size_t)-1 / scalar_size) {
+    return FALSE;
+  }
+  *out_span = count * scalar_size;
+  return *out_span <= (size_t)-1 - (size_t)elements;
+}
+
+BMathStatus blaze_matrixnd_eigen_symmetric_workspace_count_get(uint32 dimension, size_t *out_count) {
+  size_t square;
+  NEXUS_PROGRAM_PRECONDITION(out_count != NULL, "%s", "workspace count output must not be NULL");
+  if (dimension == 0 || (size_t)dimension > (size_t)-1 / dimension) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  square = (size_t)dimension * dimension;
+  if (square > (size_t)-1 / 2U) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  *out_count = 2U * square;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_matrixnd_svd_workspace_count_get(uint32 rows, uint32 columns, size_t *out_count) {
+  size_t rectangular;
+  size_t square;
+  size_t count;
+  NEXUS_PROGRAM_PRECONDITION(out_count != NULL, "%s", "workspace count output must not be NULL");
+  if (rows == 0 || columns == 0 || (size_t)rows > (size_t)-1 / columns) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  count       = rows < columns ? rows : columns;
+  rectangular = (size_t)rows * columns;
+  square      = count * count;
+  if (square > (size_t)-1 - rectangular || count > (size_t)-1 - rectangular - square) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  *out_count = rectangular + square + count;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_matrixnd_pseudoinverse_workspace_count_get(uint32 rows, uint32 columns, size_t *out_count) {
+  BMathStatus status;
+  size_t      needed;
+  size_t      count;
+  size_t      left;
+  size_t      right;
+  NEXUS_PROGRAM_PRECONDITION(out_count != NULL, "%s", "workspace count output must not be NULL");
+  status = blaze_matrixnd_svd_workspace_count_get(rows, columns, &needed);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  count = rows < columns ? rows : columns;
+  left  = count * rows;
+  right = count * columns;
+  if (left > (size_t)-1 - needed) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  needed += left;
+  if (right > (size_t)-1 - needed) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  needed += right;
+  if (count > (size_t)-1 - needed) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  *out_count = needed + count;
+  return BMS_SUCCESS;
+}
+
+/* Cyclic Jacobi kernels operate in the native scalar precision. */
+static real32 b_matrixnd_column_normf32(const real32 *matrix, uint32 rows, uint32 columns, uint32 column) {
+  uint32 row;
+  real32 norm;
+  norm = 0;
+  for (row = 0; row < rows; row++) {
+    norm = blaze_numerics_hypotf32(norm, matrix[((size_t)row * columns) + column]);
+  }
+  return norm;
+}
+
+static real32 b_matrixnd_column_correlationf32(const real32 *matrix, uint32 rows, uint32 columns, uint32 first, uint32 second, real32 first_norm,
+                                               real32 second_norm) {
+  uint32 row;
+  real32 sum;
+  real32 correction;
+  real32 term;
+  real32 next;
+  sum        = 0;
+  correction = 0;
+  if (first_norm == 0 || second_norm == 0) {
+    return 0;
+  }
+  for (row = 0; row < rows; row++) {
+    term       = ((matrix[((size_t)row * columns) + first] / first_norm) * (matrix[((size_t)row * columns) + second] / second_norm)) - correction;
+    next       = sum + term;
+    correction = (next - sum) - term;
+    sum        = next;
+  }
+  return sum;
+}
+
+static void b_matrixnd_columns_rotatef32(real32 *matrix, uint32 rows, uint32 columns, uint32 first, uint32 second, real32 cosine, real32 sine) {
+  uint32 row;
+  real32 left;
+  real32 right;
+  for (row = 0; row < rows; row++) {
+    left                                     = matrix[((size_t)row * columns) + first];
+    right                                    = matrix[((size_t)row * columns) + second];
+    matrix[((size_t)row * columns) + first]  = blaze_numerics_fmaf32(-sine, right, cosine * left);
+    matrix[((size_t)row * columns) + second] = blaze_numerics_fmaf32(sine, left, cosine * right);
+  }
+}
+
+/* Stable solution of the Jacobi angle, from scaled diagonal difference/cross. */
+static real32 b_matrixnd_jacobi_tangentf32(real32 difference, real32 cross) {
+  real32 twice;
+  if (difference == 0) {
+    return blaze_numerics_copysignf32(1, cross);
+  }
+  twice = 2 * cross;
+  return blaze_numerics_copysignf32(1, difference) * twice / (blaze_numerics_fabsf32(difference) + blaze_numerics_hypotf32(difference, twice));
+}
+
+BMathStatus blaze_matrixnd_eigen_symmetricf32(const BMatrixNdConstf32 *matrix, real32 symmetry_tolerance, real32 tolerance, uint32 maximum_sweeps,
+                                              real32 *eigenvalues, size_t eigenvalue_capacity, BMatrixNdf32 *eigenvectors, real32 *workspace,
+                                              size_t workspace_count, BMatrixSpectralResult *result) {
+  BMathStatus status;
+  size_t      input_span;
+  size_t      vector_span;
+  size_t      value_span;
+  size_t      work_span;
+  size_t      needed;
+  size_t      square;
+  uint32      dimension;
+  uint32      row;
+  uint32      column;
+  uint32      first;
+  uint32      second;
+  uint32      index;
+  uint32      selected;
+  uint32      sweeps;
+  real32     *working;
+  real32     *vectors;
+  real32      scale;
+  real32      residual;
+  real32      left;
+  real32      right;
+  real32      cross;
+  real32      local_scale;
+  real32      tangent;
+  real32      cosine;
+  real32      sine;
+  real32      value;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && eigenvalues != NULL && eigenvectors != NULL && workspace != NULL && result != NULL, "%s",
+                             "eigen descriptors and storage must not be NULL");
+  status = b_matrixnd_input_validatef32(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, &input_span);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  dimension = matrix->rows;
+  if (matrix->columns != dimension || eigenvectors->rows != dimension || eigenvectors->columns != dimension) {
+    return BMS_SHAPE_MISMATCH;
+  }
+  if (!blaze_numerics_is_finitef32(tolerance) || tolerance <= 0 || tolerance >= 1 || !blaze_numerics_is_finitef32(symmetry_tolerance) ||
+      symmetry_tolerance < 0 || symmetry_tolerance >= 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  status = blaze_matrixnd_eigen_symmetric_workspace_count_get(dimension, &needed);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  if (workspace_count < needed || eigenvalue_capacity < dimension) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+  if (!b_matrixnd_layout_validate(eigenvectors->elements, dimension, dimension, eigenvectors->row_stride, eigenvectors->capacity,
+                                  NEXUS_SIZEOF(real32), &vector_span) ||
+      !b_matrixnd_array_span_validate(eigenvalues, dimension, NEXUS_SIZEOF(real32), &value_span) ||
+      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real32), &work_span)) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, eigenvectors->elements, vector_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, eigenvalues, value_span) ||
+      b_matrixnd_ranges_overlap(eigenvalues, value_span, eigenvectors->elements, vector_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvalues, value_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvectors->elements, vector_span)) {
+    return BMS_OVERLAP;
+  }
+  scale = 0;
+  for (row = 0; row < dimension; row++) {
+    for (column = 0; column < dimension; column++) {
+      scale = blaze_numerics_fmaxf32(scale, blaze_numerics_fabsf32(matrix->elements[((size_t)row * matrix->row_stride) + column]));
+    }
+  }
+  for (row = 1; row < dimension; row++) {
+    for (column = 0; column < row; column++) {
+      left  = matrix->elements[((size_t)row * matrix->row_stride) + column];
+      right = matrix->elements[((size_t)column * matrix->row_stride) + row];
+      if ((symmetry_tolerance == 0 && left != right) ||
+          (scale != 0 && blaze_numerics_fabsf32((left / scale) - (right / scale)) > symmetry_tolerance)) {
+        return BMS_INVALID_ARGUMENT;
+      }
+    }
+  }
+  square  = (size_t)dimension * dimension;
+  working = workspace;
+  vectors = workspace + square;
+  for (row = 0; row < dimension; row++) {
+    for (column = 0; column < dimension; column++) {
+      working[((size_t)row * dimension) + column] = row >= column ? matrix->elements[((size_t)row * matrix->row_stride) + column]
+                                                                  : matrix->elements[((size_t)column * matrix->row_stride) + row];
+      vectors[((size_t)row * dimension) + column] = row == column ? 1 : 0;
+    }
+  }
+  sweeps = 0;
+  for (;;) {
+    residual = 0;
+    for (row = 0; row < dimension; row++) {
+      for (column = row + 1U; column < dimension; column++) {
+        residual = blaze_numerics_fmaxf32(residual, blaze_numerics_fabsf32(working[((size_t)row * dimension) + column]));
+      }
+    }
+    residual         = scale == 0 ? 0 : residual / scale;
+    result->sweeps   = sweeps;
+    result->residual = residual;
+    if (residual <= tolerance) {
+      break;
+    }
+    if (sweeps == maximum_sweeps) {
+      return BMS_LIMIT;
+    }
+    for (first = 0; first < dimension; first++) {
+      for (second = first + 1U; second < dimension; second++) {
+        cross = working[((size_t)first * dimension) + second];
+        if (cross == 0) {
+          continue;
+        }
+        left        = working[((size_t)first * dimension) + first];
+        right       = working[((size_t)second * dimension) + second];
+        local_scale = blaze_numerics_fmaxf32(blaze_numerics_fabsf32(cross),
+                                             blaze_numerics_fmaxf32(blaze_numerics_fabsf32(left), blaze_numerics_fabsf32(right)));
+        tangent     = b_matrixnd_jacobi_tangentf32((right / local_scale) - (left / local_scale), cross / local_scale);
+        cosine      = 1 / blaze_numerics_hypotf32(1, tangent);
+        sine        = tangent * cosine;
+        value       = blaze_numerics_fmaf32(-tangent, cross, left);
+        right       = blaze_numerics_fmaf32(tangent, cross, right);
+        if (!blaze_numerics_is_finitef32(value) || !blaze_numerics_is_finitef32(right)) {
+          return BMS_NONFINITE;
+        }
+        working[((size_t)first * dimension) + first]   = value;
+        working[((size_t)second * dimension) + second] = right;
+        working[((size_t)first * dimension) + second]  = 0;
+        working[((size_t)second * dimension) + first]  = 0;
+        for (index = 0; index < dimension; index++) {
+          if (index == first || index == second) {
+            continue;
+          }
+          left  = working[((size_t)index * dimension) + first];
+          right = working[((size_t)index * dimension) + second];
+          value = blaze_numerics_fmaf32(-sine, right, cosine * left);
+          right = blaze_numerics_fmaf32(sine, left, cosine * right);
+          if (!blaze_numerics_is_finitef32(value) || !blaze_numerics_is_finitef32(right)) {
+            return BMS_NONFINITE;
+          }
+          working[((size_t)index * dimension) + first]  = value;
+          working[((size_t)first * dimension) + index]  = value;
+          working[((size_t)index * dimension) + second] = right;
+          working[((size_t)second * dimension) + index] = right;
+        }
+        b_matrixnd_columns_rotatef32(vectors, dimension, dimension, first, second, cosine, sine);
+      }
+    }
+    sweeps++;
+  }
+  for (first = 0; first < dimension; first++) {
+    selected = first;
+    for (second = first + 1U; second < dimension; second++) {
+      if (working[((size_t)second * dimension) + second] < working[((size_t)selected * dimension) + selected]) {
+        selected = second;
+      }
+    }
+    value                                              = working[((size_t)selected * dimension) + selected];
+    working[((size_t)selected * dimension) + selected] = working[((size_t)first * dimension) + first];
+    working[((size_t)first * dimension) + first]       = value;
+    for (row = 0; row < dimension; row++) {
+      value                                         = vectors[((size_t)row * dimension) + selected];
+      vectors[((size_t)row * dimension) + selected] = vectors[((size_t)row * dimension) + first];
+      vectors[((size_t)row * dimension) + first]    = value;
+    }
+  }
+  for (row = 0; row < dimension; row++) {
+    eigenvalues[row] = working[((size_t)row * dimension) + row];
+    for (column = 0; column < dimension; column++) {
+      eigenvectors->elements[((size_t)row * eigenvectors->row_stride) + column] = vectors[((size_t)row * dimension) + column];
+    }
+  }
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolerance, uint32 maximum_sweeps, BMatrixNdf32 *left_vectors,
+                                  real32 *singular_values, size_t singular_capacity, BMatrixNdf32 *right_transpose, real32 *workspace,
+                                  size_t workspace_count, BMatrixSpectralResult *result) {
+  BMathStatus status;
+  size_t      input_span;
+  size_t      left_span;
+  size_t      right_span;
+  size_t      value_span;
+  size_t      work_span;
+  size_t      needed;
+  uint32      rows;
+  uint32      columns;
+  uint32      row;
+  uint32      column;
+  uint32      first;
+  uint32      second;
+  uint32      previous;
+  uint32      selected;
+  uint32      pass;
+  uint32      sweeps;
+  real32     *working;
+  real32     *vectors;
+  real32     *norms;
+  real32      residual;
+  real32      correlation;
+  real32      scale;
+  real32      left;
+  real32      right;
+  real32      cross;
+  real32      tangent;
+  real32      cosine;
+  real32      sine;
+  real32      value;
+  real32      norm;
+  real32      leverage;
+  real32      minimum;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && left_vectors != NULL && singular_values != NULL && right_transpose != NULL && workspace != NULL &&
+                                 result != NULL,
+                             "%s", "SVD descriptors and storage must not be NULL");
+  status = b_matrixnd_input_validatef32(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, &input_span);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  rows    = matrix->rows >= matrix->columns ? matrix->rows : matrix->columns;
+  columns = matrix->rows < matrix->columns ? matrix->rows : matrix->columns;
+  if (left_vectors->rows != matrix->rows || left_vectors->columns != columns || right_transpose->rows != columns ||
+      right_transpose->columns != matrix->columns) {
+    return BMS_SHAPE_MISMATCH;
+  }
+  if (!blaze_numerics_is_finitef32(tolerance) || tolerance <= 0 || tolerance >= 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  status = blaze_matrixnd_svd_workspace_count_get(matrix->rows, matrix->columns, &needed);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  if (workspace_count < needed || singular_capacity < columns) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+  if (!b_matrixnd_layout_validate(left_vectors->elements, left_vectors->rows, columns, left_vectors->row_stride, left_vectors->capacity,
+                                  NEXUS_SIZEOF(real32), &left_span) ||
+      !b_matrixnd_layout_validate(right_transpose->elements, columns, right_transpose->columns, right_transpose->row_stride,
+                                  right_transpose->capacity, NEXUS_SIZEOF(real32), &right_span) ||
+      !b_matrixnd_array_span_validate(singular_values, columns, NEXUS_SIZEOF(real32), &value_span) ||
+      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real32), &work_span)) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, left_vectors->elements, left_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, singular_values, value_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, right_transpose->elements, right_span) ||
+      b_matrixnd_ranges_overlap(left_vectors->elements, left_span, singular_values, value_span) ||
+      b_matrixnd_ranges_overlap(right_transpose->elements, right_span, singular_values, value_span) ||
+      b_matrixnd_ranges_overlap(left_vectors->elements, left_span, right_transpose->elements, right_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), left_vectors->elements, left_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), right_transpose->elements, right_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), singular_values, value_span)) {
+    return BMS_OVERLAP;
+  }
+  working = workspace;
+  vectors = working + ((size_t)rows * columns);
+  norms   = vectors + ((size_t)columns * columns);
+  for (row = 0; row < rows; row++) {
+    for (column = 0; column < columns; column++) {
+      working[((size_t)row * columns) + column] = matrix->rows >= matrix->columns ? matrix->elements[((size_t)row * matrix->row_stride) + column]
+                                                                                  : matrix->elements[((size_t)column * matrix->row_stride) + row];
+    }
+  }
+  for (row = 0; row < columns; row++) {
+    for (column = 0; column < columns; column++) {
+      vectors[((size_t)row * columns) + column] = row == column ? 1 : 0;
+    }
+    norms[row] = b_matrixnd_column_normf32(working, rows, columns, row);
+    if (!blaze_numerics_is_finitef32(norms[row])) {
+      return BMS_NONFINITE;
+    }
+  }
+  sweeps = 0;
+  for (;;) {
+    residual = 0;
+    for (first = 0; first < columns; first++) {
+      for (second = first + 1U; second < columns; second++) {
+        correlation = b_matrixnd_column_correlationf32(working, rows, columns, first, second, norms[first], norms[second]);
+        residual    = blaze_numerics_fmaxf32(residual, blaze_numerics_fabsf32(correlation));
+      }
+    }
+    result->sweeps   = sweeps;
+    result->residual = residual;
+    if (residual <= tolerance) {
+      break;
+    }
+    if (sweeps == maximum_sweeps) {
+      return BMS_LIMIT;
+    }
+    for (first = 0; first < columns; first++) {
+      for (second = first + 1U; second < columns; second++) {
+        correlation = b_matrixnd_column_correlationf32(working, rows, columns, first, second, norms[first], norms[second]);
+        if (blaze_numerics_fabsf32(correlation) <= tolerance) {
+          continue;
+        }
+        scale   = blaze_numerics_fmaxf32(norms[first], norms[second]);
+        left    = norms[first] / scale;
+        right   = norms[second] / scale;
+        cross   = correlation * left * right;
+        tangent = b_matrixnd_jacobi_tangentf32((right * right) - (left * left), cross);
+        if (cross == 0 || tangent == 0) {
+          return BMS_ROUNDOFF;
+        }
+        cosine = 1 / blaze_numerics_hypotf32(1, tangent);
+        sine   = tangent * cosine;
+        b_matrixnd_columns_rotatef32(working, rows, columns, first, second, cosine, sine);
+        b_matrixnd_columns_rotatef32(vectors, columns, columns, first, second, cosine, sine);
+        norms[first]  = b_matrixnd_column_normf32(working, rows, columns, first);
+        norms[second] = b_matrixnd_column_normf32(working, rows, columns, second);
+        if (!blaze_numerics_is_finitef32(norms[first]) || !blaze_numerics_is_finitef32(norms[second])) {
+          return BMS_NONFINITE;
+        }
+        /* Rotated subnormal columns have exhausted normal relative precision. */
+        for (previous = 0; previous < 2U; previous++) {
+          selected = previous == 0 ? first : second;
+          if (norms[selected] != 0 && norms[selected] < REAL32_MIN_VAL) {
+            norms[selected] = 0;
+            for (row = 0; row < rows; row++) {
+              working[((size_t)row * columns) + selected] = 0;
+            }
+          }
+        }
+      }
+    }
+    sweeps++;
+  }
+  for (first = 0; first < columns; first++) {
+    selected = first;
+    for (second = first + 1U; second < columns; second++) {
+      if (norms[second] > norms[selected]) {
+        selected = second;
+      }
+    }
+    value           = norms[selected];
+    norms[selected] = norms[first];
+    norms[first]    = value;
+    for (row = 0; row < rows; row++) {
+      value                                       = working[((size_t)row * columns) + selected];
+      working[((size_t)row * columns) + selected] = working[((size_t)row * columns) + first];
+      working[((size_t)row * columns) + first]    = value;
+    }
+    for (row = 0; row < columns; row++) {
+      value                                       = vectors[((size_t)row * columns) + selected];
+      vectors[((size_t)row * columns) + selected] = vectors[((size_t)row * columns) + first];
+      vectors[((size_t)row * columns) + first]    = value;
+    }
+  }
+  for (column = 0; column < columns; column++) {
+    if (norms[column] > 0) {
+      for (row = 0; row < rows; row++) {
+        working[((size_t)row * columns) + column] /= norms[column];
+      }
+      continue;
+    }
+    minimum  = (real32)columns;
+    selected = 0;
+    for (row = 0; row < rows; row++) {
+      leverage = 0;
+      for (previous = 0; previous < column; previous++) {
+        value    = working[((size_t)row * columns) + previous];
+        leverage = blaze_numerics_fmaf32(value, value, leverage);
+      }
+      if (leverage < minimum) {
+        minimum  = leverage;
+        selected = row;
+      }
+    }
+    for (row = 0; row < rows; row++) {
+      working[((size_t)row * columns) + column] = row == selected ? 1 : 0;
+    }
+    for (pass = 0; pass < 2U; pass++) {
+      for (previous = 0; previous < column; previous++) {
+        value = 0;
+        for (row = 0; row < rows; row++) {
+          value = blaze_numerics_fmaf32(working[((size_t)row * columns) + previous], working[((size_t)row * columns) + column], value);
+        }
+        for (row = 0; row < rows; row++) {
+          working[((size_t)row * columns) + column] =
+              blaze_numerics_fmaf32(-value, working[((size_t)row * columns) + previous], working[((size_t)row * columns) + column]);
+        }
+      }
+    }
+    norm = b_matrixnd_column_normf32(working, rows, columns, column);
+    if (norm == 0 || !blaze_numerics_is_finitef32(norm)) {
+      return BMS_ROUNDOFF;
+    }
+    for (row = 0; row < rows; row++) {
+      working[((size_t)row * columns) + column] /= norm;
+    }
+  }
+  for (row = 0; row < matrix->rows; row++) {
+    for (column = 0; column < columns; column++) {
+      left_vectors->elements[((size_t)row * left_vectors->row_stride) + column] =
+          matrix->rows >= matrix->columns ? working[((size_t)row * columns) + column] : vectors[((size_t)row * columns) + column];
+    }
+  }
+  for (row = 0; row < columns; row++) {
+    singular_values[row] = norms[row];
+    for (column = 0; column < matrix->columns; column++) {
+      right_transpose->elements[((size_t)row * right_transpose->row_stride) + column] =
+          matrix->rows >= matrix->columns ? vectors[((size_t)column * columns) + row] : working[((size_t)column * columns) + row];
+    }
+  }
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_matrixnd_pseudoinversef32(const BMatrixNdConstf32 *matrix, real32 relative_cutoff, real32 tolerance, uint32 maximum_sweeps,
+                                            BMatrixNdf32 *out, real32 *workspace, size_t workspace_count, BMatrixSpectralResult *result) {
+  BMathStatus  status;
+  size_t       input_span;
+  size_t       output_span;
+  size_t       work_span;
+  size_t       needed;
+  size_t       svd_workspace_count;
+  uint32       singular_capacity;
+  uint32       row;
+  uint32       column;
+  uint32       index;
+  int32        left_exponent;
+  int32        right_exponent;
+  int32        singular_exponent;
+  BMatrixNdf32 left_vectors;
+  BMatrixNdf32 right_transpose;
+  real32      *singular_values;
+  real32      *scratch;
+  real32       sum;
+  real32       correction;
+  real32       left;
+  real32       right;
+  real32       singular;
+  real32       term;
+  real32       next;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL && workspace != NULL && result != NULL, "%s", "pseudoinverse storage must not be NULL");
+  status = b_matrixnd_input_validatef32(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, &input_span);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  if (out->rows != matrix->columns || out->columns != matrix->rows) {
+    return BMS_SHAPE_MISMATCH;
+  }
+  if (!blaze_numerics_is_finitef32(relative_cutoff) || relative_cutoff < 0 || relative_cutoff >= 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  status = blaze_matrixnd_pseudoinverse_workspace_count_get(matrix->rows, matrix->columns, &needed);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  if (workspace_count < needed) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, NEXUS_SIZEOF(real32), &output_span) ||
+      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real32), &work_span)) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, out->elements, output_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out->elements, output_span)) {
+    return BMS_OVERLAP;
+  }
+  singular_capacity          = matrix->rows < matrix->columns ? matrix->rows : matrix->columns;
+  left_vectors.elements      = workspace;
+  left_vectors.rows          = matrix->rows;
+  left_vectors.columns       = singular_capacity;
+  left_vectors.row_stride    = singular_capacity;
+  left_vectors.capacity      = (size_t)matrix->rows * singular_capacity;
+  right_transpose.elements   = workspace + left_vectors.capacity;
+  right_transpose.rows       = singular_capacity;
+  right_transpose.columns    = matrix->columns;
+  right_transpose.row_stride = matrix->columns;
+  right_transpose.capacity   = (size_t)singular_capacity * matrix->columns;
+  singular_values            = right_transpose.elements + right_transpose.capacity;
+  scratch                    = singular_values + singular_capacity;
+  status                     = blaze_matrixnd_svd_workspace_count_get(matrix->rows, matrix->columns, &svd_workspace_count);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  status = blaze_matrixnd_svdf32(matrix, tolerance, maximum_sweeps, &left_vectors, singular_values, singular_capacity, &right_transpose, scratch,
+                                 svd_workspace_count, result);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  for (row = 0; row < out->rows; row++) {
+    for (column = 0; column < out->columns; column++) {
+      sum        = 0;
+      correction = 0;
+      for (index = 0; index < singular_capacity; index++) {
+        if (singular_values[index] == 0 || (relative_cutoff > 0 && singular_values[index] / singular_values[0] <= relative_cutoff)) {
+          continue;
+        }
+        left     = blaze_numerics_frexpf32(right_transpose.elements[((size_t)index * matrix->columns) + row], &left_exponent);
+        right    = blaze_numerics_frexpf32(left_vectors.elements[((size_t)column * singular_capacity) + index], &right_exponent);
+        singular = blaze_numerics_frexpf32(singular_values[index], &singular_exponent);
+        term     = blaze_numerics_ldexpf32((left * right) / singular, left_exponent + right_exponent - singular_exponent) - correction;
+        next     = sum + term;
+        if (!blaze_numerics_is_finitef32(next)) {
+          return BMS_NONFINITE;
+        }
+        correction = (next - sum) - term;
+        sum        = next;
+      }
+      scratch[((size_t)row * out->columns) + column] = sum;
+    }
+  }
+  for (row = 0; row < out->rows; row++) {
+    for (column = 0; column < out->columns; column++) {
+      out->elements[((size_t)row * out->row_stride) + column] = scratch[((size_t)row * out->columns) + column];
+    }
+  }
+  return BMS_SUCCESS;
+}
+
+/* Cyclic Jacobi kernels operate in the native scalar precision. */
+static real64 b_matrixnd_column_normf64(const real64 *matrix, uint32 rows, uint32 columns, uint32 column) {
+  uint32 row;
+  real64 norm;
+  norm = 0;
+  for (row = 0; row < rows; row++) {
+    norm = blaze_numerics_hypotf64(norm, matrix[((size_t)row * columns) + column]);
+  }
+  return norm;
+}
+
+static real64 b_matrixnd_column_correlationf64(const real64 *matrix, uint32 rows, uint32 columns, uint32 first, uint32 second, real64 first_norm,
+                                               real64 second_norm) {
+  uint32 row;
+  real64 sum;
+  real64 correction;
+  real64 term;
+  real64 next;
+  sum        = 0;
+  correction = 0;
+  if (first_norm == 0 || second_norm == 0) {
+    return 0;
+  }
+  for (row = 0; row < rows; row++) {
+    term       = ((matrix[((size_t)row * columns) + first] / first_norm) * (matrix[((size_t)row * columns) + second] / second_norm)) - correction;
+    next       = sum + term;
+    correction = (next - sum) - term;
+    sum        = next;
+  }
+  return sum;
+}
+
+static void b_matrixnd_columns_rotatef64(real64 *matrix, uint32 rows, uint32 columns, uint32 first, uint32 second, real64 cosine, real64 sine) {
+  uint32 row;
+  real64 left;
+  real64 right;
+  for (row = 0; row < rows; row++) {
+    left                                     = matrix[((size_t)row * columns) + first];
+    right                                    = matrix[((size_t)row * columns) + second];
+    matrix[((size_t)row * columns) + first]  = blaze_numerics_fmaf64(-sine, right, cosine * left);
+    matrix[((size_t)row * columns) + second] = blaze_numerics_fmaf64(sine, left, cosine * right);
+  }
+}
+
+/* Stable solution of the Jacobi angle, from scaled diagonal difference/cross. */
+static real64 b_matrixnd_jacobi_tangentf64(real64 difference, real64 cross) {
+  real64 twice;
+  if (difference == 0) {
+    return blaze_numerics_copysignf64(1, cross);
+  }
+  twice = 2 * cross;
+  return blaze_numerics_copysignf64(1, difference) * twice / (blaze_numerics_fabsf64(difference) + blaze_numerics_hypotf64(difference, twice));
+}
+
+BMathStatus blaze_matrixnd_eigen_symmetricf64(const BMatrixNdConstf64 *matrix, real64 symmetry_tolerance, real64 tolerance, uint32 maximum_sweeps,
+                                              real64 *eigenvalues, size_t eigenvalue_capacity, BMatrixNdf64 *eigenvectors, real64 *workspace,
+                                              size_t workspace_count, BMatrixSpectralResult *result) {
+  BMathStatus status;
+  size_t      input_span;
+  size_t      vector_span;
+  size_t      value_span;
+  size_t      work_span;
+  size_t      needed;
+  size_t      square;
+  uint32      dimension;
+  uint32      row;
+  uint32      column;
+  uint32      first;
+  uint32      second;
+  uint32      index;
+  uint32      selected;
+  uint32      sweeps;
+  real64     *working;
+  real64     *vectors;
+  real64      scale;
+  real64      residual;
+  real64      left;
+  real64      right;
+  real64      cross;
+  real64      local_scale;
+  real64      tangent;
+  real64      cosine;
+  real64      sine;
+  real64      value;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && eigenvalues != NULL && eigenvectors != NULL && workspace != NULL && result != NULL, "%s",
+                             "eigen descriptors and storage must not be NULL");
+  status = b_matrixnd_input_validatef64(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, &input_span);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  dimension = matrix->rows;
+  if (matrix->columns != dimension || eigenvectors->rows != dimension || eigenvectors->columns != dimension) {
+    return BMS_SHAPE_MISMATCH;
+  }
+  if (!blaze_numerics_is_finitef64(tolerance) || tolerance <= 0 || tolerance >= 1 || !blaze_numerics_is_finitef64(symmetry_tolerance) ||
+      symmetry_tolerance < 0 || symmetry_tolerance >= 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  status = blaze_matrixnd_eigen_symmetric_workspace_count_get(dimension, &needed);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  if (workspace_count < needed || eigenvalue_capacity < dimension) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+  if (!b_matrixnd_layout_validate(eigenvectors->elements, dimension, dimension, eigenvectors->row_stride, eigenvectors->capacity,
+                                  NEXUS_SIZEOF(real64), &vector_span) ||
+      !b_matrixnd_array_span_validate(eigenvalues, dimension, NEXUS_SIZEOF(real64), &value_span) ||
+      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real64), &work_span)) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, eigenvectors->elements, vector_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, eigenvalues, value_span) ||
+      b_matrixnd_ranges_overlap(eigenvalues, value_span, eigenvectors->elements, vector_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvalues, value_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvectors->elements, vector_span)) {
+    return BMS_OVERLAP;
+  }
+  scale = 0;
+  for (row = 0; row < dimension; row++) {
+    for (column = 0; column < dimension; column++) {
+      scale = blaze_numerics_fmaxf64(scale, blaze_numerics_fabsf64(matrix->elements[((size_t)row * matrix->row_stride) + column]));
+    }
+  }
+  for (row = 1; row < dimension; row++) {
+    for (column = 0; column < row; column++) {
+      left  = matrix->elements[((size_t)row * matrix->row_stride) + column];
+      right = matrix->elements[((size_t)column * matrix->row_stride) + row];
+      if ((symmetry_tolerance == 0 && left != right) ||
+          (scale != 0 && blaze_numerics_fabsf64((left / scale) - (right / scale)) > symmetry_tolerance)) {
+        return BMS_INVALID_ARGUMENT;
+      }
+    }
+  }
+  square  = (size_t)dimension * dimension;
+  working = workspace;
+  vectors = workspace + square;
+  for (row = 0; row < dimension; row++) {
+    for (column = 0; column < dimension; column++) {
+      working[((size_t)row * dimension) + column] = row >= column ? matrix->elements[((size_t)row * matrix->row_stride) + column]
+                                                                  : matrix->elements[((size_t)column * matrix->row_stride) + row];
+      vectors[((size_t)row * dimension) + column] = row == column ? 1 : 0;
+    }
+  }
+  sweeps = 0;
+  for (;;) {
+    residual = 0;
+    for (row = 0; row < dimension; row++) {
+      for (column = row + 1U; column < dimension; column++) {
+        residual = blaze_numerics_fmaxf64(residual, blaze_numerics_fabsf64(working[((size_t)row * dimension) + column]));
+      }
+    }
+    residual         = scale == 0 ? 0 : residual / scale;
+    result->sweeps   = sweeps;
+    result->residual = residual;
+    if (residual <= tolerance) {
+      break;
+    }
+    if (sweeps == maximum_sweeps) {
+      return BMS_LIMIT;
+    }
+    for (first = 0; first < dimension; first++) {
+      for (second = first + 1U; second < dimension; second++) {
+        cross = working[((size_t)first * dimension) + second];
+        if (cross == 0) {
+          continue;
+        }
+        left        = working[((size_t)first * dimension) + first];
+        right       = working[((size_t)second * dimension) + second];
+        local_scale = blaze_numerics_fmaxf64(blaze_numerics_fabsf64(cross),
+                                             blaze_numerics_fmaxf64(blaze_numerics_fabsf64(left), blaze_numerics_fabsf64(right)));
+        tangent     = b_matrixnd_jacobi_tangentf64((right / local_scale) - (left / local_scale), cross / local_scale);
+        cosine      = 1 / blaze_numerics_hypotf64(1, tangent);
+        sine        = tangent * cosine;
+        value       = blaze_numerics_fmaf64(-tangent, cross, left);
+        right       = blaze_numerics_fmaf64(tangent, cross, right);
+        if (!blaze_numerics_is_finitef64(value) || !blaze_numerics_is_finitef64(right)) {
+          return BMS_NONFINITE;
+        }
+        working[((size_t)first * dimension) + first]   = value;
+        working[((size_t)second * dimension) + second] = right;
+        working[((size_t)first * dimension) + second]  = 0;
+        working[((size_t)second * dimension) + first]  = 0;
+        for (index = 0; index < dimension; index++) {
+          if (index == first || index == second) {
+            continue;
+          }
+          left  = working[((size_t)index * dimension) + first];
+          right = working[((size_t)index * dimension) + second];
+          value = blaze_numerics_fmaf64(-sine, right, cosine * left);
+          right = blaze_numerics_fmaf64(sine, left, cosine * right);
+          if (!blaze_numerics_is_finitef64(value) || !blaze_numerics_is_finitef64(right)) {
+            return BMS_NONFINITE;
+          }
+          working[((size_t)index * dimension) + first]  = value;
+          working[((size_t)first * dimension) + index]  = value;
+          working[((size_t)index * dimension) + second] = right;
+          working[((size_t)second * dimension) + index] = right;
+        }
+        b_matrixnd_columns_rotatef64(vectors, dimension, dimension, first, second, cosine, sine);
+      }
+    }
+    sweeps++;
+  }
+  for (first = 0; first < dimension; first++) {
+    selected = first;
+    for (second = first + 1U; second < dimension; second++) {
+      if (working[((size_t)second * dimension) + second] < working[((size_t)selected * dimension) + selected]) {
+        selected = second;
+      }
+    }
+    value                                              = working[((size_t)selected * dimension) + selected];
+    working[((size_t)selected * dimension) + selected] = working[((size_t)first * dimension) + first];
+    working[((size_t)first * dimension) + first]       = value;
+    for (row = 0; row < dimension; row++) {
+      value                                         = vectors[((size_t)row * dimension) + selected];
+      vectors[((size_t)row * dimension) + selected] = vectors[((size_t)row * dimension) + first];
+      vectors[((size_t)row * dimension) + first]    = value;
+    }
+  }
+  for (row = 0; row < dimension; row++) {
+    eigenvalues[row] = working[((size_t)row * dimension) + row];
+    for (column = 0; column < dimension; column++) {
+      eigenvectors->elements[((size_t)row * eigenvectors->row_stride) + column] = vectors[((size_t)row * dimension) + column];
+    }
+  }
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolerance, uint32 maximum_sweeps, BMatrixNdf64 *left_vectors,
+                                  real64 *singular_values, size_t singular_capacity, BMatrixNdf64 *right_transpose, real64 *workspace,
+                                  size_t workspace_count, BMatrixSpectralResult *result) {
+  BMathStatus status;
+  size_t      input_span;
+  size_t      left_span;
+  size_t      right_span;
+  size_t      value_span;
+  size_t      work_span;
+  size_t      needed;
+  uint32      rows;
+  uint32      columns;
+  uint32      row;
+  uint32      column;
+  uint32      first;
+  uint32      second;
+  uint32      previous;
+  uint32      selected;
+  uint32      pass;
+  uint32      sweeps;
+  real64     *working;
+  real64     *vectors;
+  real64     *norms;
+  real64      residual;
+  real64      correlation;
+  real64      scale;
+  real64      left;
+  real64      right;
+  real64      cross;
+  real64      tangent;
+  real64      cosine;
+  real64      sine;
+  real64      value;
+  real64      norm;
+  real64      leverage;
+  real64      minimum;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && left_vectors != NULL && singular_values != NULL && right_transpose != NULL && workspace != NULL &&
+                                 result != NULL,
+                             "%s", "SVD descriptors and storage must not be NULL");
+  status = b_matrixnd_input_validatef64(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, &input_span);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  rows    = matrix->rows >= matrix->columns ? matrix->rows : matrix->columns;
+  columns = matrix->rows < matrix->columns ? matrix->rows : matrix->columns;
+  if (left_vectors->rows != matrix->rows || left_vectors->columns != columns || right_transpose->rows != columns ||
+      right_transpose->columns != matrix->columns) {
+    return BMS_SHAPE_MISMATCH;
+  }
+  if (!blaze_numerics_is_finitef64(tolerance) || tolerance <= 0 || tolerance >= 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  status = blaze_matrixnd_svd_workspace_count_get(matrix->rows, matrix->columns, &needed);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  if (workspace_count < needed || singular_capacity < columns) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+  if (!b_matrixnd_layout_validate(left_vectors->elements, left_vectors->rows, columns, left_vectors->row_stride, left_vectors->capacity,
+                                  NEXUS_SIZEOF(real64), &left_span) ||
+      !b_matrixnd_layout_validate(right_transpose->elements, columns, right_transpose->columns, right_transpose->row_stride,
+                                  right_transpose->capacity, NEXUS_SIZEOF(real64), &right_span) ||
+      !b_matrixnd_array_span_validate(singular_values, columns, NEXUS_SIZEOF(real64), &value_span) ||
+      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real64), &work_span)) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, left_vectors->elements, left_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, singular_values, value_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, right_transpose->elements, right_span) ||
+      b_matrixnd_ranges_overlap(left_vectors->elements, left_span, singular_values, value_span) ||
+      b_matrixnd_ranges_overlap(right_transpose->elements, right_span, singular_values, value_span) ||
+      b_matrixnd_ranges_overlap(left_vectors->elements, left_span, right_transpose->elements, right_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), left_vectors->elements, left_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), right_transpose->elements, right_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), singular_values, value_span)) {
+    return BMS_OVERLAP;
+  }
+  working = workspace;
+  vectors = working + ((size_t)rows * columns);
+  norms   = vectors + ((size_t)columns * columns);
+  for (row = 0; row < rows; row++) {
+    for (column = 0; column < columns; column++) {
+      working[((size_t)row * columns) + column] = matrix->rows >= matrix->columns ? matrix->elements[((size_t)row * matrix->row_stride) + column]
+                                                                                  : matrix->elements[((size_t)column * matrix->row_stride) + row];
+    }
+  }
+  for (row = 0; row < columns; row++) {
+    for (column = 0; column < columns; column++) {
+      vectors[((size_t)row * columns) + column] = row == column ? 1 : 0;
+    }
+    norms[row] = b_matrixnd_column_normf64(working, rows, columns, row);
+    if (!blaze_numerics_is_finitef64(norms[row])) {
+      return BMS_NONFINITE;
+    }
+  }
+  sweeps = 0;
+  for (;;) {
+    residual = 0;
+    for (first = 0; first < columns; first++) {
+      for (second = first + 1U; second < columns; second++) {
+        correlation = b_matrixnd_column_correlationf64(working, rows, columns, first, second, norms[first], norms[second]);
+        residual    = blaze_numerics_fmaxf64(residual, blaze_numerics_fabsf64(correlation));
+      }
+    }
+    result->sweeps   = sweeps;
+    result->residual = residual;
+    if (residual <= tolerance) {
+      break;
+    }
+    if (sweeps == maximum_sweeps) {
+      return BMS_LIMIT;
+    }
+    for (first = 0; first < columns; first++) {
+      for (second = first + 1U; second < columns; second++) {
+        correlation = b_matrixnd_column_correlationf64(working, rows, columns, first, second, norms[first], norms[second]);
+        if (blaze_numerics_fabsf64(correlation) <= tolerance) {
+          continue;
+        }
+        scale   = blaze_numerics_fmaxf64(norms[first], norms[second]);
+        left    = norms[first] / scale;
+        right   = norms[second] / scale;
+        cross   = correlation * left * right;
+        tangent = b_matrixnd_jacobi_tangentf64((right * right) - (left * left), cross);
+        if (cross == 0 || tangent == 0) {
+          return BMS_ROUNDOFF;
+        }
+        cosine = 1 / blaze_numerics_hypotf64(1, tangent);
+        sine   = tangent * cosine;
+        b_matrixnd_columns_rotatef64(working, rows, columns, first, second, cosine, sine);
+        b_matrixnd_columns_rotatef64(vectors, columns, columns, first, second, cosine, sine);
+        norms[first]  = b_matrixnd_column_normf64(working, rows, columns, first);
+        norms[second] = b_matrixnd_column_normf64(working, rows, columns, second);
+        if (!blaze_numerics_is_finitef64(norms[first]) || !blaze_numerics_is_finitef64(norms[second])) {
+          return BMS_NONFINITE;
+        }
+        /* Rotated subnormal columns have exhausted normal relative precision. */
+        for (previous = 0; previous < 2U; previous++) {
+          selected = previous == 0 ? first : second;
+          if (norms[selected] != 0 && norms[selected] < REAL64_MIN_VAL) {
+            norms[selected] = 0;
+            for (row = 0; row < rows; row++) {
+              working[((size_t)row * columns) + selected] = 0;
+            }
+          }
+        }
+      }
+    }
+    sweeps++;
+  }
+  for (first = 0; first < columns; first++) {
+    selected = first;
+    for (second = first + 1U; second < columns; second++) {
+      if (norms[second] > norms[selected]) {
+        selected = second;
+      }
+    }
+    value           = norms[selected];
+    norms[selected] = norms[first];
+    norms[first]    = value;
+    for (row = 0; row < rows; row++) {
+      value                                       = working[((size_t)row * columns) + selected];
+      working[((size_t)row * columns) + selected] = working[((size_t)row * columns) + first];
+      working[((size_t)row * columns) + first]    = value;
+    }
+    for (row = 0; row < columns; row++) {
+      value                                       = vectors[((size_t)row * columns) + selected];
+      vectors[((size_t)row * columns) + selected] = vectors[((size_t)row * columns) + first];
+      vectors[((size_t)row * columns) + first]    = value;
+    }
+  }
+  for (column = 0; column < columns; column++) {
+    if (norms[column] > 0) {
+      for (row = 0; row < rows; row++) {
+        working[((size_t)row * columns) + column] /= norms[column];
+      }
+      continue;
+    }
+    minimum  = (real64)columns;
+    selected = 0;
+    for (row = 0; row < rows; row++) {
+      leverage = 0;
+      for (previous = 0; previous < column; previous++) {
+        value    = working[((size_t)row * columns) + previous];
+        leverage = blaze_numerics_fmaf64(value, value, leverage);
+      }
+      if (leverage < minimum) {
+        minimum  = leverage;
+        selected = row;
+      }
+    }
+    for (row = 0; row < rows; row++) {
+      working[((size_t)row * columns) + column] = row == selected ? 1 : 0;
+    }
+    for (pass = 0; pass < 2U; pass++) {
+      for (previous = 0; previous < column; previous++) {
+        value = 0;
+        for (row = 0; row < rows; row++) {
+          value = blaze_numerics_fmaf64(working[((size_t)row * columns) + previous], working[((size_t)row * columns) + column], value);
+        }
+        for (row = 0; row < rows; row++) {
+          working[((size_t)row * columns) + column] =
+              blaze_numerics_fmaf64(-value, working[((size_t)row * columns) + previous], working[((size_t)row * columns) + column]);
+        }
+      }
+    }
+    norm = b_matrixnd_column_normf64(working, rows, columns, column);
+    if (norm == 0 || !blaze_numerics_is_finitef64(norm)) {
+      return BMS_ROUNDOFF;
+    }
+    for (row = 0; row < rows; row++) {
+      working[((size_t)row * columns) + column] /= norm;
+    }
+  }
+  for (row = 0; row < matrix->rows; row++) {
+    for (column = 0; column < columns; column++) {
+      left_vectors->elements[((size_t)row * left_vectors->row_stride) + column] =
+          matrix->rows >= matrix->columns ? working[((size_t)row * columns) + column] : vectors[((size_t)row * columns) + column];
+    }
+  }
+  for (row = 0; row < columns; row++) {
+    singular_values[row] = norms[row];
+    for (column = 0; column < matrix->columns; column++) {
+      right_transpose->elements[((size_t)row * right_transpose->row_stride) + column] =
+          matrix->rows >= matrix->columns ? vectors[((size_t)column * columns) + row] : working[((size_t)column * columns) + row];
+    }
+  }
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_matrixnd_pseudoinversef64(const BMatrixNdConstf64 *matrix, real64 relative_cutoff, real64 tolerance, uint32 maximum_sweeps,
+                                            BMatrixNdf64 *out, real64 *workspace, size_t workspace_count, BMatrixSpectralResult *result) {
+  BMathStatus  status;
+  size_t       input_span;
+  size_t       output_span;
+  size_t       work_span;
+  size_t       needed;
+  size_t       svd_workspace_count;
+  uint32       singular_capacity;
+  uint32       row;
+  uint32       column;
+  uint32       index;
+  int32        left_exponent;
+  int32        right_exponent;
+  int32        singular_exponent;
+  BMatrixNdf64 left_vectors;
+  BMatrixNdf64 right_transpose;
+  real64      *singular_values;
+  real64      *scratch;
+  real64       sum;
+  real64       correction;
+  real64       left;
+  real64       right;
+  real64       singular;
+  real64       term;
+  real64       next;
+
+  NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL && workspace != NULL && result != NULL, "%s", "pseudoinverse storage must not be NULL");
+  status = b_matrixnd_input_validatef64(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, &input_span);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  if (out->rows != matrix->columns || out->columns != matrix->rows) {
+    return BMS_SHAPE_MISMATCH;
+  }
+  if (!blaze_numerics_is_finitef64(relative_cutoff) || relative_cutoff < 0 || relative_cutoff >= 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  status = blaze_matrixnd_pseudoinverse_workspace_count_get(matrix->rows, matrix->columns, &needed);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  if (workspace_count < needed) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, NEXUS_SIZEOF(real64), &output_span) ||
+      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real64), &work_span)) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(workspace, work_span, out->elements, output_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out->elements, output_span)) {
+    return BMS_OVERLAP;
+  }
+  singular_capacity          = matrix->rows < matrix->columns ? matrix->rows : matrix->columns;
+  left_vectors.elements      = workspace;
+  left_vectors.rows          = matrix->rows;
+  left_vectors.columns       = singular_capacity;
+  left_vectors.row_stride    = singular_capacity;
+  left_vectors.capacity      = (size_t)matrix->rows * singular_capacity;
+  right_transpose.elements   = workspace + left_vectors.capacity;
+  right_transpose.rows       = singular_capacity;
+  right_transpose.columns    = matrix->columns;
+  right_transpose.row_stride = matrix->columns;
+  right_transpose.capacity   = (size_t)singular_capacity * matrix->columns;
+  singular_values            = right_transpose.elements + right_transpose.capacity;
+  scratch                    = singular_values + singular_capacity;
+  status                     = blaze_matrixnd_svd_workspace_count_get(matrix->rows, matrix->columns, &svd_workspace_count);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  status = blaze_matrixnd_svdf64(matrix, tolerance, maximum_sweeps, &left_vectors, singular_values, singular_capacity, &right_transpose, scratch,
+                                 svd_workspace_count, result);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  for (row = 0; row < out->rows; row++) {
+    for (column = 0; column < out->columns; column++) {
+      sum        = 0;
+      correction = 0;
+      for (index = 0; index < singular_capacity; index++) {
+        if (singular_values[index] == 0 || (relative_cutoff > 0 && singular_values[index] / singular_values[0] <= relative_cutoff)) {
+          continue;
+        }
+        left     = blaze_numerics_frexpf64(right_transpose.elements[((size_t)index * matrix->columns) + row], &left_exponent);
+        right    = blaze_numerics_frexpf64(left_vectors.elements[((size_t)column * singular_capacity) + index], &right_exponent);
+        singular = blaze_numerics_frexpf64(singular_values[index], &singular_exponent);
+        term     = blaze_numerics_ldexpf64((left * right) / singular, left_exponent + right_exponent - singular_exponent) - correction;
+        next     = sum + term;
+        if (!blaze_numerics_is_finitef64(next)) {
+          return BMS_NONFINITE;
+        }
+        correction = (next - sum) - term;
+        sum        = next;
+      }
+      scratch[((size_t)row * out->columns) + column] = sum;
+    }
+  }
+  for (row = 0; row < out->rows; row++) {
+    for (column = 0; column < out->columns; column++) {
+      out->elements[((size_t)row * out->row_stride) + column] = scratch[((size_t)row * out->columns) + column];
+    }
+  }
+  return BMS_SUCCESS;
+}

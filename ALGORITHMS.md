@@ -33,6 +33,9 @@ validation references. Planned work is listed separately at the end.
 | Streaming/mergeable descriptive moments | `blaze_statistics_moments_*` | Online mean, variance/deviation, skewness, kurtosis; combine independent shards | Owned real64 state; explicit maximum order and bias/denominator conventions; atomic updates |
 | Buffer mean and order statistics | `blaze_statistics_mean*`, `_quantiles*`, `_median*`, `_mode*` | Numerical summaries, empirical percentiles, exact-value frequencies | real64 output/accumulation for either input precision; type-7 quantiles; finite inputs only |
 | Covariance and correlation | `blaze_statistics_covariance*` | Covariance factors, Gaussian estimation, PCA inputs, variable relationships | Rows are observations; real64 symmetric output and means; explicit ddof; constant correlations rejected |
+| Log-domain normalization | `blaze_numerics_log_sum_exp*` | Likelihood sums, mixture responsibilities, stable normalizers | Max shift and compensated sum; explicit empty/infinity/NaN semantics |
+| Regularized gamma/beta functions | `blaze_numerics_gamma_regularized*`, `_beta_regularized*` | Distribution CDFs, incomplete-integral probabilities, inference | Explicit recurrence tolerance/budget; diagnostics are not certified errors; complement tail can lose relative accuracy |
+| Stable scalar log kernels | `blaze_numerics_log_beta*`, `_log1p_minus_x*` | Beta normalizers and cancellation-sensitive likelihood terms | Positive beta shapes; bounded Taylor kernel near zero; native exponent-range limits |
 | Polynomial evaluation and algebraic derivatives/integrals | `blaze_polynomial_*` | A polynomial is already available as coefficients | Coefficients are in ascending powers; Horner arithmetic can still suffer cancellation |
 | Derivatives of callback functions | `blaze_calculus_differentiate*` | First/second numerical derivatives without a symbolic expression | Smoothness and step size matter; Richardson estimates are not certificates |
 | Finite-interval integration | `blaze_calculus_integrate*` | Adaptive numerical integrals of callbacks | Embedded Gauss–Kronrod 7/15; split known discontinuities/narrow features; explicit budget and workspace |
@@ -385,6 +388,54 @@ Validation: `b_statistics_tests.c` builds in both configurable precisions;
 `tests/statistics_reference.py` checks actual calls against NumPy/SciPy, analytical
 moments, merge partitions, exact count overflow, extrema, quantiles/mode ties,
 covariance/correlation, padded views, extreme endpoints, and failure outputs.
+
+## Special functions and log-domain arithmetic
+
+`log_sum_exp` computes log(sum(exp(x_i))) by subtracting the maximum and
+compensating the positive sum. Use it for likelihood mixtures and normalization
+when direct exponentiation would overflow or underflow. Negative infinity is a
+zero term; empty/all-negative-infinity inputs return negative infinity. Positive
+infinity returns positive infinity after checking every input for NaN. NaN is a
+failure. These extended-real successes are intentional. Work is O(n), scratch
+O(1), with no allocation. The shared infinity constants and NaN classifiers
+live in Blaze numerics rather than being repeated in consumers.
+
+`log_beta` computes log(B(a,b)) for positive shapes without forming gamma
+products or subtracting huge lgamma values. Recurrences shift small shapes to
+at least eight; log-ratio Stirling arithmetic then handles the normalizer.
+`log1p_minus_x` evaluates log(1+x)-x using a bounded Taylor series near zero,
+avoiding cancellation in gamma log-prefactors. Its result may round to zero
+when the true quadratic term is below the floating range.
+
+`gamma_regularized` returns P(a,x)=gamma(a,x)/Gamma(a) and its upper complement.
+It selects a lower positive series when x-a<1 and a modified Lentz upper
+continued fraction otherwise. Near x=a the log-prefactor uses the stable
+log1p-minus-x kernel and a Stirling correction. `beta_regularized` returns
+I_x(a,b)=B_x(a,b)/B(a,b) and its complement, using symmetry and modified Lentz
+iteration with log-beta normalization. Both have exact domain endpoints,
+explicit native f32/f64 arithmetic, caller tolerance/budgets, O(budget) time,
+and O(1) scratch. No numerical loop allocates.
+
+Recurrence update diagnostics are not probability error certificates. The
+complementary probability is formed by subtraction and can lose relative
+accuracy near zero; large-shape beta prefactors can suffer cancellation.
+Very large shapes may exhaust the budget or native arithmetic range; a uniform
+asymptotic backend is not part of this initial implementation. Probability
+outputs commit together only on success. A limit, unrepresentable arithmetic,
+or excessive departure from probability bounds is an explicit failure, and
+the last recurrence diagnostics remain available. No silent convergence is
+inferred from a loop ending.
+
+Background: [DLMF Stirling expansion](https://dlmf.nist.gov/5.11),
+[incomplete gamma continued fractions](https://dlmf.nist.gov/8.9),
+[incomplete beta](https://dlmf.nist.gov/8.17),
+[computational methods and limitations](https://dlmf.nist.gov/8.25), and
+[SciPy log-sum-exp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.logsumexp.html).
+Validation: `b_numerics_special_tests.c` builds in both configurable precisions;
+`tests/numerics_special_reference.py` compares actual exported calls with SciPy
+and mpmath, including analytical endpoints, complement identities, extreme
+log-beta shapes, cancellation-sensitive logarithms, extended reals, and
+transactional failure outputs.
 
 ## Further computational batches — not implemented yet
 

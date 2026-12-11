@@ -1004,3 +1004,6 @@ for storage, use cases, convergence assumptions, and verified residuals.
 Mergeable moments, empirical quantiles/modes, and covariance/correlation are
 available under `blaze_statistics_*`; their conventions and numerical limits
 are recorded in the [statistics guide](ALGORITHMS.md#descriptive-and-streaming-statistics).
+
+Bounded regularized gamma/beta evaluations and stable log-domain arithmetic
+are documented in the [special-function guide](ALGORITHMS.md#special-functions-and-log-domain-arithmetic).

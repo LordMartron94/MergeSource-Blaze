@@ -1016,3 +1016,10 @@ external-RNG sampling. Numerical and iteration failures are explicit; successful
 evaluation and sampling allocate nothing. See
 [the distribution guide](ALGORITHMS.md#continuous-scalar-probability-models) for
 parameter conventions, use cases, complexity, references, and numerical limits.
+
+The same scalar API also supplies Bernoulli, binomial, Poisson, geometric, and
+negative-binomial count laws. Geometric/negative-binomial count failures from
+zero; all scalar count outputs are exact integers through 2^53-1. Near unresolved
+CDF jumps, quantile inversion reports ROUNDOFF. See
+[discrete probability models](ALGORITHMS.md#discrete-scalar-probability-models)
+for conventions, bounded samplers, and validation.

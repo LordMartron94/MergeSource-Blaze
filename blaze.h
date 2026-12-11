@@ -21161,9 +21161,9 @@ Description:
   built from it. A NaN argument yields NaN. Accuracy is a few ulps.
 */
 static NEXUS_MAYBE_UNUSED f_real blaze_numerics_bessel_i0(f_real x) {
-  f_real    quarter_square;
-  f_real    term;
-  f_real    sum;
+  f_real quarter_square;
+  f_real term;
+  f_real sum;
   uint32 order;
 
   quarter_square = (x * x) / (f_real)4;
@@ -21218,9 +21218,9 @@ Description:
   built from it. A NaN argument yields NaN. Accuracy is a few ulps.
 */
 static NEXUS_MAYBE_UNUSED real32 blaze_numerics_bessel_i0f32(real32 x) {
-  real32    quarter_square;
-  real32    term;
-  real32    sum;
+  real32 quarter_square;
+  real32 term;
+  real32 sum;
   uint32 order;
 
   quarter_square = (x * x) / (real32)4;
@@ -21275,9 +21275,9 @@ Description:
   built from it. A NaN argument yields NaN. Accuracy is a few ulps.
 */
 static NEXUS_MAYBE_UNUSED real64 blaze_numerics_bessel_i0f64(real64 x) {
-  real64    quarter_square;
-  real64    term;
-  real64    sum;
+  real64 quarter_square;
+  real64 term;
+  real64 sum;
   uint32 order;
 
   quarter_square = (x * x) / (real64)4;
@@ -24723,7 +24723,6 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_covarianc
 #endif
 }
 
-
 /* -------------------------------------------------------------------------- */
 /* BOUNDED SPECIAL FUNCTIONS AND LOG-DOMAIN ARITHMETIC                           */
 /* -------------------------------------------------------------------------- */
@@ -26880,15 +26879,30 @@ typedef enum BProbabilityDistributionKind {
   BPD_WEIBULL,
   BPD_LAPLACE,
   BPD_LOGISTIC,
+  BPD_BERNOULLI,
+  BPD_BINOMIAL,
+  BPD_POISSON,
+  BPD_GEOMETRIC,
+  BPD_NEGATIVE_BINOMIAL,
   BPD_KIND_COUNT
 } BProbabilityDistributionKind;
 
 /*
+Summary: largest count supported exactly by scalar real64 probability outputs.
+*/
+#define BLAZE_PROBABILITY_COUNT_MAX_F64 9007199254740991.0
+
+/*
 Summary: scalar distribution parameters, copied into an owned validated model.
 Description: all real parameters must be finite. Shapes/scales/deviations/rates
-  are positive; uniform requires minimum<maximum. Location parameters are
-  unrestricted finite values. All models in this batch are continuous; discrete
-  laws are added separately without changing the model ownership boundary.
+  are positive except Poisson permits rate zero. Uniform requires minimum<maximum.
+  Location parameters are
+  unrestricted finite values. Bernoulli/binomial probabilities are in [0,1];
+  geometric/negative-binomial probabilities are in (0,1]. Geometric and negative
+  binomial count failures starting at zero. Negative-binomial successes is a
+  positive real shape (an integer gives failures before that many successes).
+  Binomial trials, Poisson rate, and negative-binomial shape cannot exceed
+  BLAZE_PROBABILITY_COUNT_MAX_F64, the exact integer scalar range.
 Ownership: no owned pointers; configuration and detached snapshot only.
 */
 typedef struct BProbabilityDistributionDescriptor {
@@ -26945,6 +26959,23 @@ typedef struct BProbabilityDistributionDescriptor {
       real64 location;
       real64 scale;
     } logistic;
+    struct {
+      real64 probability;
+    } bernoulli;
+    struct {
+      uint64 trials;
+      real64 probability;
+    } binomial;
+    struct {
+      real64 rate;
+    } poisson;
+    struct {
+      real64 probability;
+    } geometric;
+    struct {
+      real64 successes;
+      real64 probability;
+    } negative_binomial;
   } parameters;
 } BProbabilityDistributionDescriptor;
 
@@ -26973,6 +27004,8 @@ Summary: compute a scalar density/mass or its natural logarithm.
 Description: outside support the density is zero. Log zero is negative infinity. Mathematically singular endpoint densities can
   return positive infinity. Finite-density overflow is an explicit failure;
   log-density is preferable for likelihood work. NaN observations are rejected.
+  Discrete mass is zero for negative/noninteger values. Unbounded discrete laws
+  reject finite integer arguments above COUNT_MAX_F64 with ROUNDOFF.
 Returns: SUCCESS, NONFINITE, or ROUNDOFF; scalar output commits on success.
   NULL pointers assert. No allocation; reentrant for independent outputs.
 Complexity: O(1), excluding fixed-cost libm primitives.
@@ -26983,7 +27016,8 @@ extern NEXUS_NODISCARD BMathStatus blaze_probability_distribution_density(const 
 /*
 Summary: compute F(x)=P(X<=x) and P(X>x), with explicit recurrence limits.
 Description: continuous endpoints and +/-infinity use their limiting values;
-  Tolerance in (0,1) controls special-function
+  Discrete observations are floored; finite counts above COUNT_MAX_F64 return
+  ROUNDOFF except known finite/degenerate supports. Tolerance in (0,1) controls special-function
   updates, not a certified probability error. Closed forms need zero updates.
   Complements/incomplete-function numerical limits follow the numerics APIs.
 Returns: SUCCESS, INVALID_ARGUMENT for tolerance, NONFINITE, ROUNDOFF, LIMIT,
@@ -27005,7 +27039,13 @@ Description: q in [0,1]. Continuous endpoint quantiles use support limits;
   and maximum_cdf_iterations (also bounding normal log-tail recurrences).
   Normal/lognormal inversion solves a standardized log-CDF and checks the
   transformed working error against the requested tolerance. NaN probabilities
-  are invalid.
+  are invalid. Discrete laws return the smallest nonnegative integer k with
+  F(k)>=q using bounded integer search; tolerances do not relax that search.
+  Their absolute_error is zero for the integer search, not a CDF error guarantee.
+  Near an unresolved CDF jump, inversion returns ROUNDOFF instead of choosing a
+  count from an indistinguishable tail. Bernoulli thresholds use an exact
+  compensated comparison; known symmetric binomial medians use their identity.
+  Degenerate laws return their point for every q, including endpoints.
 Returns: SUCCESS, INVALID_ARGUMENT, LIMIT, NONFINITE, ROUNDOFF or NOT_BRACKETED.
   BCalculusResultf64 carries value, estimated absolute error, evaluations, and
   refinements; it is assigned only on success. NULL pointers assert.
@@ -27022,8 +27062,9 @@ Summary: sample one scalar outcome using an external Nexus generator.
 Description: rejection/inversion work is bounded by the supplied budget;
   no spare variate is stored in the model. Each nested rejection loop has
   the given budget; extreme parameters can overflow samples or round them to
-  zero. Numerical/source failure leaves the output untouched. Integer laws
-  are added separately.
+  zero. Numerical/source failure leaves the output untouched. Discrete outputs
+  are exact integers no greater than COUNT_MAX_F64; oversized draws return
+  COUNT_RANGE, never a rounded integer. Degenerate laws draw no randomness.
 Returns: Nexus success or the original RNG exhaustion chain; probability range,
   numerical, or iteration failures use the probability facility. Output commits
   only on success; RNG state may advance on failure. NULL pointers assert.

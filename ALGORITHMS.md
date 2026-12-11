@@ -47,7 +47,7 @@ validation references. Planned work is listed separately at the end.
 | Geometric sampling mappings | `blaze_samplingf*_*` | Map uniform inputs to disks, spheres, hemispheres, cones, or construct orthonormal bases | Caller supplies uniform variates; these are mappings, not an owned RNG |
 | Color computation | `blaze_color_*` | Color-space conversions, perceptual differences, compositing, interpolation, gamut operations | Explicit white points and transfer functions; not every operation accepts out-of-gamut inputs |
 | Procedural scalar/vector fields | `blaze_noise_*` | Perlin, improved Perlin, simplex, value, Voronoi/Worley, compositions, warps, tiled and N-dimensional fields | Noise is not an independent probability distribution or statistical sampling guarantee |
-| Continuous scalar distributions | `blaze_probability_distribution_*` | Densities/log likelihoods, complementary CDFs, quantiles, random variates | 13 families; cached owned parameters; external RNG; explicit arithmetic and iteration limits |
+| Scalar probability distributions | `blaze_probability_distribution_*` | Densities/log likelihoods, complementary CDFs, quantiles, random variates | 18 continuous/count families; cached owned parameters; external RNG; explicit arithmetic and iteration limits |
 | Discrete stochastic trajectories | `blaze_probability_markov_model_*` | Finite first-order, time-homogeneous transition models | Relative unsigned counts; externally supplied RNG; empty rows absorb |
 | Higher-order symbol sequences | `blaze_probability_markov_sequence_*` | Fixed N-symbol contexts, variable-order supported suffixes, and backoff | Explicit training/compilation; fixed terminals stop symbol generation |
 | Independent-observation sample budgets | `blaze_probability_sample_count_estimate` | Fixed-sample Hoeffding bounds for one bounded mean/frequency | Independence required; does not establish a Markov mixing time |
@@ -540,12 +540,94 @@ The deterministic sampler checks cover replay, source exhaustion, bounded
 zero rejection, wide uniform ranges, and tiny beta shapes. Python dependencies
 remain external test tools.
 
+## Discrete scalar probability models
+
+The scalar model also supports five count laws through the same lifecycle,
+`_density`/`_log_density` (probability **mass** here), complementary CDF, quantile,
+and external-generator sampling API. No extra model allocation or mutable RNG
+state is introduced.
+
+| Kind | Parameters and convention | Use case |
+|---|---|---|
+| Bernoulli | success probability p in [0,1]; values 0 and 1 | Binary stochastic decisions |
+| Binomial | unsigned trials n; success probability p in [0,1] | Successes in n independent trials |
+| Poisson | rate lambda >= 0; nonnegative integer count | Independent-event counts at fixed exposure |
+| Geometric | p in (0,1]; **failures before first success**, starting at 0 | Discrete waiting times |
+| Negative binomial | positive real success shape r; p in (0,1]; failures starting at 0 | Overdispersed counts; integer r means failures before r successes |
+
+Masses are `p^k*(1-p)^(1-k)` for Bernoulli,
+`C(n,k)*p^k*(1-p)^(n-k)` for binomial,
+`exp(-lambda)*lambda^k/k!` for Poisson,
+`p*(1-p)^k` for geometric, and
+`Gamma(r+k)/(Gamma(r)*Gamma(k+1))*p^r*(1-p)^k` for negative binomial.
+The latter also admits the Gamma(r,(1-p)/p)-Poisson mixture construction.
+Geometric results correspond to SciPy's geometric law **minus one**; negative
+binomial uses its failures convention directly.
+
+Counts are returned as real64 exact integers, bounded by
+`BLAZE_PROBABILITY_COUNT_MAX_F64 = 2^53-1`. Binomial trials use uint64 but must
+fit that bound. Poisson rate and negative-binomial shape have the same maximum;
+finite integer observations outside it return ROUNDOFF for unbounded laws.
+A sampled count beyond it returns COUNT_RANGE and leaves output unchanged.
+This explicit scalar limit prevents an integer draw from silently becoming a
+rounded real64 number. Noninteger/negative observations have zero mass; CDFs
+floor their argument. Infinities use limiting probabilities. Known finite or
+degenerate supports can resolve oversized arguments without numerical work.
+
+Log masses reuse centered gamma/beta kernels rather than subtracting three huge
+log factorials. CDFs use complementary regularized gamma/beta functions;
+geometric uses stable logarithm/expm1 formulas. Their explicit recurrence budgets
+and native large-shape limits still apply. Unit-shape beta tails use exact
+logarithm/expm1 identities. Other reflected beta arguments return ROUNDOFF if
+the symmetry mapping loses more relative coordinate precision than the requested
+tolerance; an asymptotic backend would be needed to remove that restriction.
+Degenerate laws return their point
+without consuming randomness or iterative work, including endpoint quantiles.
+
+Discrete quantiles use bounded integer bracket expansion and bisection. They
+seek the first integer whose computed CDF reaches q, with coordinate error zero
+for the integer search. This is **not** a probability-error certificate. A
+conservative near-jump check returns ROUNDOFF when floating tails cannot reliably
+choose a side. Bernoulli uses an error-free sum comparison of exact binary p+q;
+symmetric binomial medians use their exact identity. Geometric p=1/2 tails use
+exact powers of two within the real64 resolution. CDF rounding remains an
+additional limit for all other cases. Endpoint q=0 uses the minimum support
+point; q=1 uses the maximum, including infinity for nondegenerate unbounded laws.
+
+Binomial sampling partitions uniform order statistics using beta variates until
+a small expected-count remainder can use inversion. Partitions halve the
+remaining trial count, avoiding one draw per trial. Poisson uses the product
+method below rate 10 and Hörmann PTRS above it; the large-rate candidate is
+centered before rounding to preserve its integer lattice. Acceptance uses the
+centered log mass. Negative binomial uses the gamma-Poisson construction;
+Bernoulli and geometric use elementary transforms. Each nested rejection or
+search loop respects its explicit budget; RNG state may advance on failure.
+Successful draws/evaluations allocate nothing.
+
+Mass and closed forms use O(1) work/storage; incomplete-function CDFs cost O(I),
+and generic integer inversion O(I*log(K+1)) within the requested evaluation
+budget. Binomial partition sampling has O(log(n+1)) expected partitions with
+constant-size storage; Poisson PTRS has constant expected work in its ordinary
+parameter range. Extreme arithmetic, lost inversion tails, oversized latent
+rates, or exhausted budgets fail explicitly. No unbounded rejection loops,
+normal approximations silently replacing count laws, or arbitrary-precision
+counts are provided.
+
+References: [NIST binomial distribution](https://www.itl.nist.gov/div898/handbook/eda/section3/eda366i.htm),
+[Devroye, Non-Uniform Random Variate Generation, chapter X, section 4.5](https://numerical.recipes/devroye/Devroye_files/chapter_ten.pdf),
+and [Hörmann, transformed rejection for Poisson variables](https://statmath.wu.ac.at/papers/92-04-13.wh.abs.html).
+Validation: the two C distribution targets exercise mass/CDF identities,
+noninteger observations, degenerate no-RNG behavior, count-range rejection,
+and untouched failure outputs. `tests/probability_discrete_reference.py`
+compares actual calls with SciPy and high-precision mpmath at CDF jumps and
+large near-mode counts, plus empirical sampler means and frequencies.
+
 ## Further computational batches — not implemented yet
 
 Update this section as batches land; do not describe planned APIs as available.
 The dependency order is:
 
-1. Discrete and multivariate probability distributions now build on the implemented descriptive statistics,
+1. Categorical and multivariate probability distributions now build on the implemented descriptive statistics,
    dense factors, spectral kernels, CSR products, and iterative solves.
 2. General numerical optimization and least-squares machinery; PCA and regression;
    K-means/K-means++; Gaussian mixtures with regularized EM and explicit convergence.

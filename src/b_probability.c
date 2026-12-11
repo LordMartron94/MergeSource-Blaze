@@ -1297,6 +1297,10 @@ struct BProbabilityDistribution {
     struct {
       real64 log_beta;
     } beta;
+    struct {
+      real64 log_success;
+      real64 log_failure;
+    } discrete;
   } cache;
 };
 
@@ -1313,6 +1317,46 @@ static BMathStatus b_probability_distribution_prepare(const BProbabilityDistribu
   nexus_memory_bytes_clear(&out->cache, NEXUS_SIZEOF(out->cache));
   first    = 0;
   location = 0;
+  if (descriptor->kind >= BPD_BERNOULLI && descriptor->kind < BPD_KIND_COUNT) {
+    switch (descriptor->kind) {
+    case BPD_BERNOULLI:
+      first = descriptor->parameters.bernoulli.probability;
+      break;
+    case BPD_BINOMIAL:
+      if (descriptor->parameters.binomial.trials > (uint64)BLAZE_PROBABILITY_COUNT_MAX_F64) {
+        return BMS_INVALID_ARGUMENT;
+      }
+      first = descriptor->parameters.binomial.probability;
+      break;
+    case BPD_POISSON:
+      first = descriptor->parameters.poisson.rate;
+      if (!blaze_numerics_is_finitef64(first) || first < 0 || first > BLAZE_PROBABILITY_COUNT_MAX_F64) {
+        return BMS_INVALID_ARGUMENT;
+      }
+      return BMS_SUCCESS;
+    case BPD_GEOMETRIC:
+      first = descriptor->parameters.geometric.probability;
+      if (first == 0) {
+        return BMS_INVALID_ARGUMENT;
+      }
+      break;
+    case BPD_NEGATIVE_BINOMIAL:
+      first  = descriptor->parameters.negative_binomial.probability;
+      second = descriptor->parameters.negative_binomial.successes;
+      if (first == 0 || !blaze_numerics_is_finitef64(second) || second <= 0 || second > BLAZE_PROBABILITY_COUNT_MAX_F64) {
+        return BMS_INVALID_ARGUMENT;
+      }
+      break;
+    default:
+      return BMS_INVALID_ARGUMENT;
+    }
+    if (!blaze_numerics_is_finitef64(first) || first < 0 || first > 1) {
+      return BMS_INVALID_ARGUMENT;
+    }
+    out->cache.discrete.log_success = blaze_numerics_logf64(first);
+    out->cache.discrete.log_failure = blaze_numerics_log1pf64(-first);
+    return BMS_SUCCESS;
+  }
   switch (descriptor->kind) {
   case BPD_NORMAL:
     location = descriptor->parameters.normal.mean;
@@ -1535,6 +1579,324 @@ static BMathStatus b_probability_standardize(real64 value, real64 location, real
   return BMS_SUCCESS;
 }
 
+static boolean b_probability_discrete_point(const BProbabilityDistribution *model, real64 *out) {
+  const BProbabilityDistributionDescriptor *descriptor;
+  real64                                    probability;
+  descriptor = &model->descriptor;
+  switch (descriptor->kind) {
+  case BPD_BERNOULLI:
+    probability = descriptor->parameters.bernoulli.probability;
+    if (probability == 0 || probability == 1) {
+      *out = probability;
+      return TRUE;
+    }
+    break;
+  case BPD_BINOMIAL:
+    probability = descriptor->parameters.binomial.probability;
+    if (descriptor->parameters.binomial.trials == 0 || probability == 0 || probability == 1) {
+      *out = probability == 1 ? (real64)descriptor->parameters.binomial.trials : 0;
+      return TRUE;
+    }
+    break;
+  case BPD_POISSON:
+    if (descriptor->parameters.poisson.rate == 0) {
+      *out = 0;
+      return TRUE;
+    }
+    break;
+  case BPD_GEOMETRIC:
+  case BPD_NEGATIVE_BINOMIAL:
+    probability =
+        descriptor->kind == BPD_GEOMETRIC ? descriptor->parameters.geometric.probability : descriptor->parameters.negative_binomial.probability;
+    if (probability == 1) {
+      *out = 0;
+      return TRUE;
+    }
+    break;
+  default:
+    break;
+  }
+  return FALSE;
+}
+
+static BMathStatus b_probability_discrete_log_mass(const BProbabilityDistribution *model, real64 observation, real64 *out) {
+  const BProbabilityDistributionDescriptor *descriptor;
+  BMathStatus                               status;
+  real64                                    point;
+  real64                                    count;
+  real64                                    remainder;
+  real64                                    parameter;
+  real64                                    logarithm;
+  real64                                    result;
+  if (observation < 0 || observation != blaze_numerics_floorf64(observation)) {
+    *out = -BLAZE_NUMERICS_INFINITY_F64;
+    return BMS_SUCCESS;
+  }
+  descriptor = &model->descriptor;
+  if (b_probability_discrete_point(model, &point)) {
+    *out = observation == point ? 0 : -BLAZE_NUMERICS_INFINITY_F64;
+    return BMS_SUCCESS;
+  }
+  if (descriptor->kind == BPD_BERNOULLI) {
+    if (observation == 0) {
+      *out = model->cache.discrete.log_failure;
+    } else if (observation == 1) {
+      *out = model->cache.discrete.log_success;
+    } else {
+      *out = -BLAZE_NUMERICS_INFINITY_F64;
+    }
+    return BMS_SUCCESS;
+  }
+  count = descriptor->kind == BPD_BINOMIAL ? (real64)descriptor->parameters.binomial.trials : BLAZE_PROBABILITY_COUNT_MAX_F64;
+  if (observation > count) {
+    if (descriptor->kind != BPD_BINOMIAL) {
+      return BMS_ROUNDOFF;
+    }
+    *out = -BLAZE_NUMERICS_INFINITY_F64;
+    return BMS_SUCCESS;
+  }
+  switch (descriptor->kind) {
+  case BPD_BINOMIAL:
+    remainder = count - observation;
+    if (observation == 0 || remainder == 0) {
+      result = count * (observation == 0 ? model->cache.discrete.log_failure : model->cache.discrete.log_success);
+    } else {
+      status = blaze_numerics_beta_log_kernelf64(observation, remainder, descriptor->parameters.binomial.probability, 8 * REAL64_EPSILON, 128U,
+                                                 &logarithm);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      result = logarithm + blaze_numerics_logf64(count) - blaze_numerics_logf64(observation) - blaze_numerics_logf64(remainder);
+    }
+    break;
+  case BPD_POISSON:
+    parameter = descriptor->parameters.poisson.rate;
+    if (observation == 0) {
+      result = -parameter;
+    } else {
+      status = blaze_numerics_gamma_log_kernelf64(observation, parameter, 8 * REAL64_EPSILON, 128U, &logarithm);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      result = logarithm - blaze_numerics_logf64(observation);
+    }
+    break;
+  case BPD_GEOMETRIC:
+    result = model->cache.discrete.log_success + (observation * model->cache.discrete.log_failure);
+    break;
+  case BPD_NEGATIVE_BINOMIAL:
+    parameter = descriptor->parameters.negative_binomial.successes;
+    if (observation == 0) {
+      result = parameter * model->cache.discrete.log_success;
+    } else {
+      status = blaze_numerics_beta_log_kernelf64(parameter, observation, descriptor->parameters.negative_binomial.probability, 8 * REAL64_EPSILON,
+                                                 128U, &logarithm);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      result = logarithm - blaze_numerics_logf64(observation);
+    }
+    break;
+  default:
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (blaze_numerics_is_nanf64(result) || result == BLAZE_NUMERICS_INFINITY_F64) {
+    return BMS_NONFINITE;
+  }
+  *out = result;
+  return BMS_SUCCESS;
+}
+
+static BMathStatus b_probability_discrete_cdf(const BProbabilityDistribution *model, real64 value, real64 tolerance, uint32 maximum_iterations,
+                                              real64 *out_lower, real64 *out_upper, BSpecialFunctionResult *result) {
+  const BProbabilityDistributionDescriptor *descriptor;
+  real64                                    point;
+  real64                                    count;
+  real64                                    tail;
+  real64                                    lower_tail;
+  real64                                    upper_tail;
+  BMathStatus                               status;
+  descriptor              = &model->descriptor;
+  result->iterations      = 0;
+  result->relative_update = 0;
+  if (value < 0) {
+    *out_lower = 0;
+    *out_upper = 1;
+    return BMS_SUCCESS;
+  }
+  if (b_probability_discrete_point(model, &point)) {
+    *out_lower = value < point ? 0 : 1;
+    *out_upper = 1 - *out_lower;
+    return BMS_SUCCESS;
+  }
+  if (descriptor->kind == BPD_BERNOULLI) {
+    *out_lower = value < 1 ? 1 - descriptor->parameters.bernoulli.probability : 1;
+    *out_upper = value < 1 ? descriptor->parameters.bernoulli.probability : 0;
+    return BMS_SUCCESS;
+  }
+  if (descriptor->kind == BPD_BINOMIAL && value >= (real64)descriptor->parameters.binomial.trials) {
+    *out_lower = 1;
+    *out_upper = 0;
+    return BMS_SUCCESS;
+  }
+  count = blaze_numerics_floorf64(value);
+  if (count > BLAZE_PROBABILITY_COUNT_MAX_F64) {
+    return BMS_ROUNDOFF;
+  }
+  switch (descriptor->kind) {
+  case BPD_BINOMIAL:
+    status = blaze_numerics_beta_regularizedf64(count + 1, (real64)descriptor->parameters.binomial.trials - count,
+                                                descriptor->parameters.binomial.probability, tolerance, maximum_iterations, &lower_tail, &upper_tail,
+                                                result);
+    if (status == BMS_SUCCESS) {
+      *out_lower = upper_tail;
+      *out_upper = lower_tail;
+    }
+    return status;
+  case BPD_POISSON:
+    status = blaze_numerics_gamma_regularizedf64(count + 1, descriptor->parameters.poisson.rate, tolerance, maximum_iterations, &lower_tail,
+                                                 &upper_tail, result);
+    if (status == BMS_SUCCESS) {
+      *out_lower = upper_tail;
+      *out_upper = lower_tail;
+    }
+    return status;
+  case BPD_NEGATIVE_BINOMIAL:
+    return blaze_numerics_beta_regularizedf64(descriptor->parameters.negative_binomial.successes, count + 1,
+                                              descriptor->parameters.negative_binomial.probability, tolerance, maximum_iterations, out_lower,
+                                              out_upper, result);
+  case BPD_GEOMETRIC:
+    if (descriptor->parameters.geometric.probability == 0.5 && count <= 52) {
+      tail       = blaze_numerics_ldexpf64(1, -((int32)count + 1));
+      *out_lower = 1 - tail;
+      *out_upper = tail;
+      return BMS_SUCCESS;
+    }
+    tail       = (count + 1) * model->cache.discrete.log_failure;
+    *out_lower = -blaze_numerics_expm1f64(tail);
+    *out_upper = blaze_numerics_expf64(tail);
+    return BMS_SUCCESS;
+  default:
+    return BMS_INVALID_ARGUMENT;
+  }
+}
+
+static BMathStatus b_probability_discrete_quantile(const BProbabilityDistribution *model, real64 probability, uint32 maximum_evaluations,
+                                                   uint32 maximum_cdf_iterations, BCalculusResultf64 *out) {
+  BCalculusResultf64     candidate;
+  BSpecialFunctionResult diagnostics;
+  BMathStatus            status;
+  uint64                 lower;
+  uint64                 upper;
+  uint64                 middle;
+  real64                 left_tail;
+  real64                 right_tail;
+  real64                 point;
+  real64                 sum;
+  real64                 recovered;
+  real64                 correction;
+  real64                 difference;
+  real64                 selected_tail;
+  real64                 target_tail;
+  real64                 parameter;
+  boolean                exact_tail;
+  boolean                reached;
+  nexus_memory_object_clear(candidate);
+  if (b_probability_discrete_point(model, &point)) {
+    candidate.value = point;
+    *out            = candidate;
+    return BMS_SUCCESS;
+  }
+  if (probability == 0 || probability == 1) {
+    if (probability == 0) {
+      candidate.value = 0;
+    } else if (model->descriptor.kind == BPD_BERNOULLI) {
+      candidate.value = 1;
+    } else if (model->descriptor.kind == BPD_BINOMIAL) {
+      candidate.value = (real64)model->descriptor.parameters.binomial.trials;
+    } else {
+      candidate.value = BLAZE_NUMERICS_INFINITY_F64;
+    }
+    *out = candidate;
+    return BMS_SUCCESS;
+  }
+  if (model->descriptor.kind == BPD_BERNOULLI || (model->descriptor.kind == BPD_BINOMIAL && model->descriptor.parameters.binomial.trials == 1U)) {
+    parameter = model->descriptor.kind == BPD_BERNOULLI ? model->descriptor.parameters.bernoulli.probability
+                                                        : model->descriptor.parameters.binomial.probability;
+    /* TwoSum compares the exact binary q+p with one at a Bernoulli jump. */
+    sum             = probability + parameter;
+    recovered       = sum - probability;
+    correction      = (probability - (sum - recovered)) + (parameter - recovered);
+    candidate.value = sum < 1 || (sum == 1 && correction <= 0) ? 0 : 1;
+    *out            = candidate;
+    return BMS_SUCCESS;
+  }
+  if (model->descriptor.kind == BPD_BINOMIAL && model->descriptor.parameters.binomial.probability == 0.5 && probability == 0.5) {
+    middle          = model->descriptor.parameters.binomial.trials / 2U;
+    candidate.value = (real64)middle;
+    *out            = candidate;
+    return BMS_SUCCESS;
+  }
+  lower = 0;
+  upper = model->descriptor.kind == BPD_BINOMIAL ? model->descriptor.parameters.binomial.trials : 1U;
+  for (;;) {
+    if (candidate.evaluations >= maximum_evaluations) {
+      return BMS_LIMIT;
+    }
+    status =
+        blaze_probability_distribution_cdf(model, (real64)upper, 8 * REAL64_EPSILON, maximum_cdf_iterations, &left_tail, &right_tail, &diagnostics);
+    candidate.evaluations++;
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    selected_tail = probability <= 0.5 ? left_tail : right_tail;
+    target_tail   = probability <= 0.5 ? probability : 1 - probability;
+    difference    = blaze_numerics_fabsf64(selected_tail - target_tail);
+    exact_tail    = model->descriptor.kind == BPD_GEOMETRIC && model->descriptor.parameters.geometric.probability == 0.5 && upper <= 52U;
+    if (!exact_tail && difference <= 128 * REAL64_EPSILON * blaze_numerics_fminf64(left_tail, right_tail)) {
+      return BMS_ROUNDOFF;
+    }
+    reached = probability <= 0.5 ? left_tail >= probability : right_tail <= 1 - probability;
+    if (reached) {
+      break;
+    }
+    if (upper == (uint64)BLAZE_PROBABILITY_COUNT_MAX_F64) {
+      return BMS_ROUNDOFF;
+    }
+    lower = upper + 1U;
+    upper = upper > (uint64)BLAZE_PROBABILITY_COUNT_MAX_F64 / 2U ? (uint64)BLAZE_PROBABILITY_COUNT_MAX_F64 : (2U * upper) + 1U;
+  }
+  while (lower < upper) {
+    if (candidate.evaluations >= maximum_evaluations) {
+      return BMS_LIMIT;
+    }
+    middle = lower + ((upper - lower) / 2U);
+    status =
+        blaze_probability_distribution_cdf(model, (real64)middle, 8 * REAL64_EPSILON, maximum_cdf_iterations, &left_tail, &right_tail, &diagnostics);
+    candidate.evaluations++;
+    candidate.iterations++;
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    selected_tail = probability <= 0.5 ? left_tail : right_tail;
+    target_tail   = probability <= 0.5 ? probability : 1 - probability;
+    difference    = blaze_numerics_fabsf64(selected_tail - target_tail);
+    exact_tail    = model->descriptor.kind == BPD_GEOMETRIC && model->descriptor.parameters.geometric.probability == 0.5 && middle <= 52U;
+    if (!exact_tail && difference <= 128 * REAL64_EPSILON * blaze_numerics_fminf64(left_tail, right_tail)) {
+      return BMS_ROUNDOFF;
+    }
+    reached = probability <= 0.5 ? left_tail >= probability : right_tail <= 1 - probability;
+    if (reached) {
+      upper = middle;
+    } else {
+      lower = middle + 1U;
+    }
+  }
+  candidate.value = (real64)upper;
+  *out            = candidate;
+  return BMS_SUCCESS;
+}
+
 BMathStatus blaze_probability_distribution_log_density(const BProbabilityDistribution *model, real64 value, real64 *out) {
   const BProbabilityDistributionDescriptor *descriptor;
   BMathStatus                               status;
@@ -1555,6 +1917,9 @@ BMathStatus blaze_probability_distribution_log_density(const BProbabilityDistrib
     return BMS_SUCCESS;
   }
   descriptor = &model->descriptor;
+  if (descriptor->kind >= BPD_BERNOULLI) {
+    return b_probability_discrete_log_mass(model, value, out);
+  }
   switch (descriptor->kind) {
   case BPD_UNIFORM:
     *out = value < descriptor->parameters.uniform.minimum || value > descriptor->parameters.uniform.maximum ? -BLAZE_NUMERICS_INFINITY_F64
@@ -1854,6 +2219,9 @@ BMathStatus blaze_probability_distribution_cdf(const BProbabilityDistribution *m
     return BMS_SUCCESS;
   }
   descriptor = &model->descriptor;
+  if (descriptor->kind >= BPD_BERNOULLI) {
+    return b_probability_discrete_cdf(model, value, tolerance, maximum_iterations, out_lower, out_upper, result);
+  }
   switch (descriptor->kind) {
   case BPD_NORMAL:
     standard = b_probability_standardized_value(value, descriptor->parameters.normal.mean, descriptor->parameters.normal.standard_deviation);
@@ -2169,7 +2537,10 @@ BMathStatus blaze_probability_distribution_quantile(const BProbabilityDistributi
       (absolute_tolerance == 0 && relative_tolerance == 0)) {
     return BMS_INVALID_ARGUMENT;
   }
-  descriptor               = &model->descriptor;
+  descriptor = &model->descriptor;
+  if (descriptor->kind >= BPD_BERNOULLI) {
+    return b_probability_discrete_quantile(model, probability, maximum_evaluations, maximum_cdf_iterations, out);
+  }
   candidate.value          = 0;
   candidate.absolute_error = 0;
   candidate.evaluations    = 0;
@@ -2533,6 +2904,240 @@ static NexusError *b_probability_gamma_sample(real64 shape, real64 scale, NexusR
   return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_ITERATION_LIMIT, "%s", "gamma rejection budget exhausted");
 }
 
+/* PTRS uses a centered candidate so adding 0.43 cannot lose the unit lattice
+   at large rates. The final acceptance uses the centered Poisson log mass. */
+static NexusError *b_probability_poisson_sample(real64 rate, NexusRandomGenerator *generator, uint32 maximum_iterations, real64 *out) {
+  NexusError *error;
+  BMathStatus status;
+  real64      first;
+  real64      second;
+  real64      distance;
+  real64      candidate;
+  real64      root;
+  real64      width;
+  real64      curvature;
+  real64      inverse_alpha;
+  real64      squeeze;
+  real64      center;
+  real64      fraction;
+  real64      log_mass;
+  real64      product;
+  real64      threshold;
+  uint32      iteration;
+  if (!blaze_numerics_is_finitef64(rate) || rate < 0 || rate > BLAZE_PROBABILITY_COUNT_MAX_F64) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_COUNT_RANGE, "%s", "Poisson rate exceeds exact real64 count range");
+  }
+  if (rate == 0) {
+    *out = 0;
+    return NEXUS_PROGRAM_ERROR_SUCCESS();
+  }
+  if (rate < 10) {
+    product   = 1;
+    threshold = blaze_numerics_expf64(-rate);
+    for (iteration = 0; iteration < maximum_iterations; iteration++) {
+      first = BLAZE_NUMERICS_NAN_F64;
+      error = nexus_random_generator_real64_get(generator, &first);
+      if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+        return error;
+      }
+      product *= first;
+      if (product <= threshold) {
+        *out = (real64)iteration;
+        return NEXUS_PROGRAM_ERROR_SUCCESS();
+      }
+    }
+  } else {
+    root          = blaze_numerics_sqrtf64(rate);
+    width         = 0.931 + (2.53 * root);
+    curvature     = -0.059 + (0.02483 * width);
+    inverse_alpha = 1.1239 + (1.1328 / (width - 3.4));
+    squeeze       = 0.9277 - (3.6224 / (width - 2));
+    center        = blaze_numerics_floorf64(rate);
+    fraction      = rate - center;
+    for (iteration = 0; iteration < maximum_iterations; iteration++) {
+      first  = BLAZE_NUMERICS_NAN_F64;
+      second = BLAZE_NUMERICS_NAN_F64;
+      error  = nexus_random_generator_real64_get(generator, &first);
+      if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+        return error;
+      }
+      error = nexus_random_generator_real64_get(generator, &second);
+      if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+        return error;
+      }
+      first -= 0.5;
+      distance = 0.5 - blaze_numerics_fabsf64(first);
+      if (distance == 0) {
+        continue;
+      }
+      candidate = center + blaze_numerics_floorf64((((2 * curvature / distance) + width) * first) + fraction + 0.43);
+      if (!blaze_numerics_is_finitef64(candidate) || candidate < 0 || (distance < 0.013 && second > distance)) {
+        continue;
+      }
+      if (distance < 0.07 || second > squeeze) {
+        if (candidate == 0) {
+          log_mass = -rate;
+        } else {
+          status = blaze_numerics_gamma_log_kernelf64(candidate, rate, 8 * REAL64_EPSILON, 128U, &log_mass);
+          if (status != BMS_SUCCESS) {
+            return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "Poisson acceptance likelihood failed");
+          }
+          log_mass -= blaze_numerics_logf64(candidate);
+        }
+        if (blaze_numerics_logf64(second) + blaze_numerics_logf64(inverse_alpha) -
+                blaze_numerics_logf64((curvature / (distance * distance)) + width) >
+            log_mass) {
+          continue;
+        }
+      }
+      if (candidate > BLAZE_PROBABILITY_COUNT_MAX_F64) {
+        return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_COUNT_RANGE, "%s", "Poisson draw exceeds exact real64 count range");
+      }
+      *out = candidate;
+      return NEXUS_PROGRAM_ERROR_SUCCESS();
+    }
+  }
+  return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_ITERATION_LIMIT, "%s", "Poisson sampler budget exhausted");
+}
+
+/* The beta order statistic partitions the remaining Bernoulli uniforms in
+   half. Iterative translation preserves the original success count. */
+static NexusError *b_probability_binomial_sample(uint64 trials, real64 probability, NexusRandomGenerator *generator, uint32 maximum_iterations,
+                                                 real64 *out) {
+  BProbabilityDistribution           beta_model;
+  BProbabilityDistributionDescriptor descriptor;
+  NexusError                        *error;
+  BMathStatus                        status;
+  uint64                             original_trials;
+  uint64                             successes;
+  uint64                             partition;
+  uint64                             remaining;
+  uint64                             observed;
+  uint32                             iteration;
+  real64                             beta_value;
+  real64                             uniform;
+  real64                             mass;
+  real64                             cumulative;
+  real64                             ratio;
+  boolean                            reflect;
+  original_trials = trials;
+  reflect         = probability > 0.5;
+  if (reflect) {
+    probability = 1 - probability;
+  }
+  successes = 0;
+  for (iteration = 0; iteration < maximum_iterations; iteration++) {
+    if (trials == 0 || probability == 0 || probability == 1) {
+      successes += probability == 1 ? trials : 0;
+      *out = (real64)(reflect ? original_trials - successes : successes);
+      return NEXUS_PROGRAM_ERROR_SUCCESS();
+    }
+    if ((real64)trials * probability < 10) {
+      uniform = BLAZE_NUMERICS_NAN_F64;
+      error   = nexus_random_generator_real64_get(generator, &uniform);
+      if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+        return error;
+      }
+      mass       = blaze_numerics_expf64((real64)trials * blaze_numerics_log1pf64(-probability));
+      cumulative = mass;
+      observed   = 0;
+      ratio      = probability / (1 - probability);
+      while (uniform > cumulative && observed < trials) {
+        if (iteration + 1U >= maximum_iterations) {
+          return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_ITERATION_LIMIT, "%s", "binomial inversion budget exhausted");
+        }
+        iteration++;
+        mass *= ((real64)(trials - observed) / (real64)(observed + 1U)) * ratio;
+        observed++;
+        cumulative += mass;
+        if (mass == 0) {
+          return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "binomial inversion lost a tail");
+        }
+      }
+      successes += observed;
+      *out = (real64)(reflect ? original_trials - successes : successes);
+      return NEXUS_PROGRAM_ERROR_SUCCESS();
+    }
+    partition = (trials / 2U) + 1U;
+    remaining = trials - partition;
+    nexus_memory_object_clear(descriptor);
+    descriptor.kind                  = BPD_BETA;
+    descriptor.parameters.beta.alpha = (real64)partition;
+    descriptor.parameters.beta.beta  = (real64)(remaining + 1U);
+    status                           = b_probability_distribution_prepare(&descriptor, &beta_model);
+    if (status != BMS_SUCCESS) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "binomial partition parameters failed");
+    }
+    beta_value = BLAZE_NUMERICS_NAN_F64;
+    error      = blaze_probability_distribution_sample(&beta_model, generator, maximum_iterations, &beta_value);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    if (beta_value <= probability) {
+      successes += partition;
+      trials      = remaining;
+      probability = beta_value == 1 ? 0 : (probability - beta_value) / (1 - beta_value);
+    } else {
+      trials = partition - 1U;
+      probability /= beta_value;
+    }
+    if (probability < 0 || probability > 1 || !blaze_numerics_is_finitef64(probability)) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "binomial partition probability failed");
+    }
+  }
+  return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_ITERATION_LIMIT, "%s", "binomial partition budget exhausted");
+}
+
+static NexusError *b_probability_discrete_sample(const BProbabilityDistribution *model, NexusRandomGenerator *generator, uint32 maximum_iterations,
+                                                 real64 *out) {
+  NexusError              *error;
+  BProbabilityGammaVariate gamma;
+  real64                   value;
+  real64                   uniform;
+  real64                   scale;
+  if (b_probability_discrete_point(model, &value)) {
+    *out = value;
+    return NEXUS_PROGRAM_ERROR_SUCCESS();
+  }
+  value   = BLAZE_NUMERICS_NAN_F64;
+  uniform = BLAZE_NUMERICS_NAN_F64;
+  switch (model->descriptor.kind) {
+  case BPD_BERNOULLI:
+    error = nexus_random_generator_real64_get(generator, &uniform);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    value = uniform < model->descriptor.parameters.bernoulli.probability ? 1 : 0;
+    break;
+  case BPD_BINOMIAL:
+    return b_probability_binomial_sample(model->descriptor.parameters.binomial.trials, model->descriptor.parameters.binomial.probability, generator,
+                                         maximum_iterations, out);
+  case BPD_POISSON:
+    return b_probability_poisson_sample(model->descriptor.parameters.poisson.rate, generator, maximum_iterations, out);
+  case BPD_GEOMETRIC:
+    error = nexus_random_generator_real64_get(generator, &uniform);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    value = blaze_numerics_floorf64(blaze_numerics_log1pf64(-uniform) / model->cache.discrete.log_failure);
+    break;
+  case BPD_NEGATIVE_BINOMIAL:
+    scale = (1 - model->descriptor.parameters.negative_binomial.probability) / model->descriptor.parameters.negative_binomial.probability;
+    error = b_probability_gamma_sample(model->descriptor.parameters.negative_binomial.successes, scale, generator, maximum_iterations, &gamma);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    return b_probability_poisson_sample(gamma.value, generator, maximum_iterations, out);
+  default:
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "unknown discrete sampler");
+  }
+  if (!blaze_numerics_is_finitef64(value) || value < 0 || value > BLAZE_PROBABILITY_COUNT_MAX_F64) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_COUNT_RANGE, "%s", "discrete draw exceeds exact real64 count range");
+  }
+  *out = value;
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
 NexusError *blaze_probability_distribution_sample(const BProbabilityDistribution *model, NexusRandomGenerator *generator, uint32 maximum_iterations,
                                                   real64 *out) {
   const BProbabilityDistributionDescriptor *descriptor;
@@ -2547,7 +3152,10 @@ NexusError *blaze_probability_distribution_sample(const BProbabilityDistribution
   real64                                    logarithm;
   real64                                    value;
   NEXUS_PROGRAM_PRECONDITION(model != NULL && generator != NULL && out != NULL, "%s", "distribution sampling storage must not be NULL");
-  descriptor              = &model->descriptor;
+  descriptor = &model->descriptor;
+  if (descriptor->kind >= BPD_BERNOULLI) {
+    return b_probability_discrete_sample(model, generator, maximum_iterations, out);
+  }
   quantile.value          = BLAZE_NUMERICS_NAN_F64;
   quantile.absolute_error = BLAZE_NUMERICS_NAN_F64;
   quantile.evaluations    = 0;

@@ -1,6 +1,7 @@
 #include <nexus.h>
 
 #include "../blaze.h"
+#include "./b_internal.h"
 
 /*
 Summary: eliminate one matrix and up to 2 right-hand sides in bounded storage.
@@ -896,52 +897,12 @@ boolean blaze_matrix4f64_invert(const BMatrix4f64 *matrix, BMatrix4f64 *out) {
   return TRUE;
 }
 
-/*
-Summary: validate a strided span without overflowing any size or address arithmetic.
-*/
-static boolean b_matrices_layout_validate(const void *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, size_t scalar_size,
-                                          size_t *out_span) {
-  size_t count;
-  size_t address;
-
-  if (elements == NULL || rows == 0 || columns == 0 || row_stride < columns || capacity < columns || capacity > (size_t)-1 / scalar_size) {
-    return FALSE;
-  }
-
-  if ((size_t)(rows - 1U) > (capacity - columns) / row_stride) {
-    return FALSE;
-  }
-
-  count     = ((size_t)(rows - 1U) * row_stride) + columns;
-  *out_span = count * scalar_size;
-  address   = (size_t)elements;
-
-  return *out_span <= (size_t)-1 - address;
-}
-
-/*
-Summary: compare native address spans without adding a potentially wrapping end.
-*/
-static boolean b_matrices_ranges_overlap(const void *first, size_t first_bytes, const void *second, size_t second_bytes) {
-  size_t first_address;
-  size_t second_address;
-
-  if (first_bytes == 0 || second_bytes == 0) {
-    return FALSE;
-  }
-
-  first_address  = (size_t)first;
-  second_address = (size_t)second;
-
-  return first_address <= second_address ? second_address - first_address < first_bytes : first_address - second_address < second_bytes;
-}
-
 BMathStatus blaze_matrixndf32_view_make(real32 *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, BMatrixNdf32 *out) {
   size_t span;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(real32), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(real32), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -960,7 +921,7 @@ BMathStatus blaze_matrixndf32_const_view_make(const real32 *elements, uint32 row
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(real32), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(real32), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -983,7 +944,7 @@ BMathStatus blaze_matrixndf32_fill(BMatrixNdf32 *out, real32 value) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1011,7 +972,7 @@ BMathStatus blaze_matrixndf32_identity_set(BMatrixNdf32 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1047,9 +1008,9 @@ BMathStatus blaze_matrixndf32_add(const BMatrixNdConstf32 *a, const BMatrixNdCon
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real32), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real32), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1057,9 +1018,9 @@ BMathStatus blaze_matrixndf32_add(const BMatrixNdConstf32 *a, const BMatrixNdCon
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -1094,9 +1055,9 @@ BMathStatus blaze_matrixndf32_subtract(const BMatrixNdConstf32 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real32), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real32), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1104,9 +1065,9 @@ BMathStatus blaze_matrixndf32_subtract(const BMatrixNdConstf32 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -1139,8 +1100,8 @@ BMathStatus blaze_matrixndf32_multiply_scalar(const BMatrixNdConstf32 *a, real32
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1148,7 +1109,7 @@ BMathStatus blaze_matrixndf32_multiply_scalar(const BMatrixNdConstf32 *a, real32
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns))) {
     return BMS_OVERLAP;
   }
@@ -1191,9 +1152,9 @@ BMathStatus blaze_matrixndf32_multiply(const BMatrixNdConstf32 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real32), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real32), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1201,8 +1162,8 @@ BMathStatus blaze_matrixndf32_multiply(const BMatrixNdConstf32 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
-      b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
+  if (b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
+      b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
     return BMS_OVERLAP;
   }
 
@@ -1256,8 +1217,8 @@ BMathStatus blaze_matrixndf32_transpose(const BMatrixNdConstf32 *a, BMatrixNdf32
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1272,7 +1233,7 @@ BMathStatus blaze_matrixndf32_transpose(const BMatrixNdConstf32 *a, BMatrixNdf32
   a_elements   = a->elements;
   out_elements = out->elements;
 
-  if (b_matrices_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
+  if (b_matrixnd_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
     if (!(out_elements == a_elements && out_stride == a_stride && column_count == row_count && row_count == column_count) ||
         row_count != column_count) {
       return BMS_OVERLAP;
@@ -1320,7 +1281,7 @@ BMathStatus blaze_matrixndf32_trace_get(const BMatrixNdConstf32 *a, real32 *out)
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1340,7 +1301,7 @@ BMathStatus blaze_matrixndf64_view_make(real64 *elements, uint32 rows, uint32 co
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(real64), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(real64), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1359,7 +1320,7 @@ BMathStatus blaze_matrixndf64_const_view_make(const real64 *elements, uint32 row
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(real64), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(real64), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1382,7 +1343,7 @@ BMathStatus blaze_matrixndf64_fill(BMatrixNdf64 *out, real64 value) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1410,7 +1371,7 @@ BMathStatus blaze_matrixndf64_identity_set(BMatrixNdf64 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1446,9 +1407,9 @@ BMathStatus blaze_matrixndf64_add(const BMatrixNdConstf64 *a, const BMatrixNdCon
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real64), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real64), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1456,9 +1417,9 @@ BMathStatus blaze_matrixndf64_add(const BMatrixNdConstf64 *a, const BMatrixNdCon
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -1493,9 +1454,9 @@ BMathStatus blaze_matrixndf64_subtract(const BMatrixNdConstf64 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real64), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real64), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1503,9 +1464,9 @@ BMathStatus blaze_matrixndf64_subtract(const BMatrixNdConstf64 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -1538,8 +1499,8 @@ BMathStatus blaze_matrixndf64_multiply_scalar(const BMatrixNdConstf64 *a, real64
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1547,7 +1508,7 @@ BMathStatus blaze_matrixndf64_multiply_scalar(const BMatrixNdConstf64 *a, real64
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns))) {
     return BMS_OVERLAP;
   }
@@ -1590,9 +1551,9 @@ BMathStatus blaze_matrixndf64_multiply(const BMatrixNdConstf64 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real64), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real64), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1600,8 +1561,8 @@ BMathStatus blaze_matrixndf64_multiply(const BMatrixNdConstf64 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
-      b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
+  if (b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
+      b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
     return BMS_OVERLAP;
   }
 
@@ -1655,8 +1616,8 @@ BMathStatus blaze_matrixndf64_transpose(const BMatrixNdConstf64 *a, BMatrixNdf64
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1671,7 +1632,7 @@ BMathStatus blaze_matrixndf64_transpose(const BMatrixNdConstf64 *a, BMatrixNdf64
   a_elements   = a->elements;
   out_elements = out->elements;
 
-  if (b_matrices_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
+  if (b_matrixnd_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
     if (!(out_elements == a_elements && out_stride == a_stride && column_count == row_count && row_count == column_count) ||
         row_count != column_count) {
       return BMS_OVERLAP;
@@ -1719,7 +1680,7 @@ BMathStatus blaze_matrixndf64_trace_get(const BMatrixNdConstf64 *a, real64 *out)
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1739,7 +1700,7 @@ BMathStatus blaze_matrixndi8_view_make(int8 *elements, uint32 rows, uint32 colum
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int8), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int8), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1758,7 +1719,7 @@ BMathStatus blaze_matrixndi8_const_view_make(const int8 *elements, uint32 rows, 
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int8), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int8), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1781,7 +1742,7 @@ BMathStatus blaze_matrixndi8_fill(BMatrixNdi8 *out, int8 value) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1809,7 +1770,7 @@ BMathStatus blaze_matrixndi8_identity_set(BMatrixNdi8 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1845,9 +1806,9 @@ BMathStatus blaze_matrixndi8_add(const BMatrixNdConsti8 *a, const BMatrixNdConst
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int8), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int8), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1855,9 +1816,9 @@ BMathStatus blaze_matrixndi8_add(const BMatrixNdConsti8 *a, const BMatrixNdConst
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -1892,9 +1853,9 @@ BMathStatus blaze_matrixndi8_subtract(const BMatrixNdConsti8 *a, const BMatrixNd
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int8), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int8), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1902,9 +1863,9 @@ BMathStatus blaze_matrixndi8_subtract(const BMatrixNdConsti8 *a, const BMatrixNd
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -1937,8 +1898,8 @@ BMathStatus blaze_matrixndi8_multiply_scalar(const BMatrixNdConsti8 *a, int8 sca
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1946,7 +1907,7 @@ BMathStatus blaze_matrixndi8_multiply_scalar(const BMatrixNdConsti8 *a, int8 sca
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns))) {
     return BMS_OVERLAP;
   }
@@ -1989,9 +1950,9 @@ BMathStatus blaze_matrixndi8_multiply(const BMatrixNdConsti8 *a, const BMatrixNd
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int8), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int8), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1999,8 +1960,8 @@ BMathStatus blaze_matrixndi8_multiply(const BMatrixNdConsti8 *a, const BMatrixNd
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
-      b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
+  if (b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
+      b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
     return BMS_OVERLAP;
   }
 
@@ -2054,8 +2015,8 @@ BMathStatus blaze_matrixndi8_transpose(const BMatrixNdConsti8 *a, BMatrixNdi8 *o
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2070,7 +2031,7 @@ BMathStatus blaze_matrixndi8_transpose(const BMatrixNdConsti8 *a, BMatrixNdi8 *o
   a_elements   = a->elements;
   out_elements = out->elements;
 
-  if (b_matrices_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
+  if (b_matrixnd_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
     if (!(out_elements == a_elements && out_stride == a_stride && column_count == row_count && row_count == column_count) ||
         row_count != column_count) {
       return BMS_OVERLAP;
@@ -2118,7 +2079,7 @@ BMathStatus blaze_matrixndi8_trace_get(const BMatrixNdConsti8 *a, int8 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int8), &a_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2138,7 +2099,7 @@ BMathStatus blaze_matrixndi16_view_make(int16 *elements, uint32 rows, uint32 col
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int16), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int16), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2157,7 +2118,7 @@ BMathStatus blaze_matrixndi16_const_view_make(const int16 *elements, uint32 rows
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int16), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int16), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2180,7 +2141,7 @@ BMathStatus blaze_matrixndi16_fill(BMatrixNdi16 *out, int16 value) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2208,7 +2169,7 @@ BMathStatus blaze_matrixndi16_identity_set(BMatrixNdi16 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2244,9 +2205,9 @@ BMathStatus blaze_matrixndi16_add(const BMatrixNdConsti16 *a, const BMatrixNdCon
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int16), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int16), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2254,9 +2215,9 @@ BMathStatus blaze_matrixndi16_add(const BMatrixNdConsti16 *a, const BMatrixNdCon
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -2291,9 +2252,9 @@ BMathStatus blaze_matrixndi16_subtract(const BMatrixNdConsti16 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int16), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int16), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2301,9 +2262,9 @@ BMathStatus blaze_matrixndi16_subtract(const BMatrixNdConsti16 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -2336,8 +2297,8 @@ BMathStatus blaze_matrixndi16_multiply_scalar(const BMatrixNdConsti16 *a, int16 
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2345,7 +2306,7 @@ BMathStatus blaze_matrixndi16_multiply_scalar(const BMatrixNdConsti16 *a, int16 
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns))) {
     return BMS_OVERLAP;
   }
@@ -2388,9 +2349,9 @@ BMathStatus blaze_matrixndi16_multiply(const BMatrixNdConsti16 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int16), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int16), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2398,8 +2359,8 @@ BMathStatus blaze_matrixndi16_multiply(const BMatrixNdConsti16 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
-      b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
+  if (b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
+      b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
     return BMS_OVERLAP;
   }
 
@@ -2453,8 +2414,8 @@ BMathStatus blaze_matrixndi16_transpose(const BMatrixNdConsti16 *a, BMatrixNdi16
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2469,7 +2430,7 @@ BMathStatus blaze_matrixndi16_transpose(const BMatrixNdConsti16 *a, BMatrixNdi16
   a_elements   = a->elements;
   out_elements = out->elements;
 
-  if (b_matrices_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
+  if (b_matrixnd_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
     if (!(out_elements == a_elements && out_stride == a_stride && column_count == row_count && row_count == column_count) ||
         row_count != column_count) {
       return BMS_OVERLAP;
@@ -2517,7 +2478,7 @@ BMathStatus blaze_matrixndi16_trace_get(const BMatrixNdConsti16 *a, int16 *out) 
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int16), &a_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2537,7 +2498,7 @@ BMathStatus blaze_matrixndi32_view_make(int32 *elements, uint32 rows, uint32 col
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int32), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int32), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2556,7 +2517,7 @@ BMathStatus blaze_matrixndi32_const_view_make(const int32 *elements, uint32 rows
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int32), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int32), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2579,7 +2540,7 @@ BMathStatus blaze_matrixndi32_fill(BMatrixNdi32 *out, int32 value) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2607,7 +2568,7 @@ BMathStatus blaze_matrixndi32_identity_set(BMatrixNdi32 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2643,9 +2604,9 @@ BMathStatus blaze_matrixndi32_add(const BMatrixNdConsti32 *a, const BMatrixNdCon
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int32), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int32), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2653,9 +2614,9 @@ BMathStatus blaze_matrixndi32_add(const BMatrixNdConsti32 *a, const BMatrixNdCon
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -2690,9 +2651,9 @@ BMathStatus blaze_matrixndi32_subtract(const BMatrixNdConsti32 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int32), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int32), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2700,9 +2661,9 @@ BMathStatus blaze_matrixndi32_subtract(const BMatrixNdConsti32 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -2735,8 +2696,8 @@ BMathStatus blaze_matrixndi32_multiply_scalar(const BMatrixNdConsti32 *a, int32 
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2744,7 +2705,7 @@ BMathStatus blaze_matrixndi32_multiply_scalar(const BMatrixNdConsti32 *a, int32 
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns))) {
     return BMS_OVERLAP;
   }
@@ -2787,9 +2748,9 @@ BMathStatus blaze_matrixndi32_multiply(const BMatrixNdConsti32 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int32), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int32), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2797,8 +2758,8 @@ BMathStatus blaze_matrixndi32_multiply(const BMatrixNdConsti32 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
-      b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
+  if (b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
+      b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
     return BMS_OVERLAP;
   }
 
@@ -2852,8 +2813,8 @@ BMathStatus blaze_matrixndi32_transpose(const BMatrixNdConsti32 *a, BMatrixNdi32
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2868,7 +2829,7 @@ BMathStatus blaze_matrixndi32_transpose(const BMatrixNdConsti32 *a, BMatrixNdi32
   a_elements   = a->elements;
   out_elements = out->elements;
 
-  if (b_matrices_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
+  if (b_matrixnd_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
     if (!(out_elements == a_elements && out_stride == a_stride && column_count == row_count && row_count == column_count) ||
         row_count != column_count) {
       return BMS_OVERLAP;
@@ -2916,7 +2877,7 @@ BMathStatus blaze_matrixndi32_trace_get(const BMatrixNdConsti32 *a, int32 *out) 
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int32), &a_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2936,7 +2897,7 @@ BMathStatus blaze_matrixndi64_view_make(int64 *elements, uint32 rows, uint32 col
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int64), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int64), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2955,7 +2916,7 @@ BMathStatus blaze_matrixndi64_const_view_make(const int64 *elements, uint32 rows
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int64), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(int64), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -2978,7 +2939,7 @@ BMathStatus blaze_matrixndi64_fill(BMatrixNdi64 *out, int64 value) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3006,7 +2967,7 @@ BMathStatus blaze_matrixndi64_identity_set(BMatrixNdi64 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3042,9 +3003,9 @@ BMathStatus blaze_matrixndi64_add(const BMatrixNdConsti64 *a, const BMatrixNdCon
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int64), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int64), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3052,9 +3013,9 @@ BMathStatus blaze_matrixndi64_add(const BMatrixNdConsti64 *a, const BMatrixNdCon
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -3089,9 +3050,9 @@ BMathStatus blaze_matrixndi64_subtract(const BMatrixNdConsti64 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int64), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int64), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3099,9 +3060,9 @@ BMathStatus blaze_matrixndi64_subtract(const BMatrixNdConsti64 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -3134,8 +3095,8 @@ BMathStatus blaze_matrixndi64_multiply_scalar(const BMatrixNdConsti64 *a, int64 
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3143,7 +3104,7 @@ BMathStatus blaze_matrixndi64_multiply_scalar(const BMatrixNdConsti64 *a, int64 
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns))) {
     return BMS_OVERLAP;
   }
@@ -3186,9 +3147,9 @@ BMathStatus blaze_matrixndi64_multiply(const BMatrixNdConsti64 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int64), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(int64), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3196,8 +3157,8 @@ BMathStatus blaze_matrixndi64_multiply(const BMatrixNdConsti64 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
-      b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
+  if (b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
+      b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
     return BMS_OVERLAP;
   }
 
@@ -3251,8 +3212,8 @@ BMathStatus blaze_matrixndi64_transpose(const BMatrixNdConsti64 *a, BMatrixNdi64
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(int64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3267,7 +3228,7 @@ BMathStatus blaze_matrixndi64_transpose(const BMatrixNdConsti64 *a, BMatrixNdi64
   a_elements   = a->elements;
   out_elements = out->elements;
 
-  if (b_matrices_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
+  if (b_matrixnd_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
     if (!(out_elements == a_elements && out_stride == a_stride && column_count == row_count && row_count == column_count) ||
         row_count != column_count) {
       return BMS_OVERLAP;
@@ -3315,7 +3276,7 @@ BMathStatus blaze_matrixndi64_trace_get(const BMatrixNdConsti64 *a, int64 *out) 
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(int64), &a_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3335,7 +3296,7 @@ BMathStatus blaze_matrixndu8_view_make(uint8 *elements, uint32 rows, uint32 colu
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint8), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint8), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3354,7 +3315,7 @@ BMathStatus blaze_matrixndu8_const_view_make(const uint8 *elements, uint32 rows,
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint8), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint8), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3377,7 +3338,7 @@ BMathStatus blaze_matrixndu8_fill(BMatrixNdu8 *out, uint8 value) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3405,7 +3366,7 @@ BMathStatus blaze_matrixndu8_identity_set(BMatrixNdu8 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3441,9 +3402,9 @@ BMathStatus blaze_matrixndu8_add(const BMatrixNdConstu8 *a, const BMatrixNdConst
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint8), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint8), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3451,9 +3412,9 @@ BMathStatus blaze_matrixndu8_add(const BMatrixNdConstu8 *a, const BMatrixNdConst
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -3488,9 +3449,9 @@ BMathStatus blaze_matrixndu8_subtract(const BMatrixNdConstu8 *a, const BMatrixNd
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint8), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint8), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3498,9 +3459,9 @@ BMathStatus blaze_matrixndu8_subtract(const BMatrixNdConstu8 *a, const BMatrixNd
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -3533,8 +3494,8 @@ BMathStatus blaze_matrixndu8_multiply_scalar(const BMatrixNdConstu8 *a, uint8 sc
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3542,7 +3503,7 @@ BMathStatus blaze_matrixndu8_multiply_scalar(const BMatrixNdConstu8 *a, uint8 sc
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns))) {
     return BMS_OVERLAP;
   }
@@ -3585,9 +3546,9 @@ BMathStatus blaze_matrixndu8_multiply(const BMatrixNdConstu8 *a, const BMatrixNd
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint8), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint8), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3595,8 +3556,8 @@ BMathStatus blaze_matrixndu8_multiply(const BMatrixNdConstu8 *a, const BMatrixNd
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
-      b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
+  if (b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
+      b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
     return BMS_OVERLAP;
   }
 
@@ -3650,8 +3611,8 @@ BMathStatus blaze_matrixndu8_transpose(const BMatrixNdConstu8 *a, BMatrixNdu8 *o
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint8), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3666,7 +3627,7 @@ BMathStatus blaze_matrixndu8_transpose(const BMatrixNdConstu8 *a, BMatrixNdu8 *o
   a_elements   = a->elements;
   out_elements = out->elements;
 
-  if (b_matrices_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
+  if (b_matrixnd_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
     if (!(out_elements == a_elements && out_stride == a_stride && column_count == row_count && row_count == column_count) ||
         row_count != column_count) {
       return BMS_OVERLAP;
@@ -3714,7 +3675,7 @@ BMathStatus blaze_matrixndu8_trace_get(const BMatrixNdConstu8 *a, uint8 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint8), &a_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3734,7 +3695,7 @@ BMathStatus blaze_matrixndu16_view_make(uint16 *elements, uint32 rows, uint32 co
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint16), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint16), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3753,7 +3714,7 @@ BMathStatus blaze_matrixndu16_const_view_make(const uint16 *elements, uint32 row
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint16), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint16), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3776,7 +3737,7 @@ BMathStatus blaze_matrixndu16_fill(BMatrixNdu16 *out, uint16 value) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3804,7 +3765,7 @@ BMathStatus blaze_matrixndu16_identity_set(BMatrixNdu16 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3840,9 +3801,9 @@ BMathStatus blaze_matrixndu16_add(const BMatrixNdConstu16 *a, const BMatrixNdCon
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint16), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint16), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3850,9 +3811,9 @@ BMathStatus blaze_matrixndu16_add(const BMatrixNdConstu16 *a, const BMatrixNdCon
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -3887,9 +3848,9 @@ BMathStatus blaze_matrixndu16_subtract(const BMatrixNdConstu16 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint16), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint16), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3897,9 +3858,9 @@ BMathStatus blaze_matrixndu16_subtract(const BMatrixNdConstu16 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -3932,8 +3893,8 @@ BMathStatus blaze_matrixndu16_multiply_scalar(const BMatrixNdConstu16 *a, uint16
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3941,7 +3902,7 @@ BMathStatus blaze_matrixndu16_multiply_scalar(const BMatrixNdConstu16 *a, uint16
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns))) {
     return BMS_OVERLAP;
   }
@@ -3984,9 +3945,9 @@ BMathStatus blaze_matrixndu16_multiply(const BMatrixNdConstu16 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint16), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint16), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -3994,8 +3955,8 @@ BMathStatus blaze_matrixndu16_multiply(const BMatrixNdConstu16 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
-      b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
+  if (b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
+      b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
     return BMS_OVERLAP;
   }
 
@@ -4049,8 +4010,8 @@ BMathStatus blaze_matrixndu16_transpose(const BMatrixNdConstu16 *a, BMatrixNdu16
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint16), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4065,7 +4026,7 @@ BMathStatus blaze_matrixndu16_transpose(const BMatrixNdConstu16 *a, BMatrixNdu16
   a_elements   = a->elements;
   out_elements = out->elements;
 
-  if (b_matrices_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
+  if (b_matrixnd_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
     if (!(out_elements == a_elements && out_stride == a_stride && column_count == row_count && row_count == column_count) ||
         row_count != column_count) {
       return BMS_OVERLAP;
@@ -4113,7 +4074,7 @@ BMathStatus blaze_matrixndu16_trace_get(const BMatrixNdConstu16 *a, uint16 *out)
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint16), &a_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4133,7 +4094,7 @@ BMathStatus blaze_matrixndu32_view_make(uint32 *elements, uint32 rows, uint32 co
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint32), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint32), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4152,7 +4113,7 @@ BMathStatus blaze_matrixndu32_const_view_make(const uint32 *elements, uint32 row
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint32), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint32), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4175,7 +4136,7 @@ BMathStatus blaze_matrixndu32_fill(BMatrixNdu32 *out, uint32 value) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4203,7 +4164,7 @@ BMathStatus blaze_matrixndu32_identity_set(BMatrixNdu32 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4239,9 +4200,9 @@ BMathStatus blaze_matrixndu32_add(const BMatrixNdConstu32 *a, const BMatrixNdCon
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint32), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint32), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4249,9 +4210,9 @@ BMathStatus blaze_matrixndu32_add(const BMatrixNdConstu32 *a, const BMatrixNdCon
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -4286,9 +4247,9 @@ BMathStatus blaze_matrixndu32_subtract(const BMatrixNdConstu32 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint32), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint32), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4296,9 +4257,9 @@ BMathStatus blaze_matrixndu32_subtract(const BMatrixNdConstu32 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -4331,8 +4292,8 @@ BMathStatus blaze_matrixndu32_multiply_scalar(const BMatrixNdConstu32 *a, uint32
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4340,7 +4301,7 @@ BMathStatus blaze_matrixndu32_multiply_scalar(const BMatrixNdConstu32 *a, uint32
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns))) {
     return BMS_OVERLAP;
   }
@@ -4383,9 +4344,9 @@ BMathStatus blaze_matrixndu32_multiply(const BMatrixNdConstu32 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint32), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint32), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4393,8 +4354,8 @@ BMathStatus blaze_matrixndu32_multiply(const BMatrixNdConstu32 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
-      b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
+  if (b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
+      b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
     return BMS_OVERLAP;
   }
 
@@ -4448,8 +4409,8 @@ BMathStatus blaze_matrixndu32_transpose(const BMatrixNdConstu32 *a, BMatrixNdu32
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4464,7 +4425,7 @@ BMathStatus blaze_matrixndu32_transpose(const BMatrixNdConstu32 *a, BMatrixNdu32
   a_elements   = a->elements;
   out_elements = out->elements;
 
-  if (b_matrices_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
+  if (b_matrixnd_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
     if (!(out_elements == a_elements && out_stride == a_stride && column_count == row_count && row_count == column_count) ||
         row_count != column_count) {
       return BMS_OVERLAP;
@@ -4512,7 +4473,7 @@ BMathStatus blaze_matrixndu32_trace_get(const BMatrixNdConstu32 *a, uint32 *out)
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint32), &a_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4532,7 +4493,7 @@ BMathStatus blaze_matrixndu64_view_make(uint64 *elements, uint32 rows, uint32 co
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint64), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint64), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4551,7 +4512,7 @@ BMathStatus blaze_matrixndu64_const_view_make(const uint64 *elements, uint32 row
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix view output must not be NULL");
 
-  if (!b_matrices_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint64), &span)) {
+  if (!b_matrixnd_layout_validate(elements, rows, columns, row_stride, capacity, sizeof(uint64), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4574,7 +4535,7 @@ BMathStatus blaze_matrixndu64_fill(BMatrixNdu64 *out, uint64 value) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4602,7 +4563,7 @@ BMathStatus blaze_matrixndu64_identity_set(BMatrixNdu64 *out) {
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
+  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4638,9 +4599,9 @@ BMathStatus blaze_matrixndu64_add(const BMatrixNdConstu64 *a, const BMatrixNdCon
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint64), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint64), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4648,9 +4609,9 @@ BMathStatus blaze_matrixndu64_add(const BMatrixNdConstu64 *a, const BMatrixNdCon
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -4685,9 +4646,9 @@ BMathStatus blaze_matrixndu64_subtract(const BMatrixNdConstu64 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint64), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint64), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4695,9 +4656,9 @@ BMathStatus blaze_matrixndu64_subtract(const BMatrixNdConstu64 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns)) ||
-      (b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
+      (b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span) &&
        !(out->elements == b->elements && out->row_stride == b->row_stride && out->rows == b->rows && out->columns == b->columns))) {
     return BMS_OVERLAP;
   }
@@ -4730,8 +4691,8 @@ BMathStatus blaze_matrixndu64_multiply_scalar(const BMatrixNdConstu64 *a, uint64
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4739,7 +4700,7 @@ BMathStatus blaze_matrixndu64_multiply_scalar(const BMatrixNdConstu64 *a, uint64
     return BMS_SHAPE_MISMATCH;
   }
 
-  if ((b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
+  if ((b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) &&
        !(out->elements == a->elements && out->row_stride == a->row_stride && out->rows == a->rows && out->columns == a->columns))) {
     return BMS_OVERLAP;
   }
@@ -4782,9 +4743,9 @@ BMathStatus blaze_matrixndu64_multiply(const BMatrixNdConstu64 *a, const BMatrix
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span) ||
-      !b_matrices_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint64), &b_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span) ||
+      !b_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(uint64), &b_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4792,8 +4753,8 @@ BMathStatus blaze_matrixndu64_multiply(const BMatrixNdConstu64 *a, const BMatrix
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrices_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
-      b_matrices_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
+  if (b_matrixnd_ranges_overlap(out->elements, out_span, a->elements, a_span) ||
+      b_matrixnd_ranges_overlap(out->elements, out_span, b->elements, b_span)) {
     return BMS_OVERLAP;
   }
 
@@ -4847,8 +4808,8 @@ BMathStatus blaze_matrixndu64_transpose(const BMatrixNdConstu64 *a, BMatrixNdu64
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span) ||
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(uint64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -4863,7 +4824,7 @@ BMathStatus blaze_matrixndu64_transpose(const BMatrixNdConstu64 *a, BMatrixNdu64
   a_elements   = a->elements;
   out_elements = out->elements;
 
-  if (b_matrices_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
+  if (b_matrixnd_ranges_overlap(out_elements, out_span, a_elements, a_span)) {
     if (!(out_elements == a_elements && out_stride == a_stride && column_count == row_count && row_count == column_count) ||
         row_count != column_count) {
       return BMS_OVERLAP;
@@ -4911,7 +4872,7 @@ BMathStatus blaze_matrixndu64_trace_get(const BMatrixNdConstu64 *a, uint64 *out)
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
-  if (!b_matrices_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span)) {
+  if (!b_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(uint64), &a_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -5063,9 +5024,9 @@ static BMathStatus b_matrices_solve_ndf32(const BMatrixNdConstf32 *matrix, const
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL && workspace != NULL, "Matrix solve descriptors/workspace must not be NULL");
 
-  if (!b_matrices_layout_validate(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, sizeof(real32),
+  if (!b_matrixnd_layout_validate(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, sizeof(real32),
                                   &matrix_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -5079,7 +5040,7 @@ static BMathStatus b_matrices_solve_ndf32(const BMatrixNdConstf32 *matrix, const
   right_span = 0;
 
   if (right != NULL) {
-    if (!b_matrices_layout_validate(right->elements, right->rows, right->columns, right->row_stride, right->capacity, sizeof(real32), &right_span)) {
+    if (!b_matrixnd_layout_validate(right->elements, right->rows, right->columns, right->row_stride, right->capacity, sizeof(real32), &right_span)) {
       return BMS_INVALID_ARGUMENT;
     }
 
@@ -5102,9 +5063,9 @@ static BMathStatus b_matrices_solve_ndf32(const BMatrixNdConstf32 *matrix, const
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrices_ranges_overlap(workspace, required_count * sizeof(real32), matrix->elements, matrix_span) ||
-      b_matrices_ranges_overlap(workspace, required_count * sizeof(real32), out->elements, out_span) ||
-      (right != NULL && b_matrices_ranges_overlap(workspace, required_count * sizeof(real32), right->elements, right_span))) {
+  if (b_matrixnd_ranges_overlap(workspace, required_count * sizeof(real32), matrix->elements, matrix_span) ||
+      b_matrixnd_ranges_overlap(workspace, required_count * sizeof(real32), out->elements, out_span) ||
+      (right != NULL && b_matrixnd_ranges_overlap(workspace, required_count * sizeof(real32), right->elements, right_span))) {
     return BMS_OVERLAP;
   }
 
@@ -5176,7 +5137,7 @@ BMathStatus blaze_matrixndf32_determinant_get(const BMatrixNdConstf32 *matrix, r
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL && workspace != NULL, "Determinant descriptors/output/workspace must not be NULL");
 
-  if (!b_matrices_layout_validate(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, sizeof(real32),
+  if (!b_matrixnd_layout_validate(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, sizeof(real32),
                                   &matrix_span)) {
     return BMS_INVALID_ARGUMENT;
   }
@@ -5201,8 +5162,8 @@ BMathStatus blaze_matrixndf32_determinant_get(const BMatrixNdConstf32 *matrix, r
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrices_ranges_overlap(workspace, required_count * sizeof(real32), matrix->elements, matrix_span) ||
-      b_matrices_ranges_overlap(workspace, required_count * sizeof(real32), out, sizeof(real32))) {
+  if (b_matrixnd_ranges_overlap(workspace, required_count * sizeof(real32), matrix->elements, matrix_span) ||
+      b_matrixnd_ranges_overlap(workspace, required_count * sizeof(real32), out, sizeof(real32))) {
     return BMS_OVERLAP;
   }
 
@@ -5391,9 +5352,9 @@ static BMathStatus b_matrices_solve_ndf64(const BMatrixNdConstf64 *matrix, const
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL && workspace != NULL, "Matrix solve descriptors/workspace must not be NULL");
 
-  if (!b_matrices_layout_validate(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, sizeof(real64),
+  if (!b_matrixnd_layout_validate(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, sizeof(real64),
                                   &matrix_span) ||
-      !b_matrices_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
+      !b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, sizeof(real64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -5407,7 +5368,7 @@ static BMathStatus b_matrices_solve_ndf64(const BMatrixNdConstf64 *matrix, const
   right_span = 0;
 
   if (right != NULL) {
-    if (!b_matrices_layout_validate(right->elements, right->rows, right->columns, right->row_stride, right->capacity, sizeof(real64), &right_span)) {
+    if (!b_matrixnd_layout_validate(right->elements, right->rows, right->columns, right->row_stride, right->capacity, sizeof(real64), &right_span)) {
       return BMS_INVALID_ARGUMENT;
     }
 
@@ -5430,9 +5391,9 @@ static BMathStatus b_matrices_solve_ndf64(const BMatrixNdConstf64 *matrix, const
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrices_ranges_overlap(workspace, required_count * sizeof(real64), matrix->elements, matrix_span) ||
-      b_matrices_ranges_overlap(workspace, required_count * sizeof(real64), out->elements, out_span) ||
-      (right != NULL && b_matrices_ranges_overlap(workspace, required_count * sizeof(real64), right->elements, right_span))) {
+  if (b_matrixnd_ranges_overlap(workspace, required_count * sizeof(real64), matrix->elements, matrix_span) ||
+      b_matrixnd_ranges_overlap(workspace, required_count * sizeof(real64), out->elements, out_span) ||
+      (right != NULL && b_matrixnd_ranges_overlap(workspace, required_count * sizeof(real64), right->elements, right_span))) {
     return BMS_OVERLAP;
   }
 
@@ -5504,7 +5465,7 @@ BMathStatus blaze_matrixndf64_determinant_get(const BMatrixNdConstf64 *matrix, r
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL && workspace != NULL, "Determinant descriptors/output/workspace must not be NULL");
 
-  if (!b_matrices_layout_validate(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, sizeof(real64),
+  if (!b_matrixnd_layout_validate(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride, matrix->capacity, sizeof(real64),
                                   &matrix_span)) {
     return BMS_INVALID_ARGUMENT;
   }
@@ -5529,8 +5490,8 @@ BMathStatus blaze_matrixndf64_determinant_get(const BMatrixNdConstf64 *matrix, r
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrices_ranges_overlap(workspace, required_count * sizeof(real64), matrix->elements, matrix_span) ||
-      b_matrices_ranges_overlap(workspace, required_count * sizeof(real64), out, sizeof(real64))) {
+  if (b_matrixnd_ranges_overlap(workspace, required_count * sizeof(real64), matrix->elements, matrix_span) ||
+      b_matrixnd_ranges_overlap(workspace, required_count * sizeof(real64), out, sizeof(real64))) {
     return BMS_OVERLAP;
   }
 

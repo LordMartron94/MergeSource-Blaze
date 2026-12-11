@@ -21507,6 +21507,7 @@ Values:
   BMS_WORKSPACE_TOO_SMALL  supplied scratch capacity is insufficient
   BMS_OVERLAP  storage spans overlap where disjoint storage is required
   BMS_SINGULAR  a square solve or inverse has a zero pivot
+  BMS_NOT_POSITIVE_DEFINITE  a Cholesky pivot is not strictly positive
 */
 typedef enum BMathStatus {
   BMS_SUCCESS,
@@ -21518,7 +21519,8 @@ typedef enum BMathStatus {
   BMS_SHAPE_MISMATCH,
   BMS_WORKSPACE_TOO_SMALL,
   BMS_OVERLAP,
-  BMS_SINGULAR
+  BMS_SINGULAR,
+  BMS_NOT_POSITIVE_DEFINITE
 } BMathStatus;
 
 /*
@@ -23288,6 +23290,534 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_calculus_root_find(BFunctionf *funct
   return blaze_calculus_root_findf64(function, context, left, right, absolute_tolerance, relative_tolerance, maximum_evaluations, out);
 #else
   return blaze_calculus_root_findf32(function, context, left, right, absolute_tolerance, relative_tolerance, maximum_evaluations, out);
+#endif
+}
+
+/* -------------------------------------------------------------------------- */
+/* REUSABLE DENSE FACTORIZATIONS                                               */
+/* -------------------------------------------------------------------------- */
+
+/*
+Packed factors borrow the existing strided matrix views. All in-place numerical
+failures are explicit; partial factor/solution buffers must be discarded.
+See: adr/0004-reusable-dense-factorizations
+*/
+
+/*
+Summary: blaze_matrixnd_triangular_solvef32 solves a triangular system in place for one or more right sides.
+Description:
+  Uses lower/upper, transpose, and unit-diagonal flags. The unused triangle is
+  ignored by substitution but all logical factor entries must be finite.
+  Validates layouts, square shape, overlap, and nonzero used diagonals before
+  changing right. Arithmetic failure can leave a partial right-hand side.
+Params:
+  factor  borrowed square triangular factor
+  right  in/out; rows equal factor size; columns are independent right sides
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor or right asserts. Returns BMS_INVALID_ARGUMENT for invalid
+  spans, BMS_SHAPE_MISMATCH for incompatible dimensions, BMS_OVERLAP for
+  overlapping factor/right spans, BMS_SINGULAR for a zero non-unit diagonal,
+  or BMS_NONFINITE for non-finite data/arithmetic.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(N^2 * R) time, O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_triangular_solvef32(const BMatrixNdConstf32 *factor, boolean lower, boolean transpose,
+                                                                      boolean unit_diagonal, BMatrixNdf32 *right);
+
+/*
+Summary: blaze_matrixnd_lu_factorf32 computes a packed partial-pivoting LU factorization in place.
+Description:
+  Works for rectangular M-by-N matrices. Unit L is implicit; strict-lower
+  entries hold its multipliers, and the upper trapezoid holds U. pivots[k]
+  records the zero-based row swapped with k. For P formed by those swaps,
+  P*A=L*U. No arbitrary epsilon rejects small nonzero pivots.
+  On arithmetic/singular failure, matrix and pivots contain partial factors
+  and must be discarded. Argument-validation failures precede mutation.
+Params:
+  matrix  in/out; logical entries become packed factors; padding preserved
+  pivots  out; at least min(rows,columns) uint32 entries
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL matrix or pivots asserts. Returns BMS_INVALID_ARGUMENT for invalid
+  spans, BMS_WORKSPACE_TOO_SMALL for pivot capacity, BMS_OVERLAP for
+  matrix/pivot overlap, BMS_SINGULAR for an exact zero pivot, or BMS_NONFINITE
+  for non-finite input/arithmetic.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(M*N*min(M,N)) time, O(1) scratch plus caller pivot output; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_lu_factorf32(BMatrixNdf32 *matrix, uint32 *pivots, size_t pivot_capacity);
+
+/*
+Summary: blaze_matrixnd_lu_solvef32 reuses packed square LU factors to solve in place.
+Description:
+  Applies pivot swaps, unit-lower substitution, then upper substitution.
+  Factors and pivots must come from a successful LU factorization. Invalid
+  input and zero diagonals are rejected before changing right; arithmetic
+  failure can leave a partial solution. A factorization is not a condition
+  estimate or a guarantee of small forward error.
+Params:
+  factor/pivots  borrowed successful square LU factors and pivot sequence
+  right  in/out; one or more right-hand sides
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor, pivots, or right asserts. Returns BMS_INVALID_ARGUMENT for
+  invalid spans/pivot indices; BMS_SHAPE_MISMATCH, BMS_WORKSPACE_TOO_SMALL,
+  BMS_OVERLAP, BMS_SINGULAR, or BMS_NONFINITE as applicable.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(N^2 * R) time, O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_lu_solvef32(const BMatrixNdConstf32 *factor, const uint32 *pivots, size_t pivot_capacity,
+                                                              BMatrixNdf32 *right);
+
+/*
+Summary: blaze_matrixnd_cholesky_factorf32 computes a lower Cholesky factor in place.
+Description:
+  Requires symmetric positive-definite input. Symmetry is checked relative
+  to the largest absolute input entry, with a caller tolerance in [0,1).
+  The lower triangle is authoritative after this check. On success A=L*L^T
+  and the upper triangle is zero. Strictly positive pivots are required;
+  there is no hidden covariance regularization or absolute small-pivot cutoff.
+  Numerical/definiteness failure leaves partial factors; discard them.
+Params:
+  matrix  in/out; square matrix; padding preserved
+  relative_symmetry_tolerance  finite; zero requires exact symmetry
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL matrix asserts. Invalid spans/tolerance or failed symmetry return
+  BMS_INVALID_ARGUMENT; nonsquare shape returns BMS_SHAPE_MISMATCH;
+  non-finite input/arithmetic returns BMS_NONFINITE; a nonpositive pivot
+  returns BMS_NOT_POSITIVE_DEFINITE.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(N^3) time, O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_cholesky_factorf32(BMatrixNdf32 *matrix, real32 relative_symmetry_tolerance);
+
+/*
+Summary: blaze_matrixnd_cholesky_solvef32 reuses a lower Cholesky factor to solve in place.
+Description:
+  Applies lower and transposed-lower substitutions. The factor must be a
+  successful Cholesky factor. Argument/diagonal validation precedes mutation;
+  arithmetic failure can leave a partial solution.
+Params:
+  factor  borrowed successful lower Cholesky factor
+  right  in/out; one or more right-hand sides
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor or right asserts. Returns BMS_INVALID_ARGUMENT,
+  BMS_SHAPE_MISMATCH, BMS_OVERLAP, BMS_SINGULAR, or BMS_NONFINITE as for
+  triangular substitution.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(N^2 * R) time, O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_cholesky_solvef32(const BMatrixNdConstf32 *factor, BMatrixNdf32 *right);
+
+/*
+Summary: blaze_matrixnd_cholesky_log_determinantf32 computes log(det(A)) from a lower Cholesky factor.
+Description:
+  Uses twice the compensated sum of logarithms of positive factor diagonals;
+  it never forms the determinant product. No model regularization is applied.
+Params:
+  factor  borrowed square Cholesky factor
+  out_value  out; assigned only on success
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor/output asserts. Returns BMS_INVALID_ARGUMENT for invalid
+  spans, BMS_SHAPE_MISMATCH for nonsquare input, BMS_NONFINITE for non-finite
+  factors, or BMS_NOT_POSITIVE_DEFINITE for a nonpositive diagonal.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(N^2) validation and O(N) summation; O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_cholesky_log_determinantf32(const BMatrixNdConstf32 *factor, real32 *out_value);
+
+/*
+Summary: blaze_matrixnd_qr_factorf32 computes column-pivoted Householder QR factors in place.
+Description:
+  For A[:,permutation]=Q*R, stores R on/above the diagonal and Householder
+  tails below it; each implicit reflector starts with one. tau stores its
+  scalar coefficients. Recomputed trailing column norms avoid downdate
+  cancellation. Ratio-based reflector construction and scaled application
+  reduce overflow risk. Q is not explicitly allocated.
+  Rank counts |R_ii| > relative_rank_cutoff * max_j |R_jj|; it is a numerical
+  estimate, not an exact algebraic rank certificate. Cutoff must be in [0,1).
+  Rank-deficient QR still succeeds. Arithmetic failure leaves partial factors
+  and rank zero; argument-validation failures leave outputs untouched.
+Params:
+  matrix  in/out; rectangular matrix; padding preserved
+  tau  out; min(rows,columns) entries; disjoint from matrix/permutation/rank
+  permutation  out; columns entries; new column j originated at this index
+  out_rank  out; disjoint from all other writable storage
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL matrix/tau/permutation/rank asserts. Returns BMS_INVALID_ARGUMENT
+  for spans/cutoff, BMS_WORKSPACE_TOO_SMALL for metadata capacities,
+  BMS_OVERLAP for overlapping outputs, or BMS_NONFINITE for input/arithmetic.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(M*N*min(M,N)) time; O(1) scratch plus caller metadata; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_qr_factorf32(BMatrixNdf32 *matrix, real32 *tau, size_t tau_capacity, uint32 *permutation,
+                                                               size_t permutation_capacity, real32 relative_rank_cutoff, uint32 *out_rank);
+
+/*
+Summary: blaze_matrixnd_qr_applyf32 applies Q or Q^T from packed Householder factors in place.
+Description:
+  The factor and tau must come from successful QR. transpose selects Q^T;
+  otherwise applies Q. Does not apply the column permutation. Passing an
+  identity right-hand side explicitly constructs Q. Validation precedes
+  mutation; arithmetic failure can leave partial output.
+Params:
+  factor/tau  borrowed packed QR representation
+  right  in/out; rows equal factor rows; columns are independent vectors
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor/tau/right asserts. Returns BMS_INVALID_ARGUMENT for invalid
+  spans or tau outside [0,2], BMS_SHAPE_MISMATCH, BMS_WORKSPACE_TOO_SMALL,
+  BMS_OVERLAP, or BMS_NONFINITE as applicable.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(M * min(M,N) * R) time, O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_qr_applyf32(const BMatrixNdConstf32 *factor, const real32 *tau, size_t tau_capacity,
+                                                              boolean transpose, BMatrixNdf32 *right);
+
+/*
+Summary: blaze_matrixnd_qr_solvef32 solves full-column-rank least squares using reusable pivoted QR.
+Description:
+  Requires M>=N. Applies Q^T to a workspace copy, solves the leading upper
+  system, and restores original variable order. Relative cutoff in [0,1)
+  rejects numerically rank-deficient factors. Rank-deficient/underdetermined
+  minimum-norm problems require SVD/pseudoinverse instead.
+  Output is committed only on success; scratch can change on failure.
+  Permutation validity is checked in linear time using scratch flags.
+Params:
+  factor/tau/permutation  borrowed successful QR representation
+  right  borrowed M-by-R right-hand side
+  out  N-by-R output; may overlap right, but not factors or metadata
+  workspace  writable; M*R+N scalar entries; disjoint from all other storage
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor/tau/permutation/right/out/workspace asserts. Returns
+  BMS_INVALID_ARGUMENT for spans, cutoff, or malformed permutation;
+  BMS_SHAPE_MISMATCH, BMS_WORKSPACE_TOO_SMALL, BMS_OVERLAP, BMS_NONFINITE,
+  or BMS_SINGULAR for a diagonal at/below the selected rank cutoff.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(M*N*R + N^2*R) time; M*R+N caller scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_qr_solvef32(const BMatrixNdConstf32 *factor, const real32 *tau, size_t tau_capacity,
+                                                              const uint32 *permutation, size_t permutation_capacity, real32 relative_rank_cutoff,
+                                                              const BMatrixNdConstf32 *right, BMatrixNdf32 *out, real32 *workspace,
+                                                              size_t workspace_count);
+
+/*
+Summary: blaze_matrixnd_triangular_solvef64 solves a triangular system in place for one or more right sides.
+Description:
+  Uses lower/upper, transpose, and unit-diagonal flags. The unused triangle is
+  ignored by substitution but all logical factor entries must be finite.
+  Validates layouts, square shape, overlap, and nonzero used diagonals before
+  changing right. Arithmetic failure can leave a partial right-hand side.
+Params:
+  factor  borrowed square triangular factor
+  right  in/out; rows equal factor size; columns are independent right sides
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor or right asserts. Returns BMS_INVALID_ARGUMENT for invalid
+  spans, BMS_SHAPE_MISMATCH for incompatible dimensions, BMS_OVERLAP for
+  overlapping factor/right spans, BMS_SINGULAR for a zero non-unit diagonal,
+  or BMS_NONFINITE for non-finite data/arithmetic.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(N^2 * R) time, O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_triangular_solvef64(const BMatrixNdConstf64 *factor, boolean lower, boolean transpose,
+                                                                      boolean unit_diagonal, BMatrixNdf64 *right);
+
+/*
+Summary: blaze_matrixnd_lu_factorf64 computes a packed partial-pivoting LU factorization in place.
+Description:
+  Works for rectangular M-by-N matrices. Unit L is implicit; strict-lower
+  entries hold its multipliers, and the upper trapezoid holds U. pivots[k]
+  records the zero-based row swapped with k. For P formed by those swaps,
+  P*A=L*U. No arbitrary epsilon rejects small nonzero pivots.
+  On arithmetic/singular failure, matrix and pivots contain partial factors
+  and must be discarded. Argument-validation failures precede mutation.
+Params:
+  matrix  in/out; logical entries become packed factors; padding preserved
+  pivots  out; at least min(rows,columns) uint32 entries
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL matrix or pivots asserts. Returns BMS_INVALID_ARGUMENT for invalid
+  spans, BMS_WORKSPACE_TOO_SMALL for pivot capacity, BMS_OVERLAP for
+  matrix/pivot overlap, BMS_SINGULAR for an exact zero pivot, or BMS_NONFINITE
+  for non-finite input/arithmetic.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(M*N*min(M,N)) time, O(1) scratch plus caller pivot output; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_lu_factorf64(BMatrixNdf64 *matrix, uint32 *pivots, size_t pivot_capacity);
+
+/*
+Summary: blaze_matrixnd_lu_solvef64 reuses packed square LU factors to solve in place.
+Description:
+  Applies pivot swaps, unit-lower substitution, then upper substitution.
+  Factors and pivots must come from a successful LU factorization. Invalid
+  input and zero diagonals are rejected before changing right; arithmetic
+  failure can leave a partial solution. A factorization is not a condition
+  estimate or a guarantee of small forward error.
+Params:
+  factor/pivots  borrowed successful square LU factors and pivot sequence
+  right  in/out; one or more right-hand sides
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor, pivots, or right asserts. Returns BMS_INVALID_ARGUMENT for
+  invalid spans/pivot indices; BMS_SHAPE_MISMATCH, BMS_WORKSPACE_TOO_SMALL,
+  BMS_OVERLAP, BMS_SINGULAR, or BMS_NONFINITE as applicable.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(N^2 * R) time, O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_lu_solvef64(const BMatrixNdConstf64 *factor, const uint32 *pivots, size_t pivot_capacity,
+                                                              BMatrixNdf64 *right);
+
+/*
+Summary: blaze_matrixnd_cholesky_factorf64 computes a lower Cholesky factor in place.
+Description:
+  Requires symmetric positive-definite input. Symmetry is checked relative
+  to the largest absolute input entry, with a caller tolerance in [0,1).
+  The lower triangle is authoritative after this check. On success A=L*L^T
+  and the upper triangle is zero. Strictly positive pivots are required;
+  there is no hidden covariance regularization or absolute small-pivot cutoff.
+  Numerical/definiteness failure leaves partial factors; discard them.
+Params:
+  matrix  in/out; square matrix; padding preserved
+  relative_symmetry_tolerance  finite; zero requires exact symmetry
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL matrix asserts. Invalid spans/tolerance or failed symmetry return
+  BMS_INVALID_ARGUMENT; nonsquare shape returns BMS_SHAPE_MISMATCH;
+  non-finite input/arithmetic returns BMS_NONFINITE; a nonpositive pivot
+  returns BMS_NOT_POSITIVE_DEFINITE.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(N^3) time, O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_cholesky_factorf64(BMatrixNdf64 *matrix, real64 relative_symmetry_tolerance);
+
+/*
+Summary: blaze_matrixnd_cholesky_solvef64 reuses a lower Cholesky factor to solve in place.
+Description:
+  Applies lower and transposed-lower substitutions. The factor must be a
+  successful Cholesky factor. Argument/diagonal validation precedes mutation;
+  arithmetic failure can leave a partial solution.
+Params:
+  factor  borrowed successful lower Cholesky factor
+  right  in/out; one or more right-hand sides
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor or right asserts. Returns BMS_INVALID_ARGUMENT,
+  BMS_SHAPE_MISMATCH, BMS_OVERLAP, BMS_SINGULAR, or BMS_NONFINITE as for
+  triangular substitution.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(N^2 * R) time, O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_cholesky_solvef64(const BMatrixNdConstf64 *factor, BMatrixNdf64 *right);
+
+/*
+Summary: blaze_matrixnd_cholesky_log_determinantf64 computes log(det(A)) from a lower Cholesky factor.
+Description:
+  Uses twice the compensated sum of logarithms of positive factor diagonals;
+  it never forms the determinant product. No model regularization is applied.
+Params:
+  factor  borrowed square Cholesky factor
+  out_value  out; assigned only on success
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor/output asserts. Returns BMS_INVALID_ARGUMENT for invalid
+  spans, BMS_SHAPE_MISMATCH for nonsquare input, BMS_NONFINITE for non-finite
+  factors, or BMS_NOT_POSITIVE_DEFINITE for a nonpositive diagonal.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(N^2) validation and O(N) summation; O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_cholesky_log_determinantf64(const BMatrixNdConstf64 *factor, real64 *out_value);
+
+/*
+Summary: blaze_matrixnd_qr_factorf64 computes column-pivoted Householder QR factors in place.
+Description:
+  For A[:,permutation]=Q*R, stores R on/above the diagonal and Householder
+  tails below it; each implicit reflector starts with one. tau stores its
+  scalar coefficients. Recomputed trailing column norms avoid downdate
+  cancellation. Ratio-based reflector construction and scaled application
+  reduce overflow risk. Q is not explicitly allocated.
+  Rank counts |R_ii| > relative_rank_cutoff * max_j |R_jj|; it is a numerical
+  estimate, not an exact algebraic rank certificate. Cutoff must be in [0,1).
+  Rank-deficient QR still succeeds. Arithmetic failure leaves partial factors
+  and rank zero; argument-validation failures leave outputs untouched.
+Params:
+  matrix  in/out; rectangular matrix; padding preserved
+  tau  out; min(rows,columns) entries; disjoint from matrix/permutation/rank
+  permutation  out; columns entries; new column j originated at this index
+  out_rank  out; disjoint from all other writable storage
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL matrix/tau/permutation/rank asserts. Returns BMS_INVALID_ARGUMENT
+  for spans/cutoff, BMS_WORKSPACE_TOO_SMALL for metadata capacities,
+  BMS_OVERLAP for overlapping outputs, or BMS_NONFINITE for input/arithmetic.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(M*N*min(M,N)) time; O(1) scratch plus caller metadata; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_qr_factorf64(BMatrixNdf64 *matrix, real64 *tau, size_t tau_capacity, uint32 *permutation,
+                                                               size_t permutation_capacity, real64 relative_rank_cutoff, uint32 *out_rank);
+
+/*
+Summary: blaze_matrixnd_qr_applyf64 applies Q or Q^T from packed Householder factors in place.
+Description:
+  The factor and tau must come from successful QR. transpose selects Q^T;
+  otherwise applies Q. Does not apply the column permutation. Passing an
+  identity right-hand side explicitly constructs Q. Validation precedes
+  mutation; arithmetic failure can leave partial output.
+Params:
+  factor/tau  borrowed packed QR representation
+  right  in/out; rows equal factor rows; columns are independent vectors
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor/tau/right asserts. Returns BMS_INVALID_ARGUMENT for invalid
+  spans or tau outside [0,2], BMS_SHAPE_MISMATCH, BMS_WORKSPACE_TOO_SMALL,
+  BMS_OVERLAP, or BMS_NONFINITE as applicable.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(M * min(M,N) * R) time, O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_qr_applyf64(const BMatrixNdConstf64 *factor, const real64 *tau, size_t tau_capacity,
+                                                              boolean transpose, BMatrixNdf64 *right);
+
+/*
+Summary: blaze_matrixnd_qr_solvef64 solves full-column-rank least squares using reusable pivoted QR.
+Description:
+  Requires M>=N. Applies Q^T to a workspace copy, solves the leading upper
+  system, and restores original variable order. Relative cutoff in [0,1)
+  rejects numerically rank-deficient factors. Rank-deficient/underdetermined
+  minimum-norm problems require SVD/pseudoinverse instead.
+  Output is committed only on success; scratch can change on failure.
+  Permutation validity is checked in linear time using scratch flags.
+Params:
+  factor/tau/permutation  borrowed successful QR representation
+  right  borrowed M-by-R right-hand side
+  out  N-by-R output; may overlap right, but not factors or metadata
+  workspace  writable; M*R+N scalar entries; disjoint from all other storage
+Returns: BMS_SUCCESS on success; otherwise the explicit status below.
+Ownership: descriptors, factors, metadata, and output storage remain caller-owned.
+Errors:
+  NULL factor/tau/permutation/right/out/workspace asserts. Returns
+  BMS_INVALID_ARGUMENT for spans, cutoff, or malformed permutation;
+  BMS_SHAPE_MISMATCH, BMS_WORKSPACE_TOO_SMALL, BMS_OVERLAP, BMS_NONFINITE,
+  or BMS_SINGULAR for a diagonal at/below the selected rank cutoff.
+Thread-safety: caller synchronizes shared writable storage; factors can be shared read-only.
+Complexity: O(M*N*R + N^2*R) time; M*R+N caller scratch; no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_qr_solvef64(const BMatrixNdConstf64 *factor, const real64 *tau, size_t tau_capacity,
+                                                              const uint32 *permutation, size_t permutation_capacity, real64 relative_rank_cutoff,
+                                                              const BMatrixNdConstf64 *right, BMatrixNdf64 *out, real64 *workspace,
+                                                              size_t workspace_count);
+
+/* Configurable-precision dispatch; fixed-precision ABI remains independent. */
+
+/* Summary: dispatches blaze_matrixnd_triangular_solve in the caller's floating precision. */
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_triangular_solve(const BMatrixNdConstf *factor, boolean lower, boolean transpose,
+                                                                      boolean unit_diagonal, BMatrixNdf *right) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_triangular_solvef64(factor, lower, transpose, unit_diagonal, right);
+#else
+  return blaze_matrixnd_triangular_solvef32(factor, lower, transpose, unit_diagonal, right);
+#endif
+}
+
+/* Summary: dispatches blaze_matrixnd_lu_factor in the caller's floating precision. */
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_lu_factor(BMatrixNdf *matrix, uint32 *pivots, size_t pivot_capacity) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_lu_factorf64(matrix, pivots, pivot_capacity);
+#else
+  return blaze_matrixnd_lu_factorf32(matrix, pivots, pivot_capacity);
+#endif
+}
+
+/* Summary: dispatches blaze_matrixnd_lu_solve in the caller's floating precision. */
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_lu_solve(const BMatrixNdConstf *factor, const uint32 *pivots, size_t pivot_capacity,
+                                                              BMatrixNdf *right) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_lu_solvef64(factor, pivots, pivot_capacity, right);
+#else
+  return blaze_matrixnd_lu_solvef32(factor, pivots, pivot_capacity, right);
+#endif
+}
+
+/* Summary: dispatches blaze_matrixnd_cholesky_factor in the caller's floating precision. */
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_factor(BMatrixNdf *matrix, f_real relative_symmetry_tolerance) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_cholesky_factorf64(matrix, relative_symmetry_tolerance);
+#else
+  return blaze_matrixnd_cholesky_factorf32(matrix, relative_symmetry_tolerance);
+#endif
+}
+
+/* Summary: dispatches blaze_matrixnd_cholesky_solve in the caller's floating precision. */
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_solve(const BMatrixNdConstf *factor, BMatrixNdf *right) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_cholesky_solvef64(factor, right);
+#else
+  return blaze_matrixnd_cholesky_solvef32(factor, right);
+#endif
+}
+
+/* Summary: dispatches blaze_matrixnd_cholesky_log_determinant in the caller's floating precision. */
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_log_determinant(const BMatrixNdConstf *factor, f_real *out_value) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_cholesky_log_determinantf64(factor, out_value);
+#else
+  return blaze_matrixnd_cholesky_log_determinantf32(factor, out_value);
+#endif
+}
+
+/* Summary: dispatches blaze_matrixnd_qr_factor in the caller's floating precision. */
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_factor(BMatrixNdf *matrix, f_real *tau, size_t tau_capacity, uint32 *permutation,
+                                                               size_t permutation_capacity, f_real relative_rank_cutoff, uint32 *out_rank) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_qr_factorf64(matrix, tau, tau_capacity, permutation, permutation_capacity, relative_rank_cutoff, out_rank);
+#else
+  return blaze_matrixnd_qr_factorf32(matrix, tau, tau_capacity, permutation, permutation_capacity, relative_rank_cutoff, out_rank);
+#endif
+}
+
+/* Summary: dispatches blaze_matrixnd_qr_apply in the caller's floating precision. */
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_apply(const BMatrixNdConstf *factor, const f_real *tau, size_t tau_capacity,
+                                                              boolean transpose, BMatrixNdf *right) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_qr_applyf64(factor, tau, tau_capacity, transpose, right);
+#else
+  return blaze_matrixnd_qr_applyf32(factor, tau, tau_capacity, transpose, right);
+#endif
+}
+
+/* Summary: dispatches blaze_matrixnd_qr_solve in the caller's floating precision. */
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_solve(const BMatrixNdConstf *factor, const f_real *tau, size_t tau_capacity,
+                                                              const uint32 *permutation, size_t permutation_capacity, f_real relative_rank_cutoff,
+                                                              const BMatrixNdConstf *right, BMatrixNdf *out, f_real *workspace,
+                                                              size_t workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_qr_solvef64(factor, tau, tau_capacity, permutation, permutation_capacity, relative_rank_cutoff, right, out, workspace,
+                                    workspace_count);
+#else
+  return blaze_matrixnd_qr_solvef32(factor, tau, tau_capacity, permutation, permutation_capacity, relative_rank_cutoff, right, out, workspace,
+                                    workspace_count);
 #endif
 }
 

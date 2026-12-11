@@ -20,7 +20,11 @@ validation references. Planned work is listed separately at the end.
 | Small vector operations | `blaze_vector2<type>_*`, `vector3`, `vector4` | Fixed-dimensional geometry and linear algebra | Signed intermediates must fit; large integer-to-real conversions can round |
 | Small fixed square matrices | `blaze_matrix2<type>_*`, `matrix3`, `matrix4` | Transforms, bounded linear systems, fixed-size kernels | Floating solves/inversion use partial pivoting; success does not establish good conditioning |
 | Runtime-sized rectangular matrix operations | `blaze_matrixnd<type>_*` | Borrowed, strided M-by-N arrays; rectangular products and transposes | No hidden allocation; shape, capacity, and alias contracts apply |
-| General square systems, inverses, determinants | `blaze_matrixndf32_solve`, `blaze_matrixndf64_solve`, `_invert`, `_determinant_get` | Multiple right-hand sides, reusable caller workspace | Partial pivoting; no reusable factorization object yet; prefer solving to explicitly inverting |
+| General square systems, inverses, determinants | `blaze_matrixndf32_solve`, `blaze_matrixndf64_solve`, `_invert`, `_determinant_get` | Multiple right-hand sides, reusable caller workspace | Partial pivoting; use reusable factors below for repeated right-hand sides; prefer solving to explicitly inverting |
+| Reusable LU factors | `blaze_matrixnd_lu_factor*`, `_lu_solve*` | Repeated general square solves, rectangular elimination | Partial pivoting; packed in-place factors and zero-based pivot metadata |
+| Pivoted Householder QR | `blaze_matrixnd_qr_factor*`, `_qr_apply*`, `_qr_solve*` | Full-column-rank least squares, rank estimates, orthogonal transforms | Caller rank cutoff; packed reflectors; underdetermined/minimum-norm problems require SVD |
+| Cholesky factors and log determinants | `blaze_matrixnd_cholesky_factor*`, `_cholesky_solve*`, `_cholesky_log_determinant*` | SPD systems, covariance factors, Gaussian likelihoods | Explicit symmetry tolerance; no implicit regularization; nonpositive pivots fail |
+| Triangular systems | `blaze_matrixnd_triangular_solve*` | Whitening, factor solves, multiple right-hand sides | Lower/upper, transpose, and unit-diagonal modes; in-place RHS |
 | Polynomial evaluation and algebraic derivatives/integrals | `blaze_polynomial_*` | A polynomial is already available as coefficients | Coefficients are in ascending powers; Horner arithmetic can still suffer cancellation |
 | Derivatives of callback functions | `blaze_calculus_differentiate*` | First/second numerical derivatives without a symbolic expression | Smoothness and step size matter; Richardson estimates are not certificates |
 | Finite-interval integration | `blaze_calculus_integrate*` | Adaptive numerical integrals of callbacks | Embedded Gauss–Kronrod 7/15; split known discontinuities/narrow features; explicit budget and workspace |
@@ -121,6 +125,53 @@ Definitions: [Cornell Markov-chain notes](https://www.cs.cornell.edu/courses/cs4
 [Gaubert and Qu's contraction coefficients](https://www.cmap.polytechnique.fr/~gaubert/PAPERS/GaubertQuIEOTD14QuFinal.pdf).
 Implementation decisions: [0002-owned-weighted-markov-model](adr/0002-owned-weighted-markov-model.md).
 
+## Reusable dense factors
+
+The `blaze_matrixnd_*f32` and `*f64` factor operations reuse `BMatrixNdf32` /
+`BMatrixNdf64` views. Unsuffixed dispatch uses the caller's `f_real` precision.
+They allocate nothing. Logical entries are modified in place while row padding
+is preserved. Preserve a separate input copy when the original matrix is needed.
+
+LU stores U on/above the diagonal and strict-lower unit-L multipliers below it.
+`pivots[k]` is the row swapped with k; applying the swaps gives P*A=L*U.
+Rectangular factors are supported, while the reuse solve requires square factors.
+Exact zero pivots return `BMS_SINGULAR`; there is no absolute small-pivot cutoff.
+
+Pivoted QR stores R and Householder tails in the same matrix, tau separately,
+and a column permutation such that A[:,permutation]=Q*R. `_qr_apply` applies Q
+or Q^T without materializing it; an identity RHS constructs Q explicitly.
+Trailing column norms are recomputed to avoid cancellation from norm downdates.
+Reflectors use scaled application and ratio-based construction to reduce
+avoidable overflow. A user cutoff classifies numerical rank from R diagonals;
+this is not an exact algebraic rank certificate. Full-rank least squares needs
+M*R+N scratch elements and commits its separate N-by-R output only on success.
+Rank-deficient/underdetermined minimum-norm problems belong to the SVD path.
+
+Cholesky checks symmetry relative to the largest absolute input entry, then uses
+the lower triangle as authoritative input. It returns lower L with A=L*L^T and
+zeros the upper triangle. Nonpositive pivots return
+`BMS_NOT_POSITIVE_DEFINITE`; the operation does not silently add diagonal noise.
+Its log determinant is twice a compensated sum of logarithms, avoiding a direct
+product that could overflow or underflow.
+
+All descriptors, metadata capacities, overlaps, and non-finite logical values
+are checked before numerical mutation. Numerical factorization/in-place-solve
+failure can leave partial buffers; discard them. Argument-validation failures
+leave numerical outputs unchanged. Existing one-shot solves retain their prior
+transactional output behavior. Factors can be shared read-only with separate RHS
+and scratch storage. Factor construction is O(M*N*min(M,N)) for LU/QR and O(N^3)
+for Cholesky; repeated square solves cost O(N^2*R).
+
+Tests: `tests/b_matrixnd_factor_tests.c` in both caller-precision settings and
+`tests/factor_reference.py`. Checks include reconstruction, orthogonality,
+permutations, least-squares normal residuals, SPD factors/log determinants,
+multiple RHS, padding, extreme scales, rank deficiency, invalid metadata, and
+non-finite inputs, compared with NumPy and SciPy/LAPACK.
+See [0004-reusable-dense-factorizations](adr/0004-reusable-dense-factorizations.md),
+[LAPACK LU](https://www.netlib.org/lapack/explore-html/db/d04/group__getrf.html),
+[Householder QR](https://www.netlib.org/lapack/explore-html/d0/da1/group__geqrf_gade26961283814bb4e62183d9133d8bf5.html),
+and [Cholesky](https://www.netlib.org/lapack/explore-html/d2/d09/group__potrf_ga84e90859b02139934b166e579dd211d4.html).
+
 ## Fixed and variable-order sequences
 
 A `BMarkovSequenceModel` adds symbol IDs and context training around the same
@@ -179,8 +230,8 @@ total variation, and Hoeffding counts against Python's mathematical functions.
 Update this section as batches land; do not describe planned APIs as available.
 The dependency order is:
 
-1. Reusable dense factorizations: LU, QR, Cholesky, symmetric eigenanalysis, SVD,
-   pseudoinverse, and sparse matrix operations.
+1. Remaining linear algebra: symmetric eigenanalysis, SVD, pseudoinverse, and
+   sparse matrix operations. Reusable LU, QR, and Cholesky are implemented above.
 2. Streaming/descriptive statistics, covariance/correlation, stable likelihood
    arithmetic, common probability distributions, and multivariate Gaussians.
 3. General numerical optimization and least-squares machinery; PCA and regression;

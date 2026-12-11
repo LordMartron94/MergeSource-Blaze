@@ -320,8 +320,9 @@ adequate sampling, conditioning, and floating precision constrain their
 reliability. Undetected narrow peaks and discontinuities can fool adaptive
 quadrature; split known difficult locations yourself. Extremely tight
 tolerances can produce `BMS_ROUNDOFF` or `BMS_LIMIT`. Generic symbolic
-expression manipulation, infinite-interval quadrature, and arbitrary-size
-matrix decompositions are separate future systems.
+expression manipulation belongs in a separate reasoning library. Infinite-interval
+quadrature is not implemented; reusable runtime matrix factors are described in
+[ALGORITHMS.md](ALGORITHMS.md#reusable-dense-factors).
 Quadrature nodes lie inside the interval in exact arithmetic; floating
 rounding can place a sample on an endpoint of a very small interval.
 
@@ -982,3 +983,11 @@ python3 libs/blaze/tests/probability_reference.py build/debug/libs/blaze/libblaz
 Run from the Lab root with the chosen Python reference environment. The script
 checks actual Blaze propagation, stationary candidates, and mixing bounds against
 NumPy/LAPACK, including sparse and absorbing models.
+
+
+Reusable dense factorizations are documented in
+[ALGORITHMS.md](ALGORITHMS.md#reusable-dense-factors). The `blaze_matrixnd_*`
+family adds packed LU, column-pivoted Householder QR, Cholesky, and reusable
+triangular/factor solves for both floating precisions, with caller-owned storage.
+Run `tests/factor_reference.py` against the built shared library for NumPy/SciPy
+differential validation.

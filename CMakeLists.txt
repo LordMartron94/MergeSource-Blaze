@@ -26,6 +26,18 @@ add_executable(blaze_voronoi_diagram_benchmark EXCLUDE_FROM_ALL benchmarks/b_vor
 target_link_libraries(blaze_voronoi_diagram_benchmark PRIVATE MergeSource::Options Blaze::Blaze)
 
 if(BUILD_TESTING)
+    foreach(factor_precision IN ITEMS 32 64)
+        set(factor_test_target "blaze_matrixnd_factor_f${factor_precision}_tests")
+        add_executable(${factor_test_target} tests/b_matrixnd_factor_tests.c)
+        target_link_libraries(${factor_test_target} PRIVATE MergeSource::Options Blaze::Blaze)
+        if(factor_precision EQUAL 64)
+            target_compile_definitions(${factor_test_target} PRIVATE NEXUS_FLOAT_DOUBLE_PRECISION=1)
+        else()
+            target_compile_definitions(${factor_test_target} PRIVATE NEXUS_FLOAT_DOUBLE_PRECISION=0)
+        endif()
+        add_test(NAME ${factor_test_target} COMMAND ${factor_test_target})
+    endforeach()
+
     add_executable(blaze_probability_markov_sequence_tests tests/b_probability_markov_sequence_tests.c)
     target_link_libraries(blaze_probability_markov_sequence_tests PRIVATE MergeSource::Options Blaze::Blaze)
     add_test(NAME blaze_probability_markov_sequence_tests COMMAND blaze_probability_markov_sequence_tests)

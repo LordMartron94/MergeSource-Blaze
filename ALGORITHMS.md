@@ -28,6 +28,8 @@ validation references. Planned work is listed separately at the end.
 | Symmetric eigendecomposition | `blaze_matrixnd_eigen_symmetric*` | Real symmetric modes, covariance eigensystems, spectral analysis | Cyclic Jacobi; ascending eigenvalues; explicit sweep limit and off-diagonal tolerance |
 | Singular value decomposition | `blaze_matrixnd_svd*` | Rank inspection, low-rank reconstruction, principal components | Thin one-sided Jacobi; rectangular inputs; descending singular values; no normal equations |
 | Moore–Penrose pseudoinverse | `blaze_matrixnd_pseudoinverse*` | Minimum-norm/rank-deficient systems, truncated inversion | Explicit relative cutoff; unrepresentable arithmetic fails; factor solves are preferable when applicable |
+| Sparse real matrix products | `blaze_sparse_csr_validate*`, `_multiply*`, `_product_size_get*`, `_product*` | Large matrices with few stored entries; batched sparse/dense or sparse/sparse multiplication | Canonical sorted CSR; caller storage/scratch; explicit zeros retained in structural products |
+| Sparse iterative systems | `blaze_sparse_csr_solve*` | CG for SPD operators; BiCGSTAB for nonsymmetric operators | Caller initial guess, tolerances, and budget; true residual checked; no hidden preconditioner |
 | Polynomial evaluation and algebraic derivatives/integrals | `blaze_polynomial_*` | A polynomial is already available as coefficients | Coefficients are in ascending powers; Horner arithmetic can still suffer cancellation |
 | Derivatives of callback functions | `blaze_calculus_differentiate*` | First/second numerical derivatives without a symbolic expression | Smoothness and step size matter; Richardson estimates are not certificates |
 | Finite-interval integration | `blaze_calculus_integrate*` | Adaptive numerical integrals of callbacks | Embedded Gauss–Kronrod 7/15; split known discontinuities/narrow features; explicit budget and workspace |
@@ -279,13 +281,60 @@ Moore–Penrose identities, repeated/rank-deficient/zero matrices, padded views,
 wide exponent ranges, aliasing, and failure-output invariants. Python libraries
 remain test dependencies only.
 
+## Sparse linear algebra
+
+`BSparseCsrConstf32/f64` and writable `BSparseCsrf32/f64` borrow compressed
+sparse row arrays. The representation has positive dimensions, `rows+1`
+`size_t` row offsets, zero-based `uint32` column indices, and native scalar
+values. Each row has strictly ascending unique columns. Empty rows and zero
+stored entries are valid; explicit zero values can be stored. Layout/structure
+and finite-value validation costs O(rows+entries). Views own no memory and
+impose no allocation or insertion policy on applications.
+
+Use `_multiply` for a CSR matrix or its transpose times one or more dense
+strided right-hand sides. One-column views perform matvecs. Products preserve
+output padding and require disjoint writable storage. `_product_size_get`
+counts the symbolic sparse-by-sparse pattern using caller markers. `_product`
+then uses row accumulators and touched-column indices, sorting each output
+row through Nexus's existing allocation-free introsort. Entries that cancel to
+zero stay in the symbolic pattern; no hidden value-dependent drop tolerance
+changes capacity requirements. Work follows structural multiplication paths,
+plus touched-row sorting, rather than scanning a full output matrix per row.
+Insufficient capacity precedes writes; arithmetic failure can leave partial
+product arrays that must be discarded.
+
+`_solve` takes CG or BiCGSTAB, a caller initial solution, tolerances, an iteration
+budget, and caller scalar scratch (4*N or 7*N elements). CG assumes symmetry and
+positive definiteness; it detects nonpositive search curvature but does not
+certify the operator's mathematical class. BiCGSTAB allows nonsymmetric systems
+but can break down. Both stop only after a fresh sparse matvec verifies
+`norm(b-A*x) <= max(atol, rtol*norm(b))`. Every committed iterate has a verified
+true residual; a limit/breakdown preserves that iterate and its diagnostics.
+Validation failures leave outputs untouched. Exact initial guesses can succeed
+with zero iterations. Native dot-product overflow/underflow returns an explicit
+failure. No conditioning guarantee or implicit preconditioning is provided.
+
+True-residual replacement adds matvec work compared with recursive-only
+stopping. This is a deliberate correctness/throughput tradeoff for the initial
+baseline, recorded in [0006-borrowed-csr-and-verified-iterates](adr/0006-borrowed-csr-and-verified-iterates.md).
+Per-iteration work is O(rows+entries), scratch O(rows), and there is no allocation
+inside multiplication, accumulation, sorting, or solver loops.
+
+Background: [Templates for the Solution of Linear Systems](https://netlib.org/templates/templates.pdf),
+[SciPy CG contract](https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.cg.html),
+[SciPy BiCGSTAB contract](https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.bicgstab.html).
+Validation: `b_sparse_tests.c` builds in both configurable precisions;
+`tests/sparse_reference.py` checks actual exported kernels against SciPy CSR
+products and iterative solvers, independent true residuals, analytical systems,
+canonical patterns, empty rows, malformed metadata, capacities, and breakdown.
+
 ## Further computational batches — not implemented yet
 
 Update this section as batches land; do not describe planned APIs as available.
 The dependency order is:
 
-1. Sparse matrix operations and iterative solves. Dense reusable factors,
-   symmetric eigenanalysis, thin SVD, and pseudoinverse are implemented.
+1. Streaming/descriptive statistics and probability foundations now build on
+   implemented dense factors, spectral kernels, CSR products, and iterative solves.
 2. Streaming/descriptive statistics, covariance/correlation, stable likelihood
    arithmetic, common probability distributions, and multivariate Gaussians.
 3. General numerical optimization and least-squares machinery; PCA and regression;

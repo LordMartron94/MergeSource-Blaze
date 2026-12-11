@@ -996,3 +996,7 @@ Real symmetric eigendecomposition, thin rectangular SVD, and cutoff-controlled
 pseudoinverses are available through `blaze_matrixnd_*`. See the
 [spectral algorithm guide](ALGORITHMS.md#spectral-decompositions) for choosing an
 operation, workspace sizes, numerical limits, and reference validation.
+
+Canonical CSR products and bounded CG/BiCGSTAB solves are available through
+`blaze_sparse_csr_*`; see [sparse linear algebra](ALGORITHMS.md#sparse-linear-algebra)
+for storage, use cases, convergence assumptions, and verified residuals.

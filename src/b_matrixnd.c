@@ -1604,8 +1604,8 @@ BMathStatus blaze_matrixnd_qr_solvef64(const BMatrixNdConstf64 *factor, const re
 }
 
 /* Validate an ordinary typed array using native byte/address limits. */
-static boolean b_matrixnd_array_span_validate(const void *elements, size_t count, size_t scalar_size, size_t *out_span) {
-  if (elements == NULL || count > (size_t)-1 / scalar_size) {
+boolean b_matrixnd_array_span_validate(const void *elements, size_t count, size_t scalar_size, size_t *out_span) {
+  if ((elements == NULL && count != 0) || count > (size_t)-1 / scalar_size) {
     return FALSE;
   }
   *out_span = count * scalar_size;

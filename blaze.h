@@ -24073,6 +24073,356 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinver
 }
 
 /* -------------------------------------------------------------------------- */
+/* SPARSE REAL LINEAR ALGEBRA                                                   */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: bounded, unpreconditioned iterative sparse methods.
+Description: conjugate gradient requires a symmetric positive-definite operator;
+  BiCGSTAB accepts nonsymmetric operators but can break down. Neither method
+  establishes conditioning, uniqueness, or definiteness from a successful solve.
+*/
+typedef enum BIterativeMethod {
+  BIM_CONJUGATE_GRADIENT,
+  BIM_BICGSTAB
+} BIterativeMethod;
+
+/* Summary: completed iterations and the norm of the last verified b-A*x. */
+typedef struct BLinearIterationResult {
+  uint32 iterations;
+  real64 residual_norm;
+} BLinearIterationResult;
+
+/*
+Summary: get iterative solve workspace in scalar elements: 4*N for CG, 7*N for BiCGSTAB.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for zero size, bad method, or overflow.
+  NULL output asserts; the output is assigned only on success.
+Ownership: caller output; no allocation. Thread-safety: reentrant. Complexity: O(1).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_sparse_csr_solve_workspace_count_get(uint32 dimension, BIterativeMethod method, size_t *out_count);
+
+/*
+Summary: borrowed canonical compressed sparse row view.
+Description: positive rows/columns; row_offsets has rows+1 accessible size_t
+  entries, elements/column_indices each have entry_capacity slots. entries is
+  the logical stored count, which may be zero (then data/index pointers may be
+  NULL). Capacities are element counts. Values may explicitly be zero. No array
+  or descriptor storage may overlap a writable descriptor itself.
+Ownership: arrays remain caller-owned; the view never allocates or frees.
+*/
+typedef struct BSparseCsrConstf32 {
+  const real32 *elements;
+  const uint32 *column_indices;
+  const size_t *row_offsets;
+  uint32        rows;
+  uint32        columns;
+  size_t        entries;
+  size_t        row_offset_capacity;
+  size_t        entry_capacity;
+} BSparseCsrConstf32;
+
+/*
+Summary: borrowed canonical compressed sparse row view.
+Description: positive rows/columns; row_offsets has rows+1 accessible size_t
+  entries, elements/column_indices each have entry_capacity slots. entries is
+  the logical stored count, which may be zero (then data/index pointers may be
+  NULL). Capacities are element counts. Values may explicitly be zero. No array
+  or descriptor storage may overlap a writable descriptor itself.
+Ownership: arrays remain caller-owned; the view never allocates or frees.
+*/
+typedef struct BSparseCsrf32 {
+  real32 *elements;
+  uint32 *column_indices;
+  size_t *row_offsets;
+  uint32  rows;
+  uint32  columns;
+  size_t  entries;
+  size_t  row_offset_capacity;
+  size_t  entry_capacity;
+} BSparseCsrf32;
+
+/*
+Summary: blaze_sparse_csr_validatef32 checks the complete CSR layout and finite logical values.
+Description: row offsets start at zero, end at entries, and are nondecreasing;
+  columns must be strictly ascending in each row, unique, and in range.
+  Empty rows/matrices are allowed with positive dimensions and zero entries.
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for bad metadata/structure, or
+  BMS_NONFINITE for a nonfinite value. NULL descriptor asserts.
+Ownership: borrowed; no writes/allocations. Thread-safety: read-only sharing.
+Complexity: O(rows+entries) time, O(1) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_sparse_csr_validatef32(const BSparseCsrConstf32 *matrix);
+
+/*
+Summary: blaze_sparse_csr_multiplyf32 multiplies a CSR matrix (or its transpose) by dense right-hand sides.
+Description: right/out are borrowed strided M-by-R views with conforming dimensions.
+  Output padding is preserved. No scratch is needed; output must be disjoint
+  from right and all CSR storage. Scalar right vectors are one-column views.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, OVERLAP, or NONFINITE.
+  NULL descriptors assert. Validation failures precede output writes;
+  arithmetic failure can leave partial output, which must be discarded.
+Ownership: caller storage; no allocation. Thread-safety: independent writable output.
+Complexity: O((rows+columns+entries)*R) time, O(1) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_sparse_csr_multiplyf32(const BSparseCsrConstf32 *matrix, boolean transpose, const BMatrixNdConstf32 *right,
+                                                                BMatrixNdf32 *out);
+
+/*
+Summary: blaze_sparse_csr_product_size_getf32 counts the structural entries of a CSR-by-CSR product.
+Description: follows all structural paths, retaining entries even if their values
+  cancel to zero. markers needs right->columns uint32 entries, disjoint from
+  inputs/output; its contents are scratch. Repeated row paths count once.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, WORKSPACE_TOO_SMALL,
+  OVERLAP, or NONFINITE. NULL required pointers assert. out_entries commits
+  only on success; scratch may change.
+Ownership: caller storage; no allocation. Thread-safety: independent scratch.
+Complexity: O(rows+input entries+right columns+structural multiplication paths);
+  O(right columns) uint32 scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_sparse_csr_product_size_getf32(const BSparseCsrConstf32 *left, const BSparseCsrConstf32 *right,
+                                                                        uint32 *markers, size_t marker_capacity, size_t *out_entries);
+
+/*
+Summary: blaze_sparse_csr_productf32 computes a canonical CSR-by-CSR product using a row accumulator.
+Description: out dimensions must match left rows/right columns; row offsets need
+  rows+1 slots and entry_capacity must hold the structural count. The initial
+  out entries field is ignored; it is set on success. Explicit zero products
+  are retained. Uses right columns scalar accumulator slots and twice that many
+  uint32 scratch entries. Sorts each touched row with Nexus introsort.
+  All writable arrays must be mutually disjoint and disjoint from inputs.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, WORKSPACE_TOO_SMALL,
+  OVERLAP, or NONFINITE. NULL descriptors/scratch assert. Insufficient capacity
+  precedes output writes; scratch may change. Arithmetic failure can leave
+  partial invalid output: discard it. entries is committed only on success.
+Ownership: caller storage; no allocation. Thread-safety: independent writable buffers.
+Complexity: symbolic pass plus O(paths+sum(row_entries*log(row_entries))) time,
+  O(right columns) scalar/index scratch; no allocation in sorting or accumulation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_sparse_csr_productf32(const BSparseCsrConstf32 *left, const BSparseCsrConstf32 *right, BSparseCsrf32 *out,
+                                                               real32 *accumulator, size_t accumulator_capacity, uint32 *index_workspace,
+                                                               size_t index_capacity);
+
+/*
+Summary: blaze_sparse_csr_solvef32 solves a square CSR system from a caller initial guess.
+Description: solution is in/out; no implicit zeroing. Success requires verified
+  ||b-A*x||_2 <= max(absolute_tolerance, relative_tolerance*||b||_2).
+  Relative tolerance is finite in [0,1), absolute tolerance finite nonnegative;
+  at least one must be positive. Zero iterations can accept an exact initial
+  solution. Conjugate gradient requires symmetric positive-definite input;
+  negative curvature is detected, but the operation does not certify SPD.
+  BiCGSTAB supports general nonsymmetric systems but may break down.
+  Every complete iterate is checked using a fresh sparse matvec before commit;
+  true-residual replacement reduces drift at additional matvec cost.
+  No hidden preconditioning is applied. Native dot products can overflow or
+  underflow; scaling/preconditioning remains the caller's responsibility.
+  Solution, right, scratch, and result must be disjoint; writable storage must
+  be disjoint from all CSR arrays. Use the workspace query before calling.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, WORKSPACE_TOO_SMALL,
+  OVERLAP, or NONFINITE; BMS_NOT_POSITIVE_DEFINITE on nonpositive CG curvature;
+  BMS_ROUNDOFF on a vanishing recurrence/breakdown; BMS_LIMIT on exhaustion.
+  NULL required pointers assert. Validation leaves outputs untouched. Once
+  iteration begins, solution/result retain the last verified complete iterate
+  on failure; scratch is unspecified. No convergence is inferred from stagnation.
+Ownership: caller storage; no allocation. Thread-safety: independent writable buffers.
+Complexity: O(rows+entries) validation; O(max_iterations*(rows+entries)) time;
+  O(rows) explicit scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_sparse_csr_solvef32(const BSparseCsrConstf32 *matrix, BIterativeMethod method, const real32 *right,
+                                                             size_t right_capacity, real32 relative_tolerance, real32 absolute_tolerance,
+                                                             uint32 maximum_iterations, real32 *solution, size_t solution_capacity, real32 *workspace,
+                                                             size_t workspace_count, BLinearIterationResult *result);
+
+/*
+Summary: borrowed canonical compressed sparse row view.
+Description: positive rows/columns; row_offsets has rows+1 accessible size_t
+  entries, elements/column_indices each have entry_capacity slots. entries is
+  the logical stored count, which may be zero (then data/index pointers may be
+  NULL). Capacities are element counts. Values may explicitly be zero. No array
+  or descriptor storage may overlap a writable descriptor itself.
+Ownership: arrays remain caller-owned; the view never allocates or frees.
+*/
+typedef struct BSparseCsrConstf64 {
+  const real64 *elements;
+  const uint32 *column_indices;
+  const size_t *row_offsets;
+  uint32        rows;
+  uint32        columns;
+  size_t        entries;
+  size_t        row_offset_capacity;
+  size_t        entry_capacity;
+} BSparseCsrConstf64;
+
+/*
+Summary: borrowed canonical compressed sparse row view.
+Description: positive rows/columns; row_offsets has rows+1 accessible size_t
+  entries, elements/column_indices each have entry_capacity slots. entries is
+  the logical stored count, which may be zero (then data/index pointers may be
+  NULL). Capacities are element counts. Values may explicitly be zero. No array
+  or descriptor storage may overlap a writable descriptor itself.
+Ownership: arrays remain caller-owned; the view never allocates or frees.
+*/
+typedef struct BSparseCsrf64 {
+  real64 *elements;
+  uint32 *column_indices;
+  size_t *row_offsets;
+  uint32  rows;
+  uint32  columns;
+  size_t  entries;
+  size_t  row_offset_capacity;
+  size_t  entry_capacity;
+} BSparseCsrf64;
+
+/*
+Summary: blaze_sparse_csr_validatef64 checks the complete CSR layout and finite logical values.
+Description: row offsets start at zero, end at entries, and are nondecreasing;
+  columns must be strictly ascending in each row, unique, and in range.
+  Empty rows/matrices are allowed with positive dimensions and zero entries.
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for bad metadata/structure, or
+  BMS_NONFINITE for a nonfinite value. NULL descriptor asserts.
+Ownership: borrowed; no writes/allocations. Thread-safety: read-only sharing.
+Complexity: O(rows+entries) time, O(1) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_sparse_csr_validatef64(const BSparseCsrConstf64 *matrix);
+
+/*
+Summary: blaze_sparse_csr_multiplyf64 multiplies a CSR matrix (or its transpose) by dense right-hand sides.
+Description: right/out are borrowed strided M-by-R views with conforming dimensions.
+  Output padding is preserved. No scratch is needed; output must be disjoint
+  from right and all CSR storage. Scalar right vectors are one-column views.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, OVERLAP, or NONFINITE.
+  NULL descriptors assert. Validation failures precede output writes;
+  arithmetic failure can leave partial output, which must be discarded.
+Ownership: caller storage; no allocation. Thread-safety: independent writable output.
+Complexity: O((rows+columns+entries)*R) time, O(1) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_sparse_csr_multiplyf64(const BSparseCsrConstf64 *matrix, boolean transpose, const BMatrixNdConstf64 *right,
+                                                                BMatrixNdf64 *out);
+
+/*
+Summary: blaze_sparse_csr_product_size_getf64 counts the structural entries of a CSR-by-CSR product.
+Description: follows all structural paths, retaining entries even if their values
+  cancel to zero. markers needs right->columns uint32 entries, disjoint from
+  inputs/output; its contents are scratch. Repeated row paths count once.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, WORKSPACE_TOO_SMALL,
+  OVERLAP, or NONFINITE. NULL required pointers assert. out_entries commits
+  only on success; scratch may change.
+Ownership: caller storage; no allocation. Thread-safety: independent scratch.
+Complexity: O(rows+input entries+right columns+structural multiplication paths);
+  O(right columns) uint32 scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_sparse_csr_product_size_getf64(const BSparseCsrConstf64 *left, const BSparseCsrConstf64 *right,
+                                                                        uint32 *markers, size_t marker_capacity, size_t *out_entries);
+
+/*
+Summary: blaze_sparse_csr_productf64 computes a canonical CSR-by-CSR product using a row accumulator.
+Description: out dimensions must match left rows/right columns; row offsets need
+  rows+1 slots and entry_capacity must hold the structural count. The initial
+  out entries field is ignored; it is set on success. Explicit zero products
+  are retained. Uses right columns scalar accumulator slots and twice that many
+  uint32 scratch entries. Sorts each touched row with Nexus introsort.
+  All writable arrays must be mutually disjoint and disjoint from inputs.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, WORKSPACE_TOO_SMALL,
+  OVERLAP, or NONFINITE. NULL descriptors/scratch assert. Insufficient capacity
+  precedes output writes; scratch may change. Arithmetic failure can leave
+  partial invalid output: discard it. entries is committed only on success.
+Ownership: caller storage; no allocation. Thread-safety: independent writable buffers.
+Complexity: symbolic pass plus O(paths+sum(row_entries*log(row_entries))) time,
+  O(right columns) scalar/index scratch; no allocation in sorting or accumulation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_sparse_csr_productf64(const BSparseCsrConstf64 *left, const BSparseCsrConstf64 *right, BSparseCsrf64 *out,
+                                                               real64 *accumulator, size_t accumulator_capacity, uint32 *index_workspace,
+                                                               size_t index_capacity);
+
+/*
+Summary: blaze_sparse_csr_solvef64 solves a square CSR system from a caller initial guess.
+Description: solution is in/out; no implicit zeroing. Success requires verified
+  ||b-A*x||_2 <= max(absolute_tolerance, relative_tolerance*||b||_2).
+  Relative tolerance is finite in [0,1), absolute tolerance finite nonnegative;
+  at least one must be positive. Zero iterations can accept an exact initial
+  solution. Conjugate gradient requires symmetric positive-definite input;
+  negative curvature is detected, but the operation does not certify SPD.
+  BiCGSTAB supports general nonsymmetric systems but may break down.
+  Every complete iterate is checked using a fresh sparse matvec before commit;
+  true-residual replacement reduces drift at additional matvec cost.
+  No hidden preconditioning is applied. Native dot products can overflow or
+  underflow; scaling/preconditioning remains the caller's responsibility.
+  Solution, right, scratch, and result must be disjoint; writable storage must
+  be disjoint from all CSR arrays. Use the workspace query before calling.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, WORKSPACE_TOO_SMALL,
+  OVERLAP, or NONFINITE; BMS_NOT_POSITIVE_DEFINITE on nonpositive CG curvature;
+  BMS_ROUNDOFF on a vanishing recurrence/breakdown; BMS_LIMIT on exhaustion.
+  NULL required pointers assert. Validation leaves outputs untouched. Once
+  iteration begins, solution/result retain the last verified complete iterate
+  on failure; scratch is unspecified. No convergence is inferred from stagnation.
+Ownership: caller storage; no allocation. Thread-safety: independent writable buffers.
+Complexity: O(rows+entries) validation; O(max_iterations*(rows+entries)) time;
+  O(rows) explicit scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_sparse_csr_solvef64(const BSparseCsrConstf64 *matrix, BIterativeMethod method, const real64 *right,
+                                                             size_t right_capacity, real64 relative_tolerance, real64 absolute_tolerance,
+                                                             uint32 maximum_iterations, real64 *solution, size_t solution_capacity, real64 *workspace,
+                                                             size_t workspace_count, BLinearIterationResult *result);
+
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+typedef BSparseCsrf64      BSparseCsrf;
+typedef BSparseCsrConstf64 BSparseCsrConstf;
+#else
+typedef BSparseCsrf32      BSparseCsrf;
+typedef BSparseCsrConstf32 BSparseCsrConstf;
+#endif
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_validatef(const BSparseCsrConstf *matrix) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_sparse_csr_validatef64(matrix);
+#else
+  return blaze_sparse_csr_validatef32(matrix);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_multiplyf(const BSparseCsrConstf *matrix, boolean transpose,
+                                                                                 const BMatrixNdConstf *right, BMatrixNdf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_sparse_csr_multiplyf64(matrix, transpose, right, out);
+#else
+  return blaze_sparse_csr_multiplyf32(matrix, transpose, right, out);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_product_size_getf(const BSparseCsrConstf *left, const BSparseCsrConstf *right,
+                                                                                         uint32 *markers, size_t marker_capacity,
+                                                                                         size_t *out_entries) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_sparse_csr_product_size_getf64(left, right, markers, marker_capacity, out_entries);
+#else
+  return blaze_sparse_csr_product_size_getf32(left, right, markers, marker_capacity, out_entries);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_productf(const BSparseCsrConstf *left, const BSparseCsrConstf *right,
+                                                                                BSparseCsrf *out, f_real *accumulator, size_t accumulator_capacity,
+                                                                                uint32 *index_workspace, size_t index_capacity) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_sparse_csr_productf64(left, right, out, accumulator, accumulator_capacity, index_workspace, index_capacity);
+#else
+  return blaze_sparse_csr_productf32(left, right, out, accumulator, accumulator_capacity, index_workspace, index_capacity);
+#endif
+}
+
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_solvef(const BSparseCsrConstf *matrix, BIterativeMethod method,
+                                                                              const f_real *right, size_t right_capacity, f_real relative_tolerance,
+                                                                              f_real absolute_tolerance, uint32 maximum_iterations, f_real *solution,
+                                                                              size_t solution_capacity, f_real *workspace, size_t workspace_count,
+                                                                              BLinearIterationResult *result) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_sparse_csr_solvef64(matrix, method, right, right_capacity, relative_tolerance, absolute_tolerance, maximum_iterations, solution,
+                                   solution_capacity, workspace, workspace_count, result);
+#else
+  return blaze_sparse_csr_solvef32(matrix, method, right, right_capacity, relative_tolerance, absolute_tolerance, maximum_iterations, solution,
+                                   solution_capacity, workspace, workspace_count, result);
+#endif
+}
+
+/* -------------------------------------------------------------------------- */
 /* COLOR                                                                      */
 /* -------------------------------------------------------------------------- */
 

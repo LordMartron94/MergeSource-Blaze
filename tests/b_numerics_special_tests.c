@@ -35,6 +35,17 @@ int main(void) {
   status    = blaze_numerics_log_sum_expf(values, 3U, &lower);
   expected  = 1001 + blaze_numerics_log1p(blaze_numerics_exp(-1));
   NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_fabs(lower - expected) < tolerance * 1001, "%s", "log sum exp failed");
+  values[0] = 0;
+  values[1] = -20;
+  expected  = blaze_numerics_log1p(blaze_numerics_exp(-20));
+  status    = blaze_numerics_log_sum_expf(values, 2U, &lower);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && lower > 0 && blaze_numerics_fabs((lower / expected) - 1) < tolerance, "%s",
+                              "log sum exp lost a sub-ulp tail after the maximum");
+  values[0] = -20;
+  values[1] = 0;
+  status    = blaze_numerics_log_sum_expf(values, 2U, &lower);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && lower > 0 && blaze_numerics_fabs((lower / expected) - 1) < tolerance, "%s",
+                              "log sum exp lost a sub-ulp tail before the maximum");
   status = blaze_numerics_log_sum_expf(NULL, 0, &lower);
   NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && lower == -BLAZE_NUMERICS_INFINITY, "%s", "empty log sum exp failed");
   lower  = -77;

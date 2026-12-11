@@ -371,11 +371,13 @@ BMathStatus blaze_numerics_beta_regularizedf32(real32 first_shape, real32 second
 BMathStatus blaze_numerics_log_sum_expf32(const real32 *values, size_t count, real32 *out) {
   size_t  span;
   size_t  index;
+  size_t  maximum_index;
   real32  maximum;
   real32  sum;
   real32  correction;
   real32  term;
   real32  next;
+  real32  combined;
   boolean positive_infinity;
   NEXUS_PROGRAM_PRECONDITION(out != NULL && (values != NULL || count == 0), "%s", "log-sum-exp storage must not be NULL");
   if (!b_matrixnd_array_span_validate(values, count, NEXUS_SIZEOF(real32), &span)) {
@@ -385,6 +387,7 @@ BMathStatus blaze_numerics_log_sum_expf32(const real32 *values, size_t count, re
     return BMS_OVERLAP;
   }
   maximum           = -BLAZE_NUMERICS_INFINITY_F32;
+  maximum_index     = 0;
   positive_infinity = FALSE;
   for (index = 0; index < count; index++) {
     if (blaze_numerics_is_nanf32(values[index])) {
@@ -394,7 +397,8 @@ BMathStatus blaze_numerics_log_sum_expf32(const real32 *values, size_t count, re
       positive_infinity = TRUE;
     }
     if (values[index] > maximum) {
-      maximum = values[index];
+      maximum       = values[index];
+      maximum_index = index;
     }
   }
   if (positive_infinity || maximum < -REAL32_MAX_VAL) {
@@ -404,12 +408,22 @@ BMathStatus blaze_numerics_log_sum_expf32(const real32 *values, size_t count, re
   sum        = 0;
   correction = 0;
   for (index = 0; index < count; index++) {
-    term       = blaze_numerics_expf32(values[index] - maximum) - correction;
-    next       = sum + term;
-    correction = (next - sum) - term;
-    sum        = next;
+    if (index == maximum_index) {
+      continue;
+    }
+    term = blaze_numerics_expf32(values[index] - maximum);
+    next = sum + term;
+    if (sum >= term) {
+      correction += (sum - next) + term;
+    } else {
+      correction += (term - next) + sum;
+    }
+    combined = next + correction;
+    correction -= combined - next;
+    sum = combined;
   }
-  next = maximum + blaze_numerics_logf32(sum);
+  /* One maximum term is implicit. Preserve both the small sum and its low part. */
+  next = maximum + blaze_numerics_log1pf32(sum) + blaze_numerics_log1pf32(correction / (1 + sum));
   if (!blaze_numerics_is_finitef32(next)) {
     return BMS_NONFINITE;
   }
@@ -785,11 +799,13 @@ BMathStatus blaze_numerics_beta_regularizedf64(real64 first_shape, real64 second
 BMathStatus blaze_numerics_log_sum_expf64(const real64 *values, size_t count, real64 *out) {
   size_t  span;
   size_t  index;
+  size_t  maximum_index;
   real64  maximum;
   real64  sum;
   real64  correction;
   real64  term;
   real64  next;
+  real64  combined;
   boolean positive_infinity;
   NEXUS_PROGRAM_PRECONDITION(out != NULL && (values != NULL || count == 0), "%s", "log-sum-exp storage must not be NULL");
   if (!b_matrixnd_array_span_validate(values, count, NEXUS_SIZEOF(real64), &span)) {
@@ -799,6 +815,7 @@ BMathStatus blaze_numerics_log_sum_expf64(const real64 *values, size_t count, re
     return BMS_OVERLAP;
   }
   maximum           = -BLAZE_NUMERICS_INFINITY_F64;
+  maximum_index     = 0;
   positive_infinity = FALSE;
   for (index = 0; index < count; index++) {
     if (blaze_numerics_is_nanf64(values[index])) {
@@ -808,7 +825,8 @@ BMathStatus blaze_numerics_log_sum_expf64(const real64 *values, size_t count, re
       positive_infinity = TRUE;
     }
     if (values[index] > maximum) {
-      maximum = values[index];
+      maximum       = values[index];
+      maximum_index = index;
     }
   }
   if (positive_infinity || maximum < -REAL64_MAX_VAL) {
@@ -818,12 +836,22 @@ BMathStatus blaze_numerics_log_sum_expf64(const real64 *values, size_t count, re
   sum        = 0;
   correction = 0;
   for (index = 0; index < count; index++) {
-    term       = blaze_numerics_expf64(values[index] - maximum) - correction;
-    next       = sum + term;
-    correction = (next - sum) - term;
-    sum        = next;
+    if (index == maximum_index) {
+      continue;
+    }
+    term = blaze_numerics_expf64(values[index] - maximum);
+    next = sum + term;
+    if (sum >= term) {
+      correction += (sum - next) + term;
+    } else {
+      correction += (term - next) + sum;
+    }
+    combined = next + correction;
+    correction -= combined - next;
+    sum = combined;
   }
-  next = maximum + blaze_numerics_logf64(sum);
+  /* One maximum term is implicit. Preserve both the small sum and its low part. */
+  next = maximum + blaze_numerics_log1pf64(sum) + blaze_numerics_log1pf64(correction / (1 + sum));
   if (!blaze_numerics_is_finitef64(next)) {
     return BMS_NONFINITE;
   }

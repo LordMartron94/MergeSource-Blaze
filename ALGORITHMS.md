@@ -392,7 +392,10 @@ covariance/correlation, padded views, extreme endpoints, and failure outputs.
 ## Special functions and log-domain arithmetic
 
 `log_sum_exp` computes log(sum(exp(x_i))) by subtracting the maximum and
-compensating the positive sum. Use it for likelihood mixtures and normalization
+leaving one maximum term implicit, renormalizing Neumaier compensation, and
+retaining its low part through log1p, rather
+than rounding that part away before taking the logarithm. This preserves tails
+smaller than one ulp of the shifted sum in either input order. Use it for likelihood mixtures and normalization
 when direct exponentiation would overflow or underflow. Negative infinity is a
 zero term; empty/all-negative-infinity inputs return negative infinity. Positive
 infinity returns positive infinity after checking every input for NaN. NaN is a

@@ -63,6 +63,19 @@ def main():
                 data=rng.normal(size=n).astype(dtype)*dtype(scale);out=scalar(-77)
                 assert lse(data.ctypes.data_as(pointer),n,ct.byref(out))==0
                 close(out.value,special.logsumexp(data.astype(np.float64)),atol=accuracy*10)
+        # Retain low parts below one ulp of the shifted sum, in either order.
+        exponent=-20 if dtype==np.float32 else -100
+        for data in [[0,exponent],[exponent,0],[exponent,0,exponent]]:
+            data=np.array(data,dtype=dtype);out=scalar(-77)
+            assert lse(data.ctypes.data_as(pointer),data.size,ct.byref(out))==0
+            close(out.value,special.logsumexp(data.astype(np.float64)),atol=0)
+        if dtype==np.float32:
+            # Large equal-weight buffers must carry the low accumulator back
+            # into the high part instead of saturating both components.
+            data=np.zeros(2**26,dtype=dtype);out=scalar(-77)
+            assert lse(data.ctypes.data_as(pointer),data.size,ct.byref(out))==0
+            close(out.value,np.log(float(data.size)),atol=accuracy)
+            del data
         for data in [[-np.inf,-np.inf],[-np.inf,0],[np.inf,1],[]]:
             data=np.array(data,dtype=dtype);out=scalar(-77)
             assert lse(data.ctypes.data_as(pointer),data.size,ct.byref(out))==0

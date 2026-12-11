@@ -27138,6 +27138,107 @@ Complexity: O(log(K+1)) search time and O(1) scratch.
 extern NEXUS_NODISCARD NexusError *blaze_probability_categorical_sample(const BProbabilityCategorical *model, NexusRandomGenerator *generator,
                                                                         uint_large *out_index);
 
+/* -------------------------------------------------------------------------- */
+/* MULTIVARIATE NORMAL DISTRIBUTIONS                                           */
+/* -------------------------------------------------------------------------- */
+
+typedef struct BProbabilityMultivariateNormal BProbabilityMultivariateNormal;
+
+/*
+Summary: detached multivariate normal dimension, covariance log determinant,
+  and caller workspace requirements in real64 elements.
+Ownership: no owned pointers; editing a snapshot does not edit the model.
+*/
+typedef struct BProbabilityMultivariateNormalDescriptor {
+  uint32     dimension;
+  real64     log_determinant;
+  uint_large parameter_scratch_count;
+  uint_large evaluation_scratch_count;
+  uint_large sampling_scratch_count;
+} BProbabilityMultivariateNormalDescriptor;
+
+/*
+Summary: create/update/inspect/destroy a cached real64 multivariate normal law.
+Description: covariance is a nonempty square SPD matrix; mean has at least
+  covariance.rows entries. Copies the mean and factors the covariance using
+  Blaze Cholesky with the explicit relative symmetry tolerance. No implicit
+  regularization, singular Gaussian measure, or RNG state is stored. Setters
+  stage a complete replacement in caller scratch before commit. Dimension is
+  fixed at creation; create a new model to change it. Parameter scratch needs
+  D*D+D real64 elements, disjoint from mean/covariance; it may change on
+  failure. Successful setters allocate nothing.
+Returns: create/set return matrix validation/factor statuses: INVALID_ARGUMENT,
+  SHAPE_MISMATCH, WORKSPACE_TOO_SMALL, OVERLAP, NONFINITE, NOT_POSITIVE_DEFINITE. The
+  output/state commits only on success. Required NULL pointers assert.
+Ownership: create allocates through Nexus; destroy releases the model. Mean
+  and covariance are borrowed only during construction/update.
+Thread-safety: const evaluation can be shared; caller synchronizes mutations.
+Complexity: O(D^3) construction/update and O(D^2) storage; descriptor get O(1).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_probability_multivariate_normal_create(const real64 *mean, uint_large mean_capacity,
+                                                                                const BMatrixNdConstf64         *covariance,
+                                                                                real64                           relative_symmetry_tolerance,
+                                                                                BProbabilityMultivariateNormal **out_model);
+extern NEXUS_NODISCARD BMathStatus blaze_probability_multivariate_normal_parameters_set(BProbabilityMultivariateNormal *model, const real64 *mean,
+                                                                                        uint_large mean_capacity, const BMatrixNdConstf64 *covariance,
+                                                                                        real64 relative_symmetry_tolerance, real64 *workspace,
+                                                                                        uint_large workspace_capacity);
+extern void                        blaze_probability_multivariate_normal_descriptor_get(const BProbabilityMultivariateNormal     *model,
+                                                                                        BProbabilityMultivariateNormalDescriptor *out);
+extern void                        blaze_probability_multivariate_normal_destroy(BProbabilityMultivariateNormal *model);
+
+/*
+Summary: copy the mean and lower Cholesky factor into caller storage.
+Description: out_lower is a D-by-D view; row padding is preserved. The detached
+  factor satisfies covariance=L*L^T. No writable model storage is exposed.
+Returns: SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, WORKSPACE_TOO_SMALL, or
+  OVERLAP for the two outputs. Required NULL pointers assert; outputs commit
+  together only after validation.
+Ownership: caller owns disjoint output storage. No allocation.
+Thread-safety: shared const model, independent outputs.
+Complexity: O(D^2) time, O(1) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_probability_multivariate_normal_factor_get(const BProbabilityMultivariateNormal *model, real64 *out_mean,
+                                                                                    uint_large mean_capacity, BMatrixNdf64 *out_lower);
+
+/*
+Summary: compute multivariate normal density or log density using cached factors.
+Description: log p(x)=-D*log(2*pi)/2-log(det(covariance))/2-
+  ||L^-1*(x-mean)||^2/2. All point entries must be finite. Evaluation workspace
+  holds D real64 entries; it must not overlap the D input entries or scalar
+  output. Caller may reuse it between calls. Numerical range failure is explicit.
+Returns: SUCCESS; INVALID_ARGUMENT for spans; WORKSPACE_TOO_SMALL for capacities;
+  OVERLAP; or NONFINITE for data/arithmetic. Scalar output commits on success;
+  workspace is working storage and can change on failure. Required NULL asserts.
+Ownership: borrowed point/model; caller owns scratch and output; no allocation.
+Thread-safety: shared const model with independent workspace/outputs.
+Complexity: O(D^2) time and D caller scratch elements.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_probability_multivariate_normal_log_density(const BProbabilityMultivariateNormal *model, const real64 *point,
+                                                                                     uint_large point_capacity, real64 *workspace,
+                                                                                     uint_large workspace_capacity, real64 *out);
+extern NEXUS_NODISCARD BMathStatus blaze_probability_multivariate_normal_density(const BProbabilityMultivariateNormal *model, const real64 *point,
+                                                                                 uint_large point_capacity, real64 *workspace,
+                                                                                 uint_large workspace_capacity, real64 *out);
+
+/*
+Summary: sample one multivariate normal point with an external Nexus generator.
+Description: generates independent Box-Muller normals then returns mean+L*z.
+  Workspace requires 2*D real64 entries disjoint from the D-entry output, which
+  commits only when every draw and transformation succeeds. RNG state and
+  scratch can change on failure. Each nested rejection uses maximum_iterations.
+Ownership: borrowed model/generator, caller-owned workspace and output.
+Errors: required NULL pointers assert. Returns Nexus success/original source
+  chain, probability INVALID_ARGUMENT for spans/capacities/overlap, NUMERICAL
+  for arithmetic range failure, or ITERATION_LIMIT. No success-path allocation.
+Thread-safety: shared const model, independent/synchronized RNGs and outputs.
+Complexity: O(D^2) transform work, bounded rejection work, 2*D caller scratch.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_probability_multivariate_normal_sample(const BProbabilityMultivariateNormal *model,
+                                                                                NexusRandomGenerator *generator, uint32 maximum_iterations,
+                                                                                real64 *workspace, uint_large workspace_capacity, real64 *out_point,
+                                                                                uint_large point_capacity);
+
 /*
 Summary: Markov model input and output failures.
 */

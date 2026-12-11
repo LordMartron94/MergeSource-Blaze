@@ -1028,3 +1028,9 @@ for conventions, bounded samplers, and validation.
 copied uint64 weights, cached real64 probabilities, transactional setters, and
 binary-search sampling with an external Nexus generator. See
 [unsigned-weight categorical sampling](ALGORITHMS.md#unsigned-weight-categorical-sampling).
+
+`blaze_probability_multivariate_normal_*` caches a copied mean and SPD Cholesky
+factor for repeated joint likelihoods and correlated sampling. Parameter updates
+use caller workspace and commit only after successful factorization. See
+[cached multivariate normals](ALGORITHMS.md#cached-multivariate-normal-distributions)
+for workspace sizes, ownership, estimation composition, and numerical limits.

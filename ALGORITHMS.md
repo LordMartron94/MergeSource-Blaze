@@ -48,6 +48,7 @@ validation references. Planned work is listed separately at the end.
 | Color computation | `blaze_color_*` | Color-space conversions, perceptual differences, compositing, interpolation, gamut operations | Explicit white points and transfer functions; not every operation accepts out-of-gamut inputs |
 | Procedural scalar/vector fields | `blaze_noise_*` | Perlin, improved Perlin, simplex, value, Voronoi/Worley, compositions, warps, tiled and N-dimensional fields | Noise is not an independent probability distribution or statistical sampling guarantee |
 | Scalar probability distributions | `blaze_probability_distribution_*` | Densities/log likelihoods, complementary CDFs, quantiles, random variates | 18 continuous/count families; cached owned parameters; external RNG; explicit arithmetic and iteration limits |
+| Correlated Gaussian vectors | `blaze_probability_multivariate_normal_*` | Repeated multivariate likelihoods, correlated simulation, Gaussian component kernels | SPD covariance; cached Cholesky; fixed dimension; caller scratch and explicit range failures |
 | Weighted categorical choices | `blaze_probability_categorical_*` | Independently mutable unsigned relative weights; stochastic decisions and mixture-component selection | Positive checked uint64 total; cached real64 cumulative bands; finite RNG resolution |
 | Discrete stochastic trajectories | `blaze_probability_markov_model_*` | Finite first-order, time-homogeneous transition models | Relative unsigned counts; externally supplied RNG; empty rows absorb |
 | Higher-order symbol sequences | `blaze_probability_markov_sequence_*` | Fixed N-symbol contexts, variable-order supported suffixes, and backoff | Explicit training/compilation; fixed terminals stop symbol generation |
@@ -661,23 +662,83 @@ probabilities against Python integers/NumPy, zero-weight exclusion, seed replay,
 and fixed-partition empirical frequencies with simultaneous Hoeffding bounds.
 Cases include sparse/512-category tables and totals through UINT64_MAX.
 
+## Cached multivariate normal distributions
+
+`BProbabilityMultivariateNormal` represents a real64 mean vector mu and SPD
+covariance Sigma through copied mu and a lower Cholesky factor `Sigma=L*L^T`.
+Use it for correlated Gaussian simulation, repeated joint likelihoods, and
+Gaussian components in probabilistic models. Create from a borrowed mean and
+strided covariance view with an explicit symmetry tolerance. Dimension is fixed
+at creation. Singular covariances are rejected; there is no implicit covariance
+regularization or singular-measure density convention.
+
+The model caches `log(det(Sigma))=2*sum(log(L[i,i]))` and its density normalizer.
+Evaluation solves `L*z=x-mu`, then computes
+`log p(x)=-D*log(2*pi)/2-log(det(Sigma))/2-||z||^2/2`.
+It reuses the existing checked triangular solve and stable hypot primitive;
+it forms neither an inverse nor a determinant product. Sampling draws independent
+Box-Muller standard normals with the external Nexus generator, then computes
+`mu+L*z`. There is no stored RNG or spare variate.
+
+| Operation | Caller workspace | Work and ownership |
+|---|---|---|
+| `_create` | none | O(D^3) factorization; copies parameters into O(D^2) owned storage |
+| `_parameters_set` | D*D+D real64 elements | O(D^3); stages mean/factor and commits together; no allocation |
+| `_descriptor_get` | none | O(1); detached dimension, log determinant, and scratch counts |
+| `_factor_get` | mean and D-by-D output view | O(D^2); detached copies; output row padding preserved |
+| `_log_density`, `_density` | D real64 elements | O(D^2); scalar output commits on success |
+| `_sample` | 2*D real64 elements | O(D^2) transform plus bounded rejection; full point commits on success |
+
+Parameter scratch must be disjoint from the mean and covariance inputs.
+Evaluation scratch must be disjoint from the point and scalar output. Sampling
+scratch must be disjoint from the output point; its second half stages the
+completed transform so exhaustion cannot expose a partial sample. Scratch and
+RNG state may change on failure. Shape, capacity, alias, nonfinite, and SPD
+failures are explicit. Finite arithmetic has native exponent limits; a finite
+final mathematical answer does not guarantee every intermediate is representable.
+A finite density overflow fails, while density underflow can return zero; use
+log likelihoods for very high dimensions or narrow covariances.
+
+Const models can be shared with separate workspaces/generators. Callers
+synchronize parameter changes and destruction. Copy getters prevent clients from
+changing cache invariants. Fixed-size updates and all successful numerical calls
+allocate nothing. The checked triangular API revalidates its factor on every
+likelihood call, and the stable hypot fold costs a libm operation per dimension;
+these retain established numerical behavior at a throughput cost to measure
+before adding an internal fast path. No performance benchmark is claimed.
+
+For estimation, `blaze_statistics_covariance*` with ddof=0 computes the Gaussian
+maximum-likelihood mean/covariance from observation rows; pass those numerical
+results into this model. Applications choose any regularization explicitly before
+construction. Dataset organization remains outside Blaze. Multivariate CDFs and
+singular Gaussian distributions are not part of this initial model.
+
+References: [Stan's multivariate normal Cholesky parameterization](https://mc-stan.org/docs/functions-reference/multivariate-normal-distribution.html),
+[SciPy multivariate normal](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.multivariate_normal.html),
+and [LAPACK Cholesky](https://www.netlib.org/lapack/explore-html/d2/d09/group__potrf_ga84e90859b02139934b166e579dd211d4.html).
+Decision: [0009-cached-gaussians-with-caller-update-workspace](adr/0009-cached-gaussians-with-caller-update-workspace.md).
+Validation: the two C probability targets cover analytical density/factor
+identities, copied inputs, failed-update rollback, alias/capacity errors, and
+RNG exhaustion. `tests/probability_multivariate_normal_reference.py` checks
+actual factors and likelihoods against NumPy/SciPy, row padding, transactional
+updates, degenerate/indefinite input, diagonal scales from 1e-300 to 1e300,
+seed replay, sample means/covariances, and chi-squared radial frequencies.
+
 ## Further computational batches — not implemented yet
 
 Update this section as batches land; do not describe planned APIs as available.
 The dependency order is:
 
-1. Multivariate probability distributions now build on the implemented descriptive statistics,
-   dense factors, spectral kernels, CSR products, and iterative solves.
-2. General numerical optimization and least-squares machinery; PCA and regression;
+1. General numerical optimization and least-squares machinery; PCA and regression;
    K-means/K-means++; Gaussian mixtures with regularized EM and explicit convergence.
-3. Inference and information measures: confidence intervals, tests, resampling,
+2. Inference and information measures: confidence intervals, tests, resampling,
    KDE, Bayesian calculations, Monte Carlo/MCMC, HMMs, Kalman filtering, and
    numerical time-series operations.
-4. Further independent computational estimators and optimization: density and
+3. Further independent computational estimators and optimization: density and
    hierarchical clustering, nearest neighbours, Naive Bayes, trees/ensembles,
    SVMs, constrained/global solvers, loss and evaluation functions.
-5. FFT/IFFT, convolution, and FIR/IIR signal filtering.
-6. Tensor operations and automatic differentiation; mathematical neural-network
+4. FFT/IFFT, convolution, and FIR/IIR signal filtering.
+5. Tensor operations and automatic differentiation; mathematical neural-network
    and optimization kernels that do not manage datasets or deployment.
 
 Every nontrivial addition needs a mathematical definition and authoritative

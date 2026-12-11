@@ -3,28 +3,39 @@
 #include "../blaze.h"
 
 int main(void) {
-  BProbabilityCategorical           *categorical;
-  BProbabilityCategorical           *invalid_categorical;
-  BProbabilityCategoricalDescriptor  categorical_descriptor;
-  BProbabilityCategoricalItem        categorical_item;
-  uint64                             weights[4]   = {50U, 0, 30U, 20U};
-  uint64                             excessive[2] = {UINT64_MAX_VAL, 1U};
-  uint_large                         selected;
-  BProbabilityDistributionDescriptor descriptor;
-  BProbabilityDistributionDescriptor snapshot;
-  BProbabilityDistribution          *model;
-  BMathStatus                        status;
-  BSpecialFunctionResult             diagnostics;
-  BCalculusResultf64                 quantile;
-  NexusRandomGenerator               generator;
-  NexusRandomGenerator               replay;
-  NexusError                        *error;
-  real64                             value;
-  real64                             other;
-  real64                             lower;
-  real64                             upper;
-  byte                               tape[16] = {0};
-  uint32                             index;
+  BProbabilityMultivariateNormal          *multivariate;
+  BProbabilityMultivariateNormalDescriptor multivariate_descriptor;
+  BMatrixNdConstf64                        gaussian_covariance;
+  BMatrixNdf64                             gaussian_factor;
+  real64                                   gaussian_mean[2]   = {1, -2};
+  real64                                   gaussian_matrix[4] = {4, 1, 1, 9};
+  real64                                   gaussian_point[2]  = {1, -2};
+  real64                                   gaussian_workspace[6];
+  real64                                   gaussian_lower[4];
+  real64                                   gaussian_mean_copy[2];
+  real64                                   gaussian_sample[2];
+  BProbabilityCategorical                 *categorical;
+  BProbabilityCategorical                 *invalid_categorical;
+  BProbabilityCategoricalDescriptor        categorical_descriptor;
+  BProbabilityCategoricalItem              categorical_item;
+  uint64                                   weights[4]   = {50U, 0, 30U, 20U};
+  uint64                                   excessive[2] = {UINT64_MAX_VAL, 1U};
+  uint_large                               selected;
+  BProbabilityDistributionDescriptor       descriptor;
+  BProbabilityDistributionDescriptor       snapshot;
+  BProbabilityDistribution                *model;
+  BMathStatus                              status;
+  BSpecialFunctionResult                   diagnostics;
+  BCalculusResultf64                       quantile;
+  NexusRandomGenerator                     generator;
+  NexusRandomGenerator                     replay;
+  NexusError                              *error;
+  real64                                   value;
+  real64                                   other;
+  real64                                   lower;
+  real64                                   upper;
+  byte                                     tape[16] = {0};
+  uint32                                   index;
 
   nexus_memory_object_clear(descriptor);
   descriptor.kind                                 = BPD_NORMAL;
@@ -197,6 +208,72 @@ int main(void) {
   status = blaze_probability_categorical_item_get(categorical, 4U, &categorical_item);
   NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_INVALID_ARGUMENT, "%s", "categorical upper bound was not rejected");
   blaze_probability_categorical_destroy(categorical);
+  gaussian_covariance.elements   = gaussian_matrix;
+  gaussian_covariance.rows       = 2U;
+  gaussian_covariance.columns    = 2U;
+  gaussian_covariance.row_stride = 2U;
+  gaussian_covariance.capacity   = 4U;
+  multivariate                   = NULL;
+  status                         = blaze_probability_multivariate_normal_create(gaussian_mean, 2U, &gaussian_covariance, 0, &multivariate);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && multivariate != NULL, "%s", "multivariate normal construction failed");
+  blaze_probability_multivariate_normal_descriptor_get(multivariate, &multivariate_descriptor);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(multivariate_descriptor.dimension == 2U && multivariate_descriptor.parameter_scratch_count == 6U &&
+                                  multivariate_descriptor.evaluation_scratch_count == 2U && multivariate_descriptor.sampling_scratch_count == 4U,
+                              "%s", "multivariate scratch counts failed");
+  gaussian_factor.elements   = gaussian_lower;
+  gaussian_factor.rows       = 2U;
+  gaussian_factor.columns    = 2U;
+  gaussian_factor.row_stride = 2U;
+  gaussian_factor.capacity   = 4U;
+  gaussian_mean[0]           = 99;
+  gaussian_matrix[0]         = 999;
+  status                     = blaze_probability_multivariate_normal_factor_get(multivariate, gaussian_mean_copy, 2U, &gaussian_factor);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && gaussian_mean_copy[0] == 1 && gaussian_lower[0] == 2 && gaussian_lower[1] == 0, "%s",
+                              "multivariate normal borrowed input parameters");
+  status = blaze_probability_multivariate_normal_log_density(multivariate, gaussian_point, 2U, gaussian_workspace, 6U, &value);
+  other  = -blaze_numerics_logf64(BLAZE_NUMERICS_TAU_F64) - (0.5 * blaze_numerics_logf64(35));
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_fabsf64(value - other) < 1e-14, "%s",
+                              "multivariate normal mean likelihood failed");
+  gaussian_mean[0]   = 5;
+  gaussian_mean[1]   = 6;
+  gaussian_matrix[0] = 1;
+  gaussian_matrix[1] = 2;
+  gaussian_matrix[2] = 2;
+  gaussian_matrix[3] = 1;
+  status = blaze_probability_multivariate_normal_parameters_set(multivariate, gaussian_mean, 2U, &gaussian_covariance, 0, gaussian_workspace, 6U);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_NOT_POSITIVE_DEFINITE, "%s", "indefinite Gaussian covariance accepted");
+  status = blaze_probability_multivariate_normal_log_density(multivariate, gaussian_point, 2U, gaussian_workspace, 6U, &value);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_fabsf64(value - other) < 1e-14, "%s",
+                              "failed Gaussian update corrupted the model");
+  gaussian_matrix[1] = 0;
+  gaussian_matrix[2] = 0;
+  status = blaze_probability_multivariate_normal_parameters_set(multivariate, gaussian_mean, 2U, &gaussian_covariance, 0, gaussian_workspace, 6U);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS, "%s", "Gaussian parameter scratch update failed");
+  value  = -77;
+  status = blaze_probability_multivariate_normal_log_density(multivariate, gaussian_point, 2U, gaussian_point, 2U, &value);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_OVERLAP && value == -77, "%s", "Gaussian evaluation accepted overlapping scratch");
+  gaussian_workspace[0] = 123;
+  status                = blaze_probability_multivariate_normal_density(multivariate, gaussian_point, 2U, gaussian_workspace, 6U, gaussian_workspace);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_OVERLAP && gaussian_workspace[0] == 123, "%s", "Gaussian density hid its scalar output overlap");
+  gaussian_sample[0] = -77;
+  gaussian_sample[1] = -88;
+  nexus_random_generator_initialize_tape(&generator, NULL, 0);
+  error = blaze_probability_multivariate_normal_sample(multivariate, &generator, 128U, gaussian_workspace, 6U, gaussian_sample, 2U);
+  while (error->contained_error != NULL) {
+    error = error->contained_error;
+  }
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_RANDOM_ERROR_TAPE_EXHAUSTED && gaussian_sample[0] == -77 && gaussian_sample[1] == -88, "%s",
+                              "Gaussian source exhaustion lost its chain/output");
+  error = blaze_probability_multivariate_normal_sample(multivariate, &generator, 128U, gaussian_workspace, 3U, gaussian_sample, 2U);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_BLAZE_ERROR_PROBABILITY_INVALID_ARGUMENT && gaussian_sample[0] == -77 &&
+                                  gaussian_sample[1] == -88,
+                              "%s", "Gaussian sampling scratch capacity failed");
+  nexus_random_generator_initialize_pcg32(&generator, 73U, 54U);
+  error = blaze_probability_multivariate_normal_sample(multivariate, &generator, 128U, gaussian_workspace, 6U, gaussian_sample, 2U);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && blaze_numerics_is_finitef64(gaussian_sample[0]) &&
+                                  blaze_numerics_is_finitef64(gaussian_sample[1]),
+                              "%s", "Gaussian sampled transform failed");
+  blaze_probability_multivariate_normal_destroy(multivariate);
   blaze_probability_distribution_destroy(model);
   return 0;
 }

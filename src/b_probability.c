@@ -3413,3 +3413,326 @@ NexusError *blaze_probability_categorical_sample(const BProbabilityCategorical *
   *out_index = lower;
   return NEXUS_PROGRAM_ERROR_SUCCESS();
 }
+
+struct BProbabilityMultivariateNormal {
+  real64 *mean;
+  real64 *lower;
+  real64  log_determinant;
+  real64  log_normalizer;
+  uint32  dimension;
+};
+
+BMathStatus blaze_probability_multivariate_normal_create(const real64 *mean, uint_large mean_capacity, const BMatrixNdConstf64 *covariance,
+                                                         real64 relative_symmetry_tolerance, BProbabilityMultivariateNormal **out_model) {
+  BProbabilityMultivariateNormal *model;
+  BMatrixNdf64                    factor;
+  BMatrixNdConstf64               lower;
+  BMathStatus                     status;
+  size_t                          covariance_span;
+  size_t                          mean_span;
+  size_t                          square;
+  uint32                          row;
+  NEXUS_PROGRAM_PRECONDITION(mean != NULL && covariance != NULL && out_model != NULL, "%s",
+                             "multivariate normal construction storage must not be NULL");
+  if (!b_matrixnd_layout_validate(covariance->elements, covariance->rows, covariance->columns, covariance->row_stride, covariance->capacity,
+                                  NEXUS_SIZEOF(real64), &covariance_span) ||
+      !blaze_numerics_is_finitef64(relative_symmetry_tolerance) || relative_symmetry_tolerance < 0 || relative_symmetry_tolerance > 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (covariance->rows != covariance->columns) {
+    return BMS_SHAPE_MISMATCH;
+  }
+  if (mean_capacity < covariance->rows) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+  if (!b_matrixnd_array_span_validate(mean, covariance->rows, NEXUS_SIZEOF(real64), &mean_span) ||
+      (size_t)covariance->rows > (size_t)-1 / covariance->rows) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  square = (size_t)covariance->rows * covariance->rows;
+  if (square > ((size_t)-1 / NEXUS_SIZEOF(real64)) - covariance->rows) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  for (row = 0; row < covariance->rows; row++) {
+    if (!blaze_numerics_is_finitef64(mean[row])) {
+      return BMS_NONFINITE;
+    }
+  }
+  model                  = (BProbabilityMultivariateNormal *)nexus_memory_allocate(NEXUS_SIZEOF(*model));
+  model->dimension       = covariance->rows;
+  model->log_determinant = BLAZE_NUMERICS_NAN_F64;
+  model->log_normalizer  = BLAZE_NUMERICS_NAN_F64;
+  model->mean            = (real64 *)nexus_memory_allocate(mean_span);
+  model->lower           = (real64 *)nexus_memory_allocate(square * NEXUS_SIZEOF(real64));
+  nexus_memory_bytes_copy(mean, model->mean, mean_span);
+  for (row = 0; row < model->dimension; row++) {
+    nexus_memory_bytes_copy(covariance->elements + ((size_t)row * covariance->row_stride), model->lower + ((size_t)row * model->dimension),
+                            mean_span);
+  }
+  factor.elements   = model->lower;
+  factor.rows       = model->dimension;
+  factor.columns    = model->dimension;
+  factor.row_stride = model->dimension;
+  factor.capacity   = square;
+  status            = blaze_matrixnd_cholesky_factorf64(&factor, relative_symmetry_tolerance);
+  if (status == BMS_SUCCESS) {
+    lower.elements   = model->lower;
+    lower.rows       = model->dimension;
+    lower.columns    = model->dimension;
+    lower.row_stride = model->dimension;
+    lower.capacity   = square;
+    status           = blaze_matrixnd_cholesky_log_determinantf64(&lower, &model->log_determinant);
+  }
+  if (status == BMS_SUCCESS) {
+    model->log_normalizer = (-0.5 * (real64)model->dimension * blaze_numerics_logf64(BLAZE_NUMERICS_TAU_F64)) - (0.5 * model->log_determinant);
+    if (!blaze_numerics_is_finitef64(model->log_normalizer)) {
+      status = BMS_NONFINITE;
+    }
+  }
+  if (status != BMS_SUCCESS) {
+    nexus_memory_deallocate(model->mean);
+    nexus_memory_deallocate(model->lower);
+    nexus_memory_deallocate(model);
+    return status;
+  }
+  *out_model = model;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_probability_multivariate_normal_parameters_set(BProbabilityMultivariateNormal *model, const real64 *mean, uint_large mean_capacity,
+                                                                 const BMatrixNdConstf64 *covariance, real64 relative_symmetry_tolerance,
+                                                                 real64 *workspace, uint_large workspace_capacity) {
+  BMatrixNdf64      factor;
+  BMatrixNdConstf64 lower;
+  BMathStatus       status;
+  size_t            square;
+  size_t            parameter_count;
+  size_t            mean_span;
+  size_t            covariance_span;
+  size_t            workspace_span;
+  real64            log_determinant;
+  real64            log_normalizer;
+  uint32            row;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && mean != NULL && covariance != NULL && workspace != NULL, "%s",
+                             "multivariate normal update storage must not be NULL");
+  if (covariance->rows != model->dimension || covariance->columns != model->dimension) {
+    return BMS_SHAPE_MISMATCH;
+  }
+  square          = (size_t)model->dimension * model->dimension;
+  parameter_count = square + model->dimension;
+  if (mean_capacity < model->dimension || workspace_capacity < parameter_count) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+  if (!b_matrixnd_array_span_validate(mean, model->dimension, NEXUS_SIZEOF(real64), &mean_span) ||
+      !b_matrixnd_array_span_validate(workspace, parameter_count, NEXUS_SIZEOF(real64), &workspace_span) ||
+      !b_matrixnd_layout_validate(covariance->elements, covariance->rows, covariance->columns, covariance->row_stride, covariance->capacity,
+                                  NEXUS_SIZEOF(real64), &covariance_span) ||
+      !blaze_numerics_is_finitef64(relative_symmetry_tolerance) || relative_symmetry_tolerance < 0 || relative_symmetry_tolerance > 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (b_matrixnd_ranges_overlap(workspace, workspace_span, mean, mean_span) ||
+      b_matrixnd_ranges_overlap(workspace, workspace_span, covariance->elements, covariance_span)) {
+    return BMS_OVERLAP;
+  }
+  for (row = 0; row < model->dimension; row++) {
+    if (!blaze_numerics_is_finitef64(mean[row])) {
+      return BMS_NONFINITE;
+    }
+    workspace[row] = mean[row];
+    nexus_memory_bytes_copy(covariance->elements + ((size_t)row * covariance->row_stride),
+                            workspace + model->dimension + ((size_t)row * model->dimension), mean_span);
+  }
+  factor.elements   = workspace + model->dimension;
+  factor.rows       = model->dimension;
+  factor.columns    = model->dimension;
+  factor.row_stride = model->dimension;
+  factor.capacity   = square;
+  status            = blaze_matrixnd_cholesky_factorf64(&factor, relative_symmetry_tolerance);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  lower.elements   = factor.elements;
+  lower.rows       = factor.rows;
+  lower.columns    = factor.columns;
+  lower.row_stride = factor.row_stride;
+  lower.capacity   = factor.capacity;
+  log_determinant  = BLAZE_NUMERICS_NAN_F64;
+  status           = blaze_matrixnd_cholesky_log_determinantf64(&lower, &log_determinant);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  log_normalizer = (-0.5 * (real64)model->dimension * blaze_numerics_logf64(BLAZE_NUMERICS_TAU_F64)) - (0.5 * log_determinant);
+  if (!blaze_numerics_is_finitef64(log_normalizer)) {
+    return BMS_NONFINITE;
+  }
+  nexus_memory_bytes_copy(workspace, model->mean, mean_span);
+  nexus_memory_bytes_copy(factor.elements, model->lower, square * NEXUS_SIZEOF(real64));
+  model->log_determinant = log_determinant;
+  model->log_normalizer  = log_normalizer;
+  return BMS_SUCCESS;
+}
+
+void blaze_probability_multivariate_normal_descriptor_get(const BProbabilityMultivariateNormal     *model,
+                                                          BProbabilityMultivariateNormalDescriptor *out) {
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && out != NULL, "%s", "multivariate normal descriptor storage must not be NULL");
+  out->dimension                = model->dimension;
+  out->log_determinant          = model->log_determinant;
+  out->parameter_scratch_count  = ((uint_large)model->dimension * model->dimension) + model->dimension;
+  out->evaluation_scratch_count = model->dimension;
+  out->sampling_scratch_count   = (uint_large)model->dimension * 2U;
+}
+
+void blaze_probability_multivariate_normal_destroy(BProbabilityMultivariateNormal *model) {
+  NEXUS_PROGRAM_PRECONDITION(model != NULL, "%s", "multivariate normal model must not be NULL");
+  nexus_memory_deallocate(model->mean);
+  nexus_memory_deallocate(model->lower);
+  nexus_memory_deallocate(model);
+}
+
+BMathStatus blaze_probability_multivariate_normal_factor_get(const BProbabilityMultivariateNormal *model, real64 *out_mean, uint_large mean_capacity,
+                                                             BMatrixNdf64 *out_lower) {
+  size_t mean_span;
+  size_t factor_span;
+  uint32 row;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && out_mean != NULL && out_lower != NULL, "%s", "multivariate normal factor outputs must not be NULL");
+  if (out_lower->rows != model->dimension || out_lower->columns != model->dimension) {
+    return BMS_SHAPE_MISMATCH;
+  }
+  if (mean_capacity < model->dimension) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+  if (!b_matrixnd_layout_validate(out_lower->elements, out_lower->rows, out_lower->columns, out_lower->row_stride, out_lower->capacity,
+                                  NEXUS_SIZEOF(real64), &factor_span) ||
+      !b_matrixnd_array_span_validate(out_mean, model->dimension, NEXUS_SIZEOF(real64), &mean_span)) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (b_matrixnd_ranges_overlap(out_mean, mean_span, out_lower->elements, factor_span)) {
+    return BMS_OVERLAP;
+  }
+  nexus_memory_bytes_copy(model->mean, out_mean, mean_span);
+  for (row = 0; row < model->dimension; row++) {
+    nexus_memory_bytes_copy(model->lower + ((size_t)row * model->dimension), out_lower->elements + ((size_t)row * out_lower->row_stride), mean_span);
+  }
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_probability_multivariate_normal_log_density(const BProbabilityMultivariateNormal *model, const real64 *point,
+                                                              uint_large point_capacity, real64 *workspace, uint_large workspace_capacity,
+                                                              real64 *out) {
+  BMatrixNdConstf64 lower;
+  BMatrixNdf64      right;
+  BMathStatus       status;
+  size_t            point_span;
+  size_t            workspace_span;
+  real64            norm;
+  real64            value;
+  uint32            index;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && point != NULL && workspace != NULL && out != NULL, "%s",
+                             "multivariate normal evaluation storage must not be NULL");
+  if (point_capacity < model->dimension || workspace_capacity < model->dimension) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+  if (!b_matrixnd_array_span_validate(point, model->dimension, NEXUS_SIZEOF(real64), &point_span) ||
+      !b_matrixnd_array_span_validate(workspace, model->dimension, NEXUS_SIZEOF(real64), &workspace_span)) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (b_matrixnd_ranges_overlap(point, point_span, workspace, workspace_span) ||
+      b_matrixnd_ranges_overlap(workspace, workspace_span, out, NEXUS_SIZEOF(*out))) {
+    return BMS_OVERLAP;
+  }
+  for (index = 0; index < model->dimension; index++) {
+    workspace[index] = point[index] - model->mean[index];
+    if (!blaze_numerics_is_finitef64(point[index]) || !blaze_numerics_is_finitef64(workspace[index])) {
+      return BMS_NONFINITE;
+    }
+  }
+  lower.elements   = model->lower;
+  lower.rows       = model->dimension;
+  lower.columns    = model->dimension;
+  lower.row_stride = model->dimension;
+  lower.capacity   = (size_t)model->dimension * model->dimension;
+  right.elements   = workspace;
+  right.rows       = model->dimension;
+  right.columns    = 1U;
+  right.row_stride = 1U;
+  right.capacity   = model->dimension;
+  status           = blaze_matrixnd_triangular_solvef64(&lower, TRUE, FALSE, FALSE, &right);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  norm = 0;
+  for (index = 0; index < model->dimension; index++) {
+    norm = blaze_numerics_hypotf64(norm, workspace[index]);
+  }
+  value = model->log_normalizer - ((0.5 * norm) * norm);
+  if (!blaze_numerics_is_finitef64(value)) {
+    return BMS_NONFINITE;
+  }
+  *out = value;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_probability_multivariate_normal_density(const BProbabilityMultivariateNormal *model, const real64 *point, uint_large point_capacity,
+                                                          real64 *workspace, uint_large workspace_capacity, real64 *out) {
+  BMathStatus status;
+  real64      log_density;
+  real64      value;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && point != NULL && workspace != NULL && out != NULL, "%s",
+                             "multivariate normal density storage must not be NULL");
+  /* Validate scalar aliasing against the actual caller output, not this local. */
+  if (b_matrixnd_ranges_overlap(workspace, (size_t)model->dimension * NEXUS_SIZEOF(real64), out, NEXUS_SIZEOF(*out))) {
+    return BMS_OVERLAP;
+  }
+  log_density = BLAZE_NUMERICS_NAN_F64;
+  status      = blaze_probability_multivariate_normal_log_density(model, point, point_capacity, workspace, workspace_capacity, &log_density);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  value = blaze_numerics_expf64(log_density);
+  if (!blaze_numerics_is_finitef64(value)) {
+    return BMS_NONFINITE;
+  }
+  *out = value;
+  return BMS_SUCCESS;
+}
+
+NexusError *blaze_probability_multivariate_normal_sample(const BProbabilityMultivariateNormal *model, NexusRandomGenerator *generator,
+                                                         uint32 maximum_iterations, real64 *workspace, uint_large workspace_capacity,
+                                                         real64 *out_point, uint_large point_capacity) {
+  NexusError   *error;
+  const real64 *factor_row;
+  size_t        output_span;
+  size_t        workspace_span;
+  uint32        row;
+  uint32        column;
+  real64        value;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && generator != NULL && workspace != NULL && out_point != NULL, "%s",
+                             "multivariate normal sampling storage must not be NULL");
+  if (point_capacity < model->dimension || workspace_capacity < (uint_large)model->dimension * 2U ||
+      !b_matrixnd_array_span_validate(workspace, (size_t)model->dimension * 2U, NEXUS_SIZEOF(real64), &workspace_span) ||
+      !b_matrixnd_array_span_validate(out_point, model->dimension, NEXUS_SIZEOF(real64), &output_span) ||
+      b_matrixnd_ranges_overlap(workspace, workspace_span, out_point, output_span)) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_INVALID_ARGUMENT, "%s",
+                                       "multivariate normal sampling spans/capacities overlap or are invalid");
+  }
+  for (row = 0; row < model->dimension; row++) {
+    error = b_probability_standard_normal_sample(generator, maximum_iterations, &workspace[row]);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+  }
+  for (row = 0; row < model->dimension; row++) {
+    value      = model->mean[row];
+    factor_row = model->lower + ((size_t)row * model->dimension);
+    for (column = 0; column <= row; column++) {
+      value = blaze_numerics_fmaf64(factor_row[column], workspace[column], value);
+    }
+    if (!blaze_numerics_is_finitef64(value)) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s",
+                                         "multivariate normal sample exceeds real64 arithmetic range");
+    }
+    workspace[(size_t)model->dimension + row] = value;
+  }
+  nexus_memory_bytes_copy(workspace + model->dimension, out_point, output_span);
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}

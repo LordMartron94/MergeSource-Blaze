@@ -1007,3 +1007,12 @@ are recorded in the [statistics guide](ALGORITHMS.md#descriptive-and-streaming-s
 
 Bounded regularized gamma/beta evaluations and stable log-domain arithmetic
 are documented in the [special-function guide](ALGORITHMS.md#special-functions-and-log-domain-arithmetic).
+
+## Scalar probability distributions
+
+`blaze_probability_distribution_*` provides 13 continuous families with validated,
+owned real64 parameters, density/log-density, complementary CDFs, quantiles, and
+external-RNG sampling. Numerical and iteration failures are explicit; successful
+evaluation and sampling allocate nothing. See
+[the distribution guide](ALGORITHMS.md#continuous-scalar-probability-models) for
+parameter conventions, use cases, complexity, references, and numerical limits.

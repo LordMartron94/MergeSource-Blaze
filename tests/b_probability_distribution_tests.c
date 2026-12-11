@@ -1,0 +1,95 @@
+#include <nexus.h>
+
+#include "../blaze.h"
+
+int main(void) {
+  BProbabilityDistributionDescriptor descriptor;
+  BProbabilityDistributionDescriptor snapshot;
+  BProbabilityDistribution          *model;
+  BMathStatus                        status;
+  BSpecialFunctionResult             diagnostics;
+  BCalculusResultf64                 quantile;
+  NexusRandomGenerator               generator;
+  NexusRandomGenerator               replay;
+  NexusError                        *error;
+  real64                             value;
+  real64                             other;
+  real64                             lower;
+  real64                             upper;
+  byte                               tape[16] = {0};
+  uint32                             index;
+
+  nexus_memory_object_clear(descriptor);
+  descriptor.kind                                 = BPD_NORMAL;
+  descriptor.parameters.normal.standard_deviation = 1;
+  model                                           = NULL;
+  status                                          = blaze_probability_distribution_create(&descriptor, &model);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && model != NULL, "%s", "normal distribution creation failed");
+  descriptor.parameters.normal.mean = 7;
+  blaze_probability_distribution_descriptor_get(model, &snapshot);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(snapshot.parameters.normal.mean == 0, "%s", "model borrowed mutable parameters");
+  descriptor.parameters.normal.standard_deviation = 0;
+  status                                          = blaze_probability_distribution_parameters_set(model, &descriptor);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_INVALID_ARGUMENT, "%s", "zero deviation accepted");
+  status = blaze_probability_distribution_density(model, 0, &value);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_fabsf64(value - (1 / blaze_numerics_sqrtf64(BLAZE_NUMERICS_TAU_F64))) < 1e-14,
+                              "%s", "normal density identity failed");
+  status = blaze_probability_distribution_cdf(model, 0, 1e-14, 0, &lower, &upper, &diagnostics);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && lower == 0.5 && upper == 0.5 && diagnostics.iterations == 0U, "%s",
+                              "normal CDF identity failed");
+  status = blaze_probability_distribution_quantile(model, 0.975, 1e-12, 1e-12, 512U, 1024U, &quantile);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && blaze_numerics_fabsf64(quantile.value - 1.959963984540054) < 1e-10, "%s",
+                              "normal quantile identity failed");
+  nexus_random_generator_initialize_pcg32(&generator, 42U, 54U);
+  nexus_random_generator_initialize_pcg32(&replay, 42U, 54U);
+  for (index = 0; index < 64U; index++) {
+    error = blaze_probability_distribution_sample(model, &generator, 128U, &value);
+    NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && blaze_numerics_is_finitef64(value), "%s", "normal sample failed");
+    error = blaze_probability_distribution_sample(model, &replay, 128U, &other);
+    NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && value == other, "%s", "external RNG replay differed");
+  }
+  value = -77;
+  nexus_random_generator_initialize_tape(&generator, NULL, 0);
+  error = blaze_probability_distribution_sample(model, &generator, 8U, &value);
+  while (error->contained_error != NULL) {
+    error = error->contained_error;
+  }
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_RANDOM_ERROR_TAPE_EXHAUSTED && value == -77, "%s", "RNG exhaustion was not propagated");
+  nexus_random_generator_initialize_tape(&generator, tape, NEXUS_SIZEOF(tape));
+  error = blaze_probability_distribution_sample(model, &generator, 2U, &value);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_BLAZE_ERROR_PROBABILITY_ITERATION_LIMIT && value == -77, "%s",
+                              "open-uniform rejection budget failed");
+  nexus_memory_object_clear(descriptor);
+  descriptor.kind                       = BPD_UNIFORM;
+  descriptor.parameters.uniform.minimum = -REAL64_MAX_VAL;
+  descriptor.parameters.uniform.maximum = REAL64_MAX_VAL;
+  status                                = blaze_probability_distribution_parameters_set(model, &descriptor);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS, "%s", "extended uniform width rejected");
+  status = blaze_probability_distribution_cdf(model, 0, 1e-14, 0, &lower, &upper, &diagnostics);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS && lower == 0.5 && upper == 0.5, "%s", "extended uniform CDF failed");
+  nexus_random_generator_initialize_tape(&generator, tape, 8U);
+  error = blaze_probability_distribution_sample(model, &generator, 0, &value);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && value == -REAL64_MAX_VAL, "%s", "uniform RNG mapping failed");
+  nexus_memory_object_clear(descriptor);
+  descriptor.kind                        = BPD_EXPONENTIAL;
+  descriptor.parameters.exponential.rate = 1;
+  status                                 = blaze_probability_distribution_parameters_set(model, &descriptor);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS, "%s", "exponential parameters rejected");
+  nexus_random_generator_initialize_tape(&generator, tape, 8U);
+  error = blaze_probability_distribution_sample(model, &generator, 0, &value);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && value == 0, "%s", "exponential zero endpoint rejected");
+  nexus_memory_object_clear(descriptor);
+  descriptor.kind                  = BPD_BETA;
+  descriptor.parameters.beta.alpha = 0.001;
+  descriptor.parameters.beta.beta  = 0.001;
+  status                           = blaze_probability_distribution_parameters_set(model, &descriptor);
+  NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_SUCCESS, "%s", "tiny beta shapes rejected");
+  nexus_random_generator_initialize_pcg32(&generator, 97U, 54U);
+  for (index = 0; index < 64U; index++) {
+    error = blaze_probability_distribution_sample(model, &generator, 1024U, &value);
+    NEXUS_PROGRAM_ASSERT_ALWAYS(error->code == GLOBAL_NEXUS_ERROR_SUCCESS && value >= 0 && value <= 1, "%s",
+                                "gamma underflow destroyed beta sampling");
+  }
+  blaze_probability_distribution_destroy(model);
+  return 0;
+}

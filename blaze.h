@@ -26857,8 +26857,182 @@ typedef enum BProbabilityErrorCategory {
 } BProbabilityErrorCategory;
 #define BLAZE_PROBABILITY_ERROR_LIST(X, library, facility)                                                                                           \
   X(BLAZE_ERROR_PROBABILITY_INVALID_ARGUMENT, (uint32)BPEC_ARGUMENT, 1U, library, facility)                                                          \
-  X(BLAZE_ERROR_PROBABILITY_COUNT_RANGE, (uint32)BPEC_RANGE, 1U, library, facility)
+  X(BLAZE_ERROR_PROBABILITY_COUNT_RANGE, (uint32)BPEC_RANGE, 1U, library, facility)                                                                  \
+  X(BLAZE_ERROR_PROBABILITY_NUMERICAL, (uint32)BPEC_RANGE, 2U, library, facility)                                                                    \
+  X(BLAZE_ERROR_PROBABILITY_ITERATION_LIMIT, (uint32)BPEC_RANGE, 3U, library, facility)
 NEXUS_ERROR_FACILITY_DEFINE(BProbabilityError, BLAZE_ERROR_LIBRARY_IDENTIFIER, BLAZE_ERROR_PROBABILITY_FACILITY, BLAZE_PROBABILITY_ERROR_LIST)
+
+/* -------------------------------------------------------------------------- */
+/* SCALAR PROBABILITY DISTRIBUTIONS                                             */
+/* -------------------------------------------------------------------------- */
+
+typedef enum BProbabilityDistributionKind {
+  BPD_NORMAL,
+  BPD_UNIFORM,
+  BPD_EXPONENTIAL,
+  BPD_LOGNORMAL,
+  BPD_GAMMA,
+  BPD_BETA,
+  BPD_STUDENT_T,
+  BPD_CHI_SQUARED,
+  BPD_F,
+  BPD_CAUCHY,
+  BPD_WEIBULL,
+  BPD_LAPLACE,
+  BPD_LOGISTIC,
+  BPD_KIND_COUNT
+} BProbabilityDistributionKind;
+
+/*
+Summary: scalar distribution parameters, copied into an owned validated model.
+Description: all real parameters must be finite. Shapes/scales/deviations/rates
+  are positive; uniform requires minimum<maximum. Location parameters are
+  unrestricted finite values. All models in this batch are continuous; discrete
+  laws are added separately without changing the model ownership boundary.
+Ownership: no owned pointers; configuration and detached snapshot only.
+*/
+typedef struct BProbabilityDistributionDescriptor {
+  BProbabilityDistributionKind kind;
+  union {
+    struct {
+      real64 mean;
+      real64 standard_deviation;
+    } normal;
+    struct {
+      real64 minimum;
+      real64 maximum;
+    } uniform;
+    struct {
+      real64 rate;
+    } exponential;
+    struct {
+      real64 mean_log;
+      real64 standard_deviation_log;
+    } lognormal;
+    struct {
+      real64 shape;
+      real64 scale;
+    } gamma;
+    struct {
+      real64 alpha;
+      real64 beta;
+    } beta;
+    struct {
+      real64 degrees_of_freedom;
+      real64 location;
+      real64 scale;
+    } student_t;
+    struct {
+      real64 degrees_of_freedom;
+    } chi_squared;
+    struct {
+      real64 numerator_degrees;
+      real64 denominator_degrees;
+    } f;
+    struct {
+      real64 location;
+      real64 scale;
+    } cauchy;
+    struct {
+      real64 shape;
+      real64 scale;
+    } weibull;
+    struct {
+      real64 location;
+      real64 scale;
+    } laplace;
+    struct {
+      real64 location;
+      real64 scale;
+    } logistic;
+  } parameters;
+} BProbabilityDistributionDescriptor;
+
+typedef struct BProbabilityDistribution BProbabilityDistribution;
+
+/*
+Summary: create/update/inspect/destroy a validated cached scalar distribution.
+Description: parameter changes validate and rebuild log-normalization caches
+  before commit. Getters return detached parameters. No RNG is stored.
+Returns: create/set return SUCCESS, INVALID_ARGUMENT for invalid parameters,
+  or NONFINITE/ROUNDOFF for unrepresentable normalization. Outputs/state commit on success.
+  NULL required pointers assert; create allocates through Nexus, destroy releases.
+Ownership: model owns its scalar storage; descriptors remain caller-owned.
+Thread-safety: const evaluation can be shared; caller synchronizes mutations.
+Complexity: O(1) storage/setup; set/evaluation allocate nothing.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_probability_distribution_create(const BProbabilityDistributionDescriptor *descriptor,
+                                                                         BProbabilityDistribution                **out_model);
+extern NEXUS_NODISCARD BMathStatus blaze_probability_distribution_parameters_set(BProbabilityDistribution                 *model,
+                                                                                 const BProbabilityDistributionDescriptor *descriptor);
+extern void blaze_probability_distribution_descriptor_get(const BProbabilityDistribution *model, BProbabilityDistributionDescriptor *out);
+extern void blaze_probability_distribution_destroy(BProbabilityDistribution *model);
+
+/*
+Summary: compute a scalar density/mass or its natural logarithm.
+Description: outside support the density is zero. Log zero is negative infinity. Mathematically singular endpoint densities can
+  return positive infinity. Finite-density overflow is an explicit failure;
+  log-density is preferable for likelihood work. NaN observations are rejected.
+Returns: SUCCESS, NONFINITE, or ROUNDOFF; scalar output commits on success.
+  NULL pointers assert. No allocation; reentrant for independent outputs.
+Complexity: O(1), excluding fixed-cost libm primitives.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_probability_distribution_log_density(const BProbabilityDistribution *model, real64 value, real64 *out);
+extern NEXUS_NODISCARD BMathStatus blaze_probability_distribution_density(const BProbabilityDistribution *model, real64 value, real64 *out);
+
+/*
+Summary: compute F(x)=P(X<=x) and P(X>x), with explicit recurrence limits.
+Description: continuous endpoints and +/-infinity use their limiting values;
+  Tolerance in (0,1) controls special-function
+  updates, not a certified probability error. Closed forms need zero updates.
+  Complements/incomplete-function numerical limits follow the numerics APIs.
+Returns: SUCCESS, INVALID_ARGUMENT for tolerance, NONFINITE, ROUNDOFF, LIMIT,
+  or OVERLAP for the three outputs. NaN is rejected. All outputs except working
+  diagnostics commit together only on success. NULL pointers assert.
+Ownership: disjoint caller outputs, no allocation. Thread-safety: shared const model.
+Complexity: O(maximum_iterations) for incomplete functions, O(1) closed forms.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_probability_distribution_cdf(const BProbabilityDistribution *model, real64 value, real64 tolerance,
+                                                                      uint32 maximum_iterations, real64 *out_lower, real64 *out_upper,
+                                                                      BSpecialFunctionResult *result);
+
+/*
+Summary: compute a scalar distribution quantile with a bounded numerical solve.
+Description: q in [0,1]. Continuous endpoint quantiles use support limits;
+  Numerical inversion reuses Blaze's bracketed root finder.
+  Absolute/relative tolerances control the working root bracket; CDF rounding
+  and conditioning remain additional limits. CDF recurrences use 8*real64 epsilon
+  and maximum_cdf_iterations (also bounding normal log-tail recurrences).
+  Normal/lognormal inversion solves a standardized log-CDF and checks the
+  transformed working error against the requested tolerance. NaN probabilities
+  are invalid.
+Returns: SUCCESS, INVALID_ARGUMENT, LIMIT, NONFINITE, ROUNDOFF or NOT_BRACKETED.
+  BCalculusResultf64 carries value, estimated absolute error, evaluations, and
+  refinements; it is assigned only on success. NULL pointers assert.
+Ownership: caller result; no allocation. Thread-safety: shared const model.
+Complexity: O(maximum_evaluations*maximum_cdf_iterations), O(1) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_probability_distribution_quantile(const BProbabilityDistribution *model, real64 probability,
+                                                                           real64 absolute_tolerance, real64 relative_tolerance,
+                                                                           uint32 maximum_evaluations, uint32 maximum_cdf_iterations,
+                                                                           BCalculusResultf64 *out);
+
+/*
+Summary: sample one scalar outcome using an external Nexus generator.
+Description: rejection/inversion work is bounded by the supplied budget;
+  no spare variate is stored in the model. Each nested rejection loop has
+  the given budget; extreme parameters can overflow samples or round them to
+  zero. Numerical/source failure leaves the output untouched. Integer laws
+  are added separately.
+Returns: Nexus success or the original RNG exhaustion chain; probability range,
+  numerical, or iteration failures use the probability facility. Output commits
+  only on success; RNG state may advance on failure. NULL pointers assert.
+Ownership: model and generator are borrowed; no allocation on the successful
+  numerical path. Thread-safety: shared const model, independent/synchronized RNG.
+Complexity: algorithm-dependent bounded work; no per-draw heap allocation.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_probability_distribution_sample(const BProbabilityDistribution *model, NexusRandomGenerator *generator,
+                                                                         uint32 maximum_iterations, real64 *out);
 
 /*
 Summary: Markov model input and output failures.

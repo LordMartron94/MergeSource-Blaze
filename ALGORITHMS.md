@@ -47,6 +47,7 @@ validation references. Planned work is listed separately at the end.
 | Geometric sampling mappings | `blaze_samplingf*_*` | Map uniform inputs to disks, spheres, hemispheres, cones, or construct orthonormal bases | Caller supplies uniform variates; these are mappings, not an owned RNG |
 | Color computation | `blaze_color_*` | Color-space conversions, perceptual differences, compositing, interpolation, gamut operations | Explicit white points and transfer functions; not every operation accepts out-of-gamut inputs |
 | Procedural scalar/vector fields | `blaze_noise_*` | Perlin, improved Perlin, simplex, value, Voronoi/Worley, compositions, warps, tiled and N-dimensional fields | Noise is not an independent probability distribution or statistical sampling guarantee |
+| Continuous scalar distributions | `blaze_probability_distribution_*` | Densities/log likelihoods, complementary CDFs, quantiles, random variates | 13 families; cached owned parameters; external RNG; explicit arithmetic and iteration limits |
 | Discrete stochastic trajectories | `blaze_probability_markov_model_*` | Finite first-order, time-homogeneous transition models | Relative unsigned counts; externally supplied RNG; empty rows absorb |
 | Higher-order symbol sequences | `blaze_probability_markov_sequence_*` | Fixed N-symbol contexts, variable-order supported suffixes, and backoff | Explicit training/compilation; fixed terminals stop symbol generation |
 | Independent-observation sample budgets | `blaze_probability_sample_count_estimate` | Fixed-sample Hoeffding bounds for one bounded mean/frequency | Independence required; does not establish a Markov mixing time |
@@ -454,13 +455,97 @@ and mpmath, including analytical endpoints, complement identities, extreme
 log-beta shapes, cancellation-sensitive logarithms, extended reals, and
 transactional failure outputs.
 
+## Continuous scalar probability models
+
+`BProbabilityDistribution` owns validated real64 parameters and cached log
+normalizers. Use `_create`, `_parameters_set`, `_descriptor_get`, and `_destroy`
+for the model lifecycle. Setters validate a replacement before committing; the
+getter returns a detached configuration. Shared const models can serve independent
+simulations with separately supplied Nexus generators. There is no stored RNG,
+spare normal variate, or allocation on the successful evaluation/sampling path.
+See proposed decision [0008-owned-scalar-probability-models](adr/0008-owned-scalar-probability-models.md).
+
+| Kind | Parameters and support | Typical numerical use |
+|---|---|---|
+| Normal | mean, positive standard deviation; real line | Gaussian noise, residual likelihoods |
+| Uniform | finite minimum < maximum; closed interval | Bounded stochastic inputs |
+| Exponential | positive rate; x >= 0 | Memoryless waiting times |
+| Lognormal | log-space mean and positive log-space deviation; x > 0 | Positive multiplicative variation |
+| Gamma | positive shape and scale; x >= 0 | Positive waiting times, conjugate calculations |
+| Beta | positive alpha and beta; 0 <= x <= 1 | Proportions and bounded prior densities |
+| Student t | positive degrees of freedom and scale, finite location; real line | Heavy-tailed residuals, mean inference |
+| Chi-squared | positive degrees of freedom; x >= 0 | Quadratic Gaussian forms, variance inference |
+| F | positive numerator and denominator degrees of freedom; x >= 0 | Variance ratios |
+| Cauchy | finite location, positive scale; real line | Heavy tails without finite mean/variance |
+| Weibull | positive shape and scale; x >= 0 | Survival and reliability calculations |
+| Laplace | finite location, positive scale; real line | Absolute-deviation residual models |
+| Logistic | finite location, positive scale; real line | Smooth symmetric heavy-tailed likelihoods |
+
+Normal has density `exp(-z*z/2)/(sigma*sqrt(2*pi))`, with
+`z=(x-mu)/sigma`. Gamma has density `x^(a-1)*exp(-x/s)/(Gamma(a)*s^a)`;
+beta has `x^(a-1)*(1-x)^(b-1)/B(a,b)`. Student t uses the location/scale
+transform of its standard degrees-of-freedom law; chi-squared is Gamma(df/2,2),
+and F is the ratio of independent normalized chi-squared variables. Exponential
+uses a **rate**, whereas gamma and Weibull use a **scale**. Lognormal parameters
+describe log(X), not the arithmetic mean/deviation of X. These conventions match
+the corresponding [SciPy continuous laws](https://docs.scipy.org/doc/scipy/reference/stats.html#continuous-distributions).
+
+`_log_density` is preferable for likelihoods. Density is zero outside support,
+with log zero equal to negative infinity. Singular endpoint densities return
+positive infinity when mathematically appropriate; an unrepresentable finite
+density instead fails explicitly. NaN observations are rejected. Complementary
+CDF outputs are `P(X<=x)` and `P(X>x)`; infinite observations use limiting values.
+The recurrence tolerance controls updates, not a certified probability error.
+Gamma/beta backend restrictions from the preceding section still apply.
+
+`_quantile` takes absolute/relative **coordinate** tolerances, a total evaluation
+budget, and a separate CDF recurrence budget. Elementary inverse transforms are
+closed form. Other families reuse Blaze's bracketed root finder with bounded
+bracket expansion. Normal/lognormal inversion solves a standardized log-CDF,
+using a Mills tail expansion below -30, then checks the transformed working
+error. `BCalculusResultf64` reports the estimated absolute coordinate error,
+evaluations, and refinements. A narrow or steep distribution can have a large
+CDF change within a tiny coordinate error. No root-error estimate is a probability
+certificate. Endpoint probabilities return mathematical support limits.
+
+Sampling uses Box-Muller normals, Marsaglia-Tsang gamma rejection with the
+shape<1 power transform, gamma ratios for beta/F, normal-gamma ratios for t,
+and elementary inverse transforms for other laws. Separate gamma log parts keep
+beta/F ratios meaningful even when both latent raw values underflow. Uniform
+uses Nexus's real64 range sampler; exponential and Weibull accept its zero
+endpoint. Laws with infinite lower inverse endpoints draw an open uniform by
+bounded rejection. Every nested rejection loop has the supplied budget; this
+is not one global bound on RNG words. Exhaustion propagates the original Nexus
+error, numerical failure and budget exhaustion use the probability facility,
+and RNG state can advance on failure. The scalar output remains unchanged.
+
+Setup, density, and closed forms use O(1) storage/work. Incomplete-function CDFs
+use O(I) time, numerical quantiles O(E*I), with O(1) scratch; sampling has bounded
+nested rejection work and constant expected work in ordinary parameter ranges.
+Native real64 resolution/exponent limits remain: narrow laws can round to their
+location, positive variates can round to zero, extreme samples can overflow,
+and unresolvable special-function recurrences return ROUNDOFF/LIMIT. No
+asymptotic large-shape backend or arbitrary-range distribution representation is
+claimed. Parameter/evaluation results commit on success; recurrence diagnostics
+can record the last failed update.
+
+References: [NIST distribution handbook](https://www.itl.nist.gov/div898/handbook/eda/section3/eda36.htm),
+[DLMF incomplete gamma/beta methods](https://dlmf.nist.gov/8.25), and
+[Marsaglia and Tsang, ACM TOMS 26(3), 363–372 (2000)](https://doi.org/10.1145/358407.358414).
+Validation: `b_probability_distribution_tests.c` builds in both configurable
+precisions; `probability_distribution_reference.py` checks exported densities,
+complementary CDFs, quantiles, analytical endpoints, transactional failures,
+extreme tails with mpmath, and sampler frequencies/means via the C bridge.
+The deterministic sampler checks cover replay, source exhaustion, bounded
+zero rejection, wide uniform ranges, and tiny beta shapes. Python dependencies
+remain external test tools.
+
 ## Further computational batches — not implemented yet
 
 Update this section as batches land; do not describe planned APIs as available.
 The dependency order is:
 
-1. Stable likelihood arithmetic, common probability distributions, and
-   multivariate Gaussians now build on the implemented descriptive statistics,
+1. Discrete and multivariate probability distributions now build on the implemented descriptive statistics,
    dense factors, spectral kernels, CSR products, and iterative solves.
 2. General numerical optimization and least-squares machinery; PCA and regression;
    K-means/K-means++; Gaussian mixtures with regularized EM and explicit convergence.

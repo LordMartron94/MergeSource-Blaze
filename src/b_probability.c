@@ -1,6 +1,7 @@
 #include <nexus.h>
 
 #include "../blaze.h"
+#include "./b_internal.h"
 
 typedef struct BMarkovTransition {
   BMarkovModelStateID state_id;
@@ -1273,5 +1274,1404 @@ NexusError *blaze_probability_markov_sequence_sample(const BMarkovSequenceModel 
     *out_count     = i + 1U;
   }
 
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+/* Scalar configuration is detached; owned normalization caches are private. */
+struct BProbabilityDistribution {
+  BProbabilityDistributionDescriptor descriptor;
+  real64                             log_normalizer;
+  union {
+    struct {
+      real64 log_scale;
+    } scaled;
+    struct {
+      real64 log_degrees;
+      real64 log_scale;
+      real64 log_beta;
+    } student;
+    struct {
+      real64 log_ratio;
+      real64 log_beta;
+    } f;
+    struct {
+      real64 log_beta;
+    } beta;
+  } cache;
+};
+
+static BMathStatus b_probability_distribution_prepare(const BProbabilityDistributionDescriptor *descriptor, BProbabilityDistribution *out) {
+  BMathStatus status;
+  real64      first;
+  real64      second;
+  real64      location;
+  real64      scale;
+  real64      logarithms[2];
+  real64      log_width;
+  out->descriptor     = *descriptor;
+  out->log_normalizer = 0;
+  nexus_memory_bytes_clear(&out->cache, NEXUS_SIZEOF(out->cache));
+  first    = 0;
+  location = 0;
+  switch (descriptor->kind) {
+  case BPD_NORMAL:
+    location = descriptor->parameters.normal.mean;
+    scale    = descriptor->parameters.normal.standard_deviation;
+    break;
+  case BPD_LOGNORMAL:
+    location = descriptor->parameters.lognormal.mean_log;
+    scale    = descriptor->parameters.lognormal.standard_deviation_log;
+    break;
+  case BPD_CAUCHY:
+    location = descriptor->parameters.cauchy.location;
+    scale    = descriptor->parameters.cauchy.scale;
+    break;
+  case BPD_LAPLACE:
+    location = descriptor->parameters.laplace.location;
+    scale    = descriptor->parameters.laplace.scale;
+    break;
+  case BPD_LOGISTIC:
+    location = descriptor->parameters.logistic.location;
+    scale    = descriptor->parameters.logistic.scale;
+    break;
+  case BPD_UNIFORM:
+    first  = descriptor->parameters.uniform.minimum;
+    second = descriptor->parameters.uniform.maximum;
+    if (!blaze_numerics_is_finitef64(first) || !blaze_numerics_is_finitef64(second) || first >= second) {
+      return BMS_INVALID_ARGUMENT;
+    }
+    if (blaze_numerics_is_finitef64(second - first)) {
+      log_width = blaze_numerics_logf64(second - first);
+    } else {
+      logarithms[0] = blaze_numerics_logf64(blaze_numerics_fabsf64(first));
+      logarithms[1] = blaze_numerics_logf64(blaze_numerics_fabsf64(second));
+      status        = blaze_numerics_log_sum_expf64(logarithms, 2U, &log_width);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+    }
+    out->log_normalizer = -log_width;
+    return BMS_SUCCESS;
+  case BPD_EXPONENTIAL:
+    first = descriptor->parameters.exponential.rate;
+    if (!blaze_numerics_is_finitef64(first) || first <= 0) {
+      return BMS_INVALID_ARGUMENT;
+    }
+    out->log_normalizer = blaze_numerics_logf64(first);
+    return BMS_SUCCESS;
+  case BPD_GAMMA:
+    first = descriptor->parameters.gamma.shape;
+    scale = descriptor->parameters.gamma.scale;
+    break;
+  case BPD_CHI_SQUARED:
+    first = descriptor->parameters.chi_squared.degrees_of_freedom;
+    if (!blaze_numerics_is_finitef64(first) || first <= 0) {
+      return BMS_INVALID_ARGUMENT;
+    }
+    first /= 2;
+    if (first == 0) {
+      return BMS_NONFINITE;
+    }
+    scale = 2;
+    break;
+  case BPD_WEIBULL:
+    first = descriptor->parameters.weibull.shape;
+    scale = descriptor->parameters.weibull.scale;
+    break;
+  case BPD_BETA:
+    first  = descriptor->parameters.beta.alpha;
+    second = descriptor->parameters.beta.beta;
+    if (!blaze_numerics_is_finitef64(first) || !blaze_numerics_is_finitef64(second) || first <= 0 || second <= 0) {
+      return BMS_INVALID_ARGUMENT;
+    }
+    status = blaze_numerics_log_betaf64(first, second, &out->cache.beta.log_beta);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    out->log_normalizer = -out->cache.beta.log_beta;
+    return BMS_SUCCESS;
+  case BPD_STUDENT_T:
+    first    = descriptor->parameters.student_t.degrees_of_freedom;
+    location = descriptor->parameters.student_t.location;
+    scale    = descriptor->parameters.student_t.scale;
+    break;
+  case BPD_F:
+    first  = descriptor->parameters.f.numerator_degrees;
+    second = descriptor->parameters.f.denominator_degrees;
+    if (!blaze_numerics_is_finitef64(first) || !blaze_numerics_is_finitef64(second) || first <= 0 || second <= 0) {
+      return BMS_INVALID_ARGUMENT;
+    }
+    if (first / 2 == 0 || second / 2 == 0) {
+      return BMS_NONFINITE;
+    }
+    status = blaze_numerics_log_betaf64(first / 2, second / 2, &out->cache.f.log_beta);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    out->cache.f.log_ratio = blaze_numerics_logf64(first) - blaze_numerics_logf64(second);
+    out->log_normalizer    = first == 2 ? out->cache.f.log_ratio - out->cache.f.log_beta : 0;
+    return blaze_numerics_is_finitef64(out->log_normalizer) ? BMS_SUCCESS : BMS_NONFINITE;
+  default:
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (!blaze_numerics_is_finitef64(location) || !blaze_numerics_is_finitef64(scale) || scale <= 0) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  out->cache.scaled.log_scale = blaze_numerics_logf64(scale);
+  switch (descriptor->kind) {
+  case BPD_NORMAL:
+  case BPD_LOGNORMAL:
+    out->log_normalizer = -out->cache.scaled.log_scale - (0.5 * blaze_numerics_logf64(BLAZE_NUMERICS_TAU_F64));
+    break;
+  case BPD_CAUCHY:
+    out->log_normalizer = -out->cache.scaled.log_scale - blaze_numerics_logf64(BLAZE_NUMERICS_PI_F64);
+    break;
+  case BPD_LAPLACE:
+    out->log_normalizer = -out->cache.scaled.log_scale - BLAZE_NUMERICS_LN_2_F64;
+    break;
+  case BPD_LOGISTIC:
+    out->log_normalizer = -out->cache.scaled.log_scale;
+    break;
+  case BPD_GAMMA:
+  case BPD_CHI_SQUARED:
+    if (!blaze_numerics_is_finitef64(first) || first <= 0) {
+      return BMS_INVALID_ARGUMENT;
+    }
+    /* The centered gamma kernel supplies normalization at each value. */
+    out->log_normalizer = 0;
+    break;
+  case BPD_WEIBULL:
+    if (!blaze_numerics_is_finitef64(first) || first <= 0) {
+      return BMS_INVALID_ARGUMENT;
+    }
+    out->log_normalizer = blaze_numerics_logf64(first) - out->cache.scaled.log_scale;
+    break;
+  case BPD_STUDENT_T:
+    if (!blaze_numerics_is_finitef64(first) || first <= 0) {
+      return BMS_INVALID_ARGUMENT;
+    }
+    if (first / 2 == 0) {
+      return BMS_NONFINITE;
+    }
+    out->cache.student.log_scale   = blaze_numerics_logf64(scale);
+    out->cache.student.log_degrees = blaze_numerics_logf64(first);
+    status                         = blaze_numerics_log_betaf64(first / 2, 0.5, &out->cache.student.log_beta);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    out->log_normalizer = -out->cache.student.log_scale - (0.5 * out->cache.student.log_degrees) - out->cache.student.log_beta;
+    break;
+  default:
+    return BMS_INVALID_ARGUMENT;
+  }
+  return blaze_numerics_is_finitef64(out->log_normalizer) ? BMS_SUCCESS : BMS_NONFINITE;
+}
+
+BMathStatus blaze_probability_distribution_create(const BProbabilityDistributionDescriptor *descriptor, BProbabilityDistribution **out_model) {
+  BProbabilityDistribution  candidate;
+  BProbabilityDistribution *model;
+  BMathStatus               status;
+  NEXUS_PROGRAM_PRECONDITION(descriptor != NULL && out_model != NULL, "%s", "distribution configuration/output must not be NULL");
+  status = b_probability_distribution_prepare(descriptor, &candidate);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  model      = (BProbabilityDistribution *)nexus_memory_allocate(NEXUS_SIZEOF(*model));
+  *model     = candidate;
+  *out_model = model;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_probability_distribution_parameters_set(BProbabilityDistribution *model, const BProbabilityDistributionDescriptor *descriptor) {
+  BProbabilityDistribution candidate;
+  BMathStatus              status;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && descriptor != NULL, "%s", "distribution configuration/model must not be NULL");
+  status = b_probability_distribution_prepare(descriptor, &candidate);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  *model = candidate;
+  return BMS_SUCCESS;
+}
+
+void blaze_probability_distribution_descriptor_get(const BProbabilityDistribution *model, BProbabilityDistributionDescriptor *out) {
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && out != NULL, "%s", "distribution descriptor pointers must not be NULL");
+  *out = model->descriptor;
+}
+
+void blaze_probability_distribution_destroy(BProbabilityDistribution *model) {
+  NEXUS_PROGRAM_PRECONDITION(model != NULL, "%s", "distribution model must not be NULL");
+  nexus_memory_deallocate(model);
+}
+
+/* The common location/scale path needs no logarithms. */
+static real64 b_probability_standardized_value(real64 value, real64 location, real64 scale) {
+  real64 delta;
+  delta = value - location;
+  return blaze_numerics_is_finitef64(delta) ? delta / scale : (value / scale) - (location / scale);
+}
+
+/* Log magnitudes preserve heavy tails even when standardized z overflows. */
+static BMathStatus b_probability_standardize(real64 value, real64 location, real64 scale, real64 log_scale, real64 *out_standard,
+                                             real64 *out_log_magnitude) {
+  real64      delta;
+  real64      logarithms[2];
+  real64      log_delta;
+  BMathStatus status;
+  delta = value - location;
+  if (blaze_numerics_is_finitef64(delta)) {
+    *out_standard      = delta / scale;
+    *out_log_magnitude = delta == 0 ? -BLAZE_NUMERICS_INFINITY_F64 : blaze_numerics_logf64(blaze_numerics_fabsf64(delta)) - log_scale;
+    return BMS_SUCCESS;
+  }
+  *out_standard = (value / scale) - (location / scale);
+  logarithms[0] = blaze_numerics_logf64(blaze_numerics_fabsf64(value));
+  logarithms[1] = blaze_numerics_logf64(blaze_numerics_fabsf64(location));
+  status        = blaze_numerics_log_sum_expf64(logarithms, 2U, &log_delta);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  *out_log_magnitude = log_delta - log_scale;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_probability_distribution_log_density(const BProbabilityDistribution *model, real64 value, real64 *out) {
+  const BProbabilityDistributionDescriptor *descriptor;
+  BMathStatus                               status;
+  real64                                    standard;
+  real64                                    log_magnitude;
+  real64                                    arguments[2];
+  real64                                    transformed;
+  real64                                    logarithm;
+  real64                                    parameter_a;
+  real64                                    parameter_b;
+  real64                                    result;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && out != NULL, "%s", "density storage must not be NULL");
+  if (blaze_numerics_is_nanf64(value)) {
+    return BMS_NONFINITE;
+  }
+  if (!blaze_numerics_is_finitef64(value)) {
+    *out = -BLAZE_NUMERICS_INFINITY_F64;
+    return BMS_SUCCESS;
+  }
+  descriptor = &model->descriptor;
+  switch (descriptor->kind) {
+  case BPD_UNIFORM:
+    *out = value < descriptor->parameters.uniform.minimum || value > descriptor->parameters.uniform.maximum ? -BLAZE_NUMERICS_INFINITY_F64
+                                                                                                            : model->log_normalizer;
+    return BMS_SUCCESS;
+  case BPD_EXPONENTIAL:
+    if (value < 0) {
+      *out = -BLAZE_NUMERICS_INFINITY_F64;
+      return BMS_SUCCESS;
+    }
+    result = model->log_normalizer - (descriptor->parameters.exponential.rate * value);
+    break;
+  case BPD_NORMAL:
+    standard = b_probability_standardized_value(value, descriptor->parameters.normal.mean, descriptor->parameters.normal.standard_deviation);
+    result   = model->log_normalizer - ((standard * 0.5) * standard);
+    break;
+  case BPD_LOGNORMAL:
+    if (value <= 0) {
+      *out = -BLAZE_NUMERICS_INFINITY_F64;
+      return BMS_SUCCESS;
+    }
+    logarithm = blaze_numerics_logf64(value);
+    standard  = (logarithm - descriptor->parameters.lognormal.mean_log) / descriptor->parameters.lognormal.standard_deviation_log;
+    result    = model->log_normalizer - ((standard * 0.5) * standard) - logarithm;
+    break;
+  case BPD_GAMMA:
+  case BPD_CHI_SQUARED:
+    parameter_a = descriptor->kind == BPD_GAMMA ? descriptor->parameters.gamma.shape : descriptor->parameters.chi_squared.degrees_of_freedom / 2;
+    parameter_b = descriptor->kind == BPD_GAMMA ? descriptor->parameters.gamma.scale : 2;
+    if (value < 0) {
+      *out = -BLAZE_NUMERICS_INFINITY_F64;
+      return BMS_SUCCESS;
+    }
+    if (value == 0) {
+      if (parameter_a == 1) {
+        *out = -model->cache.scaled.log_scale;
+      } else {
+        *out = parameter_a < 1 ? BLAZE_NUMERICS_INFINITY_F64 : -BLAZE_NUMERICS_INFINITY_F64;
+      }
+      return BMS_SUCCESS;
+    }
+    transformed = value / parameter_b;
+    if (transformed > 0 && blaze_numerics_is_finitef64(transformed)) {
+      status = blaze_numerics_gamma_log_kernelf64(parameter_a, transformed, 8 * REAL64_EPSILON, 128U, &result);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      result -= blaze_numerics_logf64(value);
+    } else {
+      status = blaze_numerics_log_ratiof64(value, parameter_b, &logarithm);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      result = ((parameter_a - 1) * logarithm) - transformed - blaze_numerics_lgammaf64(parameter_a) - model->cache.scaled.log_scale;
+    }
+    break;
+  case BPD_BETA:
+    parameter_a = descriptor->parameters.beta.alpha;
+    parameter_b = descriptor->parameters.beta.beta;
+    if (value < 0 || value > 1) {
+      *out = -BLAZE_NUMERICS_INFINITY_F64;
+      return BMS_SUCCESS;
+    }
+    if (value == 0 || value == 1) {
+      transformed = value == 0 ? parameter_a : parameter_b;
+      if (transformed == 1) {
+        *out = model->log_normalizer;
+      } else {
+        *out = transformed < 1 ? BLAZE_NUMERICS_INFINITY_F64 : -BLAZE_NUMERICS_INFINITY_F64;
+      }
+      return BMS_SUCCESS;
+    }
+    if (parameter_a >= 8 && parameter_b >= 8) {
+      status = blaze_numerics_beta_log_kernelf64(parameter_a, parameter_b, value, 8 * REAL64_EPSILON, 128U, &result);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      result -= blaze_numerics_logf64(value) + blaze_numerics_log1pf64(-value);
+    } else {
+      result = model->log_normalizer + ((parameter_a - 1) * blaze_numerics_logf64(value)) + ((parameter_b - 1) * blaze_numerics_log1pf64(-value));
+    }
+    break;
+  case BPD_CAUCHY:
+    standard    = b_probability_standardized_value(value, descriptor->parameters.cauchy.location, descriptor->parameters.cauchy.scale);
+    transformed = standard * standard;
+    if (blaze_numerics_is_finitef64(transformed)) {
+      transformed = blaze_numerics_log1pf64(transformed);
+    } else {
+      status = b_probability_standardize(value, descriptor->parameters.cauchy.location, descriptor->parameters.cauchy.scale,
+                                         model->cache.scaled.log_scale, &standard, &log_magnitude);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      arguments[0] = 0;
+      arguments[1] = 2 * log_magnitude;
+      status       = blaze_numerics_log_sum_expf64(arguments, 2U, &transformed);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+    }
+    result = model->log_normalizer - transformed;
+    break;
+  case BPD_STUDENT_T:
+    parameter_a = descriptor->parameters.student_t.degrees_of_freedom;
+    standard    = b_probability_standardized_value(value, descriptor->parameters.student_t.location, descriptor->parameters.student_t.scale);
+    transformed = standard / blaze_numerics_sqrtf64(parameter_a);
+    transformed *= transformed;
+    if (blaze_numerics_is_finitef64(transformed)) {
+      if (transformed == 0 && parameter_a >= 1 && blaze_numerics_is_finitef64(standard)) {
+        transformed = ((standard * 0.5) * standard) * (1 + (1 / parameter_a));
+      } else {
+        transformed = ((parameter_a + 1) / 2) * blaze_numerics_log1pf64(transformed);
+      }
+    } else {
+      status = b_probability_standardize(value, descriptor->parameters.student_t.location, descriptor->parameters.student_t.scale,
+                                         model->cache.student.log_scale, &standard, &log_magnitude);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      arguments[0] = 0;
+      arguments[1] = (2 * log_magnitude) - model->cache.student.log_degrees;
+      status       = blaze_numerics_log_sum_expf64(arguments, 2U, &transformed);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      transformed *= (parameter_a + 1) / 2;
+    }
+    result = model->log_normalizer - transformed;
+    break;
+  case BPD_F:
+    parameter_a = descriptor->parameters.f.numerator_degrees / 2;
+    parameter_b = descriptor->parameters.f.denominator_degrees / 2;
+    if (value < 0) {
+      *out = -BLAZE_NUMERICS_INFINITY_F64;
+      return BMS_SUCCESS;
+    }
+    if (value == 0) {
+      if (parameter_a == 1) {
+        *out = model->log_normalizer;
+      } else {
+        *out = parameter_a < 1 ? BLAZE_NUMERICS_INFINITY_F64 : -BLAZE_NUMERICS_INFINITY_F64;
+      }
+      return BMS_SUCCESS;
+    }
+    logarithm    = blaze_numerics_logf64(value);
+    arguments[0] = 0;
+    arguments[1] = model->cache.f.log_ratio + logarithm;
+    status       = blaze_numerics_log_sum_expf64(arguments, 2U, &transformed);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    if (parameter_a >= 8 && parameter_b >= 8) {
+      log_magnitude = arguments[1] >= 0 ? -transformed : arguments[1] - transformed;
+      standard      = blaze_numerics_expf64(log_magnitude);
+      if (standard > 0) {
+        status = arguments[1] >= 0 ? blaze_numerics_beta_log_kernelf64(parameter_b, parameter_a, standard, 8 * REAL64_EPSILON, 128U, &result)
+                                   : blaze_numerics_beta_log_kernelf64(parameter_a, parameter_b, standard, 8 * REAL64_EPSILON, 128U, &result);
+        if (status != BMS_SUCCESS) {
+          return status;
+        }
+        result -= logarithm;
+        break;
+      }
+    }
+    if (arguments[1] >= 0) {
+      arguments[1] = -arguments[1];
+      status       = blaze_numerics_log_sum_expf64(arguments, 2U, &transformed);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      result = -model->cache.f.log_beta - (parameter_b * model->cache.f.log_ratio) - ((parameter_b + 1) * logarithm) -
+               ((parameter_a + parameter_b) * transformed);
+    } else {
+      result = -model->cache.f.log_beta + (parameter_a * arguments[1]) - logarithm - ((parameter_a + parameter_b) * transformed);
+    }
+    break;
+  case BPD_WEIBULL:
+    parameter_a = descriptor->parameters.weibull.shape;
+    if (value < 0) {
+      *out = -BLAZE_NUMERICS_INFINITY_F64;
+      return BMS_SUCCESS;
+    }
+    if (value == 0) {
+      if (parameter_a == 1) {
+        *out = model->log_normalizer;
+      } else {
+        *out = parameter_a < 1 ? BLAZE_NUMERICS_INFINITY_F64 : -BLAZE_NUMERICS_INFINITY_F64;
+      }
+      return BMS_SUCCESS;
+    }
+    status = blaze_numerics_log_ratiof64(value, descriptor->parameters.weibull.scale, &logarithm);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    result = model->log_normalizer + ((parameter_a - 1) * logarithm) - blaze_numerics_expf64(parameter_a * logarithm);
+    break;
+  case BPD_LAPLACE:
+    standard = b_probability_standardized_value(value, descriptor->parameters.laplace.location, descriptor->parameters.laplace.scale);
+    result   = model->log_normalizer - blaze_numerics_fabsf64(standard);
+    break;
+  case BPD_LOGISTIC:
+    standard = b_probability_standardized_value(value, descriptor->parameters.logistic.location, descriptor->parameters.logistic.scale);
+    standard = blaze_numerics_fabsf64(standard);
+    result   = model->log_normalizer - standard - (2 * blaze_numerics_log1pf64(blaze_numerics_expf64(-standard)));
+    break;
+  default:
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (!blaze_numerics_is_finitef64(result)) {
+    return BMS_NONFINITE;
+  }
+  *out = result;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_probability_distribution_density(const BProbabilityDistribution *model, real64 value, real64 *out) {
+  BMathStatus status;
+  real64      logarithm;
+  real64      result;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && out != NULL, "%s", "density storage must not be NULL");
+  status = blaze_probability_distribution_log_density(model, value, &logarithm);
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  if (!blaze_numerics_is_finitef64(logarithm)) {
+    *out = logarithm < 0 ? 0 : BLAZE_NUMERICS_INFINITY_F64;
+    return BMS_SUCCESS;
+  }
+  result = blaze_numerics_expf64(logarithm);
+  if (!blaze_numerics_is_finitef64(result)) {
+    return BMS_NONFINITE;
+  }
+  *out = result;
+  return BMS_SUCCESS;
+}
+
+/* An underflowed beta argument can still have a representable heavy tail. */
+static BMathStatus b_probability_beta_log_argument(real64 alpha, real64 beta, real64 log_argument, real64 log_beta, real64 tolerance,
+                                                   uint32 maximum_iterations, real64 *out_lower, real64 *out_upper, BSpecialFunctionResult *result) {
+  real64 argument;
+  real64 probability;
+  argument = blaze_numerics_expf64(log_argument);
+  if (argument != 0) {
+    return blaze_numerics_beta_regularizedf64(alpha, beta, argument, tolerance, maximum_iterations, out_lower, out_upper, result);
+  }
+  /* Higher powers of an argument below minimum subnormal are negligible.
+     Reject if the other shape can amplify that remainder beyond tolerance. */
+  if (blaze_numerics_logf64(beta) + log_argument > blaze_numerics_logf64(tolerance)) {
+    return BMS_ROUNDOFF;
+  }
+  probability = blaze_numerics_expf64((alpha * log_argument) - blaze_numerics_logf64(alpha) - log_beta);
+  if (!blaze_numerics_is_finitef64(probability) || probability > 1 + (64 * REAL64_EPSILON)) {
+    return BMS_NONFINITE;
+  }
+  probability             = blaze_numerics_clampf64(probability, 0, 1);
+  result->iterations      = 0;
+  result->relative_update = 0;
+  *out_lower              = probability;
+  *out_upper              = 1 - probability;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_probability_distribution_cdf(const BProbabilityDistribution *model, real64 value, real64 tolerance, uint32 maximum_iterations,
+                                               real64 *out_lower, real64 *out_upper, BSpecialFunctionResult *result) {
+  const BProbabilityDistributionDescriptor *descriptor;
+  BMathStatus                               status;
+  real64                                    first;
+  real64                                    second;
+  real64                                    scale;
+  real64                                    standard;
+  real64                                    log_magnitude;
+  real64                                    log_argument;
+  real64                                    transformed;
+  real64                                    lower;
+  real64                                    upper;
+  real64                                    arguments[2];
+  real64                                    central;
+  real64                                    complement;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && out_lower != NULL && out_upper != NULL && result != NULL, "%s",
+                             "CDF model and output storage must not be NULL");
+  if (!blaze_numerics_is_finitef64(tolerance) || tolerance <= 0 || tolerance >= 1) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (blaze_numerics_is_nanf64(value)) {
+    return BMS_NONFINITE;
+  }
+  if (b_matrixnd_ranges_overlap(out_lower, NEXUS_SIZEOF(*out_lower), out_upper, NEXUS_SIZEOF(*out_upper)) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out_lower, NEXUS_SIZEOF(*out_lower)) ||
+      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out_upper, NEXUS_SIZEOF(*out_upper))) {
+    return BMS_OVERLAP;
+  }
+  if (!blaze_numerics_is_finitef64(value)) {
+    result->iterations      = 0;
+    result->relative_update = 0;
+    *out_lower              = value < 0 ? 0 : 1;
+    *out_upper              = value < 0 ? 1 : 0;
+    return BMS_SUCCESS;
+  }
+  descriptor = &model->descriptor;
+  switch (descriptor->kind) {
+  case BPD_NORMAL:
+    standard = b_probability_standardized_value(value, descriptor->parameters.normal.mean, descriptor->parameters.normal.standard_deviation);
+    lower    = 0.5 * blaze_numerics_erfcf64(-standard * BLAZE_NUMERICS_SQRT_ONE_HALF_F64);
+    upper    = 0.5 * blaze_numerics_erfcf64(standard * BLAZE_NUMERICS_SQRT_ONE_HALF_F64);
+    break;
+  case BPD_LOGNORMAL:
+    if (value <= 0) {
+      lower = 0;
+      upper = 1;
+      break;
+    }
+    standard = (blaze_numerics_logf64(value) - descriptor->parameters.lognormal.mean_log) / descriptor->parameters.lognormal.standard_deviation_log;
+    lower    = 0.5 * blaze_numerics_erfcf64(-standard * BLAZE_NUMERICS_SQRT_ONE_HALF_F64);
+    upper    = 0.5 * blaze_numerics_erfcf64(standard * BLAZE_NUMERICS_SQRT_ONE_HALF_F64);
+    break;
+  case BPD_UNIFORM:
+    first  = descriptor->parameters.uniform.minimum;
+    second = descriptor->parameters.uniform.maximum;
+    if (value <= first) {
+      lower = 0;
+      upper = 1;
+      break;
+    }
+    if (value >= second) {
+      lower = 1;
+      upper = 0;
+      break;
+    }
+    if (blaze_numerics_is_finitef64(second - first)) {
+      lower = (value - first) / (second - first);
+      upper = (second - value) / (second - first);
+    } else {
+      scale       = blaze_numerics_fmaxf64(blaze_numerics_fabsf64(first), blaze_numerics_fabsf64(second));
+      transformed = (second / scale) - (first / scale);
+      lower       = ((value / scale) - (first / scale)) / transformed;
+      upper       = ((second / scale) - (value / scale)) / transformed;
+    }
+    break;
+  case BPD_EXPONENTIAL:
+    if (value <= 0) {
+      lower = 0;
+      upper = 1;
+      break;
+    }
+    transformed = descriptor->parameters.exponential.rate * value;
+    lower       = -blaze_numerics_expm1f64(-transformed);
+    upper       = blaze_numerics_expf64(-transformed);
+    break;
+  case BPD_GAMMA:
+  case BPD_CHI_SQUARED:
+    if (value <= 0) {
+      lower = 0;
+      upper = 1;
+      break;
+    }
+    first       = descriptor->kind == BPD_GAMMA ? descriptor->parameters.gamma.shape : descriptor->parameters.chi_squared.degrees_of_freedom / 2;
+    scale       = descriptor->kind == BPD_GAMMA ? descriptor->parameters.gamma.scale : 2;
+    transformed = value / scale;
+    if (transformed > REAL64_MAX_VAL) {
+      lower = 1;
+      upper = 0;
+      break;
+    }
+    if (transformed == 0) {
+      log_argument = blaze_numerics_logf64(value) - blaze_numerics_logf64(scale);
+      lower        = blaze_numerics_expf64((first * log_argument) - blaze_numerics_lgammaf64(first + 1));
+      lower        = blaze_numerics_clampf64(lower, 0, 1);
+      upper        = 1 - lower;
+      break;
+    }
+    return blaze_numerics_gamma_regularizedf64(first, transformed, tolerance, maximum_iterations, out_lower, out_upper, result);
+  case BPD_BETA:
+    if (value <= 0) {
+      lower = 0;
+      upper = 1;
+      break;
+    }
+    if (value >= 1) {
+      lower = 1;
+      upper = 0;
+      break;
+    }
+    return blaze_numerics_beta_regularizedf64(descriptor->parameters.beta.alpha, descriptor->parameters.beta.beta, value, tolerance,
+                                              maximum_iterations, out_lower, out_upper, result);
+  case BPD_CAUCHY:
+    standard = b_probability_standardized_value(value, descriptor->parameters.cauchy.location, descriptor->parameters.cauchy.scale);
+    if (blaze_numerics_is_finitef64(standard) && blaze_numerics_fabsf64(standard) <= 1) {
+      central = blaze_numerics_atanf64(standard) * BLAZE_NUMERICS_ONE_OVER_PI_F64;
+      lower   = 0.5 + central;
+      upper   = 0.5 - central;
+    } else {
+      if (blaze_numerics_is_finitef64(standard)) {
+        transformed = 1 / blaze_numerics_fabsf64(standard);
+      } else {
+        status = b_probability_standardize(value, descriptor->parameters.cauchy.location, descriptor->parameters.cauchy.scale,
+                                           model->cache.scaled.log_scale, &standard, &log_magnitude);
+        if (status != BMS_SUCCESS) {
+          return status;
+        }
+        transformed = blaze_numerics_expf64(-log_magnitude);
+      }
+      central = blaze_numerics_atanf64(transformed) * BLAZE_NUMERICS_ONE_OVER_PI_F64;
+      lower   = standard < 0 ? central : 1 - central;
+      upper   = standard < 0 ? 1 - central : central;
+    }
+    break;
+  case BPD_STUDENT_T:
+    status = b_probability_standardize(value, descriptor->parameters.student_t.location, descriptor->parameters.student_t.scale,
+                                       model->cache.student.log_scale, &standard, &log_magnitude);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    if (log_magnitude == -BLAZE_NUMERICS_INFINITY_F64) {
+      lower = 0.5;
+      upper = 0.5;
+      break;
+    }
+    first        = descriptor->parameters.student_t.degrees_of_freedom / 2;
+    transformed  = (2 * log_magnitude) - model->cache.student.log_degrees;
+    arguments[0] = 0;
+    arguments[1] = transformed;
+    status       = blaze_numerics_log_sum_expf64(arguments, 2U, &log_argument);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    if (transformed <= 0) {
+      log_argument = transformed - log_argument;
+      status       = b_probability_beta_log_argument(0.5, first, log_argument, model->cache.student.log_beta, tolerance, maximum_iterations, &central,
+                                                     &complement, result);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      lower = standard < 0 ? 0.5 * complement : 0.5 + (0.5 * central);
+      upper = standard < 0 ? 0.5 + (0.5 * central) : 0.5 * complement;
+    } else {
+      log_argument = -log_argument;
+      status       = b_probability_beta_log_argument(first, 0.5, log_argument, model->cache.student.log_beta, tolerance, maximum_iterations, &central,
+                                                     &complement, result);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      lower = standard < 0 ? 0.5 * central : 1 - (0.5 * central);
+      upper = standard < 0 ? 1 - (0.5 * central) : 0.5 * central;
+    }
+    *out_lower = lower;
+    *out_upper = upper;
+    return BMS_SUCCESS;
+  case BPD_F:
+    if (value <= 0) {
+      lower = 0;
+      upper = 1;
+      break;
+    }
+    transformed  = model->cache.f.log_ratio + blaze_numerics_logf64(value);
+    arguments[0] = 0;
+    arguments[1] = transformed;
+    status       = blaze_numerics_log_sum_expf64(arguments, 2U, &log_argument);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    first  = descriptor->parameters.f.numerator_degrees / 2;
+    second = descriptor->parameters.f.denominator_degrees / 2;
+    if (transformed <= 0) {
+      return b_probability_beta_log_argument(first, second, transformed - log_argument, model->cache.f.log_beta, tolerance, maximum_iterations,
+                                             out_lower, out_upper, result);
+    }
+    status = b_probability_beta_log_argument(second, first, -log_argument, model->cache.f.log_beta, tolerance, maximum_iterations, &central,
+                                             &complement, result);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    *out_lower = complement;
+    *out_upper = central;
+    return BMS_SUCCESS;
+  case BPD_WEIBULL:
+    if (value <= 0) {
+      lower = 0;
+      upper = 1;
+      break;
+    }
+    status = blaze_numerics_log_ratiof64(value, descriptor->parameters.weibull.scale, &log_argument);
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    transformed = blaze_numerics_expf64(descriptor->parameters.weibull.shape * log_argument);
+    lower       = -blaze_numerics_expm1f64(-transformed);
+    upper       = blaze_numerics_expf64(-transformed);
+    break;
+  case BPD_LAPLACE:
+    standard = b_probability_standardized_value(value, descriptor->parameters.laplace.location, descriptor->parameters.laplace.scale);
+    central  = 0.5 * blaze_numerics_expf64(-blaze_numerics_fabsf64(standard));
+    lower    = standard <= 0 ? central : 1 - central;
+    upper    = standard <= 0 ? 1 - central : central;
+    break;
+  case BPD_LOGISTIC:
+    standard    = b_probability_standardized_value(value, descriptor->parameters.logistic.location, descriptor->parameters.logistic.scale);
+    transformed = blaze_numerics_expf64(-blaze_numerics_fabsf64(standard));
+    central     = transformed / (1 + transformed);
+    lower       = standard <= 0 ? central : 1 - central;
+    upper       = standard <= 0 ? 1 - central : central;
+    break;
+  default:
+    return BMS_INVALID_ARGUMENT;
+  }
+  if (!blaze_numerics_is_finitef64(lower) || !blaze_numerics_is_finitef64(upper)) {
+    return BMS_NONFINITE;
+  }
+  *out_lower              = blaze_numerics_clampf64(lower, 0, 1);
+  *out_upper              = blaze_numerics_clampf64(upper, 0, 1);
+  result->iterations      = 0;
+  result->relative_update = 0;
+  return BMS_SUCCESS;
+}
+
+typedef struct BProbabilityQuantileContext {
+  const BProbabilityDistribution *model;
+  real64                          target;
+  boolean                         logarithmic_normal;
+  boolean                         upper_tail;
+  uint32                          maximum_cdf_iterations;
+  uint32                          maximum_evaluations;
+  uint32                         *evaluations;
+  BMathStatus                    *status;
+} BProbabilityQuantileContext;
+
+/* Mills-ratio expansion is used only below -30, where it converges well before
+   its least term; it preserves log probabilities below the subnormal CDF grid. */
+static BMathStatus b_probability_normal_log_cdf(real64 standard, uint32 maximum_iterations, real64 *out) {
+  real64 inverse_square;
+  real64 term;
+  real64 previous;
+  real64 sum;
+  uint32 iteration;
+  if (standard >= -30) {
+    *out = blaze_numerics_logf64(0.5 * blaze_numerics_erfcf64(-standard * BLAZE_NUMERICS_SQRT_ONE_HALF_F64));
+    return BMS_SUCCESS;
+  }
+  inverse_square = 1 / (standard * standard);
+  term           = 1;
+  sum            = 1;
+  for (iteration = 0; iteration < maximum_iterations; iteration++) {
+    previous = blaze_numerics_fabsf64(term);
+    term *= -(((2 * (real64)iteration) + 1) * inverse_square);
+    if (blaze_numerics_fabsf64(term) >= previous) {
+      return BMS_ROUNDOFF;
+    }
+    sum += term;
+    if (blaze_numerics_fabsf64(term) <= (8 * REAL64_EPSILON) * sum) {
+      *out = -((standard * 0.5) * standard) - (0.5 * blaze_numerics_logf64(BLAZE_NUMERICS_TAU_F64)) - blaze_numerics_logf64(-standard) +
+             blaze_numerics_logf64(sum);
+      return BMS_SUCCESS;
+    }
+  }
+  return BMS_LIMIT;
+}
+
+static real64 b_probability_quantile_evaluate(real64 value, const void *context) {
+  const BProbabilityQuantileContext *parameters;
+  BSpecialFunctionResult             diagnostics;
+  BMathStatus                        status;
+  real64                             lower;
+  real64                             upper;
+  parameters = (const BProbabilityQuantileContext *)context;
+  if (*parameters->evaluations == parameters->maximum_evaluations) {
+    *parameters->status = BMS_LIMIT;
+    return BLAZE_NUMERICS_NAN_F64;
+  }
+  (*parameters->evaluations)++;
+  if (parameters->logarithmic_normal) {
+    status = b_probability_normal_log_cdf(value, parameters->maximum_cdf_iterations, &lower);
+    if (status != BMS_SUCCESS) {
+      *parameters->status = status;
+      return BLAZE_NUMERICS_NAN_F64;
+    }
+    return lower - parameters->target;
+  }
+  status = blaze_probability_distribution_cdf(parameters->model, value, 8 * REAL64_EPSILON, parameters->maximum_cdf_iterations, &lower, &upper,
+                                              &diagnostics);
+  if (status != BMS_SUCCESS) {
+    *parameters->status = status;
+    return BLAZE_NUMERICS_NAN_F64;
+  }
+  return parameters->upper_tail ? parameters->target - upper : lower - parameters->target;
+}
+
+BMathStatus blaze_probability_distribution_quantile(const BProbabilityDistribution *model, real64 probability, real64 absolute_tolerance,
+                                                    real64 relative_tolerance, uint32 maximum_evaluations, uint32 maximum_cdf_iterations,
+                                                    BCalculusResultf64 *out) {
+  const BProbabilityDistributionDescriptor *descriptor;
+  BProbabilityQuantileContext               context;
+  BCalculusResultf64                        candidate;
+  BMathStatus                               status;
+  BMathStatus                               callback_status;
+  uint32                                    evaluations;
+  uint32                                    expansions;
+  real64                                    location;
+  real64                                    scale;
+  real64                                    lower;
+  real64                                    upper;
+  real64                                    width;
+  real64                                    function_value;
+  real64                                    argument;
+  real64                                    result;
+  real64                                    error;
+  real64                                    spacing;
+  real64                                    tail;
+  real64                                    ratio;
+  boolean                                   closed;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && out != NULL, "%s", "quantile model/result must not be NULL");
+  if (!blaze_numerics_is_finitef64(probability) || probability < 0 || probability > 1 || !blaze_numerics_is_finitef64(absolute_tolerance) ||
+      absolute_tolerance < 0 || !blaze_numerics_is_finitef64(relative_tolerance) || relative_tolerance < 0 || relative_tolerance >= 1 ||
+      (absolute_tolerance == 0 && relative_tolerance == 0)) {
+    return BMS_INVALID_ARGUMENT;
+  }
+  descriptor               = &model->descriptor;
+  candidate.value          = 0;
+  candidate.absolute_error = 0;
+  candidate.evaluations    = 0;
+  candidate.iterations     = 0;
+  if (probability == 0 || probability == 1) {
+    switch (descriptor->kind) {
+    case BPD_UNIFORM:
+      candidate.value = probability == 0 ? descriptor->parameters.uniform.minimum : descriptor->parameters.uniform.maximum;
+      break;
+    case BPD_BETA:
+      candidate.value = probability;
+      break;
+    case BPD_NORMAL:
+    case BPD_STUDENT_T:
+    case BPD_CAUCHY:
+    case BPD_LAPLACE:
+    case BPD_LOGISTIC:
+      candidate.value = probability == 0 ? -BLAZE_NUMERICS_INFINITY_F64 : BLAZE_NUMERICS_INFINITY_F64;
+      break;
+    default:
+      candidate.value = probability == 0 ? 0 : BLAZE_NUMERICS_INFINITY_F64;
+      break;
+    }
+    *out = candidate;
+    return BMS_SUCCESS;
+  }
+  closed = TRUE;
+  result = 0;
+  switch (descriptor->kind) {
+  case BPD_UNIFORM:
+    result = blaze_numerics_lerpf64(descriptor->parameters.uniform.minimum, descriptor->parameters.uniform.maximum, probability);
+    break;
+  case BPD_EXPONENTIAL:
+    result = -blaze_numerics_log1pf64(-probability) / descriptor->parameters.exponential.rate;
+    break;
+  case BPD_WEIBULL:
+    argument = blaze_numerics_logf64(-blaze_numerics_log1pf64(-probability)) / descriptor->parameters.weibull.shape;
+    result   = blaze_numerics_expf64(model->cache.scaled.log_scale + argument);
+    break;
+  case BPD_LAPLACE:
+    argument = probability < 0.5 ? blaze_numerics_logf64(2 * probability) : -blaze_numerics_logf64(2 * (1 - probability));
+    result   = blaze_numerics_fmaf64(descriptor->parameters.laplace.scale, argument, descriptor->parameters.laplace.location);
+    break;
+  case BPD_LOGISTIC:
+    argument = blaze_numerics_logf64(probability) - blaze_numerics_log1pf64(-probability);
+    result   = blaze_numerics_fmaf64(descriptor->parameters.logistic.scale, argument, descriptor->parameters.logistic.location);
+    break;
+  case BPD_STUDENT_T:
+    if (probability == 0.5) {
+      result = descriptor->parameters.student_t.location;
+    } else {
+      closed = FALSE;
+    }
+    break;
+  case BPD_BETA:
+    if (probability == 0.5 && descriptor->parameters.beta.alpha == descriptor->parameters.beta.beta) {
+      result = 0.5;
+    } else {
+      closed = FALSE;
+    }
+    break;
+  case BPD_F:
+    if (probability == 0.5 && descriptor->parameters.f.numerator_degrees == descriptor->parameters.f.denominator_degrees) {
+      result = 1;
+    } else {
+      closed = FALSE;
+    }
+    break;
+  case BPD_CAUCHY:
+    if (probability == 0.5) {
+      result = descriptor->parameters.cauchy.location;
+      break;
+    }
+    tail = probability < 0.5 ? probability : 1 - probability;
+    if (tail < blaze_numerics_sqrtf64(REAL64_EPSILON) * BLAZE_NUMERICS_ONE_OVER_PI_F64) {
+      ratio = descriptor->parameters.cauchy.scale / tail;
+      ratio = blaze_numerics_is_finitef64(ratio) ? ratio * BLAZE_NUMERICS_ONE_OVER_PI_F64
+                                                 : (descriptor->parameters.cauchy.scale * BLAZE_NUMERICS_ONE_OVER_PI_F64) / tail;
+    } else {
+      argument = tail == 0.25 ? 1 : blaze_numerics_tanf64(BLAZE_NUMERICS_PI_F64 * tail);
+      ratio    = 1 / argument;
+      if (blaze_numerics_is_finitef64(ratio)) {
+        result = blaze_numerics_fmaf64(probability < 0.5 ? -descriptor->parameters.cauchy.scale : descriptor->parameters.cauchy.scale, ratio,
+                                       descriptor->parameters.cauchy.location);
+        break;
+      }
+      ratio = descriptor->parameters.cauchy.scale / argument;
+    }
+    result = probability < 0.5 ? descriptor->parameters.cauchy.location - ratio : descriptor->parameters.cauchy.location + ratio;
+    break;
+  default:
+    closed = FALSE;
+    break;
+  }
+  if (closed) {
+    if (!blaze_numerics_is_finitef64(result)) {
+      return BMS_NONFINITE;
+    }
+    candidate.value = result;
+    *out            = candidate;
+    return BMS_SUCCESS;
+  }
+  evaluations                    = 0;
+  callback_status                = BMS_SUCCESS;
+  context.model                  = model;
+  context.logarithmic_normal     = descriptor->kind == BPD_NORMAL || descriptor->kind == BPD_LOGNORMAL;
+  context.upper_tail             = probability > 0.5;
+  context.target                 = context.upper_tail ? 1 - probability : probability;
+  context.maximum_cdf_iterations = maximum_cdf_iterations;
+  context.maximum_evaluations    = maximum_evaluations;
+  context.evaluations            = &evaluations;
+  context.status                 = &callback_status;
+  if (context.logarithmic_normal) {
+    location = descriptor->kind == BPD_NORMAL ? descriptor->parameters.normal.mean : descriptor->parameters.lognormal.mean_log;
+    scale =
+        descriptor->kind == BPD_NORMAL ? descriptor->parameters.normal.standard_deviation : descriptor->parameters.lognormal.standard_deviation_log;
+    if (probability == 0.5) {
+      candidate.value = descriptor->kind == BPD_NORMAL ? location : blaze_numerics_expf64(location);
+      if (!blaze_numerics_is_finitef64(candidate.value)) {
+        return BMS_NONFINITE;
+      }
+      *out = candidate;
+      return BMS_SUCCESS;
+    }
+    context.target = blaze_numerics_logf64(context.target);
+    lower          = -blaze_numerics_sqrtf64(-2 * context.target) - 1;
+    upper          = 0;
+    status         = blaze_calculus_root_findf64(b_probability_quantile_evaluate, &context, lower, upper, 8 * REAL64_EPSILON, 8 * REAL64_EPSILON,
+                                                 maximum_evaluations, &candidate);
+    if (callback_status != BMS_SUCCESS) {
+      return callback_status;
+    }
+    if (status != BMS_SUCCESS) {
+      return status;
+    }
+    argument = context.upper_tail ? -candidate.value : candidate.value;
+    result   = blaze_numerics_fmaf64(scale, argument, location);
+    error    = scale * candidate.absolute_error;
+    if (descriptor->kind == BPD_LOGNORMAL) {
+      result = blaze_numerics_expf64(result);
+      error  = result * blaze_numerics_expm1f64(error);
+    }
+    if (!blaze_numerics_is_finitef64(result) || !blaze_numerics_is_finitef64(error)) {
+      return BMS_NONFINITE;
+    }
+    spacing = blaze_numerics_fabsf64(blaze_numerics_nextafterf64(result, BLAZE_NUMERICS_INFINITY_F64) - result);
+    if (!blaze_numerics_is_finitef64(spacing)) {
+      spacing = blaze_numerics_fabsf64(result - blaze_numerics_nextafterf64(result, 0));
+    }
+    error = blaze_numerics_fmaxf64(error, spacing);
+    if (error > absolute_tolerance + (relative_tolerance * blaze_numerics_fabsf64(result))) {
+      return BMS_ROUNDOFF;
+    }
+    candidate.value          = result;
+    candidate.absolute_error = error;
+    candidate.evaluations    = evaluations;
+    *out                     = candidate;
+    return BMS_SUCCESS;
+  }
+  lower    = 0;
+  upper    = 1;
+  location = 0;
+  width    = 1;
+  if (descriptor->kind == BPD_STUDENT_T) {
+    location = descriptor->parameters.student_t.location;
+    width    = descriptor->parameters.student_t.scale;
+    lower    = blaze_numerics_fmaf64(-1, width, location);
+    upper    = blaze_numerics_fmaf64(1, width, location);
+  } else if (descriptor->kind == BPD_GAMMA) {
+    upper = blaze_numerics_fmaxf64(1, descriptor->parameters.gamma.shape) * descriptor->parameters.gamma.scale;
+  } else if (descriptor->kind == BPD_CHI_SQUARED) {
+    upper = blaze_numerics_fmaxf64(1, descriptor->parameters.chi_squared.degrees_of_freedom);
+  }
+  lower      = blaze_numerics_fmaxf64(-REAL64_MAX_VAL, lower);
+  upper      = blaze_numerics_fminf64(REAL64_MAX_VAL, upper);
+  expansions = 0;
+  if (descriptor->kind == BPD_STUDENT_T) {
+    for (;;) {
+      function_value = b_probability_quantile_evaluate(lower, &context);
+      if (callback_status != BMS_SUCCESS) {
+        return callback_status;
+      }
+      if (function_value <= 0) {
+        break;
+      }
+      if (lower == -REAL64_MAX_VAL) {
+        return BMS_NONFINITE;
+      }
+      width = width > REAL64_MAX_VAL / 2 ? REAL64_MAX_VAL : width * 2;
+      lower = blaze_numerics_fmaxf64(-REAL64_MAX_VAL, location - width);
+      expansions++;
+    }
+  }
+  if (descriptor->kind != BPD_BETA) {
+    for (;;) {
+      function_value = b_probability_quantile_evaluate(upper, &context);
+      if (callback_status != BMS_SUCCESS) {
+        return callback_status;
+      }
+      if (function_value >= 0) {
+        break;
+      }
+      if (upper == REAL64_MAX_VAL) {
+        return BMS_NONFINITE;
+      }
+      if (descriptor->kind == BPD_STUDENT_T) {
+        width = width > REAL64_MAX_VAL / 2 ? REAL64_MAX_VAL : width * 2;
+        upper = blaze_numerics_fminf64(REAL64_MAX_VAL, location + width);
+      } else {
+        upper = upper > REAL64_MAX_VAL / 2 ? REAL64_MAX_VAL : upper * 2;
+      }
+      expansions++;
+    }
+  }
+  status = blaze_calculus_root_findf64(b_probability_quantile_evaluate, &context, lower, upper, absolute_tolerance, relative_tolerance,
+                                       maximum_evaluations - evaluations, &candidate);
+  if (callback_status != BMS_SUCCESS) {
+    return callback_status;
+  }
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+  candidate.evaluations = evaluations;
+  candidate.iterations += expansions;
+  *out = candidate;
+  return BMS_SUCCESS;
+}
+
+typedef struct BProbabilityGammaVariate {
+  real64 value;
+  real64 log_base;
+  real64 log_power;
+} BProbabilityGammaVariate;
+
+static NexusError *b_probability_open_uniform(NexusRandomGenerator *generator, uint32 maximum_iterations, real64 *out) {
+  NexusError *error;
+  real64      uniform;
+  uint32      iteration;
+  for (iteration = 0; iteration < maximum_iterations; iteration++) {
+    uniform = BLAZE_NUMERICS_NAN_F64;
+    error   = nexus_random_generator_real64_get(generator, &uniform);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    if (uniform > 0 && uniform < 1) {
+      *out = uniform;
+      return NEXUS_PROGRAM_ERROR_SUCCESS();
+    }
+    if (blaze_numerics_is_nanf64(uniform) || uniform < 0 || uniform >= 1) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "RNG returned an invalid uniform variate");
+    }
+  }
+  return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_ITERATION_LIMIT, "%s", "open-uniform rejection budget exhausted");
+}
+
+static NexusError *b_probability_standard_normal_sample(NexusRandomGenerator *generator, uint32 maximum_iterations, real64 *out) {
+  NexusError *error;
+  real64      radial;
+  real64      angular;
+  real64      value;
+  radial  = BLAZE_NUMERICS_NAN_F64;
+  angular = BLAZE_NUMERICS_NAN_F64;
+  error   = b_probability_open_uniform(generator, maximum_iterations, &radial);
+  if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+    return error;
+  }
+  error = nexus_random_generator_real64_get(generator, &angular);
+  if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+    return error;
+  }
+  value = blaze_numerics_sqrtf64(-2 * blaze_numerics_logf64(radial)) * blaze_numerics_cosf64(BLAZE_NUMERICS_TAU_F64 * angular);
+  if (!blaze_numerics_is_finitef64(value)) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "normal sampling arithmetic failed");
+  }
+  *out = value;
+  return NEXUS_PROGRAM_ERROR_SUCCESS();
+}
+
+/* Marsaglia-Tsang with the a<1 power transform. Log parts remain separate so
+   beta/F ratios survive when both raw gamma values underflow to zero. */
+static NexusError *b_probability_gamma_sample(real64 shape, real64 scale, NexusRandomGenerator *generator, uint32 maximum_iterations,
+                                              BProbabilityGammaVariate *out) {
+  NexusError            *error;
+  BSpecialFunctionResult diagnostics;
+  BMathStatus            status;
+  real64                 working_shape;
+  real64                 shape_offset;
+  real64                 proposal_scale;
+  real64                 normal;
+  real64                 uniform;
+  real64                 scaled_normal;
+  real64                 delta;
+  real64                 v;
+  real64                 deviance;
+  real64                 log_unit;
+  real64                 base;
+  real64                 raw;
+  uint32                 iteration;
+  out->value     = BLAZE_NUMERICS_NAN_F64;
+  out->log_base  = BLAZE_NUMERICS_NAN_F64;
+  out->log_power = BLAZE_NUMERICS_NAN_F64;
+  if (!blaze_numerics_is_finitef64(shape) || shape <= 0 || !blaze_numerics_is_finitef64(scale) || scale <= 0) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "gamma sampling scale is not representable");
+  }
+  working_shape  = shape < 1 ? shape + 1 : shape;
+  shape_offset   = working_shape - (1.0 / 3.0);
+  proposal_scale = (1.0 / 3.0) / blaze_numerics_sqrtf64(shape_offset);
+  for (iteration = 0; iteration < maximum_iterations; iteration++) {
+    normal = BLAZE_NUMERICS_NAN_F64;
+    error  = b_probability_standard_normal_sample(generator, maximum_iterations, &normal);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    scaled_normal = proposal_scale * normal;
+    if (scaled_normal <= -1) {
+      continue;
+    }
+    delta = scaled_normal * (3 + (scaled_normal * (3 + scaled_normal)));
+    v     = (1 + scaled_normal) * (1 + scaled_normal) * (1 + scaled_normal);
+    if (blaze_numerics_fabsf64(scaled_normal) < 0.25) {
+      status = blaze_numerics_log1p_minus_xf64(delta, 8 * REAL64_EPSILON, 128U, &deviance, &diagnostics);
+      if (status != BMS_SUCCESS) {
+        return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "gamma proposal deviance is not representable");
+      }
+    } else {
+      deviance = (1 - v) + (3 * blaze_numerics_log1pf64(scaled_normal));
+    }
+    uniform = BLAZE_NUMERICS_NAN_F64;
+    error   = b_probability_open_uniform(generator, maximum_iterations, &uniform);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    if (blaze_numerics_logf64(uniform) >= (0.5 * normal * normal) + (shape_offset * deviance)) {
+      continue;
+    }
+    log_unit       = blaze_numerics_logf64(shape_offset) + (3 * blaze_numerics_log1pf64(scaled_normal));
+    out->log_base  = log_unit + blaze_numerics_logf64(scale);
+    out->log_power = 0;
+    if (shape < 1) {
+      uniform = BLAZE_NUMERICS_NAN_F64;
+      error   = b_probability_open_uniform(generator, maximum_iterations, &uniform);
+      if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+        return error;
+      }
+      out->log_power = blaze_numerics_logf64(uniform) / shape;
+      raw            = blaze_numerics_expf64(out->log_base + out->log_power);
+    } else {
+      base = shape_offset * scale;
+      if (!blaze_numerics_is_finitef64(base) || base < REAL64_MIN_VAL) {
+        raw = blaze_numerics_expf64(out->log_base);
+      } else {
+        raw = blaze_numerics_fabsf64(scaled_normal) < 0.25 ? blaze_numerics_fmaf64(base, delta, base) : base * v;
+      }
+    }
+    if (blaze_numerics_is_nanf64(raw) || blaze_numerics_is_nanf64(out->log_base) || blaze_numerics_is_nanf64(out->log_power)) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "gamma sampling arithmetic failed");
+    }
+    out->value = raw;
+    return NEXUS_PROGRAM_ERROR_SUCCESS();
+  }
+  return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_ITERATION_LIMIT, "%s", "gamma rejection budget exhausted");
+}
+
+NexusError *blaze_probability_distribution_sample(const BProbabilityDistribution *model, NexusRandomGenerator *generator, uint32 maximum_iterations,
+                                                  real64 *out) {
+  const BProbabilityDistributionDescriptor *descriptor;
+  BProbabilityGammaVariate                  first;
+  BProbabilityGammaVariate                  second;
+  NexusError                               *error;
+  BMathStatus                               status;
+  BCalculusResultf64                        quantile;
+  real64                                    uniform;
+  real64                                    standard;
+  real64                                    ratio;
+  real64                                    logarithm;
+  real64                                    value;
+  NEXUS_PROGRAM_PRECONDITION(model != NULL && generator != NULL && out != NULL, "%s", "distribution sampling storage must not be NULL");
+  descriptor              = &model->descriptor;
+  quantile.value          = BLAZE_NUMERICS_NAN_F64;
+  quantile.absolute_error = BLAZE_NUMERICS_NAN_F64;
+  quantile.evaluations    = 0;
+  quantile.iterations     = 0;
+  first.value             = BLAZE_NUMERICS_NAN_F64;
+  first.log_base          = BLAZE_NUMERICS_NAN_F64;
+  first.log_power         = BLAZE_NUMERICS_NAN_F64;
+  second                  = first;
+  standard                = BLAZE_NUMERICS_NAN_F64;
+  value                   = BLAZE_NUMERICS_NAN_F64;
+  switch (descriptor->kind) {
+  case BPD_UNIFORM:
+    return nexus_random_generator_real64_range_get(generator, descriptor->parameters.uniform.minimum, descriptor->parameters.uniform.maximum, out);
+  case BPD_NORMAL:
+  case BPD_LOGNORMAL:
+    error = b_probability_standard_normal_sample(generator, maximum_iterations, &standard);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    if (descriptor->kind == BPD_NORMAL) {
+      value = blaze_numerics_fmaf64(descriptor->parameters.normal.standard_deviation, standard, descriptor->parameters.normal.mean);
+    } else {
+      logarithm = blaze_numerics_fmaf64(descriptor->parameters.lognormal.standard_deviation_log, standard, descriptor->parameters.lognormal.mean_log);
+      value     = blaze_numerics_expf64(logarithm);
+    }
+    break;
+  case BPD_GAMMA:
+  case BPD_CHI_SQUARED:
+    error = descriptor->kind == BPD_GAMMA
+                ? b_probability_gamma_sample(descriptor->parameters.gamma.shape, descriptor->parameters.gamma.scale, generator, maximum_iterations,
+                                             &first)
+                : b_probability_gamma_sample(descriptor->parameters.chi_squared.degrees_of_freedom / 2, 2, generator, maximum_iterations, &first);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    value = first.value;
+    break;
+  case BPD_BETA:
+    error = b_probability_gamma_sample(descriptor->parameters.beta.alpha, 1, generator, maximum_iterations, &first);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    error = b_probability_gamma_sample(descriptor->parameters.beta.beta, 1, generator, maximum_iterations, &second);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    if (first.value > 0 && second.value > 0 && blaze_numerics_is_finitef64(first.value) && blaze_numerics_is_finitef64(second.value)) {
+      if (first.value >= second.value) {
+        value = 1 / (1 + (second.value / first.value));
+      } else {
+        ratio = first.value / second.value;
+        value = ratio / (1 + ratio);
+      }
+    } else {
+      logarithm = (first.log_base - second.log_base) + (first.log_power - second.log_power);
+      ratio     = blaze_numerics_expf64(-blaze_numerics_fabsf64(logarithm));
+      value     = logarithm >= 0 ? 1 / (1 + ratio) : ratio / (1 + ratio);
+      if (blaze_numerics_is_nanf64(logarithm)) {
+        value = BLAZE_NUMERICS_NAN_F64;
+      }
+    }
+    break;
+  case BPD_STUDENT_T:
+    error = b_probability_standard_normal_sample(generator, maximum_iterations, &standard);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    error = b_probability_gamma_sample(descriptor->parameters.student_t.degrees_of_freedom / 2,
+                                       2 / descriptor->parameters.student_t.degrees_of_freedom, generator, maximum_iterations, &first);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    if (first.value > 0 && blaze_numerics_is_finitef64(first.value)) {
+      ratio = standard / blaze_numerics_sqrtf64(first.value);
+      value = blaze_numerics_fmaf64(descriptor->parameters.student_t.scale, ratio, descriptor->parameters.student_t.location);
+    }
+    if (!blaze_numerics_is_finitef64(value) && standard != 0) {
+      logarithm =
+          model->cache.student.log_scale + blaze_numerics_logf64(blaze_numerics_fabsf64(standard)) - (0.5 * first.log_base) - (0.5 * first.log_power);
+      ratio = blaze_numerics_expf64(logarithm);
+      value = descriptor->parameters.student_t.location + blaze_numerics_copysignf64(ratio, standard);
+    }
+    if (standard == 0) {
+      value = descriptor->parameters.student_t.location;
+    }
+    break;
+  case BPD_F:
+    error = b_probability_gamma_sample(descriptor->parameters.f.numerator_degrees / 2, 2 / descriptor->parameters.f.numerator_degrees, generator,
+                                       maximum_iterations, &first);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    error = b_probability_gamma_sample(descriptor->parameters.f.denominator_degrees / 2, 2 / descriptor->parameters.f.denominator_degrees, generator,
+                                       maximum_iterations, &second);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    if (first.value > 0 && second.value > 0 && blaze_numerics_is_finitef64(first.value) && blaze_numerics_is_finitef64(second.value)) {
+      value = first.value / second.value;
+    } else {
+      logarithm = (first.log_base - second.log_base) + (first.log_power - second.log_power);
+      value     = blaze_numerics_expf64(logarithm);
+    }
+    break;
+  default:
+    /* Only laws with an infinite lower quantile reject the zero endpoint. */
+    uniform = BLAZE_NUMERICS_NAN_F64;
+    error   = descriptor->kind == BPD_EXPONENTIAL || descriptor->kind == BPD_WEIBULL
+                  ? nexus_random_generator_real64_get(generator, &uniform)
+                  : b_probability_open_uniform(generator, maximum_iterations, &uniform);
+    if (error->code != GLOBAL_NEXUS_ERROR_SUCCESS) {
+      return error;
+    }
+    status = blaze_probability_distribution_quantile(model, uniform, 8 * REAL64_EPSILON, 8 * REAL64_EPSILON, maximum_iterations, maximum_iterations,
+                                                     &quantile);
+    if (status != BMS_SUCCESS) {
+      return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "inverse-transform sampling arithmetic failed");
+    }
+    value = quantile.value;
+    break;
+  }
+  if (!blaze_numerics_is_finitef64(value)) {
+    return NEXUS_PROGRAM_ERROR_FAILURE(GLOBAL_BLAZE_ERROR_PROBABILITY_NUMERICAL, "%s", "sample is not representable as real64");
+  }
+  *out = value;
   return NEXUS_PROGRAM_ERROR_SUCCESS();
 }

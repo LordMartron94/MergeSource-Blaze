@@ -26,6 +26,21 @@ add_executable(blaze_voronoi_diagram_benchmark EXCLUDE_FROM_ALL benchmarks/b_vor
 target_link_libraries(blaze_voronoi_diagram_benchmark PRIVATE MergeSource::Options Blaze::Blaze)
 
 if(BUILD_TESTING)
+    add_executable(blaze_probability_markov_sequence_tests tests/b_probability_markov_sequence_tests.c)
+    target_link_libraries(blaze_probability_markov_sequence_tests PRIVATE MergeSource::Options Blaze::Blaze)
+    add_test(NAME blaze_probability_markov_sequence_tests COMMAND blaze_probability_markov_sequence_tests)
+    set_tests_properties(blaze_probability_markov_sequence_tests PROPERTIES TIMEOUT 30)
+
+    add_executable(blaze_probability_analysis_tests tests/b_probability_analysis_tests.c)
+    target_link_libraries(blaze_probability_analysis_tests PRIVATE MergeSource::Options Blaze::Blaze)
+    add_test(NAME blaze_probability_analysis_tests COMMAND blaze_probability_analysis_tests)
+    set_tests_properties(blaze_probability_analysis_tests PROPERTIES TIMEOUT 30)
+
+    add_executable(blaze_probability_tests tests/b_probability_tests.c)
+    target_link_libraries(blaze_probability_tests PRIVATE MergeSource::Options Blaze::Blaze)
+    add_test(NAME blaze_probability_tests COMMAND blaze_probability_tests)
+    set_tests_properties(blaze_probability_tests PROPERTIES TIMEOUT 30)
+
     add_executable(blaze_noise_nd_tests tests/b_noise_nd_tests.c)
     target_link_libraries(blaze_noise_nd_tests PRIVATE MergeSource::Options Blaze::Blaze)
     add_test(NAME blaze_noise_nd_tests COMMAND blaze_noise_nd_tests)

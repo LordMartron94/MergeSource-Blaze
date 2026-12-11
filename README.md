@@ -4,6 +4,9 @@ Numerical primitives, batched projections, complex numbers, fixed-size vectors,
 and geometry, including rectangles and 2D affine transforms (every signed
 primitive), in `blaze.h`.
 
+See [ALGORITHMS.md](ALGORITHMS.md) for implemented algorithm families,
+use cases, numerical limits, validation references, and the computational roadmap.
+
 ## Numerics
 
 Absolute value, square root, rounding, sign copying, fused multiply-add,
@@ -843,3 +846,139 @@ functions use the existing feature type with unused displacement axes zero.
 `BNoiseGenerator` retains one additional private seed word for dimensional
 gradients; consumers must rebuild. See the proposed decision
 [0003. Runtime-dimensional noise sampling](adr/0003-runtime-dimensional-noise-sampling.md).
+
+
+## Markov trajectories
+
+The probability module owns a sparse first-order Markov model. Create a model
+with `blaze_probability_markov_model_create()`, append states with
+`blaze_probability_markov_model_state_new`, and edit outgoing edges with
+`blaze_probability_markov_model_transition_set(model, from, to, weight)`.
+Weights are relative `uint64` counts: 50, 30, and 20 imply probabilities 0.5,
+0.3, and 0.2. Setting zero removes an edge; totals beyond `UINT64_MAX_VAL` fail
+without changing the model. State and transition getters copy detached snapshots.
+
+`blaze_probability_markov_model_sample` accepts a caller-owned RNG, one initial
+state ID, output storage and capacity, a requested count, and a completed-count
+output. It generates that many successor IDs, excluding the initial ID. An empty
+row acts as an absorbing state and repeats without consuming random bytes.
+Check the returned `NexusError *`; on RNG exhaustion only the completed prefix is
+valid, and the remaining output stays untouched. Zero samples allow NULL output
+but still require a valid initial ID. Successful sampling allocates nothing.
+
+Cumulative `real64` probabilities are cached when transitions change. Integer
+counts remain exact, while their probabilities have the precision and resolution
+of the `real64` RNG. Sampling generates one possible trajectory. Deterministic distribution analysis
+and training use separate operations below.
+The original history-buffer `predict` API and mutable descriptors are replaced.
+See [0002-owned-weighted-markov-model](adr/0002-owned-weighted-markov-model.md).
+
+
+### Training and convergence
+
+`blaze_probability_markov_model_train` counts every adjacent observed pair,
+adding to existing weights. `A,B,A,C,A,B` learns A->B twice and A->C, B->A,
+and C->A once each. Invalid IDs reject the sequence before mutation; overflow
+reports the number of pairs already learned. Separate calls are separate
+sequences, so join overlapping boundary IDs explicitly when streaming data.
+
+`blaze_probability_sample_count_estimate(0.01, 0.05, &count)` returns 18,445:
+a sufficient fixed number of independent [0,1] observations for absolute
+error 0.01 and failure probability at most 0.05 under Hoeffding's inequality.
+This bounds one frequency/mean, not every state simultaneously. It is not a
+bound for dependent Markov observations or optional stopping. The calculation
+uses stable logarithms and rejects counts outside uint64 range.
+
+`blaze_probability_markov_model_distribution_predict` propagates a point
+initial distribution through the sparse graph, without randomness. Output
+and scratch each need one real64 per model state. The stationary solver
+`blaze_probability_markov_model_stationary_distribution_get` uses lazy power
+iteration from a uniform distribution. Its tolerance controls the reported
+TV(p,pP) residual. A small residual does not bound distance to equilibrium,
+particularly for slowly mixing chains. Periodic chains can have a stationary
+vector even when their trajectories do not converge; reducible chains can
+have multiple stationary vectors.
+
+`blaze_probability_markov_model_mixing_time_get` instead returns a sufficient
+worst-start mixing-time **upper bound**, not the exact minimum. It tests
+0,1,2,4,... transitions and the supplied limit. At each checkpoint n it
+propagates every starting state and computes
+`1 - sum_j min_i P^n(i,j)`, the complement of the probability mass shared by
+all rows. Every stationary vector is a convex combination of those rows;
+therefore this bounds distance to stationarity for every starting state in
+exact arithmetic. A floating-point rounding allowance is added, but the
+result remains a numerical estimate rather than an interval-arithmetic proof.
+The workspace is three real64 entries per state; no dense matrix is built.
+
+Every iterative operation has an explicit limit. Limit failure preserves the
+latest result/diagnostics and does not prove that the chain never converges.
+The mixing calculation handles convergence to a unique absorbing class, and
+cannot establish small bounds for periodic cycles or multiple absorbing
+classes. For P=((0.7,0.3),(0.4,0.6)), the stationary vector is (4/7,3/7),
+and the 0.01 worst-start mixing bound is established at four transitions.
+
+Theory: [Duchi's Hoeffding notes](https://cs229.stanford.edu/extra-notes/hoeffding.pdf),
+[Cornell Markov-chain notes](https://www.cs.cornell.edu/courses/cs4850/2022sp/lectures/handouts/markov.pdf),
+and [Gaubert and Qu on contraction coefficients](https://www.cmap.polytechnique.fr/~gaubert/PAPERS/GaubertQuIEOTD14QuFinal.pdf).
+
+
+### Fixed and variable-order sequences
+
+`BMarkovSequenceModel` adds history and symbols around the probability engine.
+Create it with a copied `BMarkovSequenceDescriptor`: choose `BMSK_FIXED` or
+`BMSK_VARIABLE`, set `max_order`, and optionally set
+`min_context_observations` for variable-order selection (zero means one).
+Order N means N preceding symbols, rather than the N-gram convention of N-1.
+Zero order models independent symbol frequencies.
+
+Register symbol IDs with `blaze_probability_markov_sequence_symbol_new`; keep the mapping
+from IDs to words, actions, or other application values yourself. Feed independent
+records to `blaze_probability_markov_sequence_train`, then explicitly call
+`blaze_probability_markov_sequence_compile`. Training counts are hash-indexed, and only
+observed context extensions plus registered one-symbol contexts are allocated.
+Fixed models learn exact-order successors. Variable models learn every suffix
+order and select the longest context with enough observed successors, falling
+back to shorter suffixes and then the nonempty global frequency distribution.
+
+`blaze_probability_markov_sequence_next_distribution_get` returns probabilities indexed by
+symbol ID and the selected suffix length. `blaze_probability_markov_sequence_sample` accepts
+a caller RNG and seed history and returns newly generated symbols. Successful
+generation allocates nothing. Variable-order selection is compiled into context
+transitions; retained history is preserved independently of the shorter context
+chosen for its probabilities. No smoothing or interpolation is implied.
+
+Fixed-order seeds require at least N symbols and an observed exact suffix.
+A terminal context has no learned successor, so generation reports
+`BLAZE_ERROR_SEQUENCE_CONTEXT_UNAVAILABLE` with the completed prefix. In the
+mathematical engine that terminal context is absorbing, representing a stopped
+process; its self-loops emit no further symbols. Variable models continue using
+backoff. RNG failures also preserve the completed symbol prefix and untouched
+suffix. Empty training is a no-op; invalid IDs reject training before mutation.
+Each training call is an independent record, with no inferred boundary transition.
+
+Use `blaze_probability_markov_sequence_engine_get` to borrow the compiled `BMarkovModel` and
+its state count, and `blaze_probability_markov_sequence_context_state_get` to map a seed to
+an initial engine state. Existing distribution, stationarity, and mixing APIs
+then apply directly to this context graph. `blaze_probability_markov_sequence_state_get`
+translates engine-state metadata to retained/selected orders and last symbols;
+aggregate probabilities over states with the same last symbol when needed.
+The empty root has no symbol. Borrowed engines and compiled IDs expire on
+training, vocabulary mutation, recompilation, or destruction; symbol IDs stay
+stable. Sampling never silently recompiles.
+
+Compilation can duplicate broad fallback rows and pays the existing row setter's
+sum-of-squared-degrees construction cost. That cost is outside indexed training
+and allocation-free generation. See
+[0003-sparse-markov-context-automaton](adr/0003-sparse-markov-context-automaton.md)
+and [Hoffmeister and Zeugmann's variable-memory context model](https://www-alg.ist.hokudai.ac.jp/~thomas/publications/fow06hz.pdf).
+
+
+Probability differential checks (NumPy is test-only):
+
+```sh
+python3 libs/blaze/tests/probability_reference.py build/debug/libs/blaze/libblaze.so
+```
+
+Run from the Lab root with the chosen Python reference environment. The script
+checks actual Blaze propagation, stationary candidates, and mixing bounds against
+NumPy/LAPACK, including sparse and absorbing models.

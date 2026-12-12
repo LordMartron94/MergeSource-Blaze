@@ -277,6 +277,87 @@ Errors: NULL pointers assert.
 extern NEXUS_NODISCARD BMathStatus blaze_cluster_kmeans_assign(const BMatrixNdConstf64 *observations, const BMatrixNdConstf64 *centers,
                                                                uint32 *out_labels);
 
+/* The label DBSCAN gives an observation that belongs to no cluster. */
+#define BLAZE_CLUSTER_NOISE 0xFFFFFFFFU
+
+/*
+Summary: how blaze_cluster_linkage_compute measures the distance between two groups.
+  BCL_SINGLE    their closest pair
+  BCL_COMPLETE  their farthest pair
+  BCL_AVERAGE   the mean over all pairs
+  BCL_WARD      the growth in summed squared deviation that merging causes
+*/
+typedef enum BClusterLinkage {
+  BCL_SINGLE,
+  BCL_COMPLETE,
+  BCL_AVERAGE,
+  BCL_WARD
+} BClusterLinkage;
+
+/*
+Summary: one merge of a hierarchy, in the layout SciPy uses.
+Description:
+  Observations are groups 0 to rows - 1; merge i forms group rows + i.
+Params:
+  first, second  the groups joined, first the smaller index
+  distance       between them; never decreasing along the merges
+  size           observations in the new group
+*/
+typedef struct BClusterMerge {
+  uint32 first;
+  uint32 second;
+  real64 distance;
+  uint32 size;
+} BClusterMerge;
+
+/*
+Summary: DBSCAN: clusters are regions dense in observations, of any shape.
+Description:
+  An observation with at least minimum_points observations within radius
+  (itself included) is a core point; core points within radius of each other
+  share a cluster, and a point within radius of a core point joins it. The rest
+  is noise. A border point reached by two clusters takes the lower numbered one.
+Params:
+  out_labels   one per observation: a cluster number from 0, or BLAZE_CLUSTER_NOISE
+  workspace    2 * rows entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, BMS_WORKSPACE_TOO_SMALL or BMS_NONFINITE.
+Errors: NULL pointers assert.
+Complexity: O(rows^2 columns): every pair is examined.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_cluster_dbscan_fit(const BMatrixNdConstf64 *observations, real64 radius, uint32 minimum_points,
+                                                            uint32 *out_labels, real64 *workspace, size_t workspace_count, uint32 *out_cluster_count);
+
+/*
+Summary: real64 scratch elements blaze_cluster_linkage_compute needs.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for fewer than 2 observations or
+  more than 2^20.
+Errors: a NULL out_count asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_cluster_linkage_workspace_count_get(uint32 rows, size_t *out_count);
+
+/*
+Summary: agglomerative hierarchical clustering: merge the two closest groups until one is left.
+Description: the nearest neighbour chain algorithm on Euclidean distances.
+Params: out_merges  rows - 1 entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, BMS_WORKSPACE_TOO_SMALL or BMS_NONFINITE.
+Errors: NULL pointers assert.
+Complexity: O(rows^2 (columns + 1)) time, O(rows^2 / 2) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_cluster_linkage_compute(const BMatrixNdConstf64 *observations, BClusterLinkage linkage,
+                                                                 BClusterMerge *out_merges, real64 *workspace, size_t workspace_count);
+
+/*
+Summary: cut a hierarchy into a number of flat clusters.
+Params:
+  merges      rows - 1 entries from blaze_cluster_linkage_compute
+  out_labels  rows cluster numbers, in order of each cluster's first observation
+  workspace   2 * rows entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT or BMS_WORKSPACE_TOO_SMALL.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_cluster_linkage_cut(const BClusterMerge *merges, uint32 rows, uint32 clusters, uint32 *out_labels,
+                                                             uint32 *workspace, size_t workspace_count);
+
 /* -------------------------------------------------------------------------- */
 /* GAUSSIAN MIXTURES                                                          */
 /* -------------------------------------------------------------------------- */
@@ -342,5 +423,98 @@ Errors: NULL pointers (other than out_responsibilities) assert.
 extern NEXUS_NODISCARD BMathStatus blaze_mixture_log_density(const BMatrixNdConstf64 *observations, const real64 *weights,
                                                              const BMatrixNdConstf64 *means, const real64 *covariances, real64 *out_log_density,
                                                              BMatrixNdf64 *out_responsibilities, real64 *workspace, size_t workspace_count);
+
+/* -------------------------------------------------------------------------- */
+/* NEAREST NEIGHBOURS                                                         */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: the k points nearest to each query, by Euclidean distance.
+Description: nearest first; equal distances in order of index.
+Params:
+  out_indices    queries rows by neighbours
+  out_distances  NULL, or the same shape
+  workspace      neighbours entries per participant: (workers + 1) * neighbours
+                 with a pool
+  pool           nullable; splits the queries over it
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL or BMS_NONFINITE.
+Errors: NULL pointers (other than the optional ones) assert.
+Complexity: O(queries points (columns + log neighbours)): every point is examined.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_neighbors_search(const BMatrixNdConstf64 *points, const BMatrixNdConstf64 *queries, uint32 neighbours,
+                                                          uint32 *out_indices, real64 *out_distances, real64 *workspace, size_t workspace_count,
+                                                          NexusThreadsPool *pool);
+
+/*
+Summary: each query's class by vote of its neighbours.
+Params:
+  indices      from blaze_neighbors_search, queries by neighbours
+  labels       class of each point, below classes
+  distances    NULL for equal votes; else closer neighbours weigh 1 / distance,
+               and an exact match decides alone
+  out_votes    queries by classes shares of the vote
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT.
+Errors: NULL pointers (other than distances) assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_neighbors_classify(const uint32 *indices, const real64 *distances, size_t queries, uint32 neighbours,
+                                                            const uint32 *labels, uint32 classes, real64 *out_votes);
+
+/*
+Summary: each query's value as the mean of its neighbours' targets, weighted as blaze_neighbors_classify.
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT.
+Errors: NULL pointers (other than distances) assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_neighbors_regress(const uint32 *indices, const real64 *distances, size_t queries, uint32 neighbours,
+                                                           const real64 *targets, real64 *out);
+
+/* -------------------------------------------------------------------------- */
+/* NAIVE BAYES                                                                */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: fit Gaussian naive Bayes: per class, each feature's mean and variance.
+Params:
+  labels         class of each observation, below classes
+  smoothing      added to every variance, as a share of the largest feature
+                 variance; 1e-9 is usual
+  out_priors     classes entries
+  out_means, out_variances  classes by columns, row after row
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT (also a class without observations) or
+  BMS_NONFINITE (also a variance of 0 with no smoothing).
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_bayes_gaussian_fit(const BMatrixNdConstf64 *observations, const uint32 *labels, uint32 classes,
+                                                            real64 smoothing, real64 *out_priors, real64 *out_means, real64 *out_variances);
+
+/*
+Summary: class probabilities under Gaussian naive Bayes.
+Params: out_probabilities  observations by classes
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT or BMS_NONFINITE.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_bayes_gaussian_predict(const BMatrixNdConstf64 *observations, uint32 classes, const real64 *priors,
+                                                                const real64 *means, const real64 *variances, BMatrixNdf64 *out_probabilities);
+
+/*
+Summary: fit multinomial naive Bayes to counts, such as word counts per document.
+Params:
+  observations          non-negative counts, one column per feature
+  smoothing             added to every count (Laplace: 1); positive
+  out_priors            classes entries
+  out_log_probabilities classes by columns: log share of each feature in a class
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_bayes_multinomial_fit(const BMatrixNdConstf64 *observations, const uint32 *labels, uint32 classes,
+                                                               real64 smoothing, real64 *out_priors, real64 *out_log_probabilities);
+
+/*
+Summary: class probabilities under multinomial naive Bayes.
+Returns: as blaze_bayes_gaussian_predict.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_bayes_multinomial_predict(const BMatrixNdConstf64 *observations, uint32 classes, const real64 *priors,
+                                                                   const real64 *log_probabilities, BMatrixNdf64 *out_probabilities);
 
 #endif

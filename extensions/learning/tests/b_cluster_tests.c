@@ -102,6 +102,72 @@ static void b_test_kmeans(NexusThreadsPool *pool) {
   CHECK(blaze_cluster_kmeans_fit(&observations, 0, 5U, &view, assigned, b_test_scratch, 3U, NULL, &again) == BMS_WORKSPACE_TOO_SMALL);
 }
 
+/* Two rings and a stray point: density clustering separates what a centre cannot. */
+static void b_test_density(void) {
+  static real64     points[2 * 121];
+  static uint32     labels[121];
+  static real64     scratch[242];
+  BMatrixNdConstf64 view;
+  uint32            clusters;
+  uint32            index;
+
+  for (index = 0; index < 120U; index++) {
+    real64 angle  = BLAZE_NUMERICS_TAU_F64 * (real64)(index % 60U) / 60.0;
+    real64 radius = index < 60U ? 1 : 5;
+
+    points[(size_t)2 * index]        = radius * blaze_numerics_cosf64(angle);
+    points[((size_t)2 * index) + 1U] = radius * blaze_numerics_sinf64(angle);
+  }
+
+  points[240] = 20;
+  points[241] = 20;
+  CHECK(blaze_matrixndf64_const_view_make(points, 121U, 2U, 2U, 242U, &view) == BMS_SUCCESS);
+  CHECK(blaze_cluster_dbscan_fit(&view, 0.6, 3U, labels, scratch, 242U, &clusters) == BMS_SUCCESS);
+  CHECK(clusters == 2U && labels[120] == BLAZE_CLUSTER_NOISE);
+
+  for (index = 0; index < 120U; index++) {
+    CHECK(labels[index] == (index < 60U ? 0U : 1U));
+  }
+
+  CHECK(blaze_cluster_dbscan_fit(&view, -1, 3U, labels, scratch, 242U, &clusters) == BMS_INVALID_ARGUMENT);
+}
+
+/* Points on a line, where every linkage has a hand-computable answer. */
+static void b_test_hierarchy(void) {
+  static const real64 points[5]     = {0, 1, 3, 10, 11.5};
+  static const real64 heights[4][4] = {{1, 1.5, 2, 7}, {1, 1.5, 3, 11.5}, {1, 1.5, 2.5, 9.416666666666666}, {0}};
+  real64              scratch[30];
+  uint32              labels[5];
+  uint32              cut[10];
+  BClusterMerge       merges[4];
+  BMatrixNdConstf64   view;
+  size_t              required;
+  uint32              kind;
+  uint32              merge;
+
+  CHECK(blaze_matrixndf64_const_view_make(points, 5U, 1U, 1U, 5U, &view) == BMS_SUCCESS);
+  CHECK(blaze_cluster_linkage_workspace_count_get(5U, &required) == BMS_SUCCESS && required == 30U);
+
+  for (kind = BCL_SINGLE; kind <= BCL_WARD; kind++) {
+    CHECK(blaze_cluster_linkage_compute(&view, (BClusterLinkage)kind, merges, scratch, required) == BMS_SUCCESS);
+    CHECK(merges[0].first == 0U && merges[0].second == 1U && merges[1].first == 3U && merges[1].second == 4U);
+    CHECK(merges[2].first == 2U && merges[2].second == 5U && merges[2].size == 3U);
+    CHECK(merges[3].first == 6U && merges[3].second == 7U && merges[3].size == 5U);
+
+    for (merge = 0; kind != BCL_WARD && merge < 4U; merge++) {
+      CHECK(blaze_numerics_fabsf64(merges[merge].distance - heights[kind][merge]) < 1e-12);
+    }
+
+    CHECK(blaze_cluster_linkage_cut(merges, 5U, 2U, labels, cut, 10U) == BMS_SUCCESS);
+    CHECK(labels[0] == 0U && labels[1] == 0U && labels[2] == 0U && labels[3] == 1U && labels[4] == 1U);
+    CHECK(blaze_cluster_linkage_cut(merges, 5U, 5U, labels, cut, 10U) == BMS_SUCCESS);
+    CHECK(labels[0] == 0U && labels[4] == 4U);
+  }
+
+  CHECK(blaze_cluster_linkage_compute(&view, BCL_SINGLE, merges, scratch, 29U) == BMS_WORKSPACE_TOO_SMALL);
+  CHECK(blaze_cluster_linkage_cut(merges, 5U, 6U, labels, cut, 10U) == BMS_INVALID_ARGUMENT);
+}
+
 int main(void) {
   NexusThreadsPool *pool  = NULL;
   NexusError       *error = nexus_threads_pool_create(3U, &pool);
@@ -109,6 +175,8 @@ int main(void) {
   CHECK(error->code == GLOBAL_NEXUS_ERROR_SUCCESS);
   b_test_kmeans(pool);
   nexus_threads_pool_destroy(pool);
+  b_test_density();
+  b_test_hierarchy();
 
   return 0;
 }

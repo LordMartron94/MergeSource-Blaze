@@ -12,7 +12,7 @@ target_link_libraries(blaze_learning
 )
 
 if(BUILD_TESTING)
-    foreach(test_name IN ITEMS regression pca cluster mixture)
+    foreach(test_name IN ITEMS regression pca cluster mixture neighbors bayes)
         set(test_target "blaze_${test_name}_tests")
         add_executable(${test_target} tests/b_${test_name}_tests.c)
         target_link_libraries(${test_target} PRIVATE MergeSource::Options Blaze::Learning)

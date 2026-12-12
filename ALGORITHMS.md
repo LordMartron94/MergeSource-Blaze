@@ -945,6 +945,25 @@ Validation: `b_hmm_tests.c` checks every pass against all 729 state paths of a
 small model; `temporal_reference.py` compares with independent NumPy passes, a
 NumPy Kalman filter and statsmodels.
 
+## Density, hierarchy, neighbours and naive Bayes
+
+In `Blaze::Learning`.
+
+| Operation | Use | Cost |
+|---|---|---|
+| `blaze_cluster_dbscan_fit` | Clusters of any shape as dense regions; the rest is noise | O(n^2 d) |
+| `blaze_cluster_linkage_compute` / `_cut` | Single, complete, average and Ward hierarchies; flat cuts | O(n^2 d) time, O(n^2) scratch |
+| `blaze_neighbors_search` | Exact k nearest points, optionally over a thread pool | O(q n (d + log k)) |
+| `blaze_neighbors_classify` / `_regress` | Vote or mean of the neighbours, plain or by inverse distance | O(q k) |
+| `blaze_bayes_gaussian_*`, `blaze_bayes_multinomial_*` | Fast baseline classifiers for real features and for counts | O(n d), O(n c d) |
+
+Search and DBSCAN examine every pair. That beats a spatial index in high
+dimensions and for modest sizes; a k-d tree would win for large low-dimensional
+sets and is not here yet. Linkage output has SciPy's layout.
+
+Validation: `learning_reference.py` compares with scikit-learn's DBSCAN,
+neighbours and naive Bayes and with SciPy's linkage.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

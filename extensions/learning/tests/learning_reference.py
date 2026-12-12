@@ -7,10 +7,13 @@ from pathlib import Path
 
 import numpy as np
 import sklearn
-from sklearn.cluster import KMeans
+from scipy.cluster.hierarchy import fcluster, linkage as scipy_linkage
+from sklearn.cluster import DBSCAN, KMeans
 from sklearn.decomposition import PCA
 from sklearn.linear_model import Lasso, LinearRegression, LogisticRegression, Ridge
 from sklearn.mixture import GaussianMixture
+from sklearn.naive_bayes import GaussianNB, MultinomialNB
+from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
 
 POINTER = C.POINTER(C.c_double)
 
@@ -25,6 +28,10 @@ class Clustered(C.Structure):
 
 class Mixed(C.Structure):
     _fields_ = [('mean_log_likelihood', C.c_double), ('iterations', C.c_uint32)]
+
+
+class Merge(C.Structure):
+    _fields_ = [('first', C.c_uint32), ('second', C.c_uint32), ('distance', C.c_double), ('size', C.c_uint32)]
 
 
 class Lassoed(C.Structure):
@@ -149,7 +156,113 @@ def main():
         checks += 3
 
     checks += cluster_checks(api, sized, rng)
+    checks += neighbor_checks(api, rng)
     print(f'Learning checks passed: {checks}; NumPy {np.__version__}, scikit-learn {sklearn.__version__}')
+
+
+def neighbor_checks(api, rng):
+    """DBSCAN, hierarchies, nearest neighbours and naive Bayes."""
+    labels_type = C.POINTER(C.c_uint32)
+    dbscan = api('blaze_cluster_dbscan_fit', C.POINTER(Matrix), C.c_double, C.c_uint32, labels_type, POINTER, C.c_size_t, labels_type)
+    hierarchy = api('blaze_cluster_linkage_compute', C.POINTER(Matrix), C.c_int, C.POINTER(Merge), POINTER, C.c_size_t)
+    cut = api('blaze_cluster_linkage_cut', C.POINTER(Merge), C.c_uint32, C.c_uint32, labels_type, labels_type, C.c_size_t)
+    search = api('blaze_neighbors_search', C.POINTER(Matrix), C.POINTER(Matrix), C.c_uint32, labels_type, POINTER, POINTER, C.c_size_t,
+                 C.c_void_p)
+    classify = api('blaze_neighbors_classify', labels_type, POINTER, C.c_size_t, C.c_uint32, labels_type, C.c_uint32, POINTER)
+    regress = api('blaze_neighbors_regress', labels_type, POINTER, C.c_size_t, C.c_uint32, POINTER, POINTER)
+    gaussian_fit = api('blaze_bayes_gaussian_fit', C.POINTER(Matrix), labels_type, C.c_uint32, C.c_double, POINTER, POINTER, POINTER)
+    gaussian_predict = api('blaze_bayes_gaussian_predict', C.POINTER(Matrix), C.c_uint32, POINTER, POINTER, POINTER, C.POINTER(Matrix))
+    count_fit = api('blaze_bayes_multinomial_fit', C.POINTER(Matrix), labels_type, C.c_uint32, C.c_double, POINTER, POINTER)
+    count_predict = api('blaze_bayes_multinomial_predict', C.POINTER(Matrix), C.c_uint32, POINTER, POINTER, C.POINTER(Matrix))
+    checks = 0
+
+    def words(array):
+        return array.ctypes.data_as(labels_type)
+
+    for _ in range(120):
+        rows, columns = int(rng.integers(2, 160)), int(rng.integers(1, 5))
+        x = np.ascontiguousarray(rng.normal(size=(rows, columns)) * 2)
+        radius, needed = float(rng.uniform(0.2, 2.5)), int(rng.integers(1, 7))
+        labels, scratch, found = np.zeros(rows, np.uint32), np.zeros(2 * rows), C.c_uint32()
+        assert dbscan(view(x), radius, needed, words(labels), data(scratch), scratch.size, C.byref(found)) == 0
+        model = DBSCAN(eps=radius, min_samples=needed, algorithm='brute').fit(x)
+        ours = np.where(labels == 0xFFFFFFFF, -1, labels.astype(np.int64))
+        assert found.value == len(set(model.labels_) - {-1})
+        np.testing.assert_array_equal(ours == -1, model.labels_ == -1)
+        core = model.core_sample_indices_
+        np.testing.assert_array_equal(ours[core], model.labels_[core])
+        checks += 3
+
+        merges = (Merge * (rows - 1))()
+        workspace = np.zeros(rows * (rows - 1) // 2 + 4 * rows)
+        for kind, method in enumerate(['single', 'complete', 'average', 'ward']):
+            assert hierarchy(view(x), kind, merges, data(workspace), workspace.size) == 0
+            expected = scipy_linkage(x, method=method)
+            ours = np.array([[m.first, m.second, m.distance, m.size] for m in merges])
+            np.testing.assert_allclose(ours, expected, rtol=1e-9, atol=1e-10)
+            clusters = int(rng.integers(1, min(rows, 9) + 1))
+            flat, parents = np.zeros(rows, np.uint32), np.zeros(2 * rows, np.uint32)
+            assert cut(merges, rows, clusters, words(flat), words(parents), parents.size) == 0
+            reference = fcluster(expected, clusters, criterion='maxclust')
+            assert len(set(flat)) == clusters
+            assert len(set(zip(flat.tolist(), reference.tolist()))) == clusters
+            checks += 3
+
+    for _ in range(150):
+        rows, queries, columns = int(rng.integers(5, 300)), int(rng.integers(1, 80)), int(rng.integers(1, 8))
+        neighbours, classes = int(rng.integers(1, min(rows, 15))), int(rng.integers(2, 5))
+        x = np.ascontiguousarray(rng.normal(size=(rows, columns)))
+        q = np.ascontiguousarray(rng.normal(size=(queries, columns)))
+        labels = np.ascontiguousarray(np.arange(rows) % classes, np.uint32)
+        targets = np.ascontiguousarray(rng.normal(size=rows))
+        indices, distances = np.zeros((queries, neighbours), np.uint32), np.zeros((queries, neighbours))
+        scratch = np.zeros(neighbours)
+        assert search(view(x), view(q), neighbours, words(indices), data(distances), data(scratch), scratch.size, None) == 0
+        weights = 'uniform' if rng.random() < 0.5 else 'distance'
+        model = KNeighborsClassifier(neighbours, weights=weights, algorithm='brute').fit(x, labels)
+        expected_distances, expected_indices = model.kneighbors(q)
+        np.testing.assert_array_equal(indices, expected_indices)
+        np.testing.assert_allclose(distances, expected_distances, rtol=1e-7, atol=1e-7)
+        weighted = data(distances) if weights == 'distance' else None
+        votes = np.zeros((queries, classes))
+        assert classify(words(indices), weighted, queries, neighbours, words(labels), classes, data(votes)) == 0
+        expected_votes = model.predict_proba(q)
+        np.testing.assert_allclose(votes[:, :expected_votes.shape[1]], expected_votes, rtol=1e-9, atol=1e-10)
+        values = np.zeros(queries)
+        assert regress(words(indices), weighted, queries, neighbours, data(targets), data(values)) == 0
+        regressor = KNeighborsRegressor(neighbours, weights=weights, algorithm='brute').fit(x, targets)
+        np.testing.assert_allclose(values, regressor.predict(q), rtol=1e-9, atol=1e-10)
+        checks += 4
+
+    for _ in range(150):
+        classes, columns = int(rng.integers(2, 6)), int(rng.integers(1, 9))
+        rows = int(rng.integers(classes * 3, classes * 50))
+        labels = np.ascontiguousarray(rng.permutation(np.arange(rows) % classes), np.uint32)
+        x = np.ascontiguousarray(rng.normal(size=(rows, columns)) + labels[:, None] * rng.uniform(0, 2, columns))
+        q = np.ascontiguousarray(x[: min(rows, 30)] + rng.normal(size=(min(rows, 30), columns)) * 0.3)
+        priors, means, variances = np.zeros(classes), np.zeros((classes, columns)), np.zeros((classes, columns))
+        assert gaussian_fit(view(x), words(labels), classes, 1e-9, data(priors), data(means), data(variances)) == 0
+        model = GaussianNB().fit(x, labels)
+        np.testing.assert_allclose(priors, model.class_prior_, rtol=1e-12)
+        np.testing.assert_allclose(means, model.theta_, rtol=1e-10, atol=1e-12)
+        np.testing.assert_allclose(variances, model.var_, rtol=1e-9)
+        shares = np.zeros((q.shape[0], classes))
+        assert gaussian_predict(view(q), classes, data(priors), data(means), data(variances), view(shares)) == 0
+        np.testing.assert_allclose(shares, model.predict_proba(q), rtol=1e-7, atol=1e-9)
+
+        counts = np.ascontiguousarray(rng.poisson(1 + labels[:, None], size=(rows, columns)).astype(float))
+        smoothing = float(rng.uniform(0.1, 2))
+        logs = np.zeros((classes, columns))
+        assert count_fit(view(counts), words(labels), classes, smoothing, data(priors), data(logs)) == 0
+        model = MultinomialNB(alpha=smoothing).fit(counts, labels)
+        np.testing.assert_allclose(logs, model.feature_log_prob_, rtol=1e-12)
+        shares = np.zeros((min(rows, 30), classes))
+        small = np.ascontiguousarray(counts[: min(rows, 30)])
+        assert count_predict(view(small), classes, data(priors), data(logs), view(shares)) == 0
+        np.testing.assert_allclose(shares, model.predict_proba(small), rtol=1e-8, atol=1e-10)
+        checks += 6
+
+    return checks
 
 
 def cluster_checks(api, sized, rng):

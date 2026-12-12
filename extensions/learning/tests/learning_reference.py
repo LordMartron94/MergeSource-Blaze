@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare Blaze regression and principal components with scikit-learn and NumPy."""
+"""Compare Blaze regression, components, clustering and mixtures with scikit-learn and NumPy."""
 import argparse
 import ctypes as C
 import warnings
@@ -7,14 +7,24 @@ from pathlib import Path
 
 import numpy as np
 import sklearn
+from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 from sklearn.linear_model import Lasso, LinearRegression, LogisticRegression, Ridge
+from sklearn.mixture import GaussianMixture
 
 POINTER = C.POINTER(C.c_double)
 
 
 class Matrix(C.Structure):
     _fields_ = [('elements', POINTER), ('rows', C.c_uint32), ('columns', C.c_uint32), ('row_stride', C.c_size_t), ('capacity', C.c_size_t)]
+
+
+class Clustered(C.Structure):
+    _fields_ = [('inertia', C.c_double), ('iterations', C.c_uint32)]
+
+
+class Mixed(C.Structure):
+    _fields_ = [('mean_log_likelihood', C.c_double), ('iterations', C.c_uint32)]
 
 
 class Lassoed(C.Structure):
@@ -138,7 +148,74 @@ def main():
         np.testing.assert_allclose(axes * signs[:, None], model.components_, rtol=1e-6, atol=1e-7)
         checks += 3
 
-    print(f'Regression/PCA checks passed: {checks}; NumPy {np.__version__}, scikit-learn {sklearn.__version__}')
+    checks += cluster_checks(api, sized, rng)
+    print(f'Learning checks passed: {checks}; NumPy {np.__version__}, scikit-learn {sklearn.__version__}')
+
+
+def cluster_checks(api, sized, rng):
+    labels_type = C.POINTER(C.c_uint32)
+    seed = api('blaze_cluster_kmeans_seed', C.POINTER(Matrix), POINTER, C.POINTER(Matrix), POINTER, C.c_size_t)
+    kmeans = api('blaze_cluster_kmeans_fit', C.POINTER(Matrix), C.c_double, C.c_uint32, C.POINTER(Matrix), labels_type, POINTER, C.c_size_t,
+                 C.c_void_p, C.POINTER(Clustered))
+    initialize = api('blaze_mixture_initialize', C.POINTER(Matrix), labels_type, C.c_double, POINTER, C.POINTER(Matrix), POINTER)
+    mixture = api('blaze_mixture_fit', C.POINTER(Matrix), C.c_double, C.c_double, C.c_uint32, POINTER, C.POINTER(Matrix), POINTER, POINTER,
+                  C.c_size_t, C.POINTER(Mixed))
+    density = api('blaze_mixture_log_density', C.POINTER(Matrix), POINTER, C.POINTER(Matrix), POINTER, POINTER, C.POINTER(Matrix), POINTER,
+                  C.c_size_t)
+    checks = 0
+
+    for trial in range(80):
+        groups, columns = int(rng.integers(1, 6)), int(rng.integers(1, 6))
+        rows = int(rng.integers(groups * 12, groups * 60))
+        spread = rng.uniform(1, 4)
+        truth = rng.normal(0, spread, size=(groups, columns))
+        x = np.ascontiguousarray(truth[rng.integers(groups, size=rows)] + rng.normal(size=(rows, columns)))
+        centers = np.zeros((groups, columns))
+        labels = np.zeros(rows, dtype=np.uint32)
+        workspace, count = sized('blaze_cluster_kmeans_workspace_count_get', rows, columns, groups)
+        uniforms = rng.uniform(size=groups)
+        assert seed(view(x), data(uniforms), view(centers), workspace, count) == 0
+        # Every seed is an observation.
+        assert all(np.any(np.all(x == center, axis=1)) for center in centers)
+        start = centers.copy()
+        report = Clustered()
+        status = kmeans(view(x), 1e-4, 300, view(centers), labels.ctypes.data_as(labels_type), workspace, count, None, C.byref(report))
+        assert status == 0, (trial, status)
+        model = KMeans(n_clusters=groups, init=start, n_init=1, tol=1e-4, max_iter=300, algorithm='lloyd').fit(x)
+        np.testing.assert_allclose(centers, model.cluster_centers_, rtol=1e-6, atol=1e-6)
+        np.testing.assert_array_equal(labels, model.labels_)
+        np.testing.assert_allclose(report.inertia, model.inertia_, rtol=1e-8)
+        checks += 3
+
+        weights, means = np.zeros(groups), np.zeros((groups, columns))
+        covariances = np.zeros((groups, columns, columns))
+        if np.bincount(labels, minlength=groups).min() == 0:
+            continue
+        assert initialize(view(x), labels.ctypes.data_as(labels_type), 1e-3, data(weights), view(means), data(covariances)) == 0
+        for group in range(groups):
+            members = x[labels == group]
+            np.testing.assert_allclose(covariances[group], np.cov(members.T, bias=True).reshape(columns, columns) + 1e-3 * np.eye(columns),
+                                       rtol=1e-9, atol=1e-10)
+        steps = int(rng.integers(1, 6))
+        model = GaussianMixture(groups, covariance_type='full', reg_covar=1e-3, tol=0, max_iter=steps, weights_init=weights.copy(),
+                                means_init=means.copy(), precisions_init=np.linalg.inv(covariances))
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            model.fit(x)
+        workspace, count = sized('blaze_mixture_workspace_count_get', rows, columns, groups)
+        outcome = Mixed()
+        status = mixture(view(x), 1e-3, 0.0, steps, data(weights), view(means), data(covariances), workspace, count, C.byref(outcome))
+        assert status in (0, 3), (trial, status)
+        np.testing.assert_allclose(weights, model.weights_, rtol=1e-7, atol=1e-9)
+        np.testing.assert_allclose(means, model.means_, rtol=1e-7, atol=1e-8)
+        np.testing.assert_allclose(covariances, model.covariances_, rtol=1e-6, atol=1e-8)
+        log_density, shares = np.zeros(rows), np.zeros((rows, groups))
+        assert density(view(x), data(weights), view(means), data(covariances), data(log_density), view(shares), workspace, count) == 0
+        np.testing.assert_allclose(log_density, model.score_samples(x), rtol=1e-7, atol=1e-8)
+        np.testing.assert_allclose(shares, model.predict_proba(x), rtol=1e-6, atol=1e-8)
+        checks += 6 + groups
+
+    return checks
 
 
 if __name__ == '__main__':

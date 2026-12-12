@@ -26,7 +26,7 @@ See [adr/0011](adr/0011-core-with-optional-domain-extensions.md).
 | `Blaze::Statistics` | `extensions/statistics/blaze_statistics.h` | Descriptive statistics, probability distributions, sample budgets |
 | `Blaze::Processes` | `extensions/processes/blaze_processes.h` | Markov models and symbol sequence models |
 | `Blaze::Optimization` | `extensions/optimization/blaze_optimization.h` | Update kernels, minimizers and least squares |
-| `Blaze::Learning` | `extensions/learning/blaze_learning.h` | Regression and principal components |
+| `Blaze::Learning` | `extensions/learning/blaze_learning.h` | Regression, principal components, clustering, mixtures |
 
 ## Choosing an existing operation
 
@@ -857,6 +857,25 @@ an unmoved x lose precision quickly.
 Decision: [0013-learning-extension](adr/0013-learning-extension-for-fitted-models.md).
 Validation: `extensions/learning/tests/`; `learning_reference.py` compares
 random problems with scikit-learn and NumPy.
+
+## Clustering and mixtures
+
+| Operation | Use | Cost per iteration |
+|---|---|---|
+| `blaze_cluster_kmeans_seed` | k-means++ start from caller-supplied uniform values | O(nkd) once |
+| `blaze_cluster_kmeans_fit` / `_assign` | Lloyd's algorithm; round clusters of similar size | O(nkd) |
+| `blaze_mixture_initialize` / `_fit` / `_log_density` | Gaussian mixture with full covariances by EM; elongated or overlapping clusters, densities | O(k(nd^2 + d^3)) |
+
+The usual chain is seed, k-means, initialize, fit. Seeding takes uniform values
+rather than a generator, so a run is reproducible from the numbers alone.
+k-means moves an empty cluster to the observation farthest from its center, and
+its assignment step can use a thread pool without changing the result. Both
+methods find local optima. Mixture covariances take a regularization on the
+diagonal; a covariance that collapses without it reports
+`BMS_NOT_POSITIVE_DEFINITE`.
+
+Validation: `b_cluster_tests.c`, `b_mixture_tests.c`; `learning_reference.py`
+matches scikit-learn's Lloyd iteration and EM step for step.
 
 ## Array kernels
 

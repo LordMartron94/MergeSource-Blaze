@@ -204,4 +204,143 @@ Errors: NULL pointers assert.
 extern NEXUS_NODISCARD BMathStatus blaze_pca_transform(const BMatrixNdConstf64 *observations, const real64 *mean, const BMatrixNdConstf64 *components,
                                                        BMatrixNdf64 *out, real64 *workspace);
 
+/* -------------------------------------------------------------------------- */
+/* CLUSTERING                                                                 */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: how a k-means fit ended.
+Params:
+  inertia     summed squared distance of observations to their centers
+  iterations  center updates made
+*/
+typedef struct BClusterKmeansResult {
+  real64 inertia;
+  uint32 iterations;
+} BClusterKmeansResult;
+
+/*
+Summary: real64 scratch elements the k-means calls need.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for empty or oversized extents or
+  more clusters than observations.
+Errors: a NULL out_count asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_cluster_kmeans_workspace_count_get(uint32 rows, uint32 columns, uint32 clusters, size_t *out_count);
+
+/*
+Summary: choose starting centers by k-means++.
+Description:
+  The first center is an observation picked evenly; each next one is picked
+  with probability proportional to its squared distance from the nearest
+  center so far, which spreads the start over the data.
+Params:
+  uniforms     one value in [0, 1) per cluster, from any generator; equal values
+               give equal centers
+  out_centers  one center per row, by observations' columns
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL or BMS_NONFINITE.
+Errors: NULL pointers assert.
+Complexity: O(rows clusters columns).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_cluster_kmeans_seed(const BMatrixNdConstf64 *observations, const real64 *uniforms, BMatrixNdf64 *out_centers,
+                                                             real64 *workspace, size_t workspace_count);
+
+/*
+Summary: k-means by Lloyd's algorithm.
+Description:
+  Alternates assigning observations to their nearest center and moving each
+  center to the mean of its observations. A center left with none moves to the
+  observation farthest from its own center. Stops when no label changes, or
+  when the centers' summed squared movement is at most tolerance times the mean
+  variance of the columns. This finds a local minimum; try several seeds when it
+  matters.
+Params:
+  tolerance    0 runs until the labels settle
+  centers      starting centers in, fitted centers out
+  out_labels   one per observation
+  pool         nullable; splits the assignment over it, with the same result
+Returns: BMS_SUCCESS, BMS_LIMIT at maximum_iterations (centers and labels are
+  still consistent), BMS_INVALID_ARGUMENT, BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL or BMS_NONFINITE.
+Errors: NULL pointers (other than pool) assert.
+Complexity: O(rows clusters columns) per iteration.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_cluster_kmeans_fit(const BMatrixNdConstf64 *observations, real64 tolerance, uint32 maximum_iterations,
+                                                            BMatrixNdf64 *centers, uint32 *out_labels, real64 *workspace, size_t workspace_count,
+                                                            NexusThreadsPool *pool, BClusterKmeansResult *out_result);
+
+/*
+Summary: the nearest center of each observation, the lowest index on ties.
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT or BMS_SHAPE_MISMATCH.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_cluster_kmeans_assign(const BMatrixNdConstf64 *observations, const BMatrixNdConstf64 *centers,
+                                                               uint32 *out_labels);
+
+/* -------------------------------------------------------------------------- */
+/* GAUSSIAN MIXTURES                                                          */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: how a mixture fit ended.
+Params:
+  mean_log_likelihood  per observation, at the parameters returned
+  iterations           EM steps made
+*/
+typedef struct BMixtureResult {
+  real64 mean_log_likelihood;
+  uint32 iterations;
+} BMixtureResult;
+
+/*
+Summary: real64 scratch elements the mixture calls need.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for empty or oversized extents.
+Errors: a NULL out_count asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_mixture_workspace_count_get(uint32 rows, uint32 columns, uint32 components, size_t *out_count);
+
+/*
+Summary: starting parameters from a hard assignment, such as k-means labels.
+Params:
+  labels          one component index per observation
+  regularization  added to each covariance diagonal; not negative
+  out_weights     components entries
+  out_means       one mean per row; its row count is the number of components
+  out_covariances components matrices of columns by columns, one after another
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT (also a label out of range, or a
+  component without observations) or BMS_SHAPE_MISMATCH.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_mixture_initialize(const BMatrixNdConstf64 *observations, const uint32 *labels, real64 regularization,
+                                                            real64 *out_weights, BMatrixNdf64 *out_means, real64 *out_covariances);
+
+/*
+Summary: fit a mixture of Gaussians with full covariances by expectation maximization.
+Description:
+  Stops when the mean log likelihood changes by less than tolerance. The
+  regularization keeps covariances from collapsing onto single points.
+Params:
+  weights, means, covariances  starting parameters in, fitted ones out
+Returns: BMS_SUCCESS, BMS_LIMIT at maximum_iterations, BMS_NOT_POSITIVE_DEFINITE
+  when a covariance collapses (raise the regularization), BMS_INVALID_ARGUMENT,
+  BMS_SHAPE_MISMATCH, BMS_WORKSPACE_TOO_SMALL or BMS_NONFINITE.
+Errors: NULL pointers assert.
+Complexity: O(components (rows columns^2 + columns^3)) per iteration.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_mixture_fit(const BMatrixNdConstf64 *observations, real64 regularization, real64 tolerance,
+                                                     uint32 maximum_iterations, real64 *weights, BMatrixNdf64 *means, real64 *covariances,
+                                                     real64 *workspace, size_t workspace_count, BMixtureResult *out_result);
+
+/*
+Summary: log density of each observation under a mixture, and optionally which component it came from.
+Params:
+  out_log_density       one per observation
+  out_responsibilities  NULL, or rows by components probabilities
+Returns: as blaze_mixture_fit.
+Errors: NULL pointers (other than out_responsibilities) assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_mixture_log_density(const BMatrixNdConstf64 *observations, const real64 *weights,
+                                                             const BMatrixNdConstf64 *means, const real64 *covariances, real64 *out_log_density,
+                                                             BMatrixNdf64 *out_responsibilities, real64 *workspace, size_t workspace_count);
+
 #endif

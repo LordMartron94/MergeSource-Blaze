@@ -879,7 +879,7 @@ matches scikit-learn's Lloyd iteration and EM step for step.
 
 ## Array kernels
 
-`blaze_kernel_dot`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`
+`blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`
 (each for `f32` and `f64`) work on plain arrays with strides. `blaze.h` states the
 order in which each one adds, and the portable and AVX2 paths both follow it, so a
 result does not depend on the processor. The `_fused` variants use FMA where it

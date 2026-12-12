@@ -1093,6 +1093,25 @@ long, and large prime lengths 1.15 times.
 
 Validation: `signal_reference.py`, which compares with NumPy and SciPy.
 
+## Markov chain analysis
+
+In `Blaze::Processes`, on dense row stochastic matrices.
+
+| Operation | Use | Cost |
+|---|---|---|
+| `blaze_chain_classes_compute` | Communicating classes, which are closed, their periods | O(n^2) |
+| `blaze_chain_stationary_compute` | Stationary distribution by GTH elimination, accurate for tiny probabilities | O(n^3) |
+| `blaze_chain_hitting_compute` | Probability and expected time of reaching a target set | O(n^3) |
+| `blaze_chain_absorption_compute` | Which closed class each state ends in, and how long it takes | O(n^3) |
+| `blaze_chain_passage_compute` | Mean first passage and return times, Kemeny's constant | O(n^3) |
+| `blaze_chain_reversal_compute` / `_spectrum_compute` | Time reversal, reversibility, eigenvalues and relaxation time | O(n^2), O(n^3) |
+| `blaze_chain_distribution_advance` | A distribution some steps later | O(steps n^2) |
+
+Which states have probability or time exactly 1, 0 or infinity is decided from
+the transition graph, not from rounded numbers.
+
+Validation: `chain_reference.py`.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

@@ -12,7 +12,7 @@ target_link_libraries(blaze_processes
 )
 
 if(BUILD_TESTING)
-    foreach(system IN ITEMS hmm kalman series)
+    foreach(system IN ITEMS hmm kalman series chain)
         add_executable(blaze_${system}_tests tests/b_${system}_tests.c)
         target_link_libraries(blaze_${system}_tests PRIVATE MergeSource::Options Blaze::Processes)
         add_test(NAME blaze_${system}_tests COMMAND blaze_${system}_tests)

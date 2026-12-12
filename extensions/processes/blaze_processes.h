@@ -740,3 +740,130 @@ Complexity: O(order^2).
 */
 extern NEXUS_NODISCARD BMathStatus blaze_series_autoregression_fit(const real64 *autocorrelations, size_t order, real64 *out_coefficients,
                                                                    real64 *out_partial, real64 *out_noise_share);
+
+/* -------------------------------------------------------------------------- */
+/* CHAIN ANALYSIS                                                             */
+/* -------------------------------------------------------------------------- */
+
+/*
+Every function here takes a transition matrix whose row i holds the
+probabilities of going from state i: square, non-negative, each row summing to 1
+within 1e-9. It is borrowed and never changed. Outputs may not overlap inputs.
+*/
+
+/*
+Summary: the real64 workspace any chain analysis of this many states needs.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for 0 or more than 100000 states.
+Errors: a NULL out asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_chain_workspace_count_get(uint32 states, size_t *out_count);
+
+/*
+Summary: split the states into communicating classes and describe each.
+Params:
+  classes      per state, its class; classes are numbered by their lowest state
+  closed       per class (room for one per state), whether it cannot be left
+  periods      per class: the common divisor of its return times; 0 when the
+               class can never return (a single state without a self transition)
+  class_count  the number of classes
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT or BMS_WORKSPACE_TOO_SMALL.
+Errors: NULL pointers assert.
+Complexity: O(states^2).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_chain_classes_compute(const BMatrixNdConstf64 *transition, real64 *workspace, size_t workspace_count,
+                                                               uint32 *classes, boolean *closed, uint32 *periods, uint32 *class_count);
+
+/*
+Summary: the stationary distribution, by the Grassmann-Taksar-Heyman
+  elimination, which subtracts nothing and so keeps tiny probabilities accurate.
+Returns: BMS_SUCCESS; BMS_SINGULAR when several closed classes leave it not
+  unique; BMS_INVALID_ARGUMENT or BMS_WORKSPACE_TOO_SMALL.
+Errors: NULL pointers assert.
+Complexity: O(states^3).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_chain_stationary_compute(const BMatrixNdConstf64 *transition, real64 *workspace, size_t workspace_count,
+                                                                  real64 *out);
+
+/*
+Summary: from each state, the probability of ever reaching a target set and the
+  expected number of steps to do so.
+Params:
+  targets        per state, whether it is a target
+  probabilities  per state
+  times          per state; infinite where the probability is below 1
+Returns: as blaze_chain_stationary_compute (BMS_INVALID_ARGUMENT without a target).
+Errors: NULL pointers assert.
+Complexity: O(states^3).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_chain_hitting_compute(const BMatrixNdConstf64 *transition, const boolean *targets, real64 *workspace,
+                                                               size_t workspace_count, real64 *probabilities, real64 *times);
+
+/*
+Summary: where each state ends up: the probability of being absorbed into each
+  closed class, and the expected steps until then.
+Params:
+  classes, closed, class_count  from blaze_chain_classes_compute
+  probabilities                 states by class_count; columns of classes that
+                                are not closed are 0
+  steps                         per state, 0 inside a closed class
+Returns: as blaze_chain_stationary_compute.
+Errors: NULL pointers assert.
+Complexity: O(states^3).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_chain_absorption_compute(const BMatrixNdConstf64 *transition, const uint32 *classes, const boolean *closed,
+                                                                  uint32 class_count, real64 *workspace, size_t workspace_count,
+                                                                  BMatrixNdf64 *probabilities, real64 *steps);
+
+/*
+Summary: mean first passage times between all pairs of an irreducible chain.
+Params:
+  times   states by states; the diagonal holds the mean return times
+  kemeny  Kemeny's constant: the expected time to a stationary random state,
+          which does not depend on the start
+Returns: BMS_SUCCESS; BMS_SINGULAR for a reducible chain; BMS_INVALID_ARGUMENT
+  or BMS_WORKSPACE_TOO_SMALL.
+Errors: NULL pointers assert.
+Complexity: O(states^3).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_chain_passage_compute(const BMatrixNdConstf64 *transition, real64 *workspace, size_t workspace_count,
+                                                               BMatrixNdf64 *times, real64 *kemeny);
+
+/*
+Summary: the chain run backwards in its stationary regime, and how far the chain
+  is from being reversible.
+Params:
+  stationary  every entry positive
+  reversed    states by states: reversed[i][j] = stationary[j] p[j][i] / stationary[i]
+  imbalance   the largest |stationary[i] p[i][j] - stationary[j] p[j][i]|;
+              0 (up to rounding) for a reversible chain
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_chain_reversal_compute(const BMatrixNdConstf64 *transition, const real64 *stationary, BMatrixNdf64 *reversed,
+                                                                real64 *imbalance);
+
+/*
+Summary: the eigenvalues of a reversible chain, which are real, and its
+  relaxation time 1 / (1 - the second largest absolute value).
+Params:
+  stationary   every entry positive; the chain must balance against it
+  eigenvalues  per state, descending; the first is 1
+  relaxation   infinite for periodic or reducible chains
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT (also a chain that is not
+  reversible), BMS_WORKSPACE_TOO_SMALL or BMS_LIMIT.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_chain_spectrum_compute(const BMatrixNdConstf64 *transition, const real64 *stationary, real64 *workspace,
+                                                                size_t workspace_count, real64 *eigenvalues, real64 *relaxation);
+
+/*
+Summary: move a distribution over the states forward by some steps.
+Params:
+  distribution  per state; replaced
+  workspace     states values
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT.
+Errors: NULL pointers assert.
+Complexity: O(steps states^2).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_chain_distribution_advance(const BMatrixNdConstf64 *transition, real64 *distribution, uint32 steps,
+                                                                    real64 *workspace);

@@ -958,3 +958,131 @@ Complexity: O(horizon * stored transitions).
 */
 extern NEXUS_NODISCARD BMathStatus blaze_mdp_horizon_solve(const BMdpModel *model, real64 discount, uint32 horizon, const real64 *terminal,
                                                            real64 *values, uint32 *policies, real64 *workspace);
+
+/* -------------------------------------------------------------------------- */
+/* SEMI-MARKOV CHAINS                                                         */
+/* -------------------------------------------------------------------------- */
+
+/*
+A semi-Markov chain moves by a transition matrix (as for chain analysis) and
+stays in each state for a time of its own before moving.
+*/
+
+/*
+Summary: the real64 workspace semi-Markov and continuous-time analyses of this
+  many states need.
+Returns: as blaze_chain_workspace_count_get.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_semimarkov_workspace_count_get(uint32 states, size_t *out_count);
+
+/*
+Summary: the long run share of time spent in each state.
+Params: holding  per state, the mean time of one stay: positive and finite
+Returns: as blaze_chain_stationary_compute.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_semimarkov_stationary_compute(const BMatrixNdConstf64 *transition, const real64 *holding, real64 *workspace,
+                                                                       size_t workspace_count, real64 *out);
+
+/*
+Summary: from each state, the probability of ever reaching a target set and the
+  expected time to do so.
+Params:
+  holding  per state, the mean time of one stay: non-negative; it may be
+           infinite only where the target is not certain to be reached
+  times    infinite where the probability is below 1
+Returns: as blaze_chain_hitting_compute.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_semimarkov_hitting_compute(const BMatrixNdConstf64 *transition, const real64 *holding,
+                                                                    const boolean *targets, real64 *workspace, size_t workspace_count,
+                                                                    real64 *probabilities, real64 *times);
+
+/*
+Summary: in discrete time, the probability of being in each state at each step,
+  for stays of any distribution.
+Params:
+  sojourn    states by longest stay: sojourn[i][k] is the probability that a
+             stay in i lasts k + 1 steps; each row sums to 1
+  initial    per state, the probability of starting there with a new stay
+  occupancy  (horizon + 1) by states
+  workspace  (horizon + 1) * states + states * (longest stay + 1) values
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT or BMS_WORKSPACE_TOO_SMALL.
+Errors: NULL pointers assert.
+Complexity: O(horizon (states * longest stay + states^2)).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_semimarkov_occupancy_compute(const BMatrixNdConstf64 *transition, const BMatrixNdConstf64 *sojourn,
+                                                                      const real64 *initial, uint32 horizon, real64 *workspace,
+                                                                      size_t workspace_count, BMatrixNdf64 *occupancy);
+
+/* -------------------------------------------------------------------------- */
+/* CONTINUOUS TIME CHAINS                                                     */
+/* -------------------------------------------------------------------------- */
+
+/*
+A generator matrix holds the rate of moving from state i to state j off the
+diagonal (non-negative) and minus their sum on it, so each row sums to 0 (within
+1e-9 of its largest rate).
+*/
+
+/*
+Summary: the jump chain of a generator and the mean stay in each state.
+Params:
+  embedded  states by states; a state without outgoing rates loops on itself
+  holding   per state, 1 over its total rate; infinite without one
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_ctmc_embedded_compute(const BMatrixNdConstf64 *generator, BMatrixNdf64 *embedded, real64 *holding);
+
+/*
+Summary: the stationary distribution.
+Params: workspace  blaze_semimarkov_workspace_count_get values
+Returns: as blaze_chain_stationary_compute.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_ctmc_stationary_compute(const BMatrixNdConstf64 *generator, real64 *workspace, size_t workspace_count,
+                                                                 real64 *out);
+
+/*
+Summary: the transition probabilities over a length of time: exp(time * Q).
+Description:
+  Uniformization over a small step, then repeated squaring. Only non-negative
+  numbers are added, so small probabilities keep their accuracy.
+Params:
+  time       non-negative and finite
+  workspace  blaze_semimarkov_workspace_count_get values
+  out        states by states
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT or BMS_WORKSPACE_TOO_SMALL.
+Errors: NULL pointers assert.
+Complexity: O(states^3 (20 + log2(rate * time))).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_ctmc_transition_compute(const BMatrixNdConstf64 *generator, real64 time, real64 *workspace,
+                                                                 size_t workspace_count, BMatrixNdf64 *out);
+
+/*
+Summary: move a distribution forward in time by uniformization.
+Description:
+  Cheaper than the whole transition matrix while the largest total rate times
+  time is small against the number of states.
+Returns: as blaze_ctmc_transition_compute; BMS_LIMIT when rate * time exceeds
+  1e7 (use the matrix instead).
+Complexity: O((rate * time) states^2).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_ctmc_distribution_advance(const BMatrixNdConstf64 *generator, real64 *distribution, real64 time,
+                                                                   real64 *workspace, size_t workspace_count);
+
+/*
+Summary: draw one path: the states visited and when each was entered.
+Params:
+  random    a splitmix64 state, advanced
+  until     stop before the first jump later than this
+  states    capacity entries, the first being start
+  times     capacity entries, the first being 0
+  count     entries written
+Returns: BMS_SUCCESS; BMS_LIMIT when capacity was reached first; or
+  BMS_INVALID_ARGUMENT.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_ctmc_path_sample(const BMatrixNdConstf64 *generator, uint32 start, real64 until, uint64 *random,
+                                                          uint32 *states, real64 *times, size_t capacity, size_t *count);

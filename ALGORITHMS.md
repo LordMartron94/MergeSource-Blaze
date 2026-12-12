@@ -1126,6 +1126,21 @@ action; an empty row is an unavailable action.
 
 Validation: `mdp_reference.py`, which solves the same problems as linear programs.
 
+## Semi-Markov and continuous time chains
+
+In `Blaze::Processes`.
+
+| Operation | Use | Cost |
+|---|---|---|
+| `blaze_semimarkov_stationary_compute` / `_hitting_compute` | Long run time shares; expected time to a target | O(n^3) |
+| `blaze_semimarkov_occupancy_compute` | State probabilities over discrete time for any stay distribution | O(horizon (n d + n^2)) |
+| `blaze_ctmc_stationary_compute` / `_embedded_compute` | Stationary distribution of a generator; its jump chain | O(n^3), O(n^2) |
+| `blaze_ctmc_transition_compute` | exp(tQ) by uniformization and squaring | O(n^3 log(rate t)) |
+| `blaze_ctmc_distribution_advance` | A distribution after time t | O(rate t n^2) |
+| `blaze_ctmc_path_sample` | A sampled trajectory | O(n) per jump |
+
+Validation: `continuous_reference.py`.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

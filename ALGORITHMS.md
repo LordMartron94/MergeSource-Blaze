@@ -1156,6 +1156,7 @@ Validation: `continuous_reference.py`.
 | `blaze_number_power_compute` / `_root_compute` | Binary powering; Newton | |
 | `blaze_number_primality_test` | Miller-Rabin, certain below 2^64 | |
 | `blaze_rational_*` | Reduced fractions, cross cancellation (Knuth 4.5.1); nearest real64 | |
+| `blaze_fraction_*` | The same on two machine words, reporting a limit when a result leaves 64 bits | O(1) |
 
 Validation: `exact_reference.py` against Python's integers and fractions.
 

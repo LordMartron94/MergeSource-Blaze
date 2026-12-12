@@ -292,4 +292,52 @@ Returns: as blaze_integer_text_format.
 extern NEXUS_NODISCARD BMathStatus blaze_rational_text_format(const BRational *value, char *text, size_t capacity, size_t *length, uint64 *workspace,
                                                               size_t workspace_count);
 
+/* -------------------------------------------------------------------------- */
+/* WORD FRACTIONS                                                             */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: a fraction of two machine words, for the common case that stays small.
+Description:
+  In lowest terms, the denominator positive and both magnitudes at most
+  INT64_MAX, so a value can always be negated; zero is 0/1. An operation whose
+  result does not fit reports BMS_LIMIT and leaves its output unchanged: carry
+  on with BRational. Outputs may be inputs.
+*/
+typedef struct BFraction {
+  int64 numerator;
+  int64 denominator;
+} BFraction;
+
+/*
+Summary: numerator / denominator, brought to lowest terms.
+Returns: BMS_SUCCESS; BMS_INVALID_ARGUMENT for a zero denominator; BMS_LIMIT.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_fraction_value_make(int64 numerator, int64 denominator, BFraction *out);
+
+/*
+Summary: left + right, left - right, left * right and left / right.
+Returns: BMS_SUCCESS; BMS_INVALID_ARGUMENT when dividing by zero; BMS_LIMIT.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_fraction_sum_compute(const BFraction *left, const BFraction *right, BFraction *out);
+extern NEXUS_NODISCARD BMathStatus blaze_fraction_difference_compute(const BFraction *left, const BFraction *right, BFraction *out);
+extern NEXUS_NODISCARD BMathStatus blaze_fraction_product_compute(const BFraction *left, const BFraction *right, BFraction *out);
+extern NEXUS_NODISCARD BMathStatus blaze_fraction_quotient_compute(const BFraction *left, const BFraction *right, BFraction *out);
+
+/*
+Returns: -1, 0 or 1 as left is below, equal to or above right.
+*/
+extern NEXUS_NODISCARD int32 blaze_fraction_value_compare(const BFraction *left, const BFraction *right);
+
+/*
+Summary: the same number as a BRational.
+Returns: BMS_SUCCESS or BMS_LIMIT.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_fraction_value_store(const BFraction *value, BRational *out);
+
+/*
+Returns: BMS_SUCCESS, or BMS_LIMIT when the number does not fit a BFraction.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_fraction_value_load(const BRational *value, BFraction *out);
+
 #endif

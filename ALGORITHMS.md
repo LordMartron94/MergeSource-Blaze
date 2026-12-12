@@ -964,6 +964,28 @@ sets and is not here yet. Linkage output has SciPy's layout.
 Validation: `learning_reference.py` compares with scikit-learn's DBSCAN,
 neighbours and naive Bayes and with SciPy's linkage.
 
+## Decision trees and ensembles
+
+In `Blaze::Learning`.
+
+| Operation | Use | Cost |
+|---|---|---|
+| `blaze_tree_forest_fit` | A CART tree (one tree, no bootstrap) or a random forest; regression, Gini or entropy | O(d n log n) once, O(d n) per tree level |
+| `blaze_tree_boost_fit` | Gradient boosted trees, squared or logistic loss, Newton leaves | O(d n depth) per round |
+| `blaze_tree_model_predict` | Evaluate any of them; validates a loaded model first | O(n trees depth) |
+| `blaze_tree_out_of_bag_predict` | A forest's error estimate without held out data | O(n trees depth) |
+
+A model is flat arrays of index-linked nodes with no pointers, so it can be
+stored or mapped as it is. Splits are exact (no histogram binning): every
+midpoint between distinct values is tried, and each column is radix sorted once
+per fit. A forest grown over a thread pool is identical to one grown without.
+Very large sets would be faster with binned histograms, which are not here yet;
+so are multiclass boosting and row subsampling.
+
+Validation: `tree_reference.py` compares splits node by node with
+scikit-learn's trees (equal-gain ties may differ), predictions with its squared
+loss boosting, and checks every logistic split against a search over all splits.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

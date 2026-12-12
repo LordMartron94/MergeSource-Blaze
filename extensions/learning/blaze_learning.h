@@ -517,4 +517,176 @@ Errors: NULL pointers assert.
 extern NEXUS_NODISCARD BMathStatus blaze_bayes_multinomial_predict(const BMatrixNdConstf64 *observations, uint32 classes, const real64 *priors,
                                                                    const real64 *log_probabilities, BMatrixNdf64 *out_probabilities);
 
+/* -------------------------------------------------------------------------- */
+/* DECISION TREES AND ENSEMBLES                                               */
+/* -------------------------------------------------------------------------- */
+
+/* The feature of a node that is a leaf. */
+#define BLAZE_TREE_LEAF 0xFFFFFFFFU
+
+/*
+Summary: what a split should reduce.
+  BTC_SQUARED_ERROR  the variance of a real target (regression)
+  BTC_GINI           Gini impurity of class labels
+  BTC_ENTROPY        entropy of class labels
+*/
+typedef enum BTreeCriterion {
+  BTC_SQUARED_ERROR,
+  BTC_GINI,
+  BTC_ENTROPY
+} BTreeCriterion;
+
+/*
+Summary: the loss gradient boosting descends.
+  BTL_SQUARED   regression on targets
+  BTL_LOGISTIC  two classes with labels 0 and 1; predictions are log odds
+*/
+typedef enum BTreeLoss {
+  BTL_SQUARED,
+  BTL_LOGISTIC
+} BTreeLoss;
+
+/*
+Summary: one node; a tree is an array of them with the root first.
+Params:
+  feature    column tested, or BLAZE_TREE_LEAF
+  left       index of the child for values <= threshold; the other child follows it
+  threshold  unused in a leaf
+*/
+typedef struct BTreeNode {
+  uint32 feature;
+  uint32 left;
+  real64 threshold;
+} BTreeNode;
+
+/*
+Summary: how trees are grown.
+Params:
+  maximum_depth       splits on the longest path; 0 for no limit
+  minimum_leaf        fewest samples either side of a split may keep
+  features_per_split  columns drawn at random per node; 0 for all
+  seed                of the column draws and bootstrap samples
+*/
+typedef struct BTreeOptions {
+  uint32 maximum_depth;
+  uint32 minimum_leaf;
+  uint32 features_per_split;
+  uint64 seed;
+} BTreeOptions;
+
+/*
+Summary: what a model is fitted to.
+Params:
+  targets  one per observation, for squared error and squared loss
+  labels   class of each observation, for the others
+  classes  number of classes; 2 for the logistic loss
+*/
+typedef struct BTreeData {
+  const BMatrixNdConstf64 *observations;
+  const real64            *targets;
+  const uint32            *labels;
+  uint32                   classes;
+} BTreeData;
+
+/*
+Summary: a tree or an ensemble, in storage the caller owns.
+Description:
+  A prediction is base + scale times the sum, over the trees, of the values of
+  the leaf reached. Tree t uses nodes[t * node_capacity] onwards. Fitting reads
+  nodes, values, node_counts, tree_count and node_capacity, and writes the rest.
+Params:
+  nodes        tree_count * node_capacity entries
+  values       tree_count * node_capacity * outputs entries
+  node_counts  tree_count entries: nodes each tree uses
+  outputs      values per leaf: 1, or the number of classes
+*/
+typedef struct BTreeModel {
+  BTreeNode *nodes;
+  real64    *values;
+  uint32    *node_counts;
+  uint32     tree_count;
+  uint32     node_capacity;
+  uint32     outputs;
+  real64     base;
+  real64     scale;
+} BTreeModel;
+
+/*
+Summary: the most nodes one tree can need.
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT.
+Errors: a NULL out_count asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_tree_node_capacity_get(uint32 rows, uint32 maximum_depth, uint32 minimum_leaf, uint32 *out_count);
+
+/*
+Summary: real64 scratch elements the fitting calls need.
+Params:
+  outputs       1, or the number of classes
+  participants  1, or the pool's worker count plus 1
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for a zero or oversized extent.
+Errors: a NULL out_count asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_tree_workspace_count_get(uint32 rows, uint32 columns, uint32 outputs, uint32 node_capacity,
+                                                                  uint32 participants, size_t *out_count);
+
+/*
+Summary: fit a decision tree, or a random forest.
+Description:
+  CART with exact splits. One tree without bootstrap and with all features is a
+  decision tree; many trees with bootstrap samples and a few random features per
+  node are a random forest. Leaves hold the target mean or the class shares, and
+  the model averages its trees. The same seed gives the same model with or
+  without a pool.
+Params:
+  bootstrap  each tree sees rows drawn with replacement, as many as there are
+  pool       nullable; grows trees in parallel
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, BMS_WORKSPACE_TOO_SMALL or
+  BMS_NONFINITE.
+Errors: NULL pointers (other than pool) assert.
+Complexity: O(columns rows log rows) to sort once, then O(columns rows) per tree
+  level.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_tree_forest_fit(const BTreeData *data, BTreeCriterion criterion, const BTreeOptions *options,
+                                                         boolean bootstrap, BTreeModel *model, real64 *workspace, size_t workspace_count,
+                                                         NexusThreadsPool *pool);
+
+/*
+Summary: fit gradient boosted trees.
+Description:
+  Each tree takes a Newton step on the loss: splits gain G^2/(H + regularization)
+  from the sums of gradients G and second derivatives H, and leaves hold
+  learning_rate G/(H + regularization).
+Params:
+  learning_rate   in (0, 1]
+  regularization  L2 penalty on leaf values, non-negative; 1 is usual
+Returns: as blaze_tree_forest_fit.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_tree_boost_fit(const BTreeData *data, BTreeLoss loss, real64 learning_rate, real64 regularization,
+                                                        const BTreeOptions *options, BTreeModel *model, real64 *workspace, size_t workspace_count);
+
+/*
+Summary: evaluate a model.
+Params: out  observations by model->outputs
+Returns: BMS_SUCCESS, BMS_SHAPE_MISMATCH, or BMS_INVALID_ARGUMENT for a model
+  that is not well formed (so loaded models can be trusted after one call).
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_tree_model_predict(const BTreeModel *model, const BMatrixNdConstf64 *observations, BMatrixNdf64 *out);
+
+/*
+Summary: each training row's prediction from the trees that did not sample it.
+Description:
+  An estimate of the forest's error on new data without held out rows. Call with
+  the data and options the forest was fitted with, bootstrap on.
+Params:
+  out        rows by outputs; NaN for a row every tree sampled
+  workspace  2 * rows entries
+Returns: as blaze_tree_model_predict, or BMS_WORKSPACE_TOO_SMALL.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_tree_out_of_bag_predict(const BTreeModel *model, const BMatrixNdConstf64 *observations,
+                                                                 const BTreeOptions *options, BMatrixNdf64 *out, real64 *workspace,
+                                                                 size_t workspace_count);
+
 #endif

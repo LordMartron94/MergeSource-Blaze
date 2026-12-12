@@ -560,3 +560,183 @@ extern NEXUS_NODISCARD NexusError *blaze_markov_sequence_sample(const BMarkovSeq
                                                                 const BMarkovSequenceSymbolID *history, uint_large history_count,
                                                                 BMarkovSequenceSymbolID *out_symbols, uint_large output_capacity,
                                                                 uint_large sample_count, uint_large *out_count);
+
+/* -------------------------------------------------------------------------- */
+/* HIDDEN MARKOV MODELS                                                       */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: how a Baum-Welch fit ended.
+Params:
+  log_likelihood  of all sequences, at the parameters returned
+  iterations      re-estimations made
+*/
+typedef struct BHmmResult {
+  real64 log_likelihood;
+  uint32 iterations;
+} BHmmResult;
+
+/*
+Summary: real64 scratch elements the hidden Markov calls need.
+Params:
+  steps    the longest sequence
+  states   hidden states
+  symbols  observable symbols for blaze_hmm_fit; 0 for smooth and decode
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for no steps or states, or an
+  oversized request.
+Errors: a NULL out_count asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_hmm_workspace_count_get(size_t steps, uint32 states, uint32 symbols, size_t *out_count);
+
+/*
+Summary: forward-backward: how likely a sequence is, and where the hidden state probably was.
+Description:
+  Emissions are given as log likelihoods, one row per step and one column per
+  state, so any emission law works. Both passes are scaled, so long sequences do
+  not underflow.
+Params:
+  initial                states probabilities
+  transition             states by states; each row sums to 1
+  log_emissions          steps by states; -infinity means impossible
+  out_posteriors         NULL, or steps by states: P(state at step | all data)
+  transition_counts      NULL, or states by states: expected transitions are
+                         added to it
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL, or BMS_NONFINITE when the model cannot produce the
+  sequence.
+Errors: NULL pointers (other than the optional ones) assert.
+Complexity: O(steps states^2).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_hmm_smooth(const real64 *initial, const BMatrixNdConstf64 *transition,
+                                                    const BMatrixNdConstf64 *log_emissions, BMatrixNdf64 *out_posteriors, real64 *transition_counts,
+                                                    real64 *workspace, size_t workspace_count, real64 *out_log_likelihood);
+
+/*
+Summary: Viterbi: the single most probable sequence of hidden states.
+Params: out_path  steps state indices
+Returns: as blaze_hmm_smooth; out_log_probability is that of the path with the data.
+Errors: NULL pointers assert.
+Complexity: O(steps states^2).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_hmm_decode(const real64 *initial, const BMatrixNdConstf64 *transition,
+                                                    const BMatrixNdConstf64 *log_emissions, uint32 *out_path, real64 *workspace,
+                                                    size_t workspace_count, real64 *out_log_probability);
+
+/*
+Summary: Baum-Welch: fit a model with symbol emissions to sequences.
+Description:
+  Expectation maximization from the given parameters; it finds a local optimum
+  and needs a start that is not symmetric between states. A state never visited
+  keeps its rows. Stops when the log likelihood gains less than tolerance.
+Params:
+  symbols           all sequences one after another, each below emission->columns
+  sequence_lengths  steps of each sequence, sequence_count of them
+  initial, transition, emission  starting model in, fitted model out
+Returns: BMS_SUCCESS, BMS_LIMIT at maximum_iterations, or a status of
+  blaze_hmm_smooth.
+Errors: NULL pointers assert.
+Complexity: O(steps states (states + 1)) per iteration.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_hmm_fit(const uint32 *symbols, const size_t *sequence_lengths, size_t sequence_count, real64 tolerance,
+                                                 uint32 maximum_iterations, real64 *initial, BMatrixNdf64 *transition, BMatrixNdf64 *emission,
+                                                 real64 *workspace, size_t workspace_count, BHmmResult *out_result);
+
+/* -------------------------------------------------------------------------- */
+/* KALMAN FILTERING                                                           */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: real64 scratch elements both Kalman steps need.
+Params: states  dimension of the state; observations  of a measurement
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for a zero or oversized dimension.
+Errors: a NULL out_count asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_kalman_workspace_count_get(uint32 states, uint32 observations, size_t *out_count);
+
+/*
+Summary: advance the estimate one step: x = F x, P = F P F' + Q.
+Description: add a control input to the state yourself, after the call.
+Params:
+  state       in/out
+  covariance  in/out, states by states, symmetric
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, BMS_SHAPE_MISMATCH or
+  BMS_WORKSPACE_TOO_SMALL.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_kalman_predict(const BMatrixNdConstf64 *transition, const BMatrixNdConstf64 *process_noise, real64 *state,
+                                                        BMatrixNdf64 *covariance, real64 *workspace, size_t workspace_count);
+
+/*
+Summary: correct the estimate with a measurement z = H x + noise of covariance R.
+Description:
+  The gain comes from a Cholesky solve and the covariance is updated in Joseph
+  form, which keeps it symmetric and positive semidefinite under rounding.
+Params:
+  out_log_likelihood  NULL, or the log density of the measurement given the past
+Returns: BMS_SUCCESS, BMS_NOT_POSITIVE_DEFINITE when H P H' + R is not, or the
+  statuses of blaze_kalman_predict. State and covariance are untouched on failure.
+Errors: NULL pointers (other than out_log_likelihood) assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_kalman_update(const BMatrixNdConstf64 *observation, const BMatrixNdConstf64 *measurement_noise,
+                                                       const real64 *measurement, real64 *state, BMatrixNdf64 *covariance, real64 *workspace,
+                                                       size_t workspace_count, real64 *out_log_likelihood);
+
+/* -------------------------------------------------------------------------- */
+/* TIME SERIES                                                                */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: mean of each window of consecutive values.
+Params: out  count - window + 1 entries
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for a zero window or one longer
+  than the series.
+Errors: NULL pointers assert.
+Complexity: O(count).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_series_moving_average(const real64 *values, size_t count, size_t window, real64 *out);
+
+/*
+Summary: exponentially weighted average: out[t] = out[t-1] + weight (values[t] - out[t-1]).
+Params: weight  in (0, 1]; out may be values itself
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for an empty series or a bad weight.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_series_exponential_average(const real64 *values, size_t count, real64 weight, real64 *out);
+
+/*
+Summary: values[t + lag] - values[t].
+Params: out  count - lag entries; may be values itself
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for a lag of 0 or at least count.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_series_difference(const real64 *values, size_t count, size_t lag, real64 *out);
+
+/*
+Summary: autocorrelation at lags 0 to maximum_lag.
+Description: the usual estimator, dividing every lag by count, which keeps the
+  sequence positive semidefinite.
+Params:
+  out        maximum_lag + 1 entries; out[0] is 1
+  workspace  count entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for a lag of at least count, or
+  BMS_NONFINITE when the series does not vary.
+Errors: NULL pointers assert.
+Complexity: O(count maximum_lag).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_series_autocorrelation(const real64 *values, size_t count, size_t maximum_lag, real64 *out,
+                                                                real64 *workspace);
+
+/*
+Summary: fit an autoregression by the Yule-Walker equations (Levinson-Durbin).
+Params:
+  autocorrelations  order + 1 entries, from blaze_series_autocorrelation
+  out_coefficients  order entries: x_t = c1 x_{t-1} + ... + noise
+  out_partial       NULL, or order entries: the partial autocorrelations
+  out_noise_share   variance of the noise as a share of the series' variance
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for order 0, or BMS_NOT_POSITIVE_DEFINITE
+  when the values are not autocorrelations.
+Errors: NULL pointers (other than out_partial) assert.
+Complexity: O(order^2).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_series_autoregression_fit(const real64 *autocorrelations, size_t order, real64 *out_coefficients,
+                                                                   real64 *out_partial, real64 *out_noise_share);

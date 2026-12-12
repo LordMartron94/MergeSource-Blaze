@@ -12,6 +12,13 @@ target_link_libraries(blaze_processes
 )
 
 if(BUILD_TESTING)
+    foreach(system IN ITEMS hmm kalman series)
+        add_executable(blaze_${system}_tests tests/b_${system}_tests.c)
+        target_link_libraries(blaze_${system}_tests PRIVATE MergeSource::Options Blaze::Processes)
+        add_test(NAME blaze_${system}_tests COMMAND blaze_${system}_tests)
+        set_tests_properties(blaze_${system}_tests PROPERTIES TIMEOUT 30)
+    endforeach()
+
     add_executable(blaze_markov_tests tests/b_markov_tests.c)
     target_link_libraries(blaze_markov_tests PRIVATE MergeSource::Options Blaze::Processes)
     add_test(NAME blaze_markov_tests COMMAND blaze_markov_tests)

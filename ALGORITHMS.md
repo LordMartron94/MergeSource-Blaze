@@ -24,7 +24,7 @@ See [adr/0011](adr/0011-core-with-optional-domain-extensions.md).
 | `Blaze::Color` | `extensions/color/blaze_color.h` | Colour spaces, conversion and difference |
 | `Blaze::Noise` | `extensions/noise/blaze_noise.h` | Noise fields and their composition |
 | `Blaze::Statistics` | `extensions/statistics/blaze_statistics.h` | Descriptive statistics, probability distributions, sample budgets, inference |
-| `Blaze::Processes` | `extensions/processes/blaze_processes.h` | Markov models and symbol sequence models |
+| `Blaze::Processes` | `extensions/processes/blaze_processes.h` | Markov, hidden Markov and symbol sequence models, Kalman filtering, time series |
 | `Blaze::Optimization` | `extensions/optimization/blaze_optimization.h` | Update kernels, minimizers and least squares |
 | `Blaze::Learning` | `extensions/learning/blaze_learning.h` | Regression, principal components, clustering, mixtures |
 
@@ -919,6 +919,31 @@ different seeds before trusting a tail. All three are deterministic for a seed.
 
 Validation: `b_information_tests.c`, `b_montecarlo_tests.c`;
 `inference_reference.py` compares the measures with SciPy.
+
+## Hidden Markov models, Kalman filtering and time series
+
+In `Blaze::Processes`.
+
+| Operation | Use | Cost |
+|---|---|---|
+| `blaze_hmm_smooth` | Sequence likelihood and state probabilities (forward-backward) | O(T K^2) |
+| `blaze_hmm_decode` | The single most probable state path (Viterbi) | O(T K^2) |
+| `blaze_hmm_fit` | Baum-Welch for symbol emissions, several sequences | O(T K (K + 1)) per iteration |
+| `blaze_kalman_predict` / `_update` | Estimate a linear Gaussian state from noisy measurements | O(n^3 + m^3) |
+| `blaze_series_moving_average`, `_exponential_average`, `_difference` | Smoothing and detrending | O(count) |
+| `blaze_series_autocorrelation`, `_autoregression_fit` | Correlation structure; Yule-Walker autoregression and partial autocorrelations | O(count x lags), O(order^2) |
+
+Smoothing and decoding take log emission likelihoods, so Gaussian or any other
+emissions work: fill the matrix yourself (`blaze_mixture_log_density` or a
+distribution's log density) and reestimate from the posteriors. The most probable
+path is not the sequence of most probable states; use the posteriors for the
+latter. The Kalman update uses the Joseph form, which stays symmetric and
+positive semidefinite where the short form can drift. For a control input, add
+B u to the state after predicting.
+
+Validation: `b_hmm_tests.c` checks every pass against all 729 state paths of a
+small model; `temporal_reference.py` compares with independent NumPy passes, a
+NumPy Kalman filter and statsmodels.
 
 ## Array kernels
 

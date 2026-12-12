@@ -1045,6 +1045,32 @@ classes, so for two classes it is twice the single class form.
 
 Validation: `metrics_reference.py`.
 
+## Tensors, neural network kernels and differentiation
+
+In `Blaze::Tensor`, on `real64`.
+
+| Operation | Use | Cost |
+|---|---|---|
+| `blaze_tensor_binary_compute` / `_unary_compute` | Elementwise operations with NumPy broadcasting | O(n); axes every operand crosses contiguously are merged into one inner loop |
+| `blaze_tensor_reduce_compute` | Sum, mean, maximum, minimum over any axes | O(n) |
+| `blaze_tensor_matmul_compute` | Batched matrix products through the array kernels | O(b m k n), optionally over a pool |
+| `blaze_network_softmax_compute` / `_cross_entropy_compute` | Softmax, its logarithm, classification loss | O(n), shifted by the row maximum |
+| `blaze_network_convolution_compute` / `_pooling_compute` | 2D convolution (cross-correlation), max and average pooling | O(output x kernel x channels), no scratch memory |
+| `blaze_network_normalize_compute` | Layer normalization | O(n) |
+| `blaze_tape_*` | Reverse mode differentiation | a backward run costs a small multiple of the forward one |
+
+Every operation has a `_gradient_compute` that adds into the caller's buffers.
+
+A pool never changes a result: work is split into parts that write to different
+memory, and each part adds in the same order as one core does.
+
+Known gaps against PyTorch on one core: matrix products and convolution take
+about twice as long (no packed micro-kernel for this shape yet), softmax about
+1.5 times (the exponential is scalar).
+
+Validation: `tensor_reference.py`, which compares values and gradients with
+PyTorch.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

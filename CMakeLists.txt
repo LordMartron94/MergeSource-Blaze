@@ -229,5 +229,12 @@ if(BUILD_TESTING)
     target_link_libraries(blaze_math_reference_bridge PRIVATE MergeSource::Options Blaze::Blaze)
 endif()
 
+if(BUILD_TESTING)
+    add_executable(blaze_optimization_tests tests/b_optimization_tests.c)
+    target_link_libraries(blaze_optimization_tests PRIVATE MergeSource::Options Blaze::Blaze)
+    add_test(NAME blaze_optimization_tests COMMAND blaze_optimization_tests)
+    set_tests_properties(blaze_optimization_tests PROPERTIES TIMEOUT 30)
+endif()
+
 add_executable(blaze_math_benchmark EXCLUDE_FROM_ALL benchmarks/b_math_benchmark.c)
 target_link_libraries(blaze_math_benchmark PRIVATE MergeSource::Options Blaze::Blaze)

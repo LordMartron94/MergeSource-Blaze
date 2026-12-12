@@ -53,6 +53,7 @@ validation references. Planned work is listed separately at the end.
 | Discrete stochastic trajectories | `blaze_probability_markov_model_*` | Finite first-order, time-homogeneous transition models | Relative unsigned counts; externally supplied RNG; empty rows absorb |
 | Higher-order symbol sequences | `blaze_probability_markov_sequence_*` | Fixed N-symbol contexts, variable-order supported suffixes, and backoff | Explicit training/compilation; fixed terminals stop symbol generation |
 | Independent-observation sample budgets | `blaze_probability_sample_count_estimate` | Fixed-sample Hoeffding bounds for one bounded mean/frequency | Independence required; does not establish a Markov mixing time |
+| Parameter updates from a gradient you already have | `blaze_optimization_gradient_step`, `blaze_optimization_adam_*` | Caller-driven training loops: plain/stochastic gradient descent and Adam | One step only; no convergence test, schedule or objective evaluation |
 
 ## Scalar and storage conventions
 
@@ -723,6 +724,35 @@ RNG exhaustion. `tests/probability_multivariate_normal_reference.py` checks
 actual factors and likelihoods against NumPy/SciPy, row padding, transactional
 updates, degenerate/indefinite input, diagonal scales from 1e-300 to 1e300,
 seed replay, sample means/covariances, and chi-squared radial frequencies.
+
+## Gradient and Adam update kernels
+
+Use these when the caller owns the loop: it computes a gradient, asks Blaze for
+one update, and decides itself about batches, schedules and stopping. To minimize
+a function Blaze can call directly, use the minimizers instead.
+
+| Operation | Use case | Workspace and cost |
+|---|---|---|
+| `_gradient_step` | x <- x - rate*g; gradient descent, or SGD when g is a stochastic estimate | D doubles; O(D) |
+| `_adam_create` / `_reset` / `_destroy` | Own the two moments and the exact update count | O(D) storage |
+| `_adam_step` | Bias-corrected Adam update with a per-call learning rate | 3*D doubles; O(D), one `hypot` per coordinate |
+| `_adam_moments_get` | Detached first moment and sqrt(second moment) | O(D) |
+
+Both updates stage every coordinate in caller scratch and commit together, so a
+non-finite gradient, a short buffer or an overflow leaves parameters, moments and
+the update count unchanged. Adam keeps sqrt(v) rather than v and updates it with
+`hypot`, so large finite gradients never have to be squared; epsilon stays
+outside sqrt(v_hat) as in the original paper (scikit-learn places it before the
+bias normalization, which the reference suite accounts for). A successful step
+says nothing about descent or convergence. Scratch must not overlap the
+parameters or the gradient.
+
+References: [Kingma and Ba, Adam](https://arxiv.org/abs/1412.6980).
+Decision: [0010-caller-staged-updates-and-root-space-adam](adr/0010-caller-staged-updates-and-root-space-adam.md).
+Validation: `b_optimization_tests.c` covers the analytic steps and rejection
+paths; `tests/optimization_reference.py` compares 500-step trajectories and
+moments with independent NumPy recurrences and scikit-learn's Adam, plus alias,
+capacity, rollback, reset and extreme-gradient cases.
 
 ## Further computational batches — not implemented yet
 

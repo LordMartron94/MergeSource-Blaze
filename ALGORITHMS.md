@@ -1026,6 +1026,25 @@ guarantee; the same seed gives the same walk.
 Validation: `program_reference.py` compares outcomes and objectives with SciPy's
 HiGHS on random programs and checks the duality conditions.
 
+## Model and clustering metrics
+
+In `Blaze::Statistics`.
+
+| Operation | Use | Cost |
+|---|---|---|
+| `blaze_metrics_regression_compute` | MSE, RMSE, MAE, maximum and percentage error, R^2, explained variance, optionally weighted | O(n) |
+| `blaze_metrics_confusion_compute` / `_classification_compute` | Per class precision, recall and F1; accuracy, averages, Matthews, kappa | O(n), O(c^2) |
+| `blaze_metrics_ranking_compute` | ROC AUC and average precision | O(n) by radix sort |
+| `blaze_metrics_probability_compute` | Log loss and Brier score | O(n c) |
+| `blaze_metrics_criteria_compute` | AIC, AICc, BIC, Hannan-Quinn | O(1) |
+| `blaze_metrics_agreement_compute` | Adjusted Rand, mutual information, homogeneity, completeness, V measure, Fowlkes-Mallows | O(n + tc) |
+| `blaze_metrics_silhouette_compute` / `_dispersion_compute` | Silhouette; Davies-Bouldin and Calinski-Harabasz | O(n^2 d); O(n d + k^2 d) |
+
+Conventions follow scikit-learn where it has one. The Brier score sums over all
+classes, so for two classes it is twice the single class form.
+
+Validation: `metrics_reference.py`.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

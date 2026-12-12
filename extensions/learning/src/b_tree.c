@@ -118,15 +118,6 @@ BMathStatus blaze_tree_workspace_count_get(uint32 rows, uint32 columns, uint32 o
   return BMS_SUCCESS;
 }
 
-/* The bits of a finite real as an unsigned key that sorts the same way. */
-static uint64 b_tree_key(real64 value) {
-  uint64 bits;
-
-  nexus_memory_bytes_copy(&value, &bits, NEXUS_SIZEOF(bits));
-
-  return (bits >> 63U) != 0 ? ~bits : bits | ((uint64)1U << 63U);
-}
-
 /* Copies the columns out and sorts each once; returns BMS_NONFINITE on a NaN or infinity. */
 static BMathStatus b_tree_data_prepare(const BMatrixNdConstf64 *observations, real64 *workspace, BTreePrepared *prepared) {
   uint32  rows    = observations->rows;
@@ -157,7 +148,7 @@ static BMathStatus b_tree_data_prepare(const BMatrixNdConstf64 *observations, re
       }
 
       values[row] = value;
-      keys[row]   = b_tree_key(value);
+      keys[row]   = nexus_data_keys_real64_get(value);
       order[row]  = row;
     }
 

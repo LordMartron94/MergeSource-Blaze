@@ -974,3 +974,185 @@ extern NEXUS_NODISCARD BMathStatus blaze_montecarlo_metropolis_sample(BMonteCarl
                                                                       const real64 *proposal_scale, size_t dimension, size_t burn_in, size_t thinning,
                                                                       uint64 seed, BMatrixNdf64 *out_samples, real64 *workspace,
                                                                       real64 *out_acceptance);
+
+/* -------------------------------------------------------------------------- */
+/* METRICS                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: how far predictions are from targets.
+Params:
+  mean_absolute_percentage_error  as a share, not a percentage
+  r_squared                       1 - residual / total sum of squares
+  explained_variance              1 - residual variance / target variance; it
+                                  forgives a constant offset, r_squared does not
+*/
+typedef struct BMetricsRegression {
+  real64 mean_squared_error;
+  real64 root_mean_squared_error;
+  real64 mean_absolute_error;
+  real64 maximum_error;
+  real64 mean_absolute_percentage_error;
+  real64 r_squared;
+  real64 explained_variance;
+} BMetricsRegression;
+
+/* Summary: one class of a confusion matrix. */
+typedef struct BMetricsClass {
+  real64 precision; /* 0 when the class was never predicted */
+  real64 recall;    /* 0 when it never occurred */
+  real64 f1;
+  uint64 support; /* times it occurred */
+} BMetricsClass;
+
+/*
+Summary: summary scores of a confusion matrix.
+Description: macro averages run over the classes that occurred or were
+  predicted; balanced accuracy is the mean recall of those that occurred.
+*/
+typedef struct BMetricsClassification {
+  real64 accuracy;
+  real64 balanced_accuracy;
+  real64 macro_precision;
+  real64 macro_recall;
+  real64 macro_f1;
+  real64 weighted_f1; /* by support */
+  real64 matthews;    /* correlation, 0 when undefined */
+  real64 kappa;       /* Cohen's; NaN when chance agreement is certain */
+} BMetricsClassification;
+
+/* Summary: how well scores order two classes. */
+typedef struct BMetricsRanking {
+  real64 roc_auc;           /* ties count half */
+  real64 average_precision; /* precision weighted by each gain in recall */
+} BMetricsRanking;
+
+/*
+Summary: how good predicted probabilities are; smaller is better.
+Params:
+  log_loss  mean -log of the probability given to what happened
+  brier     mean squared distance to the outcome, summed over all classes (twice
+            the two class convention that looks at one class)
+*/
+typedef struct BMetricsProbability {
+  real64 log_loss;
+  real64 brier;
+} BMetricsProbability;
+
+/* Summary: model selection criteria; smaller is better. */
+typedef struct BMetricsCriteria {
+  real64 aic;
+  real64 aicc; /* corrected for small samples; infinite when there are too few */
+  real64 bic;
+  real64 hqic;
+} BMetricsCriteria;
+
+/* Summary: agreement of a clustering with known classes. */
+typedef struct BMetricsAgreement {
+  real64 adjusted_rand_index;
+  real64 normalized_mutual_information; /* over the mean of both entropies */
+  real64 homogeneity;                   /* each cluster holds one class */
+  real64 completeness;                  /* each class sits in one cluster */
+  real64 v_measure;
+  real64 fowlkes_mallows;
+} BMetricsAgreement;
+
+/* Summary: how compact and separate clusters are, from the data alone. */
+typedef struct BMetricsDispersion {
+  real64 davies_bouldin;    /* smaller is better */
+  real64 calinski_harabasz; /* larger is better */
+} BMetricsDispersion;
+
+/*
+Summary: regression errors.
+Params: weights  NULL, or a non-negative weight per observation
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT or BMS_NONFINITE.
+Errors: NULL pointers (other than weights) assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_metrics_regression_compute(const real64 *targets, const real64 *predictions, const real64 *weights,
+                                                                    size_t count, BMetricsRegression *out);
+
+/*
+Summary: count how often each true class was predicted as each class.
+Params: out  classes * classes entries; row = truth, column = prediction
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT (also a label of classes or more).
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_metrics_confusion_compute(const uint32 *truth, const uint32 *predicted, size_t count, uint32 classes,
+                                                                   uint64 *out);
+
+/*
+Summary: scores of a confusion matrix.
+Params: per_class  NULL, or classes entries
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for an empty matrix.
+Errors: NULL confusion or out asserts.
+Complexity: O(classes^2).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_metrics_classification_compute(const uint64 *confusion, uint32 classes, BMetricsClass *per_class,
+                                                                        BMetricsClassification *out);
+
+/*
+Summary: ROC AUC and average precision of scores for two classes.
+Params:
+  labels     0 or 1, both present
+  workspace  3 * count entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, BMS_WORKSPACE_TOO_SMALL or
+  BMS_NONFINITE for a NaN score.
+Errors: NULL pointers assert.
+Complexity: O(count).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_metrics_ranking_compute(const real64 *scores, const uint32 *labels, size_t count, real64 *workspace,
+                                                                 size_t workspace_count, BMetricsRanking *out);
+
+/*
+Summary: log loss and Brier score of predicted class probabilities.
+Params: probabilities  observations by classes, rows summing to 1
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT (a label or probability out of range).
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_metrics_probability_compute(const BMatrixNdConstf64 *probabilities, const uint32 *labels,
+                                                                     BMetricsProbability *out);
+
+/*
+Summary: AIC, corrected AIC, BIC and Hannan-Quinn from a model's log likelihood.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for fewer than 2 observations or a
+  log likelihood that is not finite.
+Errors: a NULL out asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_metrics_criteria_compute(real64 log_likelihood, size_t parameters, size_t observations,
+                                                                  BMetricsCriteria *out);
+
+/*
+Summary: compare two labellings of the same observations; names do not matter.
+Params: workspace  truth_classes * found_classes + 2 * (truth_classes + found_classes) entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT or BMS_WORKSPACE_TOO_SMALL.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_metrics_agreement_compute(const uint32 *truth, const uint32 *found, size_t count, uint32 truth_classes,
+                                                                   uint32 found_classes, real64 *workspace, size_t workspace_count,
+                                                                   BMetricsAgreement *out);
+
+/*
+Summary: the mean silhouette: how much nearer each observation is to its own
+  cluster than to the next one, from -1 to 1.
+Params:
+  labels       cluster of each observation; 2 to rows - 1 clusters, none empty
+  silhouettes  NULL, or one per observation
+  workspace    rows * clusters + clusters entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, BMS_WORKSPACE_TOO_SMALL or
+  BMS_NONFINITE.
+Errors: NULL pointers (other than silhouettes) assert.
+Complexity: O(rows^2 columns).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_metrics_silhouette_compute(const BMatrixNdConstf64 *observations, const uint32 *labels, uint32 clusters,
+                                                                    real64 *silhouettes, real64 *workspace, size_t workspace_count, real64 *out_mean);
+
+/*
+Summary: the Davies-Bouldin and Calinski-Harabasz indices.
+Params: workspace  clusters * columns + 2 * clusters + columns entries
+Returns: as blaze_metrics_silhouette_compute.
+Errors: NULL pointers assert.
+Complexity: O(rows columns + clusters^2 columns).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_metrics_dispersion_compute(const BMatrixNdConstf64 *observations, const uint32 *labels, uint32 clusters,
+                                                                    real64 *workspace, size_t workspace_count, BMetricsDispersion *out);

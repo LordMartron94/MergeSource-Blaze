@@ -36,7 +36,7 @@ if(BUILD_TESTING)
         add_test(NAME ${test_target} COMMAND ${test_target})
     endforeach()
 
-    foreach(system IN ITEMS inference information montecarlo)
+    foreach(system IN ITEMS inference information montecarlo metrics)
         add_executable(blaze_${system}_tests tests/b_${system}_tests.c)
         target_link_libraries(blaze_${system}_tests PRIVATE MergeSource::Options Blaze::Statistics)
         add_test(NAME blaze_${system}_tests COMMAND blaze_${system}_tests)

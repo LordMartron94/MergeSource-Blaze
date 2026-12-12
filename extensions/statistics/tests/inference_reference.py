@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare Blaze's tests, intervals, densities and fits with SciPy."""
+"""Compare Blaze's tests, intervals, densities and information measures with SciPy."""
 import argparse
 import ctypes as C
 from pathlib import Path
@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import scipy
 from scipy import stats
+from scipy.spatial.distance import jensenshannon
 
 POINTER = C.POINTER(C.c_double)
 
@@ -130,6 +131,42 @@ def main():
             reference = stats.gaussian_kde(first, bw_method=width[0] / first.std(ddof=1))
             np.testing.assert_allclose(values, reference(points), rtol=1e-10, atol=1e-14)
             checks += 2
+
+    def measure(name, *arguments):
+        function = getattr(library, 'blaze_information_' + name)
+        function.restype = C.c_int
+        function.argtypes = arguments
+        return function
+
+    entropy = measure('entropy_compute', POINTER, C.c_size_t, POINTER)
+    kl = measure('kl_divergence_compute', POINTER, POINTER, C.c_size_t, POINTER)
+    js = measure('js_divergence_compute', POINTER, POINTER, C.c_size_t, POINTER)
+    cross = measure('cross_entropy_compute', POINTER, POINTER, C.c_size_t, POINTER)
+    mutual = measure('mutual_compute', C.POINTER(Matrix), POINTER, C.c_size_t, POINTER)
+    out = np.zeros(1)
+    for _ in range(300):
+        size = int(rng.integers(1, 40))
+        first = np.ascontiguousarray(rng.integers(0, 20, size).astype(float))
+        second = np.ascontiguousarray(rng.integers(1, 20, size).astype(float))
+        if first.sum() == 0:
+            continue
+        assert entropy(data(first), size, data(out)) == 0
+        np.testing.assert_allclose(out[0], stats.entropy(first), rtol=1e-12, atol=1e-14)
+        assert kl(data(first), data(second), size, data(out)) == 0
+        np.testing.assert_allclose(out[0], stats.entropy(first, second), rtol=1e-11, atol=1e-13)
+        assert cross(data(first), data(second), size, data(out)) == 0
+        np.testing.assert_allclose(out[0], stats.entropy(first) + stats.entropy(first, second), rtol=1e-11, atol=1e-13)
+        assert js(data(first), data(second), size, data(out)) == 0
+        np.testing.assert_allclose(out[0], jensenshannon(first, second) ** 2, rtol=1e-9, atol=1e-12)
+        rows, columns = int(rng.integers(1, 8)), int(rng.integers(1, 8))
+        table = np.ascontiguousarray(rng.integers(0, 15, (rows, columns)).astype(float))
+        if table.sum() > 0:
+            workspace = np.zeros(rows + columns)
+            view = Matrix(data(table), rows, columns, columns, table.size)
+            assert mutual(C.byref(view), data(workspace), workspace.size, data(out)) == 0
+            expected = stats.entropy(table.sum(1)) + stats.entropy(table.sum(0)) - stats.entropy(table.ravel())
+            np.testing.assert_allclose(out[0], max(expected, 0), rtol=1e-10, atol=1e-12)
+        checks += 5
 
     print(f'Inference checks passed: {checks}; NumPy {np.__version__}, SciPy {scipy.__version__}')
 

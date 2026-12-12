@@ -896,3 +896,81 @@ extern NEXUS_NODISCARD BMathStatus blaze_inference_gamma_posterior_compute(const
 extern NEXUS_NODISCARD BMathStatus blaze_inference_normal_posterior_compute(const BProbabilityDistributionDescriptor *prior, const real64 *values,
                                                                             size_t count, real64 known_deviation,
                                                                             BProbabilityDistributionDescriptor *out);
+
+/* -------------------------------------------------------------------------- */
+/* INFORMATION                                                                */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: information measures of discrete distributions, in nats.
+Description:
+  Weights are probabilities or counts: each array is normalized by its own sum.
+  0 log 0 counts as 0. A divergence is infinite where the second distribution
+  gives no weight to an outcome the first one has.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for no outcomes, a negative or
+  non-finite weight, or weights that sum to nothing.
+Errors: NULL pointers assert.
+Complexity: O(count); no allocation.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_information_entropy_compute(const real64 *weights, size_t count, real64 *out);
+extern NEXUS_NODISCARD BMathStatus blaze_information_cross_entropy_compute(const real64 *first, const real64 *second, size_t count, real64 *out);
+extern NEXUS_NODISCARD BMathStatus blaze_information_kl_divergence_compute(const real64 *first, const real64 *second, size_t count, real64 *out);
+extern NEXUS_NODISCARD BMathStatus blaze_information_js_divergence_compute(const real64 *first, const real64 *second, size_t count, real64 *out);
+
+/*
+Summary: mutual information of the two variables of a joint table of weights.
+Params: workspace  rows + columns entries
+Returns: as blaze_information_entropy_compute, or BMS_WORKSPACE_TOO_SMALL.
+Errors: NULL pointers assert.
+Complexity: O(rows columns).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_information_mutual_compute(const BMatrixNdConstf64 *joint, real64 *workspace, size_t workspace_count,
+                                                                    real64 *out);
+
+/* -------------------------------------------------------------------------- */
+/* MONTE CARLO                                                                */
+/* -------------------------------------------------------------------------- */
+
+/* A function of a point: an integrand, or the logarithm of an unnormalized density. */
+typedef real64 (*BMonteCarloFunc)(const real64 *point, size_t dimension, void *user_data);
+
+/*
+Summary: integrate over a box by averaging the function at uniform random points.
+Description:
+  The error falls as one over the square root of the samples in any number of
+  dimensions. The same seed gives the same result.
+Params:
+  lower, upper  dimension entries each
+  samples       at least 2
+  workspace     dimension entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for an empty or unbounded box or too
+  few samples, or BMS_NONFINITE when the function is not finite somewhere.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_montecarlo_integral_estimate(BMonteCarloFunc function, void *user_data, const real64 *lower,
+                                                                      const real64 *upper, size_t dimension, size_t samples, uint64 seed,
+                                                                      real64 *workspace, real64 *out_value, real64 *out_standard_error);
+
+/*
+Summary: draw from an unnormalized density by random-walk Metropolis.
+Description:
+  Proposes a normal step around the current point and keeps it with the ratio
+  of densities. During burn-in the steps are scaled towards the acceptance rate
+  that mixes best (0.44 in one dimension, 0.234 otherwise); after it they are
+  fixed. Successive samples are correlated: thinning spaces them out.
+Params:
+  start           dimension entries, where the log density is finite
+  proposal_scale  typical step per parameter, positive
+  burn_in         steps discarded first
+  thinning        steps per kept sample, at least 1
+  out_samples     one kept sample per row, by dimension columns
+  workspace       3 * dimension entries
+  out_acceptance  share of proposals kept after burn-in
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, BMS_SHAPE_MISMATCH or
+  BMS_NONFINITE (a NaN or infinitely large density, or a bad start).
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_montecarlo_metropolis_sample(BMonteCarloFunc log_density, void *user_data, const real64 *start,
+                                                                      const real64 *proposal_scale, size_t dimension, size_t burn_in, size_t thinning,
+                                                                      uint64 seed, BMatrixNdf64 *out_samples, real64 *workspace,
+                                                                      real64 *out_acceptance);

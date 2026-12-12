@@ -902,6 +902,24 @@ Validation: `extensions/statistics/tests/b_inference_tests.c`;
 `inference_reference.py` compares 300 random cases of every test, interval and
 density with SciPy.
 
+## Information measures and Monte Carlo
+
+In `Blaze::Statistics`.
+
+| Operation | Use |
+|---|---|
+| `blaze_information_entropy_compute` / `_cross_entropy_` / `_kl_divergence_` / `_js_divergence_` / `_mutual_` | Discrete information measures in nats, from probabilities or counts |
+| `blaze_montecarlo_integral_estimate` | Integrals over boxes in many dimensions, with a standard error that falls as 1/sqrt(samples) |
+| `blaze_montecarlo_metropolis_sample` | Draws from an unnormalized log density (a Bayesian posterior without a conjugate form) |
+
+For one-dimensional integrals use the adaptive quadrature in the core instead;
+it is far more accurate per evaluation. Metropolis samples are correlated and
+start from where you put them: discard a burn-in, thin, and compare chains from
+different seeds before trusting a tail. All three are deterministic for a seed.
+
+Validation: `b_information_tests.c`, `b_montecarlo_tests.c`;
+`inference_reference.py` compares the measures with SciPy.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

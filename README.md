@@ -260,6 +260,20 @@ therefore need not match the shared library's default. Matrix and calculus
 `f` types alias the corresponding fixed-width storage; existing vector types
 retain their original definitions.
 
+### Array kernels
+
+`blaze_kernel_*` computes dot products, sums, scaled additions, matrix-vector and
+matrix-matrix products on plain `real32` or `real64` arrays, with AVX2 chosen at
+run time. Results are the same bits on every processor; the `_fused` variants are
+faster and may differ in the last bits. Work runs on the calling thread unless a
+Nexus thread pool is passed.
+
+```c
+real32 similarity = blaze_kernel_dotf32(first, second, count);
+
+blaze_kernel_matrix_multiplyf32(left, left_stride, right, right_stride, out, out_stride, rows, inner, columns, NULL);
+```
+
 ## Polynomials and calculus
 
 `blaze_numerics_midpoint`, `midpointf32`, and `midpointf64` average finite

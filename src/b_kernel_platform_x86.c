@@ -1,0 +1,413 @@
+/*
+The AVX2 paths of the array kernels. Functions here are compiled for AVX2 (and FMA) one by one,
+so the library still runs on processors without them; each entry point asks Nexus first.
+*/
+
+/* Before nexus.h: the intrinsic headers name C library functions that Nexus forbids afterwards. */
+/* BLAZE_KERNEL_PORTABLE_ONLY leaves every entry point declining, so tests reach the portable code. */
+#if !defined(BLAZE_KERNEL_PORTABLE_ONLY) && defined(__GNUC__) && (defined(__x86_64__) || defined(__i386__))
+#  include <immintrin.h>
+#  define B_KERNEL_X86 1
+#else
+#  define B_KERNEL_X86 0
+#endif
+
+#include <nexus.h>
+
+#include "./b_internal.h" /* IWYU pragma: keep */
+
+#if B_KERNEL_X86
+
+#  define B_KERNEL_AVX2 __attribute__((target("avx2")))
+#  define B_KERNEL_FMA  __attribute__((target("avx2,fma")))
+
+/* A tile is this many rows; with the six rows' two vectors each, it uses fifteen of the sixteen registers. */
+#  define B_KERNEL_ROWS 6U
+
+/* Inner indices per pass, so that one packed panel stays in the first-level cache. */
+#  define B_KERNEL_DEPTH 256U
+
+/* Rows per pass, so that the left-hand block stays in the second-level cache; a multiple of the tile. */
+#  define B_KERNEL_BLOCK_ROWS 480U
+
+/* Multiply-adds below which the plain loops are faster than packing. */
+#  define B_KERNEL_PACKING_MINIMUM 512.0
+
+static boolean b_kernel_has_avx2(void) {
+  return nexus_platform_cpu_has(NCF_AVX2);
+}
+
+static boolean b_kernel_has_fma(void) {
+  return (boolean)(nexus_platform_cpu_has(NCF_AVX2) && nexus_platform_cpu_has(NCF_FMA));
+}
+
+/* Four registers of partial sums into one value, in the order blaze.h states. */
+static B_KERNEL_AVX2 real32 b_kernel_fold_f32(__m256 first, __m256 second, __m256 third, __m256 fourth) {
+  __m256 lanes = _mm256_add_ps(_mm256_add_ps(first, second), _mm256_add_ps(third, fourth));
+  __m128 half  = _mm_add_ps(_mm256_castps256_ps128(lanes), _mm256_extractf128_ps(lanes, 1));
+  __m128 pair  = _mm_add_ps(half, _mm_movehl_ps(half, half));
+
+  return _mm_cvtss_f32(_mm_add_ss(pair, _mm_shuffle_ps(pair, pair, 1)));
+}
+
+static B_KERNEL_AVX2 real64 b_kernel_fold_f64(__m256d first, __m256d second, __m256d third, __m256d fourth) {
+  __m256d lanes = _mm256_add_pd(_mm256_add_pd(first, second), _mm256_add_pd(third, fourth));
+  __m128d half  = _mm_add_pd(_mm256_castpd256_pd128(lanes), _mm256_extractf128_pd(lanes, 1));
+
+  return _mm_cvtsd_f64(_mm_add_sd(half, _mm_unpackhi_pd(half, half)));
+}
+
+/* The macros below take type and intrinsic names, which cannot be parenthesised. */
+/* The stubs keep the writable signatures of b_internal.h. */
+/* NOLINTBEGIN(bugprone-macro-parentheses, readability-non-const-parameter) */
+
+/* Whole vectors go to four registers in turn; what is left over is added one element at a time. */
+#  define B_KERNEL_AVX2_REDUCE(VEC, P, S, WIDTH, STEP, TAIL)                                                                                         \
+    VEC    first  = _mm256_setzero_##P();                                                                                                            \
+    VEC    second = _mm256_setzero_##P();                                                                                                            \
+    VEC    third  = _mm256_setzero_##P();                                                                                                            \
+    VEC    fourth = _mm256_setzero_##P();                                                                                                            \
+    size_t i      = 0;                                                                                                                               \
+                                                                                                                                                     \
+    for (; i + ((size_t)4 * (WIDTH)) <= count; i += (size_t)4 * (WIDTH)) {                                                                           \
+      STEP(P, first, i);                                                                                                                             \
+      STEP(P, second, i + (WIDTH));                                                                                                                  \
+      STEP(P, third, i + ((size_t)2 * (WIDTH)));                                                                                                     \
+      STEP(P, fourth, i + ((size_t)3 * (WIDTH)));                                                                                                    \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    if (i + (WIDTH) <= count) {                                                                                                                      \
+      STEP(P, first, i);                                                                                                                             \
+      i += (WIDTH);                                                                                                                                  \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    if (i + (WIDTH) <= count) {                                                                                                                      \
+      STEP(P, second, i);                                                                                                                            \
+      i += (WIDTH);                                                                                                                                  \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    if (i + (WIDTH) <= count) {                                                                                                                      \
+      STEP(P, third, i);                                                                                                                             \
+      i += (WIDTH);                                                                                                                                  \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    *out = b_kernel_fold_##S(first, second, third, fourth);                                                                                          \
+                                                                                                                                                     \
+    for (; i < count; i++) {                                                                                                                         \
+      TAIL;                                                                                                                                          \
+    }
+
+#  define B_KERNEL_DOT_STEP(P, into, at)   into = _mm256_add_##P(into, _mm256_mul_##P(_mm256_loadu_##P(left + (at)), _mm256_loadu_##P(right + (at))))
+#  define B_KERNEL_FUSED_STEP(P, into, at) into = _mm256_fmadd_##P(_mm256_loadu_##P(left + (at)), _mm256_loadu_##P(right + (at)), into)
+#  define B_KERNEL_SUM_STEP(P, into, at)   into = _mm256_add_##P(into, _mm256_loadu_##P(values + (at)))
+
+#  define B_KERNEL_PLAIN_MADD(P, a, b, c) _mm256_add_##P(c, _mm256_mul_##P(a, b))
+#  define B_KERNEL_FUSED_MADD(P, a, b, c) _mm256_fmadd_##P(a, b, c)
+
+/*
+rows by two vectors of out, each element gaining its products in the order of the inner index. rows
+is a constant at every call, so the loops over it unroll and the sums stay in registers.
+*/
+#  define B_KERNEL_TILE(NAME, TARGET, REAL, VEC, P, WIDTH, MADD)                                                                                     \
+    static __inline__ __attribute__((always_inline)) TARGET void NAME(const uint32 rows, const REAL *left, size_t left_stride, const REAL *packed,   \
+                                                                      size_t depth, REAL *out, size_t out_stride) {                                  \
+      VEC    low[B_KERNEL_ROWS];                                                                                                                     \
+      VEC    high[B_KERNEL_ROWS];                                                                                                                    \
+      uint32 row;                                                                                                                                    \
+      size_t k;                                                                                                                                      \
+                                                                                                                                                     \
+      _Pragma("GCC unroll 6") for (row = 0; row < rows; row++) {                                                                                     \
+        low[row]  = _mm256_loadu_##P(out + (row * out_stride));                                                                                      \
+        high[row] = _mm256_loadu_##P(out + (row * out_stride) + (WIDTH));                                                                            \
+      }                                                                                                                                              \
+                                                                                                                                                     \
+      for (k = 0; k < depth; k++) {                                                                                                                  \
+        const VEC first  = _mm256_loadu_##P(packed + (k * 2U * (WIDTH)));                                                                            \
+        const VEC second = _mm256_loadu_##P(packed + (k * 2U * (WIDTH)) + (WIDTH));                                                                  \
+                                                                                                                                                     \
+        _Pragma("GCC unroll 6") for (row = 0; row < rows; row++) {                                                                                   \
+          const VEC scale = _mm256_set1_##P(left[(row * left_stride) + k]);                                                                          \
+                                                                                                                                                     \
+          low[row]  = MADD(P, scale, first, low[row]);                                                                                               \
+          high[row] = MADD(P, scale, second, high[row]);                                                                                             \
+        }                                                                                                                                            \
+      }                                                                                                                                              \
+                                                                                                                                                     \
+      _Pragma("GCC unroll 6") for (row = 0; row < rows; row++) {                                                                                     \
+        _mm256_storeu_##P(out + (row * out_stride), low[row]);                                                                                       \
+        _mm256_storeu_##P(out + (row * out_stride) + (WIDTH), high[row]);                                                                            \
+      }                                                                                                                                              \
+    }
+
+/*
+The right-hand matrix is copied a panel at a time, two vectors wide, so that its rows are contiguous
+whatever its stride. A panel or tile that runs past the last column goes through a zero-padded copy.
+*/
+#  define B_KERNEL_PRODUCT(NAME, TILE, TARGET, REAL, WIDTH)                                                                                          \
+    static TARGET void NAME(const REAL *left, size_t left_stride, const REAL *right, size_t right_stride, REAL *out, size_t out_stride,              \
+                            size_t row_begin, size_t row_end, size_t inner, size_t columns) {                                                        \
+      const size_t panel = (size_t)2 * (WIDTH);                                                                                                      \
+      REAL         packed[(size_t)B_KERNEL_DEPTH * 2U * (WIDTH)];                                                                                    \
+      REAL         edge[(size_t)B_KERNEL_ROWS * 2U * (WIDTH)];                                                                                       \
+      size_t       block;                                                                                                                            \
+      size_t       block_end;                                                                                                                        \
+      size_t       column;                                                                                                                           \
+      size_t       start;                                                                                                                            \
+      size_t       row;                                                                                                                              \
+      size_t       k;                                                                                                                                \
+      size_t       i;                                                                                                                                \
+                                                                                                                                                     \
+      for (row = row_begin; row < row_end; row++) {                                                                                                  \
+        nexus_memory_bytes_clear(out + (row * out_stride), columns * sizeof(REAL));                                                                  \
+      }                                                                                                                                              \
+                                                                                                                                                     \
+      for (block = row_begin; block < row_end; block = block_end) {                                                                                  \
+        block_end = row_end - block > B_KERNEL_BLOCK_ROWS ? block + B_KERNEL_BLOCK_ROWS : row_end;                                                   \
+                                                                                                                                                     \
+        for (column = 0; column < columns; column += panel) {                                                                                        \
+          const size_t width = columns - column < panel ? columns - column : panel;                                                                  \
+                                                                                                                                                     \
+          for (start = 0; start < inner; start += B_KERNEL_DEPTH) {                                                                                  \
+            const size_t depth = inner - start < B_KERNEL_DEPTH ? inner - start : B_KERNEL_DEPTH;                                                    \
+            uint32       rows;                                                                                                                       \
+                                                                                                                                                     \
+            for (k = 0; k < depth; k++) {                                                                                                            \
+              const REAL *source = right + ((start + k) * right_stride) + column;                                                                    \
+              REAL       *into   = packed + (k * panel);                                                                                             \
+                                                                                                                                                     \
+              for (i = 0; i < width; i++) {                                                                                                          \
+                into[i] = source[i];                                                                                                                 \
+              }                                                                                                                                      \
+                                                                                                                                                     \
+              for (; i < panel; i++) {                                                                                                               \
+                into[i] = 0;                                                                                                                         \
+              }                                                                                                                                      \
+            }                                                                                                                                        \
+                                                                                                                                                     \
+            for (row = block; row < block_end; row += rows) {                                                                                        \
+              const REAL *factor      = left + (row * left_stride) + start;                                                                          \
+              REAL       *target      = out + (row * out_stride) + column;                                                                           \
+              REAL       *tile        = target;                                                                                                      \
+              size_t      tile_stride = out_stride;                                                                                                  \
+                                                                                                                                                     \
+              rows = block_end - row < B_KERNEL_ROWS ? (uint32)(block_end - row) : B_KERNEL_ROWS;                                                    \
+                                                                                                                                                     \
+              if (width < panel) {                                                                                                                   \
+                tile        = edge;                                                                                                                  \
+                tile_stride = panel;                                                                                                                 \
+                                                                                                                                                     \
+                for (i = 0; i < (size_t)rows * panel; i++) {                                                                                         \
+                  edge[i] = i % panel < width ? target[((i / panel) * out_stride) + (i % panel)] : 0;                                                \
+                }                                                                                                                                    \
+              }                                                                                                                                      \
+                                                                                                                                                     \
+              switch (rows) {                                                                                                                        \
+              case 6U:                                                                                                                               \
+                TILE(6U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                break;                                                                                                                               \
+              case 5U:                                                                                                                               \
+                TILE(5U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                break;                                                                                                                               \
+              case 4U:                                                                                                                               \
+                TILE(4U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                break;                                                                                                                               \
+              case 3U:                                                                                                                               \
+                TILE(3U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                break;                                                                                                                               \
+              case 2U:                                                                                                                               \
+                TILE(2U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                break;                                                                                                                               \
+              default:                                                                                                                               \
+                TILE(1U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                break;                                                                                                                               \
+              }                                                                                                                                      \
+                                                                                                                                                     \
+              if (width < panel) {                                                                                                                   \
+                for (i = 0; i < (size_t)rows * width; i++) {                                                                                         \
+                  target[((i / width) * out_stride) + (i % width)] = edge[((i / width) * panel) + (i % width)];                                      \
+                }                                                                                                                                    \
+              }                                                                                                                                      \
+            }                                                                                                                                        \
+          }                                                                                                                                          \
+        }                                                                                                                                            \
+      }                                                                                                                                              \
+    }
+
+#  define B_KERNEL_AVX2_DEFINE(REAL, VEC, P, S, WIDTH, FMA)                                                                                          \
+    static B_KERNEL_AVX2 void b_kernel_avx2_dot_##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                                  \
+      B_KERNEL_AVX2_REDUCE(VEC, P, S, WIDTH, B_KERNEL_DOT_STEP, *out += left[i] * right[i])                                                          \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    static B_KERNEL_FMA void b_kernel_fma_dot_##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                                    \
+      B_KERNEL_AVX2_REDUCE(VEC, P, S, WIDTH, B_KERNEL_FUSED_STEP, *out = FMA(left[i], right[i], *out))                                               \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    static B_KERNEL_AVX2 void b_kernel_avx2_sum_##S(const REAL *values, size_t count, REAL *out) {                                                   \
+      B_KERNEL_AVX2_REDUCE(VEC, P, S, WIDTH, B_KERNEL_SUM_STEP, *out += values[i])                                                                   \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    static B_KERNEL_AVX2 void b_kernel_avx2_add_scaled_##S(REAL scale, const REAL *values, REAL *accumulator, size_t count) {                        \
+      const VEC factor = _mm256_set1_##P(scale);                                                                                                     \
+      size_t    i      = 0;                                                                                                                          \
+                                                                                                                                                     \
+      for (; i + (WIDTH) <= count; i += (WIDTH)) {                                                                                                   \
+        _mm256_storeu_##P(accumulator + i, B_KERNEL_PLAIN_MADD(P, factor, _mm256_loadu_##P(values + i), _mm256_loadu_##P(accumulator + i)));         \
+      }                                                                                                                                              \
+                                                                                                                                                     \
+      for (; i < count; i++) {                                                                                                                       \
+        accumulator[i] = accumulator[i] + (scale * values[i]);                                                                                       \
+      }                                                                                                                                              \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    static B_KERNEL_FMA void b_kernel_fma_add_scaled_##S(REAL scale, const REAL *values, REAL *accumulator, size_t count) {                          \
+      const VEC factor = _mm256_set1_##P(scale);                                                                                                     \
+      size_t    i      = 0;                                                                                                                          \
+                                                                                                                                                     \
+      for (; i + (WIDTH) <= count; i += (WIDTH)) {                                                                                                   \
+        _mm256_storeu_##P(accumulator + i, B_KERNEL_FUSED_MADD(P, factor, _mm256_loadu_##P(values + i), _mm256_loadu_##P(accumulator + i)));         \
+      }                                                                                                                                              \
+                                                                                                                                                     \
+      for (; i < count; i++) {                                                                                                                       \
+        accumulator[i] = FMA(scale, values[i], accumulator[i]);                                                                                      \
+      }                                                                                                                                              \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    B_KERNEL_TILE(b_kernel_avx2_tile_##S, B_KERNEL_AVX2, REAL, VEC, P, WIDTH, B_KERNEL_PLAIN_MADD)                                                   \
+    B_KERNEL_TILE(b_kernel_fma_tile_##S, B_KERNEL_FMA, REAL, VEC, P, WIDTH, B_KERNEL_FUSED_MADD)                                                     \
+    B_KERNEL_PRODUCT(b_kernel_avx2_product_##S, b_kernel_avx2_tile_##S, B_KERNEL_AVX2, REAL, WIDTH)                                                  \
+    B_KERNEL_PRODUCT(b_kernel_fma_product_##S, b_kernel_fma_tile_##S, B_KERNEL_FMA, REAL, WIDTH)
+
+B_KERNEL_AVX2_DEFINE(real32, __m256, ps, f32, 8U, __builtin_fmaf)
+B_KERNEL_AVX2_DEFINE(real64, __m256d, pd, f64, 4U, __builtin_fma)
+
+/* Narrow or tiny products are left to the plain loops. */
+static boolean b_kernel_is_worth_packing(uint32 row_begin, uint32 row_end, uint32 inner, uint32 columns, uint32 width) {
+  return (boolean)(columns >= 2U * width && (real64)(row_end - row_begin) * (real64)inner * (real64)columns >= B_KERNEL_PACKING_MINIMUM);
+}
+
+#  define B_KERNEL_PLATFORM_DEFINE(REAL, S, WIDTH)                                                                                                   \
+    boolean b_kernel_platform_dot##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                                                 \
+      if (!(b_kernel_has_avx2())) {                                                                                                                  \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_avx2_dot_##S(left, right, count, out);                                                                                                \
+      return TRUE;                                                                                                                                   \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_dot_fused##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                                           \
+      if (!(b_kernel_has_fma())) {                                                                                                                   \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_fma_dot_##S(left, right, count, out);                                                                                                 \
+      return TRUE;                                                                                                                                   \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_sum##S(const REAL *values, size_t count, REAL *out) {                                                                  \
+      if (!(b_kernel_has_avx2())) {                                                                                                                  \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_avx2_sum_##S(values, count, out);                                                                                                     \
+      return TRUE;                                                                                                                                   \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_add_scaled##S(REAL scale, const REAL *values, REAL *accumulator, size_t count) {                                       \
+      if (!(b_kernel_has_avx2())) {                                                                                                                  \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_avx2_add_scaled_##S(scale, values, accumulator, count);                                                                               \
+      return TRUE;                                                                                                                                   \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_add_scaled_fused##S(REAL scale, const REAL *values, REAL *accumulator, size_t count) {                                 \
+      if (!(b_kernel_has_fma())) {                                                                                                                   \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_fma_add_scaled_##S(scale, values, accumulator, count);                                                                                \
+      return TRUE;                                                                                                                                   \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_matrix_rows##S(const REAL *left, size_t left_stride, const REAL *right, size_t right_stride, REAL *out,                \
+                                             size_t out_stride, uint32 row_begin, uint32 row_end, uint32 inner, uint32 columns) {                    \
+      if (!(b_kernel_is_worth_packing(row_begin, row_end, inner, columns, (WIDTH)) && b_kernel_has_avx2())) {                                        \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_avx2_product_##S(left, left_stride, right, right_stride, out, out_stride, row_begin, row_end, inner, columns);                        \
+      return TRUE;                                                                                                                                   \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_matrix_rows_fused##S(const REAL *left, size_t left_stride, const REAL *right, size_t right_stride, REAL *out,          \
+                                                   size_t out_stride, uint32 row_begin, uint32 row_end, uint32 inner, uint32 columns) {              \
+      if (!(b_kernel_is_worth_packing(row_begin, row_end, inner, columns, (WIDTH)) && b_kernel_has_fma())) {                                         \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_fma_product_##S(left, left_stride, right, right_stride, out, out_stride, row_begin, row_end, inner, columns);                         \
+      return TRUE;                                                                                                                                   \
+    }
+
+#else
+
+/* Without the instructions every entry point declines. */
+#  define B_KERNEL_PLATFORM_DEFINE(REAL, S, WIDTH)                                                                                                   \
+    boolean b_kernel_platform_dot##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                                                 \
+      (void)left;                                                                                                                                    \
+      (void)right;                                                                                                                                   \
+      (void)count;                                                                                                                                   \
+      (void)out;                                                                                                                                     \
+      return FALSE;                                                                                                                                  \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_dot_fused##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                                           \
+      (void)left;                                                                                                                                    \
+      (void)right;                                                                                                                                   \
+      (void)count;                                                                                                                                   \
+      (void)out;                                                                                                                                     \
+      return FALSE;                                                                                                                                  \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_sum##S(const REAL *values, size_t count, REAL *out) {                                                                  \
+      (void)values;                                                                                                                                  \
+      (void)count;                                                                                                                                   \
+      (void)out;                                                                                                                                     \
+      return FALSE;                                                                                                                                  \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_add_scaled##S(REAL scale, const REAL *values, REAL *accumulator, size_t count) {                                       \
+      (void)scale;                                                                                                                                   \
+      (void)values;                                                                                                                                  \
+      (void)accumulator;                                                                                                                             \
+      (void)count;                                                                                                                                   \
+      return FALSE;                                                                                                                                  \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_add_scaled_fused##S(REAL scale, const REAL *values, REAL *accumulator, size_t count) {                                 \
+      (void)scale;                                                                                                                                   \
+      (void)values;                                                                                                                                  \
+      (void)accumulator;                                                                                                                             \
+      (void)count;                                                                                                                                   \
+      return FALSE;                                                                                                                                  \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_matrix_rows##S(const REAL *left, size_t left_stride, const REAL *right, size_t right_stride, REAL *out,                \
+                                             size_t out_stride, uint32 row_begin, uint32 row_end, uint32 inner, uint32 columns) {                    \
+      (void)left;                                                                                                                                    \
+      (void)left_stride;                                                                                                                             \
+      (void)right;                                                                                                                                   \
+      (void)right_stride;                                                                                                                            \
+      (void)out;                                                                                                                                     \
+      (void)out_stride;                                                                                                                              \
+      (void)row_begin;                                                                                                                               \
+      (void)row_end;                                                                                                                                 \
+      (void)inner;                                                                                                                                   \
+      (void)columns;                                                                                                                                 \
+      return FALSE;                                                                                                                                  \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_matrix_rows_fused##S(const REAL *left, size_t left_stride, const REAL *right, size_t right_stride, REAL *out,          \
+                                                   size_t out_stride, uint32 row_begin, uint32 row_end, uint32 inner, uint32 columns) {              \
+      (void)left;                                                                                                                                    \
+      (void)left_stride;                                                                                                                             \
+      (void)right;                                                                                                                                   \
+      (void)right_stride;                                                                                                                            \
+      (void)out;                                                                                                                                     \
+      (void)out_stride;                                                                                                                              \
+      (void)row_begin;                                                                                                                               \
+      (void)row_end;                                                                                                                                 \
+      (void)inner;                                                                                                                                   \
+      (void)columns;                                                                                                                                 \
+      return FALSE;                                                                                                                                  \
+    }
+
+#endif
+
+B_KERNEL_PLATFORM_DEFINE(real32, f32, 8U)
+B_KERNEL_PLATFORM_DEFINE(real64, f64, 4U)
+
+/* NOLINTEND(bugprone-macro-parentheses, readability-non-const-parameter) */

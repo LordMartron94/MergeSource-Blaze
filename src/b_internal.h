@@ -1,0 +1,32 @@
+#pragma once
+
+#include <nexus.h>
+
+/*
+The AVX2 paths of the array kernels. Each returns FALSE, having done nothing, when this processor
+cannot run it; the caller then runs the portable code, which gives the same bits for unfused work.
+*/
+
+extern boolean b_kernel_platform_dotf32(const real32 *left, const real32 *right, size_t count, real32 *out);
+extern boolean b_kernel_platform_dot_fusedf32(const real32 *left, const real32 *right, size_t count, real32 *out);
+extern boolean b_kernel_platform_sumf32(const real32 *values, size_t count, real32 *out);
+extern boolean b_kernel_platform_add_scaledf32(real32 scale, const real32 *values, real32 *accumulator, size_t count);
+extern boolean b_kernel_platform_add_scaled_fusedf32(real32 scale, const real32 *values, real32 *accumulator, size_t count);
+
+/* Summary: rows row_begin up to row_end of a matrix product; TRUE once they are written. */
+extern boolean b_kernel_platform_matrix_rowsf32(const real32 *left, size_t left_stride, const real32 *right, size_t right_stride, real32 *out,
+                                               size_t out_stride, uint32 row_begin, uint32 row_end, uint32 inner, uint32 columns);
+extern boolean b_kernel_platform_matrix_rows_fusedf32(const real32 *left, size_t left_stride, const real32 *right, size_t right_stride, real32 *out,
+                                                     size_t out_stride, uint32 row_begin, uint32 row_end, uint32 inner, uint32 columns);
+
+extern boolean b_kernel_platform_dotf64(const real64 *left, const real64 *right, size_t count, real64 *out);
+extern boolean b_kernel_platform_dot_fusedf64(const real64 *left, const real64 *right, size_t count, real64 *out);
+extern boolean b_kernel_platform_sumf64(const real64 *values, size_t count, real64 *out);
+extern boolean b_kernel_platform_add_scaledf64(real64 scale, const real64 *values, real64 *accumulator, size_t count);
+extern boolean b_kernel_platform_add_scaled_fusedf64(real64 scale, const real64 *values, real64 *accumulator, size_t count);
+
+/* Summary: rows row_begin up to row_end of a matrix product; TRUE once they are written. */
+extern boolean b_kernel_platform_matrix_rowsf64(const real64 *left, size_t left_stride, const real64 *right, size_t right_stride, real64 *out,
+                                               size_t out_stride, uint32 row_begin, uint32 row_end, uint32 inner, uint32 columns);
+extern boolean b_kernel_platform_matrix_rows_fusedf64(const real64 *left, size_t left_stride, const real64 *right, size_t right_stride, real64 *out,
+                                                     size_t out_stride, uint32 row_begin, uint32 row_end, uint32 inner, uint32 columns);

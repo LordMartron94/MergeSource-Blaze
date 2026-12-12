@@ -35,6 +35,7 @@ See [adr/0011](adr/0011-core-with-optional-domain-extensions.md).
 | Complex arithmetic | `blaze_complex32_*`, `blaze_complex64_*` | Complex-valued intermediate calculations | Floating-point arithmetic; no arbitrary precision or symbolic expressions |
 | Small vector operations | `blaze_vector2<type>_*`, `vector3`, `vector4` | Fixed-dimensional geometry and linear algebra | Signed intermediates must fit; large integer-to-real conversions can round |
 | Small fixed square matrices | `blaze_matrix2<type>_*`, `matrix3`, `matrix4` | Transforms, bounded linear systems, fixed-size kernels | Floating solves/inversion use partial pivoting; success does not establish good conditioning |
+| Operations on plain arrays | `blaze_kernel_*` | Dot products, sums, scaled additions, matrix-vector and matrix-matrix products where throughput matters | Fixed order of operations with identical bits on every path; `_fused` variants trade that for speed; one thread unless a pool is passed |
 | Runtime-sized rectangular matrix operations | `blaze_matrixnd<type>_*` | Borrowed, strided M-by-N arrays; rectangular products and transposes | No hidden allocation; shape, capacity, and alias contracts apply |
 | General square systems, inverses, determinants | `blaze_matrixndf32_solve`, `blaze_matrixndf64_solve`, `_invert`, `_determinant_get` | Multiple right-hand sides, reusable caller workspace | Partial pivoting; use reusable factors below for repeated right-hand sides; prefer solving to explicitly inverting |
 | Reusable LU factors | `blaze_matrixnd_lu_factor*`, `_lu_solve*` | Repeated general square solves, rectangular elimination | Partial pivoting; packed in-place factors and zero-based pivot metadata |
@@ -771,6 +772,45 @@ Validation: `extensions/optimization/tests/b_optimization_tests.c` covers the an
 paths; `extensions/optimization/tests/optimization_reference.py` compares 500-step trajectories and
 moments with independent NumPy recurrences and scikit-learn's Adam, plus alias,
 capacity, rollback, reset and extreme-gradient cases.
+
+## Array kernels
+
+`blaze_kernel_dot`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`
+(each for `f32` and `f64`) work on plain arrays with strides. `blaze.h` states the
+order in which each one adds, and the portable and AVX2 paths both follow it, so a
+result does not depend on the processor. The `_fused` variants use FMA where it
+exists and may differ in the last bits
+([ADR 0012](adr/0012-array-kernels-with-fixed-order-and-fused-mode.md)).
+
+The matrix product copies the right-hand matrix in panels two vectors wide and
+computes tiles of six rows by one panel, with 256 inner indices and 480 rows per
+pass. Edge rows use smaller tiles and a partial last panel goes through a
+zero-padded copy. Products narrower than one panel, or below 512 multiply-adds,
+use the plain loops. A pool is used from two million multiply-adds, splitting rows.
+Complexity is O(rows x inner x columns) with about 17 KiB of stack and no
+allocation.
+
+`tests/b_kernel_tests.c` compares every unfused result bit for bit with the stated
+order written out plainly, against both the AVX2 and the portable build
+(`BLAZE_KERNEL_PORTABLE_ONLY`), and bounds the fused results by the sum of term
+magnitudes. `benchmarks/b_kernel_benchmark.c` (target `blaze_kernel_benchmark`)
+times them. Medians of seven runs on an Intel i7-12650H under Xen, GCC `-O3`;
+"plain loop" is the matrix product Blaze used before, and NumPy is 2.3.5 with
+OpenBLAS on one thread:
+
+| Operation | Plain loop | Kernel | Fused | Kernel, 4 threads | NumPy |
+|---|---|---|---|---|---|
+| f32 dot, 4096 | 4.5 us | 0.42 us | 0.42 us | — | — |
+| f64 dot, 4096 | 4.5 us | 0.92 us | 0.92 us | — | — |
+| f32 product, 64 | 39 us | 29 us | 19 us | — | 23 us |
+| f32 product, 256 | 2.3 ms | 1.8 ms | 1.0 ms | 1.0 ms | 1.0 ms |
+| f32 product, 1024 | 179 ms | 117 ms | 74 ms | 37 ms | 65 ms |
+| f64 product, 256 | 5.1 ms | 3.4 ms | 2.0 ms | 2.1 ms | 1.9 ms |
+| f64 product, 1024 | 416 ms | 259 ms | 159 ms | 50 ms | 124 ms |
+
+Single runs vary by up to 2x on this virtual machine. OpenBLAS stays 13 to 28%
+ahead of the fused kernel at 1024; it also blocks and copies the left-hand matrix.
+The unfused product is slower because each term costs two instructions.
 
 ## Further computational batches — not implemented yet
 

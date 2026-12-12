@@ -1129,25 +1129,9 @@ BMathStatus blaze_matrixndf32_multiply_scalar(const BMatrixNdConstf32 *a, real32
 }
 
 BMathStatus blaze_matrixndf32_multiply(const BMatrixNdConstf32 *a, const BMatrixNdConstf32 *b, BMatrixNdf32 *out) {
-  size_t        a_span;
-  size_t        b_span;
-  size_t        out_span;
-  uint32        row_count;
-  uint32        column_count;
-  uint32        inner_count;
-  size_t        a_stride;
-  size_t        b_stride;
-  size_t        out_stride;
-  const real32 *a_elements;
-  const real32 *b_elements;
-  real32       *out_elements;
-  uint32        i;
-  uint32        j;
-  uint32        k;
-  const real32 *a_row;
-  const real32 *b_row;
-  real32       *out_row;
-  real32        left_value;
+  size_t a_span;
+  size_t b_span;
+  size_t out_span;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
@@ -1166,33 +1150,9 @@ BMathStatus blaze_matrixndf32_multiply(const BMatrixNdConstf32 *a, const BMatrix
     return BMS_OVERLAP;
   }
 
-  row_count    = out->rows;
-  column_count = out->columns;
-  inner_count  = a->columns;
-  a_stride     = a->row_stride;
-  b_stride     = b->row_stride;
-  out_stride   = out->row_stride;
-  a_elements   = a->elements;
-  b_elements   = b->elements;
-  out_elements = out->elements;
-
-  for (i = 0; i < row_count; i++) {
-    out_row = &out_elements[(size_t)i * out_stride];
-    a_row   = &a_elements[(size_t)i * a_stride];
-
-    for (j = 0; j < column_count; j++) {
-      out_row[j] = 0;
-    }
-
-    for (k = 0; k < inner_count; k++) {
-      left_value = a_row[k];
-      b_row      = &b_elements[(size_t)k * b_stride];
-
-      for (j = 0; j < column_count; j++) {
-        out_row[j] = out_row[j] + (left_value * b_row[j]);
-      }
-    }
-  }
+  /* The kernel adds each element's products in the order of the inner index, on one thread. */
+  blaze_kernel_matrix_multiplyf32(a->elements, a->row_stride, b->elements, b->row_stride, out->elements, out->row_stride, out->rows, a->columns,
+                                  out->columns, NULL);
 
   return BMS_SUCCESS;
 }
@@ -1528,25 +1488,9 @@ BMathStatus blaze_matrixndf64_multiply_scalar(const BMatrixNdConstf64 *a, real64
 }
 
 BMathStatus blaze_matrixndf64_multiply(const BMatrixNdConstf64 *a, const BMatrixNdConstf64 *b, BMatrixNdf64 *out) {
-  size_t        a_span;
-  size_t        b_span;
-  size_t        out_span;
-  uint32        row_count;
-  uint32        column_count;
-  uint32        inner_count;
-  size_t        a_stride;
-  size_t        b_stride;
-  size_t        out_stride;
-  const real64 *a_elements;
-  const real64 *b_elements;
-  real64       *out_elements;
-  uint32        i;
-  uint32        j;
-  uint32        k;
-  const real64 *a_row;
-  const real64 *b_row;
-  real64       *out_row;
-  real64        left_value;
+  size_t a_span;
+  size_t b_span;
+  size_t out_span;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
@@ -1565,33 +1509,9 @@ BMathStatus blaze_matrixndf64_multiply(const BMatrixNdConstf64 *a, const BMatrix
     return BMS_OVERLAP;
   }
 
-  row_count    = out->rows;
-  column_count = out->columns;
-  inner_count  = a->columns;
-  a_stride     = a->row_stride;
-  b_stride     = b->row_stride;
-  out_stride   = out->row_stride;
-  a_elements   = a->elements;
-  b_elements   = b->elements;
-  out_elements = out->elements;
-
-  for (i = 0; i < row_count; i++) {
-    out_row = &out_elements[(size_t)i * out_stride];
-    a_row   = &a_elements[(size_t)i * a_stride];
-
-    for (j = 0; j < column_count; j++) {
-      out_row[j] = 0;
-    }
-
-    for (k = 0; k < inner_count; k++) {
-      left_value = a_row[k];
-      b_row      = &b_elements[(size_t)k * b_stride];
-
-      for (j = 0; j < column_count; j++) {
-        out_row[j] = out_row[j] + (left_value * b_row[j]);
-      }
-    }
-  }
+  /* The kernel adds each element's products in the order of the inner index, on one thread. */
+  blaze_kernel_matrix_multiplyf64(a->elements, a->row_stride, b->elements, b->row_stride, out->elements, out->row_stride, out->rows, a->columns,
+                                  out->columns, NULL);
 
   return BMS_SUCCESS;
 }

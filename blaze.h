@@ -21718,6 +21718,65 @@ extern BMathStatus blaze_calculus_root_findf64(BFunctionf64 *function, const voi
                                                real64 relative_tolerance, uint32 maximum_evaluations, BCalculusResultf64 *out);
 
 /* -------------------------------------------------------------------------- */
+/* ARRAY KERNELS                                                              */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: the fast loops over arrays of reals, using AVX2 where the processor has it.
+Description:
+  A kernel without "fused" in its name gives the same bits on every machine and
+  path: each product and sum is rounded on its own, in an order that does not
+  depend on the instruction set. NaN payloads are not part of that promise.
+    - dot and sum: element i, below count rounded down to a multiple of 8 (4 for
+      real64), is added to lane i mod 32 (16). Lanes a, b, c, d that are a
+      quarter of the lanes apart fold as (a + b) + (c + d), then the upper half
+      of what remains folds onto the lower until one value is left. The other
+      elements are then added in order.
+    - add_scaled: accumulator[i] + (scale * values[i]).
+    - matrix_vector: each row's dot with the vector.
+    - matrix_multiply: every element of out is 0 plus its products, added in the
+      order of the inner index; right-hand rows are never reassociated.
+  A "fused" kernel rounds each multiply-add once. It is faster and usually more
+  accurate, but its bits depend on the processor; without FMA it runs the
+  unfused code. add_scaled has the two forms for the same reason.
+Params:
+  count                    elements; zero is allowed and reads nothing
+  row_stride and others    elements from one row to the next, at least the row's length
+  rows, inner, columns     out is rows by columns, left rows by inner, right inner by columns
+  pool                     nullable; with one, large products are split by rows
+                           over it. The result has the same bits either way.
+Ownership: every pointer is borrowed. out must not overlap an input;
+  accumulator may be values itself, or must not overlap it.
+Errors: NULL pointers with a nonzero size, short strides and overlap assert.
+Thread-safety: safe from any thread on distinct outputs.
+Complexity: dot, sum and add_scaled O(count); matrix_vector O(rows * columns);
+  matrix_multiply O(rows * inner * columns) with 16 KiB of stack and no
+  allocation, apart from what a pool job takes.
+*/
+extern real32 blaze_kernel_dotf32(const real32 *left, const real32 *right, size_t count);
+extern real32 blaze_kernel_dot_fusedf32(const real32 *left, const real32 *right, size_t count);
+extern real32 blaze_kernel_sumf32(const real32 *values, size_t count);
+extern void   blaze_kernel_add_scaledf32(real32 scale, const real32 *values, real32 *accumulator, size_t count);
+extern void   blaze_kernel_add_scaled_fusedf32(real32 scale, const real32 *values, real32 *accumulator, size_t count);
+extern void   blaze_kernel_matrix_vectorf32(const real32 *matrix, size_t row_stride, const real32 *vector, real32 *out, uint32 rows, uint32 columns);
+extern void   blaze_kernel_matrix_vector_fusedf32(const real32 *matrix, size_t row_stride, const real32 *vector, real32 *out, uint32 rows, uint32 columns);
+extern void   blaze_kernel_matrix_multiplyf32(const real32 *left, size_t left_stride, const real32 *right, size_t right_stride, real32 *out, size_t out_stride,
+                                             uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
+extern void   blaze_kernel_matrix_multiply_fusedf32(const real32 *left, size_t left_stride, const real32 *right, size_t right_stride, real32 *out,
+                                                   size_t out_stride, uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
+extern real64 blaze_kernel_dotf64(const real64 *left, const real64 *right, size_t count);
+extern real64 blaze_kernel_dot_fusedf64(const real64 *left, const real64 *right, size_t count);
+extern real64 blaze_kernel_sumf64(const real64 *values, size_t count);
+extern void   blaze_kernel_add_scaledf64(real64 scale, const real64 *values, real64 *accumulator, size_t count);
+extern void   blaze_kernel_add_scaled_fusedf64(real64 scale, const real64 *values, real64 *accumulator, size_t count);
+extern void   blaze_kernel_matrix_vectorf64(const real64 *matrix, size_t row_stride, const real64 *vector, real64 *out, uint32 rows, uint32 columns);
+extern void   blaze_kernel_matrix_vector_fusedf64(const real64 *matrix, size_t row_stride, const real64 *vector, real64 *out, uint32 rows, uint32 columns);
+extern void   blaze_kernel_matrix_multiplyf64(const real64 *left, size_t left_stride, const real64 *right, size_t right_stride, real64 *out, size_t out_stride,
+                                             uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
+extern void   blaze_kernel_matrix_multiply_fusedf64(const real64 *left, size_t left_stride, const real64 *right, size_t right_stride, real64 *out,
+                                                   size_t out_stride, uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
+
+/* -------------------------------------------------------------------------- */
 /* RUNTIME-SIZED MATRICES                                                      */
 /* -------------------------------------------------------------------------- */
 

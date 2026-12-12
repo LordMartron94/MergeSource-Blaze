@@ -7,6 +7,9 @@ if(blaze_sources)
     target_include_directories(blaze PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
     target_link_libraries(blaze PRIVATE MergeSource::Options PUBLIC Nexus::Nexus)
 
+    # The unfused array kernels promise a rounding after every operation.
+    set_source_files_properties(src/b_kernel.c src/b_kernel_platform_x86.c PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+
     if(UNIX)
         target_link_libraries(blaze PUBLIC m)
     endif()
@@ -70,6 +73,20 @@ if(BUILD_TESTING)
         endif()
         add_test(NAME ${special_test_target} COMMAND ${special_test_target})
     endforeach()
+
+    add_executable(blaze_kernel_tests tests/b_kernel_tests.c)
+    target_link_libraries(blaze_kernel_tests PRIVATE MergeSource::Options Blaze::Blaze)
+    add_test(NAME blaze_kernel_tests COMMAND blaze_kernel_tests)
+
+    # The same tests against the portable code, which a processor with AVX2 would otherwise never run.
+    add_executable(blaze_kernel_portable_tests tests/b_kernel_tests.c src/b_kernel.c src/b_kernel_platform_x86.c)
+    target_include_directories(blaze_kernel_portable_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(blaze_kernel_portable_tests PRIVATE MergeSource::Options Nexus::Nexus)
+    target_compile_definitions(blaze_kernel_portable_tests PRIVATE BLAZE_KERNEL_PORTABLE_ONLY=1)
+    if(UNIX)
+        target_link_libraries(blaze_kernel_portable_tests PRIVATE m)
+    endif()
+    add_test(NAME blaze_kernel_portable_tests COMMAND blaze_kernel_portable_tests)
 
     add_executable(blaze_projection_tests tests/b_projection_tests.c)
     target_link_libraries(blaze_projection_tests PRIVATE MergeSource::Options Blaze::Blaze)
@@ -170,6 +187,9 @@ endif()
 
 add_executable(blaze_math_benchmark EXCLUDE_FROM_ALL benchmarks/b_math_benchmark.c)
 target_link_libraries(blaze_math_benchmark PRIVATE MergeSource::Options Blaze::Blaze)
+
+add_executable(blaze_kernel_benchmark EXCLUDE_FROM_ALL benchmarks/b_kernel_benchmark.c)
+target_link_libraries(blaze_kernel_benchmark PRIVATE MergeSource::Options Blaze::Blaze)
 
 # Optional domains. The core never depends on them; link only what is used.
 add_subdirectory(extensions/color)

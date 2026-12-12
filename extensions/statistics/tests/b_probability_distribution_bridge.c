@@ -1,6 +1,8 @@
 #include <nexus.h>
 
-#include "../blaze.h"
+#include <blaze.h>
+
+#include "../blaze_statistics.h"
 
 extern int32 blaze_probability_reference_samples(const BProbabilityDistributionDescriptor *descriptor, uint64 seed, uint32 count, real64 *out,
                                                  uint32 *out_written);

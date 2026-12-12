@@ -1,6 +1,8 @@
 #include <nexus.h>
 
-#include "../blaze.h"
+#include <blaze.h>
+
+#include "../blaze_noise.h"
 
 /* -------------------------------------------------------------------------- */
 /* SHARED                                                                     */

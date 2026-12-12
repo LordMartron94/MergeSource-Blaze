@@ -1,6 +1,8 @@
 #include <nexus.h>
 
-#include "../blaze.h"
+#include <blaze.h>
+
+#include "../blaze_noise.h"
 
 typedef real64 BNoiseTestSampleFunction(const BNoiseGenerator *generator, real64 x, real64 y, real64 z);
 

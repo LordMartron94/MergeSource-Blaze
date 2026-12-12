@@ -1,6 +1,8 @@
 #include <nexus.h>
 
-#include "../blaze.h"
+#include <blaze.h>
+
+#include "../blaze_noise.h"
 
 static boolean b_noise_nd_test_error_contains(const NexusError *error, NexusErrorCode code) {
   while (error != NULL) {

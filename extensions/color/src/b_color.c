@@ -1,5 +1,7 @@
 #include <nexus.h>
-#include "../blaze.h"
+#include <blaze.h>
+
+#include "../blaze_color.h"
 
 /* Standards and reference vectors: W3C WCAG 2.2 relative luminance; Myndex APCA 0.0.98G-4g;
    Sharma, Wu and Dalal (2005), https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/ . */

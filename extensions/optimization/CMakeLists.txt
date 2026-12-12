@@ -1,0 +1,19 @@
+file(GLOB_RECURSE blaze_optimization_sources CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
+)
+
+add_library(blaze_optimization SHARED ${blaze_optimization_sources})
+add_library(Blaze::Optimization ALIAS blaze_optimization)
+
+target_include_directories(blaze_optimization PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_link_libraries(blaze_optimization
+    PRIVATE MergeSource::Options
+    PUBLIC Nexus::Nexus Blaze::Blaze
+)
+
+if(BUILD_TESTING)
+    add_executable(blaze_optimization_tests tests/b_optimization_tests.c)
+    target_link_libraries(blaze_optimization_tests PRIVATE MergeSource::Options Blaze::Optimization)
+    add_test(NAME blaze_optimization_tests COMMAND blaze_optimization_tests)
+    set_tests_properties(blaze_optimization_tests PROPERTIES TIMEOUT 30)
+endif()

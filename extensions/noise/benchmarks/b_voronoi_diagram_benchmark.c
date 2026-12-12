@@ -1,6 +1,8 @@
 #include <nexus.h>
 
-#include "../blaze.h"
+#include <blaze.h>
+
+#include "../blaze_noise.h"
 
 /* Independent, exhaustive baseline with exactly the same sites, ties and output. */
 static void b_noise_diagram_reference(const BVector2i32 *sites, uint32 site_count, uint32 width, uint32 height, uint32 *output) {

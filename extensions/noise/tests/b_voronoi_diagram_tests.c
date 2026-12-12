@@ -1,6 +1,8 @@
 #include <nexus.h>
 
-#include "../blaze.h"
+#include <blaze.h>
+
+#include "../blaze_noise.h"
 
 static void b_noise_diagram_check(const BVector2i32 *sites, uint32 site_count, uint32 width, uint32 height) {
   uint32      output[1025];

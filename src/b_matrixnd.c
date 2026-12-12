@@ -1,15 +1,13 @@
 #include <nexus.h>
 
 #include "../blaze.h"
-#include "./b_internal.h"
 
-/*
-Summary: validate a strided span without overflowing any size or address arithmetic.
-*/
-boolean b_matrixnd_layout_validate(const void *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, size_t scalar_size,
-                                   size_t *out_span) {
+boolean blaze_matrixnd_layout_validate(const void *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, size_t scalar_size,
+                                       size_t *out_span) {
   size_t count;
   size_t address;
+
+  NEXUS_PROGRAM_PRECONDITION(out_span != NULL && scalar_size != 0, "%s", "span output and scalar size are required");
 
   if (elements == NULL || rows == 0 || columns == 0 || row_stride < columns || capacity < columns || capacity > (size_t)-1 / scalar_size) {
     return FALSE;
@@ -26,29 +24,12 @@ boolean b_matrixnd_layout_validate(const void *elements, uint32 rows, uint32 col
   return *out_span <= (size_t)-1 - address;
 }
 
-/*
-Summary: compare native address spans without adding a potentially wrapping end.
-*/
-boolean b_matrixnd_ranges_overlap(const void *first, size_t first_bytes, const void *second, size_t second_bytes) {
-  size_t first_address;
-  size_t second_address;
-
-  if (first_bytes == 0 || second_bytes == 0) {
-    return FALSE;
-  }
-
-  first_address  = (size_t)first;
-  second_address = (size_t)second;
-
-  return first_address <= second_address ? second_address - first_address < first_bytes : first_address - second_address < second_bytes;
-}
-
 static BMathStatus b_matrixnd_input_validatef32(const real32 *elements, uint32 rows, uint32 columns, size_t stride, size_t capacity,
                                                 size_t *out_span) {
   uint32 row;
   uint32 column;
 
-  if (!b_matrixnd_layout_validate(elements, rows, columns, stride, capacity, NEXUS_SIZEOF(real32), out_span)) {
+  if (!blaze_matrixnd_layout_validate(elements, rows, columns, stride, capacity, NEXUS_SIZEOF(real32), out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -151,7 +132,7 @@ BMathStatus blaze_matrixnd_triangular_solvef32(const BMatrixNdConstf32 *factor, 
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrixnd_ranges_overlap(factor->elements, factor_span, right->elements, right_span)) {
+  if (nexus_memory_ranges_overlap(factor->elements, factor_span, right->elements, right_span)) {
     return BMS_OVERLAP;
   }
 
@@ -217,11 +198,11 @@ BMathStatus blaze_matrixnd_lu_factorf32(BMatrixNdf32 *matrix, uint32 *pivots, si
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(pivots, 1U, count, count, pivot_capacity, NEXUS_SIZEOF(uint32), &pivot_span)) {
+  if (!blaze_matrixnd_layout_validate(pivots, 1U, count, count, pivot_capacity, NEXUS_SIZEOF(uint32), &pivot_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrixnd_ranges_overlap(matrix->elements, matrix_span, pivots, pivot_span)) {
+  if (nexus_memory_ranges_overlap(matrix->elements, matrix_span, pivots, pivot_span)) {
     return BMS_OVERLAP;
   }
 
@@ -303,12 +284,12 @@ BMathStatus blaze_matrixnd_lu_solvef32(const BMatrixNdConstf32 *factor, const ui
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(pivots, 1U, dimension, dimension, pivot_capacity, NEXUS_SIZEOF(uint32), &pivot_span)) {
+  if (!blaze_matrixnd_layout_validate(pivots, 1U, dimension, dimension, pivot_capacity, NEXUS_SIZEOF(uint32), &pivot_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrixnd_ranges_overlap(factor->elements, factor_span, right->elements, right_span) ||
-      b_matrixnd_ranges_overlap(pivots, pivot_span, right->elements, right_span)) {
+  if (nexus_memory_ranges_overlap(factor->elements, factor_span, right->elements, right_span) ||
+      nexus_memory_ranges_overlap(pivots, pivot_span, right->elements, right_span)) {
     return BMS_OVERLAP;
   }
 
@@ -527,17 +508,18 @@ BMathStatus blaze_matrixnd_qr_factorf32(BMatrixNdf32 *matrix, real32 *tau, size_
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(tau, 1U, count, count, tau_capacity, NEXUS_SIZEOF(real32), &tau_span) ||
-      !b_matrixnd_layout_validate(permutation, 1U, matrix->columns, matrix->columns, permutation_capacity, NEXUS_SIZEOF(uint32), &permutation_span)) {
+  if (!blaze_matrixnd_layout_validate(tau, 1U, count, count, tau_capacity, NEXUS_SIZEOF(real32), &tau_span) ||
+      !blaze_matrixnd_layout_validate(permutation, 1U, matrix->columns, matrix->columns, permutation_capacity, NEXUS_SIZEOF(uint32),
+                                      &permutation_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrixnd_ranges_overlap(matrix->elements, matrix_span, tau, tau_span) ||
-      b_matrixnd_ranges_overlap(matrix->elements, matrix_span, permutation, permutation_span) ||
-      b_matrixnd_ranges_overlap(tau, tau_span, permutation, permutation_span) ||
-      b_matrixnd_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), matrix->elements, matrix_span) ||
-      b_matrixnd_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), tau, tau_span) ||
-      b_matrixnd_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), permutation, permutation_span)) {
+  if (nexus_memory_ranges_overlap(matrix->elements, matrix_span, tau, tau_span) ||
+      nexus_memory_ranges_overlap(matrix->elements, matrix_span, permutation, permutation_span) ||
+      nexus_memory_ranges_overlap(tau, tau_span, permutation, permutation_span) ||
+      nexus_memory_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), matrix->elements, matrix_span) ||
+      nexus_memory_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), tau, tau_span) ||
+      nexus_memory_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), permutation, permutation_span)) {
     return BMS_OVERLAP;
   }
 
@@ -657,12 +639,12 @@ BMathStatus blaze_matrixnd_qr_applyf32(const BMatrixNdConstf32 *factor, const re
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(tau, 1U, count, count, tau_capacity, NEXUS_SIZEOF(real32), &tau_span)) {
+  if (!blaze_matrixnd_layout_validate(tau, 1U, count, count, tau_capacity, NEXUS_SIZEOF(real32), &tau_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrixnd_ranges_overlap(factor->elements, factor_span, right->elements, right_span) ||
-      b_matrixnd_ranges_overlap(tau, tau_span, right->elements, right_span)) {
+  if (nexus_memory_ranges_overlap(factor->elements, factor_span, right->elements, right_span) ||
+      nexus_memory_ranges_overlap(tau, tau_span, right->elements, right_span)) {
     return BMS_OVERLAP;
   }
 
@@ -723,7 +705,7 @@ BMathStatus blaze_matrixnd_qr_solvef32(const BMatrixNdConstf32 *factor, const re
     return status;
   }
 
-  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, NEXUS_SIZEOF(real32), &out_span)) {
+  if (!blaze_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, NEXUS_SIZEOF(real32), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -735,8 +717,9 @@ BMathStatus blaze_matrixnd_qr_solvef32(const BMatrixNdConstf32 *factor, const re
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(tau, 1U, factor->columns, factor->columns, tau_capacity, NEXUS_SIZEOF(real32), &tau_span) ||
-      !b_matrixnd_layout_validate(permutation, 1U, factor->columns, factor->columns, permutation_capacity, NEXUS_SIZEOF(uint32), &permutation_span)) {
+  if (!blaze_matrixnd_layout_validate(tau, 1U, factor->columns, factor->columns, tau_capacity, NEXUS_SIZEOF(real32), &tau_span) ||
+      !blaze_matrixnd_layout_validate(permutation, 1U, factor->columns, factor->columns, permutation_capacity, NEXUS_SIZEOF(uint32),
+                                      &permutation_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -751,20 +734,20 @@ BMathStatus blaze_matrixnd_qr_solvef32(const BMatrixNdConstf32 *factor, const re
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(workspace, 1U, 1U, 1U, workspace_count, NEXUS_SIZEOF(real32), &workspace_span)) {
+  if (!blaze_matrixnd_layout_validate(workspace, 1U, 1U, 1U, workspace_count, NEXUS_SIZEOF(real32), &workspace_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
   workspace_span = required * NEXUS_SIZEOF(real32);
 
-  if (workspace_span > (size_t)-1 - (size_t)workspace || b_matrixnd_ranges_overlap(workspace, workspace_span, factor->elements, factor_span) ||
-      b_matrixnd_ranges_overlap(workspace, workspace_span, right->elements, right_span) ||
-      b_matrixnd_ranges_overlap(workspace, workspace_span, out->elements, out_span) ||
-      b_matrixnd_ranges_overlap(workspace, workspace_span, tau, tau_span) ||
-      b_matrixnd_ranges_overlap(workspace, workspace_span, permutation, permutation_span) ||
-      b_matrixnd_ranges_overlap(out->elements, out_span, factor->elements, factor_span) ||
-      b_matrixnd_ranges_overlap(out->elements, out_span, tau, tau_span) ||
-      b_matrixnd_ranges_overlap(out->elements, out_span, permutation, permutation_span)) {
+  if (workspace_span > (size_t)-1 - (size_t)workspace || nexus_memory_ranges_overlap(workspace, workspace_span, factor->elements, factor_span) ||
+      nexus_memory_ranges_overlap(workspace, workspace_span, right->elements, right_span) ||
+      nexus_memory_ranges_overlap(workspace, workspace_span, out->elements, out_span) ||
+      nexus_memory_ranges_overlap(workspace, workspace_span, tau, tau_span) ||
+      nexus_memory_ranges_overlap(workspace, workspace_span, permutation, permutation_span) ||
+      nexus_memory_ranges_overlap(out->elements, out_span, factor->elements, factor_span) ||
+      nexus_memory_ranges_overlap(out->elements, out_span, tau, tau_span) ||
+      nexus_memory_ranges_overlap(out->elements, out_span, permutation, permutation_span)) {
     return BMS_OVERLAP;
   }
 
@@ -828,7 +811,7 @@ static BMathStatus b_matrixnd_input_validatef64(const real64 *elements, uint32 r
   uint32 row;
   uint32 column;
 
-  if (!b_matrixnd_layout_validate(elements, rows, columns, stride, capacity, NEXUS_SIZEOF(real64), out_span)) {
+  if (!blaze_matrixnd_layout_validate(elements, rows, columns, stride, capacity, NEXUS_SIZEOF(real64), out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -931,7 +914,7 @@ BMathStatus blaze_matrixnd_triangular_solvef64(const BMatrixNdConstf64 *factor, 
     return BMS_SHAPE_MISMATCH;
   }
 
-  if (b_matrixnd_ranges_overlap(factor->elements, factor_span, right->elements, right_span)) {
+  if (nexus_memory_ranges_overlap(factor->elements, factor_span, right->elements, right_span)) {
     return BMS_OVERLAP;
   }
 
@@ -997,11 +980,11 @@ BMathStatus blaze_matrixnd_lu_factorf64(BMatrixNdf64 *matrix, uint32 *pivots, si
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(pivots, 1U, count, count, pivot_capacity, NEXUS_SIZEOF(uint32), &pivot_span)) {
+  if (!blaze_matrixnd_layout_validate(pivots, 1U, count, count, pivot_capacity, NEXUS_SIZEOF(uint32), &pivot_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrixnd_ranges_overlap(matrix->elements, matrix_span, pivots, pivot_span)) {
+  if (nexus_memory_ranges_overlap(matrix->elements, matrix_span, pivots, pivot_span)) {
     return BMS_OVERLAP;
   }
 
@@ -1083,12 +1066,12 @@ BMathStatus blaze_matrixnd_lu_solvef64(const BMatrixNdConstf64 *factor, const ui
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(pivots, 1U, dimension, dimension, pivot_capacity, NEXUS_SIZEOF(uint32), &pivot_span)) {
+  if (!blaze_matrixnd_layout_validate(pivots, 1U, dimension, dimension, pivot_capacity, NEXUS_SIZEOF(uint32), &pivot_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrixnd_ranges_overlap(factor->elements, factor_span, right->elements, right_span) ||
-      b_matrixnd_ranges_overlap(pivots, pivot_span, right->elements, right_span)) {
+  if (nexus_memory_ranges_overlap(factor->elements, factor_span, right->elements, right_span) ||
+      nexus_memory_ranges_overlap(pivots, pivot_span, right->elements, right_span)) {
     return BMS_OVERLAP;
   }
 
@@ -1307,17 +1290,18 @@ BMathStatus blaze_matrixnd_qr_factorf64(BMatrixNdf64 *matrix, real64 *tau, size_
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(tau, 1U, count, count, tau_capacity, NEXUS_SIZEOF(real64), &tau_span) ||
-      !b_matrixnd_layout_validate(permutation, 1U, matrix->columns, matrix->columns, permutation_capacity, NEXUS_SIZEOF(uint32), &permutation_span)) {
+  if (!blaze_matrixnd_layout_validate(tau, 1U, count, count, tau_capacity, NEXUS_SIZEOF(real64), &tau_span) ||
+      !blaze_matrixnd_layout_validate(permutation, 1U, matrix->columns, matrix->columns, permutation_capacity, NEXUS_SIZEOF(uint32),
+                                      &permutation_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrixnd_ranges_overlap(matrix->elements, matrix_span, tau, tau_span) ||
-      b_matrixnd_ranges_overlap(matrix->elements, matrix_span, permutation, permutation_span) ||
-      b_matrixnd_ranges_overlap(tau, tau_span, permutation, permutation_span) ||
-      b_matrixnd_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), matrix->elements, matrix_span) ||
-      b_matrixnd_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), tau, tau_span) ||
-      b_matrixnd_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), permutation, permutation_span)) {
+  if (nexus_memory_ranges_overlap(matrix->elements, matrix_span, tau, tau_span) ||
+      nexus_memory_ranges_overlap(matrix->elements, matrix_span, permutation, permutation_span) ||
+      nexus_memory_ranges_overlap(tau, tau_span, permutation, permutation_span) ||
+      nexus_memory_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), matrix->elements, matrix_span) ||
+      nexus_memory_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), tau, tau_span) ||
+      nexus_memory_ranges_overlap(out_rank, NEXUS_SIZEOF(*out_rank), permutation, permutation_span)) {
     return BMS_OVERLAP;
   }
 
@@ -1437,12 +1421,12 @@ BMathStatus blaze_matrixnd_qr_applyf64(const BMatrixNdConstf64 *factor, const re
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(tau, 1U, count, count, tau_capacity, NEXUS_SIZEOF(real64), &tau_span)) {
+  if (!blaze_matrixnd_layout_validate(tau, 1U, count, count, tau_capacity, NEXUS_SIZEOF(real64), &tau_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
-  if (b_matrixnd_ranges_overlap(factor->elements, factor_span, right->elements, right_span) ||
-      b_matrixnd_ranges_overlap(tau, tau_span, right->elements, right_span)) {
+  if (nexus_memory_ranges_overlap(factor->elements, factor_span, right->elements, right_span) ||
+      nexus_memory_ranges_overlap(tau, tau_span, right->elements, right_span)) {
     return BMS_OVERLAP;
   }
 
@@ -1503,7 +1487,7 @@ BMathStatus blaze_matrixnd_qr_solvef64(const BMatrixNdConstf64 *factor, const re
     return status;
   }
 
-  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, NEXUS_SIZEOF(real64), &out_span)) {
+  if (!blaze_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, NEXUS_SIZEOF(real64), &out_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1515,8 +1499,9 @@ BMathStatus blaze_matrixnd_qr_solvef64(const BMatrixNdConstf64 *factor, const re
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(tau, 1U, factor->columns, factor->columns, tau_capacity, NEXUS_SIZEOF(real64), &tau_span) ||
-      !b_matrixnd_layout_validate(permutation, 1U, factor->columns, factor->columns, permutation_capacity, NEXUS_SIZEOF(uint32), &permutation_span)) {
+  if (!blaze_matrixnd_layout_validate(tau, 1U, factor->columns, factor->columns, tau_capacity, NEXUS_SIZEOF(real64), &tau_span) ||
+      !blaze_matrixnd_layout_validate(permutation, 1U, factor->columns, factor->columns, permutation_capacity, NEXUS_SIZEOF(uint32),
+                                      &permutation_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
@@ -1531,20 +1516,20 @@ BMathStatus blaze_matrixnd_qr_solvef64(const BMatrixNdConstf64 *factor, const re
     return BMS_WORKSPACE_TOO_SMALL;
   }
 
-  if (!b_matrixnd_layout_validate(workspace, 1U, 1U, 1U, workspace_count, NEXUS_SIZEOF(real64), &workspace_span)) {
+  if (!blaze_matrixnd_layout_validate(workspace, 1U, 1U, 1U, workspace_count, NEXUS_SIZEOF(real64), &workspace_span)) {
     return BMS_INVALID_ARGUMENT;
   }
 
   workspace_span = required * NEXUS_SIZEOF(real64);
 
-  if (workspace_span > (size_t)-1 - (size_t)workspace || b_matrixnd_ranges_overlap(workspace, workspace_span, factor->elements, factor_span) ||
-      b_matrixnd_ranges_overlap(workspace, workspace_span, right->elements, right_span) ||
-      b_matrixnd_ranges_overlap(workspace, workspace_span, out->elements, out_span) ||
-      b_matrixnd_ranges_overlap(workspace, workspace_span, tau, tau_span) ||
-      b_matrixnd_ranges_overlap(workspace, workspace_span, permutation, permutation_span) ||
-      b_matrixnd_ranges_overlap(out->elements, out_span, factor->elements, factor_span) ||
-      b_matrixnd_ranges_overlap(out->elements, out_span, tau, tau_span) ||
-      b_matrixnd_ranges_overlap(out->elements, out_span, permutation, permutation_span)) {
+  if (workspace_span > (size_t)-1 - (size_t)workspace || nexus_memory_ranges_overlap(workspace, workspace_span, factor->elements, factor_span) ||
+      nexus_memory_ranges_overlap(workspace, workspace_span, right->elements, right_span) ||
+      nexus_memory_ranges_overlap(workspace, workspace_span, out->elements, out_span) ||
+      nexus_memory_ranges_overlap(workspace, workspace_span, tau, tau_span) ||
+      nexus_memory_ranges_overlap(workspace, workspace_span, permutation, permutation_span) ||
+      nexus_memory_ranges_overlap(out->elements, out_span, factor->elements, factor_span) ||
+      nexus_memory_ranges_overlap(out->elements, out_span, tau, tau_span) ||
+      nexus_memory_ranges_overlap(out->elements, out_span, permutation, permutation_span)) {
     return BMS_OVERLAP;
   }
 
@@ -1604,14 +1589,6 @@ BMathStatus blaze_matrixnd_qr_solvef64(const BMatrixNdConstf64 *factor, const re
 }
 
 /* Validate an ordinary typed array using native byte/address limits. */
-boolean b_matrixnd_array_span_validate(const void *elements, size_t count, size_t scalar_size, size_t *out_span) {
-  if ((elements == NULL && count != 0) || count > (size_t)-1 / scalar_size) {
-    return FALSE;
-  }
-  *out_span = count * scalar_size;
-  return *out_span <= (size_t)-1 - (size_t)elements;
-}
-
 BMathStatus blaze_matrixnd_eigen_symmetric_workspace_count_get(uint32 dimension, size_t *out_count) {
   size_t square;
   NEXUS_PROGRAM_PRECONDITION(out_count != NULL, "%s", "workspace count output must not be NULL");
@@ -1779,20 +1756,20 @@ BMathStatus blaze_matrixnd_eigen_symmetricf32(const BMatrixNdConstf32 *matrix, r
   if (workspace_count < needed || eigenvalue_capacity < dimension) {
     return BMS_WORKSPACE_TOO_SMALL;
   }
-  if (!b_matrixnd_layout_validate(eigenvectors->elements, dimension, dimension, eigenvectors->row_stride, eigenvectors->capacity,
-                                  NEXUS_SIZEOF(real32), &vector_span) ||
-      !b_matrixnd_array_span_validate(eigenvalues, dimension, NEXUS_SIZEOF(real32), &value_span) ||
-      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real32), &work_span)) {
+  if (!blaze_matrixnd_layout_validate(eigenvectors->elements, dimension, dimension, eigenvectors->row_stride, eigenvectors->capacity,
+                                      NEXUS_SIZEOF(real32), &vector_span) ||
+      !nexus_memory_span_validate(eigenvalues, dimension, NEXUS_SIZEOF(real32), &value_span) ||
+      !nexus_memory_span_validate(workspace, needed, NEXUS_SIZEOF(real32), &work_span)) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, eigenvectors->elements, vector_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, eigenvalues, value_span) ||
-      b_matrixnd_ranges_overlap(eigenvalues, value_span, eigenvectors->elements, vector_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvalues, value_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvectors->elements, vector_span)) {
+  if (nexus_memory_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, eigenvectors->elements, vector_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, eigenvalues, value_span) ||
+      nexus_memory_ranges_overlap(eigenvalues, value_span, eigenvectors->elements, vector_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvalues, value_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvectors->elements, vector_span)) {
     return BMS_OVERLAP;
   }
   scale = 0;
@@ -1966,26 +1943,26 @@ BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolera
   if (workspace_count < needed || singular_capacity < columns) {
     return BMS_WORKSPACE_TOO_SMALL;
   }
-  if (!b_matrixnd_layout_validate(left_vectors->elements, left_vectors->rows, columns, left_vectors->row_stride, left_vectors->capacity,
-                                  NEXUS_SIZEOF(real32), &left_span) ||
-      !b_matrixnd_layout_validate(right_transpose->elements, columns, right_transpose->columns, right_transpose->row_stride,
-                                  right_transpose->capacity, NEXUS_SIZEOF(real32), &right_span) ||
-      !b_matrixnd_array_span_validate(singular_values, columns, NEXUS_SIZEOF(real32), &value_span) ||
-      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real32), &work_span)) {
+  if (!blaze_matrixnd_layout_validate(left_vectors->elements, left_vectors->rows, columns, left_vectors->row_stride, left_vectors->capacity,
+                                      NEXUS_SIZEOF(real32), &left_span) ||
+      !blaze_matrixnd_layout_validate(right_transpose->elements, columns, right_transpose->columns, right_transpose->row_stride,
+                                      right_transpose->capacity, NEXUS_SIZEOF(real32), &right_span) ||
+      !nexus_memory_span_validate(singular_values, columns, NEXUS_SIZEOF(real32), &value_span) ||
+      !nexus_memory_span_validate(workspace, needed, NEXUS_SIZEOF(real32), &work_span)) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, left_vectors->elements, left_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, singular_values, value_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, right_transpose->elements, right_span) ||
-      b_matrixnd_ranges_overlap(left_vectors->elements, left_span, singular_values, value_span) ||
-      b_matrixnd_ranges_overlap(right_transpose->elements, right_span, singular_values, value_span) ||
-      b_matrixnd_ranges_overlap(left_vectors->elements, left_span, right_transpose->elements, right_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), left_vectors->elements, left_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), right_transpose->elements, right_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), singular_values, value_span)) {
+  if (nexus_memory_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, left_vectors->elements, left_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, singular_values, value_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, right_transpose->elements, right_span) ||
+      nexus_memory_ranges_overlap(left_vectors->elements, left_span, singular_values, value_span) ||
+      nexus_memory_ranges_overlap(right_transpose->elements, right_span, singular_values, value_span) ||
+      nexus_memory_ranges_overlap(left_vectors->elements, left_span, right_transpose->elements, right_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), left_vectors->elements, left_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), right_transpose->elements, right_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), singular_values, value_span)) {
     return BMS_OVERLAP;
   }
   working = workspace;
@@ -2185,15 +2162,15 @@ BMathStatus blaze_matrixnd_pseudoinversef32(const BMatrixNdConstf32 *matrix, rea
   if (workspace_count < needed) {
     return BMS_WORKSPACE_TOO_SMALL;
   }
-  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, NEXUS_SIZEOF(real32), &output_span) ||
-      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real32), &work_span)) {
+  if (!blaze_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, NEXUS_SIZEOF(real32), &output_span) ||
+      !nexus_memory_span_validate(workspace, needed, NEXUS_SIZEOF(real32), &work_span)) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, out->elements, output_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out->elements, output_span)) {
+  if (nexus_memory_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, out->elements, output_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), out->elements, output_span)) {
     return BMS_OVERLAP;
   }
   singular_capacity          = matrix->rows < matrix->columns ? matrix->rows : matrix->columns;
@@ -2354,20 +2331,20 @@ BMathStatus blaze_matrixnd_eigen_symmetricf64(const BMatrixNdConstf64 *matrix, r
   if (workspace_count < needed || eigenvalue_capacity < dimension) {
     return BMS_WORKSPACE_TOO_SMALL;
   }
-  if (!b_matrixnd_layout_validate(eigenvectors->elements, dimension, dimension, eigenvectors->row_stride, eigenvectors->capacity,
-                                  NEXUS_SIZEOF(real64), &vector_span) ||
-      !b_matrixnd_array_span_validate(eigenvalues, dimension, NEXUS_SIZEOF(real64), &value_span) ||
-      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real64), &work_span)) {
+  if (!blaze_matrixnd_layout_validate(eigenvectors->elements, dimension, dimension, eigenvectors->row_stride, eigenvectors->capacity,
+                                      NEXUS_SIZEOF(real64), &vector_span) ||
+      !nexus_memory_span_validate(eigenvalues, dimension, NEXUS_SIZEOF(real64), &value_span) ||
+      !nexus_memory_span_validate(workspace, needed, NEXUS_SIZEOF(real64), &work_span)) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, eigenvectors->elements, vector_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, eigenvalues, value_span) ||
-      b_matrixnd_ranges_overlap(eigenvalues, value_span, eigenvectors->elements, vector_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvalues, value_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvectors->elements, vector_span)) {
+  if (nexus_memory_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, eigenvectors->elements, vector_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, eigenvalues, value_span) ||
+      nexus_memory_ranges_overlap(eigenvalues, value_span, eigenvectors->elements, vector_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvalues, value_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), eigenvectors->elements, vector_span)) {
     return BMS_OVERLAP;
   }
   scale = 0;
@@ -2541,26 +2518,26 @@ BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolera
   if (workspace_count < needed || singular_capacity < columns) {
     return BMS_WORKSPACE_TOO_SMALL;
   }
-  if (!b_matrixnd_layout_validate(left_vectors->elements, left_vectors->rows, columns, left_vectors->row_stride, left_vectors->capacity,
-                                  NEXUS_SIZEOF(real64), &left_span) ||
-      !b_matrixnd_layout_validate(right_transpose->elements, columns, right_transpose->columns, right_transpose->row_stride,
-                                  right_transpose->capacity, NEXUS_SIZEOF(real64), &right_span) ||
-      !b_matrixnd_array_span_validate(singular_values, columns, NEXUS_SIZEOF(real64), &value_span) ||
-      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real64), &work_span)) {
+  if (!blaze_matrixnd_layout_validate(left_vectors->elements, left_vectors->rows, columns, left_vectors->row_stride, left_vectors->capacity,
+                                      NEXUS_SIZEOF(real64), &left_span) ||
+      !blaze_matrixnd_layout_validate(right_transpose->elements, columns, right_transpose->columns, right_transpose->row_stride,
+                                      right_transpose->capacity, NEXUS_SIZEOF(real64), &right_span) ||
+      !nexus_memory_span_validate(singular_values, columns, NEXUS_SIZEOF(real64), &value_span) ||
+      !nexus_memory_span_validate(workspace, needed, NEXUS_SIZEOF(real64), &work_span)) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, left_vectors->elements, left_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, singular_values, value_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, right_transpose->elements, right_span) ||
-      b_matrixnd_ranges_overlap(left_vectors->elements, left_span, singular_values, value_span) ||
-      b_matrixnd_ranges_overlap(right_transpose->elements, right_span, singular_values, value_span) ||
-      b_matrixnd_ranges_overlap(left_vectors->elements, left_span, right_transpose->elements, right_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), left_vectors->elements, left_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), right_transpose->elements, right_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), singular_values, value_span)) {
+  if (nexus_memory_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, left_vectors->elements, left_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, singular_values, value_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, right_transpose->elements, right_span) ||
+      nexus_memory_ranges_overlap(left_vectors->elements, left_span, singular_values, value_span) ||
+      nexus_memory_ranges_overlap(right_transpose->elements, right_span, singular_values, value_span) ||
+      nexus_memory_ranges_overlap(left_vectors->elements, left_span, right_transpose->elements, right_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), left_vectors->elements, left_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), right_transpose->elements, right_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), singular_values, value_span)) {
     return BMS_OVERLAP;
   }
   working = workspace;
@@ -2760,15 +2737,15 @@ BMathStatus blaze_matrixnd_pseudoinversef64(const BMatrixNdConstf64 *matrix, rea
   if (workspace_count < needed) {
     return BMS_WORKSPACE_TOO_SMALL;
   }
-  if (!b_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, NEXUS_SIZEOF(real64), &output_span) ||
-      !b_matrixnd_array_span_validate(workspace, needed, NEXUS_SIZEOF(real64), &work_span)) {
+  if (!blaze_matrixnd_layout_validate(out->elements, out->rows, out->columns, out->row_stride, out->capacity, NEXUS_SIZEOF(real64), &output_span) ||
+      !nexus_memory_span_validate(workspace, needed, NEXUS_SIZEOF(real64), &work_span)) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(workspace, work_span, out->elements, output_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out->elements, output_span)) {
+  if (nexus_memory_ranges_overlap(workspace, work_span, matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(workspace, work_span, out->elements, output_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), matrix->elements, input_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), workspace, work_span) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), out->elements, output_span)) {
     return BMS_OVERLAP;
   }
   singular_capacity          = matrix->rows < matrix->columns ? matrix->rows : matrix->columns;

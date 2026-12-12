@@ -8,8 +8,24 @@ SAT, SMT, and a Z3-like reasoning engine belong in a separate library.
 
 This guide lists implemented algorithm families and explains when to choose them.
 Exact signatures, scalar variants, ownership, and error contracts live in
-[blaze.h](blaze.h). Each new implementation batch updates this guide and its
+[blaze.h](blaze.h) and the extension headers below. Each new implementation batch updates this guide and its
 validation references. Planned work is listed separately at the end.
+
+## Core and extensions
+
+The core holds general mathematics and depends only on Nexus. Each domain is an
+extension with its own header and target; link only what you use. The core never
+depends on an extension.
+See [adr/0011](adr/0011-core-with-optional-domain-extensions.md).
+
+| Target | Header | Holds |
+|---|---|---|
+| `Blaze::Blaze` | `blaze.h` | Numerics, vectors, matrices, factorizations, spectral and sparse algebra, calculus, polynomials, geometry, sampling, special functions |
+| `Blaze::Color` | `extensions/color/blaze_color.h` | Colour spaces, conversion and difference |
+| `Blaze::Noise` | `extensions/noise/blaze_noise.h` | Noise fields and their composition |
+| `Blaze::Statistics` | `extensions/statistics/blaze_statistics.h` | Descriptive statistics, probability distributions, sample budgets |
+| `Blaze::Processes` | `extensions/processes/blaze_processes.h` | Markov models and symbol sequence models |
+| `Blaze::Optimization` | `extensions/optimization/blaze_optimization.h` | Gradient and Adam update kernels |
 
 ## Choosing an existing operation
 
@@ -50,8 +66,8 @@ validation references. Planned work is listed separately at the end.
 | Scalar probability distributions | `blaze_probability_distribution_*` | Densities/log likelihoods, complementary CDFs, quantiles, random variates | 18 continuous/count families; cached owned parameters; external RNG; explicit arithmetic and iteration limits |
 | Correlated Gaussian vectors | `blaze_probability_multivariate_normal_*` | Repeated multivariate likelihoods, correlated simulation, Gaussian component kernels | SPD covariance; cached Cholesky; fixed dimension; caller scratch and explicit range failures |
 | Weighted categorical choices | `blaze_probability_categorical_*` | Independently mutable unsigned relative weights; stochastic decisions and mixture-component selection | Positive checked uint64 total; cached real64 cumulative bands; finite RNG resolution |
-| Discrete stochastic trajectories | `blaze_probability_markov_model_*` | Finite first-order, time-homogeneous transition models | Relative unsigned counts; externally supplied RNG; empty rows absorb |
-| Higher-order symbol sequences | `blaze_probability_markov_sequence_*` | Fixed N-symbol contexts, variable-order supported suffixes, and backoff | Explicit training/compilation; fixed terminals stop symbol generation |
+| Discrete stochastic trajectories | `blaze_markov_model_*` | Finite first-order, time-homogeneous transition models | Relative unsigned counts; externally supplied RNG; empty rows absorb |
+| Higher-order symbol sequences | `blaze_markov_sequence_*` | Fixed N-symbol contexts, variable-order supported suffixes, and backoff | Explicit training/compilation; fixed terminals stop symbol generation |
 | Independent-observation sample budgets | `blaze_probability_sample_count_estimate` | Fixed-sample Hoeffding bounds for one bounded mean/frequency | Independence required; does not establish a Markov mixing time |
 | Parameter updates from a gradient you already have | `blaze_optimization_gradient_step`, `blaze_optimization_adam_*` | Caller-driven training loops: plain/stochastic gradient descent and Adam | One step only; no convergence test, schedule or objective evaluation |
 
@@ -232,14 +248,16 @@ give 18,445 independent observations. The operation costs O(1), avoids forming
 an overflowing `2/delta`, and rejects counts outside unsigned range.
 
 Definition: [Duchi's Hoeffding notes](https://cs229.stanford.edu/extra-notes/hoeffding.pdf).
+It belongs to `Blaze::Statistics`; `extensions/statistics/tests/b_probability_sample_tests.c` and
+`statistics_reference.py` check it.
 
-Tests for probability: `b_probability_tests.c`, `b_probability_analysis_tests.c`,
-`b_probability_markov_sequence_tests.c`, and `tests/probability_reference.py`.
+Markov tests live in `extensions/processes/tests/`: `b_markov_tests.c`,
+`b_markov_analysis_tests.c`, `b_markov_sequence_tests.c`, and `markov_reference.py`.
 The C tests include analytical examples, exact RNG boundaries, prefix failures,
 periodic/reducible chains, sparse high orders, and exhaustive direct-count backoff
 checks. The Python suite checks actual Blaze propagation against NumPy matrix
-powers, stationary vectors against LAPACK solves, mixing bounds against computed
-total variation, and Hoeffding counts against Python's mathematical functions.
+powers, stationary vectors against LAPACK solves, and mixing bounds against
+computed total variation.
 
 ## Spectral decompositions
 
@@ -389,8 +407,8 @@ buffer operations borrow caller storage. API design draft:
 Definitions: [Pébay's Sandia moment/merge report](https://www.sandia.gov/research/publications/details/formulas-for-robust-one-pass-parallel-computation-of-covariances-and-arbitr-2008-09-01/),
 [SciPy skewness](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.skew.html),
 [SciPy kurtosis](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kurtosis.html).
-Validation: `b_statistics_tests.c` builds in both configurable precisions;
-`tests/statistics_reference.py` checks actual calls against NumPy/SciPy, analytical
+Validation: `extensions/statistics/tests/b_statistics_tests.c` builds in both configurable precisions;
+`extensions/statistics/tests/statistics_reference.py` checks actual calls against NumPy/SciPy, analytical
 moments, merge partitions, exact count overflow, extrema, quantiles/mode ties,
 covariance/correlation, padded views, extreme endpoints, and failure outputs.
 
@@ -535,8 +553,8 @@ can record the last failed update.
 References: [NIST distribution handbook](https://www.itl.nist.gov/div898/handbook/eda/section3/eda36.htm),
 [DLMF incomplete gamma/beta methods](https://dlmf.nist.gov/8.25), and
 [Marsaglia and Tsang, ACM TOMS 26(3), 363–372 (2000)](https://doi.org/10.1145/358407.358414).
-Validation: `b_probability_distribution_tests.c` builds in both configurable
-precisions; `probability_distribution_reference.py` checks exported densities,
+Validation: `extensions/statistics/tests/b_probability_distribution_tests.c` builds in both configurable
+precisions; `extensions/statistics/tests/probability_distribution_reference.py` checks exported densities,
 complementary CDFs, quantiles, analytical endpoints, transactional failures,
 extreme tails with mpmath, and sampler frequencies/means via the C bridge.
 The deterministic sampler checks cover replay, source exhaustion, bounded
@@ -621,7 +639,7 @@ References: [NIST binomial distribution](https://www.itl.nist.gov/div898/handboo
 and [Hörmann, transformed rejection for Poisson variables](https://statmath.wu.ac.at/papers/92-04-13.wh.abs.html).
 Validation: the two C distribution targets exercise mass/CDF identities,
 noninteger observations, degenerate no-RNG behavior, count-range rejection,
-and untouched failure outputs. `tests/probability_discrete_reference.py`
+and untouched failure outputs. `extensions/statistics/tests/probability_discrete_reference.py`
 compares actual calls with SciPy and high-precision mpmath at CDF jumps and
 large near-mode counts, plus empirical sampler means and frequencies.
 
@@ -658,7 +676,7 @@ relative-weight conversion follows the same contract as
 Validation: both C probability precision targets cover copied ownership,
 unsigned overflow, failed-mutation rollback, upper-index rejection, source
 exhaustion, and deterministic no-RNG support. The independent
-`tests/probability_categorical_reference.py` checks exact snapshots and normalized
+`extensions/statistics/tests/probability_categorical_reference.py` checks exact snapshots and normalized
 probabilities against Python integers/NumPy, zero-weight exclusion, seed replay,
 and fixed-partition empirical frequencies with simultaneous Hoeffding bounds.
 Cases include sparse/512-category tables and totals through UINT64_MAX.
@@ -720,7 +738,7 @@ and [LAPACK Cholesky](https://www.netlib.org/lapack/explore-html/d2/d09/group__p
 Decision: [0009-cached-gaussians-with-caller-update-workspace](adr/0009-cached-gaussians-with-caller-update-workspace.md).
 Validation: the two C probability targets cover analytical density/factor
 identities, copied inputs, failed-update rollback, alias/capacity errors, and
-RNG exhaustion. `tests/probability_multivariate_normal_reference.py` checks
+RNG exhaustion. `extensions/statistics/tests/probability_multivariate_normal_reference.py` checks
 actual factors and likelihoods against NumPy/SciPy, row padding, transactional
 updates, degenerate/indefinite input, diagonal scales from 1e-300 to 1e300,
 seed replay, sample means/covariances, and chi-squared radial frequencies.
@@ -749,8 +767,8 @@ parameters or the gradient.
 
 References: [Kingma and Ba, Adam](https://arxiv.org/abs/1412.6980).
 Decision: [0010-caller-staged-updates-and-root-space-adam](adr/0010-caller-staged-updates-and-root-space-adam.md).
-Validation: `b_optimization_tests.c` covers the analytic steps and rejection
-paths; `tests/optimization_reference.py` compares 500-step trajectories and
+Validation: `extensions/optimization/tests/b_optimization_tests.c` covers the analytic steps and rejection
+paths; `extensions/optimization/tests/optimization_reference.py` compares 500-step trajectories and
 moments with independent NumPy recurrences and scikit-learn's Adam, plus alias,
 capacity, rollback, reset and extreme-gradient cases.
 

@@ -1,7 +1,8 @@
 #include <nexus.h>
 
-#include "../blaze.h"
-#include "./b_internal.h"
+#include <blaze.h>
+
+#include "../blaze_optimization.h"
 
 BMathStatus blaze_optimization_gradient_step(real64 *parameters, const real64 *gradient, uint_large count, real64 learning_rate, real64 *workspace,
                                              uint_large workspace_capacity) {
@@ -18,13 +19,13 @@ BMathStatus blaze_optimization_gradient_step(real64 *parameters, const real64 *g
   if (workspace_capacity < count) {
     return BMS_WORKSPACE_TOO_SMALL;
   }
-  if (!b_matrixnd_array_span_validate(parameters, count, NEXUS_SIZEOF(real64), &parameter_span) ||
-      !b_matrixnd_array_span_validate(gradient, count, NEXUS_SIZEOF(real64), &gradient_span) ||
-      !b_matrixnd_array_span_validate(workspace, count, NEXUS_SIZEOF(real64), &workspace_span)) {
+  if (!nexus_memory_span_validate(parameters, count, NEXUS_SIZEOF(real64), &parameter_span) ||
+      !nexus_memory_span_validate(gradient, count, NEXUS_SIZEOF(real64), &gradient_span) ||
+      !nexus_memory_span_validate(workspace, count, NEXUS_SIZEOF(real64), &workspace_span)) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(workspace, workspace_span, parameters, parameter_span) ||
-      b_matrixnd_ranges_overlap(workspace, workspace_span, gradient, gradient_span)) {
+  if (nexus_memory_ranges_overlap(workspace, workspace_span, parameters, parameter_span) ||
+      nexus_memory_ranges_overlap(workspace, workspace_span, gradient, gradient_span)) {
     return BMS_OVERLAP;
   }
   for (index = 0; index < count; index++) {
@@ -104,11 +105,11 @@ BMathStatus blaze_optimization_adam_moments_get(const BOptimizationAdam *model, 
   if (first_capacity < model->descriptor.dimension || second_capacity < model->descriptor.dimension) {
     return BMS_WORKSPACE_TOO_SMALL;
   }
-  if (!b_matrixnd_array_span_validate(out_first, model->descriptor.dimension, NEXUS_SIZEOF(real64), &first_span) ||
-      !b_matrixnd_array_span_validate(out_second_root, model->descriptor.dimension, NEXUS_SIZEOF(real64), &second_span)) {
+  if (!nexus_memory_span_validate(out_first, model->descriptor.dimension, NEXUS_SIZEOF(real64), &first_span) ||
+      !nexus_memory_span_validate(out_second_root, model->descriptor.dimension, NEXUS_SIZEOF(real64), &second_span)) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(out_first, first_span, out_second_root, second_span)) {
+  if (nexus_memory_ranges_overlap(out_first, first_span, out_second_root, second_span)) {
     return BMS_OVERLAP;
   }
   nexus_memory_bytes_copy(model->moments, out_first, first_span);
@@ -150,13 +151,13 @@ BMathStatus blaze_optimization_adam_step(BOptimizationAdam *model, real64 *param
   if (parameter_capacity < dimension || gradient_capacity < dimension || workspace_capacity < model->descriptor.workspace_count) {
     return BMS_WORKSPACE_TOO_SMALL;
   }
-  if (!b_matrixnd_array_span_validate(parameters, dimension, NEXUS_SIZEOF(real64), &parameter_span) ||
-      !b_matrixnd_array_span_validate(gradient, dimension, NEXUS_SIZEOF(real64), &gradient_span) ||
-      !b_matrixnd_array_span_validate(workspace, model->descriptor.workspace_count, NEXUS_SIZEOF(real64), &workspace_span)) {
+  if (!nexus_memory_span_validate(parameters, dimension, NEXUS_SIZEOF(real64), &parameter_span) ||
+      !nexus_memory_span_validate(gradient, dimension, NEXUS_SIZEOF(real64), &gradient_span) ||
+      !nexus_memory_span_validate(workspace, model->descriptor.workspace_count, NEXUS_SIZEOF(real64), &workspace_span)) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(workspace, workspace_span, parameters, parameter_span) ||
-      b_matrixnd_ranges_overlap(workspace, workspace_span, gradient, gradient_span)) {
+  if (nexus_memory_ranges_overlap(workspace, workspace_span, parameters, parameter_span) ||
+      nexus_memory_ranges_overlap(workspace, workspace_span, gradient, gradient_span)) {
     return BMS_OVERLAP;
   }
   if (model->descriptor.steps == UINT64_MAX_VAL) {

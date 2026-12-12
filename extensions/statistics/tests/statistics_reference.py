@@ -2,6 +2,7 @@
 """Check real Blaze descriptive/streaming statistics against NumPy and SciPy."""
 import argparse
 import ctypes as ct
+import math
 from pathlib import Path
 import numpy as np
 from scipy import stats
@@ -172,6 +173,12 @@ def main():
         data=np.array([-maximum,maximum],dtype=dtype);work=np.empty(2,dtype=np.float64);out=ct.c_double(-77)
         assert median(data.ctypes.data_as(scalars),2,ct.byref(out),ptr(work),2)==0 and out.value==0
         checks+=1
+    estimate=lib.blaze_probability_sample_count_estimate;estimate.restype=ct.c_void_p
+    estimate.argtypes=(ct.c_double,ct.c_double,ct.POINTER(ct.c_uint64))
+    for epsilon in (1.0,0.1,0.01,0.005):
+        for delta in (0.5,0.05,0.01,1e-12):
+            samples=ct.c_uint64();estimate(epsilon,delta,ct.byref(samples))
+            assert samples.value==math.ceil(math.log(2.0/delta)/(2*epsilon*epsilon));checks+=1
     print(f'Statistics differential/property checks passed: {checks}; NumPy {np.__version__}')
 
 

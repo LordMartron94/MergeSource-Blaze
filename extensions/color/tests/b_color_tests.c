@@ -1,5 +1,7 @@
 #include <nexus.h>
-#include "../blaze.h"
+#include <blaze.h>
+
+#include "../blaze_color.h"
 
 /* Sharma, Wu and Dalal's full 34-pair supplementary dataset, including hue wrap and zero chroma.
    Source: https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/dataNprograms/ciede2000testdata.txt */

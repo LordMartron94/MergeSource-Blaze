@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Differential checks of Blaze probability operations against NumPy/LAPACK.
 
-Usage: python probability_reference.py /path/to/libblaze.so
+Usage: python markov_reference.py /path/to/libblaze_processes.so --statistics /path/to/libblaze_statistics.so
 NumPy is a test-only reference; Blaze never links it.
 """
 
@@ -41,7 +41,7 @@ def main():
     checks = 0
 
     def api(name, result, *arguments):
-        function = getattr(library, "blaze_probability_" + name)
+        function = getattr(library, "blaze_" + name)
         function.restype = result
         function.argtypes = arguments
         return function
@@ -66,7 +66,6 @@ def main():
                      pointer, ct.c_uint64, pointer, ct.c_uint64, ct.POINTER(StationaryResult))
     mixing = api("markov_model_mixing_time_get", error_pointer, ct.c_void_p, ct.c_double, ct.c_uint64,
                  pointer, ct.c_uint64, ct.POINTER(MixingResult))
-    estimate = api("sample_count_estimate", error_pointer, ct.c_double, ct.c_double, ct.POINTER(ct.c_uint64))
     rng = np.random.default_rng(20261211)
 
     for size in (1, 2, 3, 5, 9):
@@ -118,14 +117,7 @@ def main():
             finally:
                 destroy(model)
 
-    for epsilon in (1.0, 0.1, 0.01, 0.005):
-        for delta in (0.5, 0.05, 0.01, 1e-12):
-            count = ct.c_uint64()
-            checked(estimate(epsilon, delta, ct.byref(count)))
-            assert count.value == math.ceil(math.log(2.0 / delta) / (2 * epsilon * epsilon))
-            checks += 1
-
-    print(f"Probability differential checks passed: {checks}; NumPy {np.__version__}")
+    print(f"Markov differential checks passed: {checks}; NumPy {np.__version__}")
 
 
 if __name__ == "__main__":

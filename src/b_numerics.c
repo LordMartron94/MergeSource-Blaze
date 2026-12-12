@@ -1,7 +1,6 @@
 #include <nexus.h>
 
 #include "../blaze.h"
-#include "./b_internal.h"
 
 /* Bernoulli/Stirling correction, evaluated for inverse argument <= 1/8. */
 static real32 b_numerics_stirling_correctionf32(real32 inverse) {
@@ -82,7 +81,7 @@ BMathStatus blaze_numerics_log1p_minus_xf32(real32 value, real32 tolerance, uint
   if (!blaze_numerics_is_finitef32(value) || value <= -1 || !blaze_numerics_is_finitef32(tolerance) || tolerance <= 0 || tolerance >= 1) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(out, NEXUS_SIZEOF(*out), result, NEXUS_SIZEOF(*result))) {
+  if (nexus_memory_ranges_overlap(out, NEXUS_SIZEOF(*out), result, NEXUS_SIZEOF(*result))) {
     return BMS_OVERLAP;
   }
   result->iterations      = 0;
@@ -164,9 +163,9 @@ BMathStatus blaze_numerics_gamma_regularizedf32(real32 shape, real32 value, real
       !blaze_numerics_is_finitef32(tolerance) || tolerance <= 0 || tolerance >= 1) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(out_lower, NEXUS_SIZEOF(*out_lower), out_upper, NEXUS_SIZEOF(*out_upper)) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out_lower, NEXUS_SIZEOF(*out_lower)) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out_upper, NEXUS_SIZEOF(*out_upper))) {
+  if (nexus_memory_ranges_overlap(out_lower, NEXUS_SIZEOF(*out_lower), out_upper, NEXUS_SIZEOF(*out_upper)) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), out_lower, NEXUS_SIZEOF(*out_lower)) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), out_upper, NEXUS_SIZEOF(*out_upper))) {
     return BMS_OVERLAP;
   }
   result->iterations      = 0;
@@ -283,9 +282,9 @@ BMathStatus blaze_numerics_beta_regularizedf32(real32 first_shape, real32 second
       !blaze_numerics_is_finitef32(value) || value < 0 || value > 1 || !blaze_numerics_is_finitef32(tolerance) || tolerance <= 0 || tolerance >= 1) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(out_lower, NEXUS_SIZEOF(*out_lower), out_upper, NEXUS_SIZEOF(*out_upper)) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out_lower, NEXUS_SIZEOF(*out_lower)) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out_upper, NEXUS_SIZEOF(*out_upper))) {
+  if (nexus_memory_ranges_overlap(out_lower, NEXUS_SIZEOF(*out_lower), out_upper, NEXUS_SIZEOF(*out_upper)) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), out_lower, NEXUS_SIZEOF(*out_lower)) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), out_upper, NEXUS_SIZEOF(*out_upper))) {
     return BMS_OVERLAP;
   }
   result->iterations      = 0;
@@ -398,10 +397,10 @@ BMathStatus blaze_numerics_log_sum_expf32(const real32 *values, size_t count, re
   real32  combined;
   boolean positive_infinity;
   NEXUS_PROGRAM_PRECONDITION(out != NULL && (values != NULL || count == 0), "%s", "log-sum-exp storage must not be NULL");
-  if (!b_matrixnd_array_span_validate(values, count, NEXUS_SIZEOF(real32), &span)) {
+  if (!nexus_memory_span_validate(values, count, NEXUS_SIZEOF(real32), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(values, span, out, NEXUS_SIZEOF(*out))) {
+  if (nexus_memory_ranges_overlap(values, span, out, NEXUS_SIZEOF(*out))) {
     return BMS_OVERLAP;
   }
   maximum           = -BLAZE_NUMERICS_INFINITY_F32;
@@ -528,7 +527,7 @@ BMathStatus blaze_numerics_log1p_minus_xf64(real64 value, real64 tolerance, uint
   if (!blaze_numerics_is_finitef64(value) || value <= -1 || !blaze_numerics_is_finitef64(tolerance) || tolerance <= 0 || tolerance >= 1) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(out, NEXUS_SIZEOF(*out), result, NEXUS_SIZEOF(*result))) {
+  if (nexus_memory_ranges_overlap(out, NEXUS_SIZEOF(*out), result, NEXUS_SIZEOF(*result))) {
     return BMS_OVERLAP;
   }
   result->iterations      = 0;
@@ -610,9 +609,9 @@ BMathStatus blaze_numerics_gamma_regularizedf64(real64 shape, real64 value, real
       !blaze_numerics_is_finitef64(tolerance) || tolerance <= 0 || tolerance >= 1) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(out_lower, NEXUS_SIZEOF(*out_lower), out_upper, NEXUS_SIZEOF(*out_upper)) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out_lower, NEXUS_SIZEOF(*out_lower)) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out_upper, NEXUS_SIZEOF(*out_upper))) {
+  if (nexus_memory_ranges_overlap(out_lower, NEXUS_SIZEOF(*out_lower), out_upper, NEXUS_SIZEOF(*out_upper)) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), out_lower, NEXUS_SIZEOF(*out_lower)) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), out_upper, NEXUS_SIZEOF(*out_upper))) {
     return BMS_OVERLAP;
   }
   result->iterations      = 0;
@@ -729,9 +728,9 @@ BMathStatus blaze_numerics_beta_regularizedf64(real64 first_shape, real64 second
       !blaze_numerics_is_finitef64(value) || value < 0 || value > 1 || !blaze_numerics_is_finitef64(tolerance) || tolerance <= 0 || tolerance >= 1) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(out_lower, NEXUS_SIZEOF(*out_lower), out_upper, NEXUS_SIZEOF(*out_upper)) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out_lower, NEXUS_SIZEOF(*out_lower)) ||
-      b_matrixnd_ranges_overlap(result, NEXUS_SIZEOF(*result), out_upper, NEXUS_SIZEOF(*out_upper))) {
+  if (nexus_memory_ranges_overlap(out_lower, NEXUS_SIZEOF(*out_lower), out_upper, NEXUS_SIZEOF(*out_upper)) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), out_lower, NEXUS_SIZEOF(*out_lower)) ||
+      nexus_memory_ranges_overlap(result, NEXUS_SIZEOF(*result), out_upper, NEXUS_SIZEOF(*out_upper))) {
     return BMS_OVERLAP;
   }
   result->iterations      = 0;
@@ -844,10 +843,10 @@ BMathStatus blaze_numerics_log_sum_expf64(const real64 *values, size_t count, re
   real64  combined;
   boolean positive_infinity;
   NEXUS_PROGRAM_PRECONDITION(out != NULL && (values != NULL || count == 0), "%s", "log-sum-exp storage must not be NULL");
-  if (!b_matrixnd_array_span_validate(values, count, NEXUS_SIZEOF(real64), &span)) {
+  if (!nexus_memory_span_validate(values, count, NEXUS_SIZEOF(real64), &span)) {
     return BMS_INVALID_ARGUMENT;
   }
-  if (b_matrixnd_ranges_overlap(values, span, out, NEXUS_SIZEOF(*out))) {
+  if (nexus_memory_ranges_overlap(values, span, out, NEXUS_SIZEOF(*out))) {
     return BMS_OVERLAP;
   }
   maximum           = -BLAZE_NUMERICS_INFINITY_F64;

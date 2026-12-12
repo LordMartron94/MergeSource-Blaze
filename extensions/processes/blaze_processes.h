@@ -1,0 +1,562 @@
+/*
+Summary: Blaze processes: systems whose next state depends on the states before it.
+Layer: extension of Blaze above Nexus and Blaze.
+See: ../../ALGORITHMS.md, ../../adr/0011-core-with-optional-domain-extensions.md
+*/
+#pragma once
+
+#include <nexus.h>
+#include <blaze.h>
+
+/* -------------------------------------------------------------------------- */
+/* MARKOV MODELS                                                              */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: Markov model input and output failures.
+*/
+#define BLAZE_ERROR_MARKOV_FACILITY NEXUS_PROGRAM_ERROR_FACILITY_IDENTIFIER_CREATE((uint32)'M', (uint32)'R', (uint32)'K', (uint32)'V')
+typedef enum BMarkovErrorCategory {
+  BMEC_INPUT,
+  BMEC_COUNT
+} BMarkovErrorCategory;
+#define BLAZE_MARKOV_ERROR_LIST(X, library, facility)                                                                                                \
+  X(BLAZE_ERROR_MARKOV_INVALID_STATE, (uint32)BMEC_INPUT, 1U, library, facility)                                                                     \
+  X(BLAZE_ERROR_MARKOV_INVALID_TRANSITION, (uint32)BMEC_INPUT, 2U, library, facility)                                                                \
+  X(BLAZE_ERROR_MARKOV_WEIGHT_OVERFLOW, (uint32)BMEC_INPUT, 3U, library, facility)                                                                   \
+  X(BLAZE_ERROR_MARKOV_OUTPUT_CAPACITY, (uint32)BMEC_INPUT, 4U, library, facility)                                                                   \
+  X(BLAZE_ERROR_MARKOV_ITERATION_LIMIT, (uint32)BMEC_INPUT, 5U, library, facility)                                                                   \
+  X(BLAZE_ERROR_MARKOV_INVALID_ARGUMENT, (uint32)BMEC_INPUT, 6U, library, facility)
+NEXUS_ERROR_FACILITY_DEFINE(BMarkovError, BLAZE_ERROR_LIBRARY_IDENTIFIER, BLAZE_ERROR_MARKOV_FACILITY, BLAZE_MARKOV_ERROR_LIST)
+
+/*
+Summary: an opaque, finite, first-order, time-homogeneous Markov model.
+Description:
+  States have stable, zero-based IDs. Outgoing edges carry positive uint64 relative
+  weights; their effective probabilities are weight / total_weight. A state
+  without outgoing edges is absorbing, with an implicit self-transition.
+Ownership: owns all state and transition storage; retains no RNG.
+Thread-safety:
+  Concurrent reads and sampling are safe with distinct RNGs and output buffers.
+  Mutations and destruction require exclusive access to the model.
+See: adr/0002-owned-weighted-markov-model
+*/
+typedef struct BMarkovModel BMarkovModel;
+
+/* Summary: a stable state index belonging to exactly one model. */
+typedef uint64 BMarkovModelStateID;
+
+/*
+Summary: a detached snapshot of one Markov state's metadata.
+Ownership: caller-owned value; changing it cannot modify the model.
+*/
+typedef struct BMarkovModelStateDescriptor {
+  BMarkovModelStateID id;
+  uint_large          transition_count;
+  uint64              total_weight;
+} BMarkovModelStateDescriptor;
+
+/*
+Summary: a detached snapshot of one weighted outgoing transition.
+Ownership: caller-owned value; changing it cannot modify the model.
+*/
+typedef struct BMarkovModelTransition {
+  BMarkovModelStateID state_id;
+  uint64              weight;
+  real64              probability; /* weight / total_weight, rounded to real64. */
+} BMarkovModelTransition;
+
+/*
+Summary: creates an empty Markov model.
+Returns: a model owning its states and transitions.
+Ownership: caller releases the result with blaze_markov_model_destroy.
+*/
+extern BMarkovModel *blaze_markov_model_create(void);
+
+/*
+Summary: destroys a Markov model and all owned storage.
+Ownership: consumes model; all its IDs cease to be usable.
+Errors: NULL model asserts.
+Thread-safety: requires exclusive access to model.
+*/
+extern void blaze_markov_model_destroy(BMarkovModel *model);
+
+/*
+Summary: appends an initially absorbing state to a Markov model.
+Returns: a stable, zero-based state ID; IDs are never removed or reused.
+Ownership: model retains the new state.
+Errors: NULL model asserts.
+Thread-safety: requires exclusive access to model.
+Complexity: amortized O(1) time; may allocate a state slab.
+*/
+extern BMarkovModelStateID blaze_markov_model_state_new(BMarkovModel *model);
+
+/*
+Summary: copies state metadata without exposing model storage.
+Params: out_state  out; assigned only on success
+Ownership: model and output are borrowed, never retained.
+Errors:
+  NULL model or output asserts. An ID >= the state count returns
+  GLOBAL_BLAZE_ERROR_MARKOV_INVALID_STATE.
+Thread-safety: safe during concurrent reads; excludes model mutation.
+Complexity: O(1) time and space.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_model_state_get(const BMarkovModel *model, BMarkovModelStateID state_id,
+                                                                BMarkovModelStateDescriptor *out_state);
+
+/*
+Summary: copies one outgoing transition by its zero-based index.
+Params: out_transition  out; assigned only on success
+Ownership: model and output are borrowed, never retained.
+Errors:
+  NULL model or output asserts. An invalid state returns
+  GLOBAL_BLAZE_ERROR_MARKOV_INVALID_STATE; an index >= transition_count returns
+  GLOBAL_BLAZE_ERROR_MARKOV_INVALID_TRANSITION.
+Thread-safety: safe during concurrent reads; excludes model mutation.
+Complexity: O(1) time and space.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_model_transition_get(const BMarkovModel *model, BMarkovModelStateID state_id,
+                                                                     uint_large transition_index, BMarkovModelTransition *out_transition);
+
+/*
+Summary: adds, replaces, or removes an outgoing relative weight.
+Description:
+  There is at most one edge per destination. Weight zero removes that edge;
+  removing an absent edge succeeds. Remaining edges retain insertion order.
+  Totals and cumulative prefixes use checked uint64 arithmetic. After each
+  mutation, cumulative real64 probabilities are cached for sampling. Counts
+  above 2^53 can round on conversion; very small probabilities may have no
+  representable RNG draw. This has the precision of the real64 RNG.
+  Validation failures leave the model unchanged. No caller normalization is
+  required.
+Ownership: model is borrowed; all transition storage remains model-owned.
+Errors:
+  NULL model asserts. Invalid source/destination IDs return
+  GLOBAL_BLAZE_ERROR_MARKOV_INVALID_STATE. A resulting total beyond
+  UINT64_MAX_VAL returns GLOBAL_BLAZE_ERROR_MARKOV_WEIGHT_OVERFLOW.
+Thread-safety: requires exclusive access to model.
+Complexity: O(outgoing edges) time; insertion may grow a contiguous Nexus list.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_model_transition_set(BMarkovModel *model, BMarkovModelStateID state_id,
+                                                                     BMarkovModelStateID next_state_id, uint64 weight);
+
+/*
+Summary: samples successive future states from one initial state ID.
+Description:
+  Generates a trajectory, not future-state probability distributions. The
+  initial state is excluded from output. Each non-absorbing step samples in
+  [0, 1) against cached cumulative probabilities; the final band ends at 1.
+  Empty rows repeat without consuming randomness. No history is needed.
+  On RNG failure, out_count identifies the completed prefix; the remaining
+  output is untouched and the RNG may already have advanced. Validation
+  failures set out_count to zero without modifying out_states or the RNG.
+Params:
+  rng  borrowed initialized RNG; never retained
+  out_states  out; capacity in IDs; NULL for zero samples; must not overlap rng
+  out_count  out; number of completed writes; must not overlap out_states or rng
+Ownership: borrows model, RNG, and output storage for the call.
+Errors:
+  NULL model, RNG, out_count, or output for nonzero samples asserts.
+  An invalid initial ID returns GLOBAL_BLAZE_ERROR_MARKOV_INVALID_STATE even
+  for zero samples. Insufficient capacity returns
+  GLOBAL_BLAZE_ERROR_MARKOV_OUTPUT_CAPACITY. RNG failures are forwarded.
+Thread-safety:
+  Concurrent sampling requires distinct RNGs and output storage and excludes
+  model mutation. The caller synchronizes shared RNG access.
+Complexity: O(sample_count + sum of visited edge counts) time, O(1) space;
+  successful sampling allocates nothing. Error forwarding uses the error pool.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_model_sample(const BMarkovModel *model, NexusRandomGenerator *rng,
+                                                             BMarkovModelStateID initial_state_id, BMarkovModelStateID *out_states,
+                                                             uint_large output_capacity, uint_large sample_count, uint_large *out_count);
+
+/*
+Summary: diagnostics for a numerical stationary-distribution solve.
+Fields:
+  iterations  completed lazy updates, excluding the final residual evaluation
+  residual_total_variation  TV(p, pP); not a bound on TV(p, true stationarity)
+Ownership: caller-owned value; holds no model storage.
+*/
+typedef struct BMarkovStationaryResult {
+  uint64 iterations;
+  real64 residual_total_variation;
+} BMarkovStationaryResult;
+
+/*
+Summary: a numerical sufficient mixing-time upper bound and its distance bound.
+Fields:
+  iterations  tested transition count; not necessarily the minimum mixing time
+  total_variation_upper_bound  common-row-mass bound, with rounding allowance
+Ownership: caller-owned value; holds no model storage.
+*/
+typedef struct BMarkovMixingResult {
+  uint64 iterations;
+  real64 total_variation_upper_bound;
+} BMarkovMixingResult;
+
+/*
+Summary: learns first-order transition counts from consecutive observed IDs.
+Description:
+  Adds one to each observed adjacent pair; preserves existing weights. Calls
+  are independent sequences, with no transition inferred across call boundaries.
+  Empty and singleton sequences add no edges. Validates every ID before any
+  mutation. On weight overflow, completed pairs remain learned and the reported
+  count identifies that prefix; the failing pair is unchanged.
+Params:
+  observations  borrowed IDs; NULL allowed only for zero observations
+  out_transition_count  out; must not overlap observations
+Ownership: borrows input/output; new edges are owned by model.
+Errors:
+  NULL model, output, or nonempty observations asserts. Invalid IDs return
+  GLOBAL_BLAZE_ERROR_MARKOV_INVALID_STATE with zero learned transitions.
+  Count overflow returns GLOBAL_BLAZE_ERROR_MARKOV_WEIGHT_OVERFLOW.
+Thread-safety: requires exclusive access to model.
+Complexity:
+  O(observations + sum of visited outgoing edge counts) time; new edges may
+  allocate. Weight changes rebuild the visited row's cached probabilities.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_model_train(BMarkovModel *model, const BMarkovModelStateID *observations,
+                                                            uint_large observation_count, uint_large *out_transition_count);
+
+/*
+Summary: predicts the probability distribution after a fixed transition count.
+Description:
+  Starts with unit mass on initial_state_id and repeatedly applies p <- pP.
+  Zero transitions returns that point distribution. Empty rows retain their
+  mass. Probabilities are indexed by state ID; numerical mass drift is
+  normalized after each step. No RNG is used.
+Params:
+  out_probabilities  out; output_capacity real64 entries; untouched on validation failure
+  scratch  writable; scratch_capacity entries; must not overlap output
+Ownership: borrows model and caller-owned buffers; retains nothing.
+Errors:
+  NULL model or either buffer asserts. Invalid initial IDs return
+  GLOBAL_BLAZE_ERROR_MARKOV_INVALID_STATE. Either capacity below the state
+  count returns GLOBAL_BLAZE_ERROR_MARKOV_OUTPUT_CAPACITY.
+Thread-safety: safe with concurrent reads and separate buffers; excludes mutation.
+Complexity: O(S + transition_count * (S + T)) time, O(S) caller scratch;
+  S states, T edges; no allocation.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_model_distribution_predict(const BMarkovModel *model, BMarkovModelStateID initial_state_id,
+                                                                           uint64 transition_count, real64 *out_probabilities,
+                                                                           uint_large output_capacity, real64 *scratch, uint_large scratch_capacity);
+
+/*
+Summary: computes an approximate stationary vector by lazy power iteration.
+Description:
+  Starts uniformly and updates p <- (p + pP) / 2. Lazification preserves
+  stationary vectors and lets the solver handle periodic chains; it never
+  changes the model. Success means TV(p,pP) <= residual_tolerance. This residual
+  is not an error bound to a true stationary vector or a mixing-time claim:
+  slowly mixing chains can have tiny residuals far from equilibrium.
+  Reducible models may have multiple stationary vectors; no uniqueness is
+  asserted. The uniform start selects a deterministic candidate.
+  On iteration-limit failure, output contains the last candidate and diagnostics.
+  A zero limit evaluates only the initial uniform candidate.
+Params:
+  out_probabilities  out; output_capacity entries; indexed by state ID
+  scratch  writable; scratch_capacity entries; must not overlap output
+  out_result  out; must not overlap either buffer
+Ownership: borrows model and buffers; retains nothing.
+Errors:
+  NULL model, either buffer, or result asserts. Invalid/non-finite tolerance
+  outside (0,1) returns GLOBAL_BLAZE_ERROR_MARKOV_INVALID_ARGUMENT.
+  Empty models return GLOBAL_BLAZE_ERROR_MARKOV_INVALID_STATE; insufficient
+  capacities return GLOBAL_BLAZE_ERROR_MARKOV_OUTPUT_CAPACITY. These validation
+  failures leave outputs untouched. Exhaustion returns
+  GLOBAL_BLAZE_ERROR_MARKOV_ITERATION_LIMIT with the last candidate/residual.
+Thread-safety: safe with concurrent reads and separate buffers; excludes mutation.
+Complexity: O((iteration_limit + 1) * (S + T)) time, O(S) caller scratch;
+  no allocation.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_model_stationary_distribution_get(const BMarkovModel *model, real64 residual_tolerance,
+                                                                                  uint64 iteration_limit, real64 *out_probabilities,
+                                                                                  uint_large output_capacity, real64 *scratch,
+                                                                                  uint_large scratch_capacity, BMarkovStationaryResult *out_result);
+
+/*
+Summary: bounds worst-start mixing time using common mass in rows of P^n.
+Description:
+  Tests n = 0,1,2,4,..., including iteration_limit as the final checkpoint.
+  The exact-arithmetic upper bound is 1 - sum_j min_i P^n(i,j). It bounds
+  max_i TV(P^n(i,.),pi) for every stationary pi, without assuming that a
+  numerical stationary solver found the correct vector. Success establishes a
+  sufficient transition count, not the smallest possible mixing time.
+  A rounding allowance is added; calculations remain real64 numerical
+  estimates, not formal interval-arithmetic certificates. Very tight tolerances
+  may be unresolvable. Periodic/multiple-closed-class models need not establish
+  the bound. Limit failure means no bound was established within that budget;
+  it does not prove that the chain never mixes. Single-state models return zero.
+Params:
+  workspace  writable; at least 3 * state_count real64 entries
+  out_result  out; must not overlap workspace; latest checkpoint on limit failure
+Ownership: borrows model and caller workspace; retains nothing.
+Errors:
+  NULL model, workspace, or result asserts. Invalid/non-finite tolerance
+  outside (0,1) returns GLOBAL_BLAZE_ERROR_MARKOV_INVALID_ARGUMENT.
+  Empty models return GLOBAL_BLAZE_ERROR_MARKOV_INVALID_STATE; insufficient
+  workspace returns GLOBAL_BLAZE_ERROR_MARKOV_OUTPUT_CAPACITY. Validation
+  failures leave outputs untouched. An unestablished bound at the limit returns
+  GLOBAL_BLAZE_ERROR_MARKOV_ITERATION_LIMIT with the latest checkpoint/bound.
+Thread-safety: safe with concurrent reads and separate workspace; excludes mutation.
+Complexity: O((iteration_limit + 1) * S * (S + T)) time, O(S) caller workspace;
+  no dense matrix, RNG, or allocation. Geometric checkpoints bound repeated work.
+See: adr/0002-owned-weighted-markov-model
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_model_mixing_time_get(const BMarkovModel *model, real64 tolerance, uint64 iteration_limit,
+                                                                      real64 *workspace, uint_large workspace_capacity,
+                                                                      BMarkovMixingResult *out_result);
+
+/* -------------------------------------------------------------------------- */
+/* PROBABILITY: MARKOV SEQUENCES                                              */
+/* -------------------------------------------------------------------------- */
+
+/* Summary: fixed-order and variable-order context selection. */
+typedef enum BMarkovSequenceKind {
+  BMSK_FIXED,
+  BMSK_VARIABLE
+} BMarkovSequenceKind;
+
+/*
+Summary: construction settings for a sparse sequence model.
+Fields:
+  kind  fixed exact-length contexts, or longest-supported-suffix backoff
+  max_order  number of preceding symbols; zero models independent symbols
+  min_context_observations  variable-order support threshold; zero means one;
+    the nonempty root distribution is always the final fallback
+Ownership: copied during construction; retains no pointers.
+*/
+typedef struct BMarkovSequenceDescriptor {
+  BMarkovSequenceKind kind;
+  uint32              max_order;
+  uint64              min_context_observations;
+} BMarkovSequenceDescriptor;
+
+/*
+Summary: an opaque trainer and compiler for symbol-context Markov chains.
+Description:
+  Interns sparse observed contexts in a suffix automaton and compiles context
+  selection into a separate BMarkovModel. The probability engine knows no
+  symbols or history. Model order and kind are immutable after construction.
+  Training calls are independent sequences, with no cross-call transitions.
+Ownership: owns vocabulary IDs, contexts, counts, and the compiled engine.
+Thread-safety:
+  Mutations/compilation/destruction require exclusive access. Compiled reads
+  and sampling support concurrency with distinct RNGs and output buffers.
+See: adr/0003-sparse-markov-context-automaton
+*/
+typedef struct BMarkovSequenceModel BMarkovSequenceModel;
+
+/* Summary: a stable zero-based symbol ID belonging to one sequence model. */
+typedef uint64 BMarkovSequenceSymbolID;
+
+/*
+Summary: detached metadata translating one compiled state back to symbol context.
+Fields:
+  context_order  retained history length; zero for a zero-order model
+  selected_order  suffix length supplying probabilities; valid when has_distribution
+  has_symbol  FALSE only for the empty/root context
+  has_distribution  FALSE for a terminal fixed-order context
+  last_symbol  last symbol of this context; UINT64_MAX_VAL for the empty root
+  observation_count  selected context's observed successor count, or zero
+Ownership: a caller-owned snapshot; no pointers into the model.
+*/
+typedef struct BMarkovSequenceStateDescriptor {
+  uint32                  context_order;
+  uint32                  selected_order;
+  boolean                 has_symbol;
+  boolean                 has_distribution;
+  BMarkovSequenceSymbolID last_symbol;
+  uint64                  observation_count;
+} BMarkovSequenceStateDescriptor;
+
+/* Summary: sequence-layer validation and lifecycle failures. */
+#define BLAZE_ERROR_SEQUENCE_FACILITY NEXUS_PROGRAM_ERROR_FACILITY_IDENTIFIER_CREATE((uint32)'M', (uint32)'S', (uint32)'E', (uint32)'Q')
+typedef enum BMarkovSequenceErrorCategory {
+  BMSEC_INPUT,
+  BMSEC_COUNT
+} BMarkovSequenceErrorCategory;
+#define BLAZE_SEQUENCE_ERROR_LIST(X, library, facility)                                                                                              \
+  X(BLAZE_ERROR_SEQUENCE_INVALID_SYMBOL, (uint32)BMSEC_INPUT, 1U, library, facility)                                                                 \
+  X(BLAZE_ERROR_SEQUENCE_NOT_COMPILED, (uint32)BMSEC_INPUT, 2U, library, facility)                                                                   \
+  X(BLAZE_ERROR_SEQUENCE_CONTEXT_UNAVAILABLE, (uint32)BMSEC_INPUT, 3U, library, facility)                                                            \
+  X(BLAZE_ERROR_SEQUENCE_UNTRAINED, (uint32)BMSEC_INPUT, 4U, library, facility)
+NEXUS_ERROR_FACILITY_DEFINE(BMarkovSequenceError, BLAZE_ERROR_LIBRARY_IDENTIFIER, BLAZE_ERROR_SEQUENCE_FACILITY, BLAZE_SEQUENCE_ERROR_LIST)
+
+/*
+Summary: creates an untrained sequence model from copied settings.
+Params: out_model  out; owns the result on success, NULL on failure
+Ownership: caller destroys the result with blaze_markov_sequence_destroy.
+Errors:
+  NULL descriptor or output asserts. Unknown kind returns
+  GLOBAL_BLAZE_ERROR_MARKOV_INVALID_ARGUMENT. Hash-map errors are forwarded.
+  Order does not preallocate S^N states or order-sized buffers.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_sequence_create(const BMarkovSequenceDescriptor *descriptor, BMarkovSequenceModel **out_model);
+
+/*
+Summary: destroys a sequence model and its owned probability engine.
+Ownership: consumes model; all IDs and borrowed engines expire.
+Errors: NULL model asserts.
+Thread-safety: requires exclusive access.
+*/
+extern void blaze_markov_sequence_destroy(BMarkovSequenceModel *model);
+
+/*
+Summary: registers a new symbol and returns its stable ID.
+Description:
+  Symbols carry no text or application payload; callers retain their own
+  ID-to-value mapping. Invalidates compilation and borrowed engine/state IDs.
+Returns: a stable zero-based symbol ID, never removed or reused.
+Ownership: model owns the vocabulary entry.
+Errors: NULL model asserts.
+Thread-safety: requires exclusive access.
+Complexity: expected amortized O(1); may allocate.
+*/
+extern BMarkovSequenceSymbolID blaze_markov_sequence_symbol_new(BMarkovSequenceModel *model);
+
+/*
+Summary: learns symbol frequencies and context-conditioned successor counts.
+Description:
+  Fixed models learn exact-order successors and global frequencies. Variable
+  models learn every suffix order through max_order, including order zero.
+  Context nodes are created only for observed extensions plus registered
+  one-symbol contexts. Hash-indexed count slots avoid vocabulary scans.
+  Every symbol is validated before mutation. Empty input changes nothing.
+  Nonempty valid input invalidates compilation, even if it overflows later.
+Params:
+  observations  borrowed symbol IDs; NULL allowed for zero count
+  out_observation_count  out; completed symbols; must not overlap observations
+Ownership: borrows input/output; model owns new contexts and counts.
+Errors:
+  NULL model/output or nonempty observations asserts. Unknown IDs return
+  GLOBAL_BLAZE_ERROR_SEQUENCE_INVALID_SYMBOL without mutation and with zero
+  progress. GLOBAL_BLAZE_ERROR_MARKOV_WEIGHT_OVERFLOW preserves completed
+  observations and leaves the failing observation unlearned.
+Thread-safety: requires exclusive access.
+Complexity:
+  Expected O(L * (min(max_order,L) + 1)) time for L observations; observed
+  contexts/edges may allocate. Suffix scratch is reserved once per call.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_sequence_train(BMarkovSequenceModel *model, const BMarkovSequenceSymbolID *observations,
+                                                               uint_large observation_count, uint_large *out_observation_count);
+
+/*
+Summary: compiles context selection and counts into a first-order engine.
+Description:
+  Fixed models use exact max_order contexts. Variable models select the longest
+  suffix meeting the support threshold, falling back through shorter suffixes
+  to global frequencies. The retained context is not truncated to the selected
+  suffix, so later emissions can restore longer contexts. Zero order uses
+  global frequencies independently of history.
+  Compiled fixed-order terminal contexts are absorbing engine states for
+  analysis. Symbol generation stops there with CONTEXT_UNAVAILABLE, since a
+  composite-state self-loop would not generally emit a consistent symbol.
+  Recompilation replaces the engine and its state IDs; symbols stay stable.
+Ownership: model owns the compiled engine and all mapping storage.
+Errors:
+  NULL model asserts. GLOBAL_BLAZE_ERROR_SEQUENCE_UNTRAINED when no usable
+  observations/successors exist for the requested order. Probability-engine
+  errors are forwarded. A failed compile leaves the model unavailable for use.
+Thread-safety: requires exclusive access.
+Complexity:
+  O(C * max_order + E * max_order + sum of compiled row degrees squared)
+  expected time; C context nodes, E compiled edges. Base public row setters
+  rebuild each row while constructing it. Backoff rows may duplicate counts
+  across retained contexts. Compilation allocates; generation does not.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_sequence_compile(BMarkovSequenceModel *model);
+
+/*
+Summary: maps a seed history to a compiled context state.
+Params:
+  history  borrowed symbols; NULL allowed for zero count; only the last
+    max_order influence context, but all provided IDs are validated
+  out_state  out; assigned only on success
+Ownership: returned engine-state ID expires on any model mutation.
+Errors:
+  NULL model/output or nonempty history asserts. NOT_COMPILED when dirty;
+  INVALID_SYMBOL for unknown IDs; CONTEXT_UNAVAILABLE for fixed histories
+  shorter than max_order or with an unobserved exact suffix. Terminal fixed
+  contexts can be resolved; inspect has_distribution before requesting symbols.
+Thread-safety: safe during concurrent compiled reads.
+Complexity: expected O(history_count + max_order) time; no allocation.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_sequence_context_state_get(const BMarkovSequenceModel *model, const BMarkovSequenceSymbolID *history,
+                                                                           uint_large history_count, BMarkovModelStateID *out_state);
+
+/*
+Summary: borrows the compiled engine for distribution, stationarity, and mixing.
+Params: out_engine/out_state_count  out; assigned only on success
+Ownership:
+  The engine is read-only and model-owned; never mutate or destroy it. This
+  borrow and every engine-state ID expire on training, symbol registration,
+  recompilation, or destruction. Symbol IDs remain stable until destruction.
+Errors: NULL model/either output asserts. NOT_COMPILED when dirty.
+Thread-safety: safe during concurrent compiled reads.
+See: blaze_markov_model_distribution_predict
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_sequence_engine_get(const BMarkovSequenceModel *model, const BMarkovModel **out_engine,
+                                                                    uint_large *out_state_count);
+
+/*
+Summary: copies context, backoff, and symbol metadata for a compiled state.
+Params: out_state  out; assigned only on success
+Ownership: output is a detached snapshot; retains no storage.
+Errors:
+  NULL model/output asserts. NOT_COMPILED when dirty; an out-of-range compiled
+  state ID returns GLOBAL_BLAZE_ERROR_MARKOV_INVALID_STATE.
+Thread-safety: safe during concurrent compiled reads.
+Complexity: O(1) time; no allocation.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_sequence_state_get(const BMarkovSequenceModel *model, BMarkovModelStateID state_id,
+                                                                   BMarkovSequenceStateDescriptor *out_state);
+
+/*
+Summary: computes the next-symbol distribution and reports selected context order.
+Params:
+  history  borrowed seed symbols; NULL allowed for zero count
+  out_probabilities  out; one real64 per registered symbol
+  out_selected_order  out; must not overlap history or probability storage
+Ownership: all buffers are borrowed, never retained.
+Errors:
+  NULL model, probability output, selected-order output, or nonempty history
+  asserts. Context resolution errors are forwarded. Insufficient output returns
+  GLOBAL_BLAZE_ERROR_MARKOV_OUTPUT_CAPACITY; terminal fixed contexts return
+  CONTEXT_UNAVAILABLE. Validation failures leave probability/order outputs
+  untouched. Probability-engine errors are forwarded.
+Thread-safety: safe during concurrent compiled reads with separate output.
+Complexity: O(history_count + max_order + vocabulary + row degree) time;
+  no RNG or allocation.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_sequence_next_distribution_get(const BMarkovSequenceModel    *model,
+                                                                               const BMarkovSequenceSymbolID *history, uint_large history_count,
+                                                                               real64 *out_probabilities, uint_large output_capacity,
+                                                                               uint32 *out_selected_order);
+
+/*
+Summary: generates symbols from a compiled context-state Markov engine.
+Description:
+  Seed history is excluded from output. Variable-order and complete fixed-order
+  graphs delegate full traversal to BMarkovModel, then translate state IDs in
+  place. Fixed graphs with terminals check for an available successor each step.
+  RNG and terminal failures report the completed symbol prefix and preserve the
+  unwritten suffix. No implicit training or compilation occurs during sampling.
+Params:
+  history  borrowed seed; NULL allowed for zero count
+  out_symbols  out; NULL allowed for zero samples
+  out_count  out; must not overlap history, symbols, or RNG
+Ownership: borrows model, initialized RNG, and buffers; retains nothing.
+Errors:
+  NULL model/RNG/count, nonempty history, or nonempty output asserts.
+  Insufficient capacity returns GLOBAL_BLAZE_ERROR_MARKOV_OUTPUT_CAPACITY.
+  Context resolution errors and RNG errors are forwarded; fixed terminal
+  contexts return CONTEXT_UNAVAILABLE. Validation failures report zero output.
+Thread-safety: compiled model reads may be concurrent; RNG/output must be distinct.
+Complexity: O(history_count + max_order + visited edge counts + sample_count)
+  time; O(1) scratch; no allocation.
+*/
+extern NEXUS_NODISCARD NexusError *blaze_markov_sequence_sample(const BMarkovSequenceModel *model, NexusRandomGenerator *rng,
+                                                                const BMarkovSequenceSymbolID *history, uint_large history_count,
+                                                                BMarkovSequenceSymbolID *out_symbols, uint_large output_capacity,
+                                                                uint_large sample_count, uint_large *out_count);

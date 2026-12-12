@@ -23,7 +23,7 @@ See [adr/0011](adr/0011-core-with-optional-domain-extensions.md).
 | `Blaze::Blaze` | `blaze.h` | Numerics, vectors, matrices, factorizations, spectral and sparse algebra, calculus, polynomials, geometry, sampling, special functions |
 | `Blaze::Color` | `extensions/color/blaze_color.h` | Colour spaces, conversion and difference |
 | `Blaze::Noise` | `extensions/noise/blaze_noise.h` | Noise fields and their composition |
-| `Blaze::Statistics` | `extensions/statistics/blaze_statistics.h` | Descriptive statistics, probability distributions, sample budgets |
+| `Blaze::Statistics` | `extensions/statistics/blaze_statistics.h` | Descriptive statistics, probability distributions, sample budgets, inference |
 | `Blaze::Processes` | `extensions/processes/blaze_processes.h` | Markov models and symbol sequence models |
 | `Blaze::Optimization` | `extensions/optimization/blaze_optimization.h` | Update kernels, minimizers and least squares |
 | `Blaze::Learning` | `extensions/learning/blaze_learning.h` | Regression, principal components, clustering, mixtures |
@@ -876,6 +876,31 @@ diagonal; a covariance that collapses without it reports
 
 Validation: `b_cluster_tests.c`, `b_mixture_tests.c`; `learning_reference.py`
 matches scikit-learn's Lloyd iteration and EM step for step.
+
+## Inference
+
+In `Blaze::Statistics`, the `blaze_inference_*` calls. All p-values are
+two-sided. Nothing allocates, apart from the quantile behind a confidence
+interval.
+
+| Question | Operation | Assumption to check |
+|---|---|---|
+| Is a mean (or paired difference) a given value? | `_t_one_sample_test` | Roughly normal, or many values |
+| Do two groups have the same mean? | `_t_two_sample_test` (Welch unless variances are known equal) | Independent samples |
+| Do several groups? | `_anova_test` | Similar variances |
+| Does one sample tend to be larger? | `_mann_whitney_test` | No normality; normal approximation |
+| Do counts fit a model; are two factors independent? | `_chi_square_fit_test`, `_chi_square_independence_test` | Expected counts not tiny |
+| How sure is a mean or a proportion? | `_mean_interval_compute`, `_proportion_interval_compute` (Wilson) | |
+| Bias and spread of any statistic | `_jackknife_estimate`, `_bootstrap_resample` | Bootstrap is seeded and reproducible |
+| What does the distribution look like? | `_kde_bandwidth_get`, `_kde_evaluate` | O(count x points) |
+| Which parameters? | `_distribution_fit` (closed forms), `_beta_/_gamma_/_normal_posterior_compute` | |
+
+A p-value is not the chance that the null hypothesis is true, and testing many
+hypotheses needs a correction that these calls do not make.
+
+Validation: `extensions/statistics/tests/b_inference_tests.c`;
+`inference_reference.py` compares 300 random cases of every test, interval and
+density with SciPy.
 
 ## Array kernels
 

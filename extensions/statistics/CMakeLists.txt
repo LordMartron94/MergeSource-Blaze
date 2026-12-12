@@ -36,6 +36,10 @@ if(BUILD_TESTING)
         add_test(NAME ${test_target} COMMAND ${test_target})
     endforeach()
 
+    add_executable(blaze_inference_tests tests/b_inference_tests.c)
+    target_link_libraries(blaze_inference_tests PRIVATE MergeSource::Options Blaze::Statistics)
+    add_test(NAME blaze_inference_tests COMMAND blaze_inference_tests)
+
     add_executable(blaze_probability_sample_tests tests/b_probability_sample_tests.c)
     target_link_libraries(blaze_probability_sample_tests PRIVATE MergeSource::Options Blaze::Statistics)
     add_test(NAME blaze_probability_sample_tests COMMAND blaze_probability_sample_tests)

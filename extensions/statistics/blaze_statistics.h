@@ -700,3 +700,199 @@ Errors:
 Complexity: O(1) time and space; no allocation.
 */
 extern NEXUS_NODISCARD NexusError *blaze_probability_sample_count_estimate(real64 absolute_error, real64 failure_probability, uint64 *out_count);
+
+/* -------------------------------------------------------------------------- */
+/* INFERENCE                                                                  */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: the outcome of a hypothesis test.
+Params:
+  statistic            t, chi square, F or U
+  degrees_of_freedom   of the statistic; for F the numerator's; 0 for U
+  denominator_degrees  for F; otherwise 0
+  p_value              two-sided: the chance, if the null hypothesis holds, of a
+                       result at least this extreme
+*/
+typedef struct BInferenceTest {
+  real64 statistic;
+  real64 degrees_of_freedom;
+  real64 denominator_degrees;
+  real64 p_value;
+} BInferenceTest;
+
+/* The estimate of interest, computed from a sample. */
+typedef real64 (*BInferenceStatisticFunc)(const real64 *sample, size_t count, void *user_data);
+
+/*
+Summary: how blaze_inference_kde_bandwidth_get chooses a width.
+  BIB_ROBUST  0.9 min(deviation, IQR / 1.34) n^-1/5; tolerates outliers and skew
+  BIB_NORMAL  1.059 deviation n^-1/5; best when the data are normal
+*/
+typedef enum BInferenceBandwidth {
+  BIB_ROBUST,
+  BIB_NORMAL
+} BInferenceBandwidth;
+
+/*
+Summary: Student's t test of a mean, or of paired differences.
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for fewer than 2 values,
+  BMS_NONFINITE for non-finite values or values that do not vary.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_t_one_sample_test(const real64 *values, size_t count, real64 expected_mean, BInferenceTest *out);
+
+/*
+Summary: t test that two means are equal.
+Params: equal_variances  TRUE pools the variances (Student); FALSE is Welch's test
+Returns: as blaze_inference_t_one_sample_test.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_t_two_sample_test(const real64 *first, size_t first_count, const real64 *second,
+                                                                     size_t second_count, boolean equal_variances, BInferenceTest *out);
+
+/*
+Summary: Pearson's chi square test of counts against expected counts.
+Params:
+  fitted_parameters  parameters of the expectation estimated from these data
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for a negative count, a
+  nonpositive expectation, totals that differ, or no degrees of freedom left.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_chi_square_fit_test(const real64 *observed, const real64 *expected, size_t categories,
+                                                                       size_t fitted_parameters, BInferenceTest *out);
+
+/*
+Summary: chi square test that the rows and columns of a table of counts are independent.
+Description: no continuity correction.
+Params: workspace  rows + columns entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for a table below 2 by 2, a negative
+  count or an empty row or column, or BMS_WORKSPACE_TOO_SMALL.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_chi_square_independence_test(const BMatrixNdConstf64 *table, real64 *workspace,
+                                                                                size_t workspace_count, BInferenceTest *out);
+
+/*
+Summary: one-way analysis of variance: are all group means equal?
+Params:
+  values       the groups one after another
+  group_sizes  observations in each
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for fewer than 2 groups, an empty
+  group or no spare observation, or BMS_NONFINITE when no group varies.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_anova_test(const real64 *values, const size_t *group_sizes, size_t group_count,
+                                                              BInferenceTest *out);
+
+/*
+Summary: Mann-Whitney U test that neither sample tends to be larger.
+Description: normal approximation with tie and continuity corrections; with
+  fewer than about 8 values a side it is rough. The statistic is U of the first.
+Params: workspace  first_count + second_count entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for an empty sample,
+  BMS_WORKSPACE_TOO_SMALL, or BMS_NONFINITE (also when every value is equal).
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_mann_whitney_test(const real64 *first, size_t first_count, const real64 *second,
+                                                                     size_t second_count, real64 *workspace, size_t workspace_count,
+                                                                     BInferenceTest *out);
+
+/*
+Summary: a t confidence interval for a mean.
+Params: confidence  in (0, 1), such as 0.95
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, BMS_NONFINITE, or a status from the
+  quantile solver.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_mean_interval_compute(const real64 *values, size_t count, real64 confidence, real64 *out_lower,
+                                                                         real64 *out_upper);
+
+/*
+Summary: Wilson's confidence interval for a proportion; stays inside [0, 1].
+Returns: as blaze_inference_mean_interval_compute; at least one trial.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_proportion_interval_compute(uint64 successes, uint64 trials, real64 confidence, real64 *out_lower,
+                                                                               real64 *out_upper);
+
+/*
+Summary: jackknife estimate of a statistic's bias and standard error.
+Description: recomputes the statistic leaving one value out at a time.
+  estimate - bias is the corrected estimate. Unreliable for statistics that
+  jump, such as the median.
+Params: workspace  count - 1 entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for fewer than 2 values,
+  BMS_WORKSPACE_TOO_SMALL, or BMS_NONFINITE when the statistic is not finite.
+Errors: NULL pointers assert.
+Complexity: count + 1 calls of the statistic.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_jackknife_estimate(const real64 *values, size_t count, BInferenceStatisticFunc statistic,
+                                                                      void *user_data, real64 *workspace, size_t workspace_count,
+                                                                      real64 *out_estimate, real64 *out_bias, real64 *out_standard_error);
+
+/*
+Summary: bootstrap: the statistic of many resamples drawn with replacement.
+Description:
+  The quantiles of the replicates (blaze_statistics_quantilesf64) give a
+  percentile interval; their deviation estimates the standard error. The same
+  seed gives the same replicates.
+Params:
+  out_replicates  replicates entries
+  workspace       count entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for no values or replicates,
+  BMS_WORKSPACE_TOO_SMALL, or BMS_NONFINITE when a replicate is not finite.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_bootstrap_resample(const real64 *values, size_t count, BInferenceStatisticFunc statistic,
+                                                                      void *user_data, uint64 seed, size_t replicates, real64 *out_replicates,
+                                                                      real64 *workspace, size_t workspace_count);
+
+/*
+Summary: a bandwidth for a Gaussian kernel density estimate.
+Params: workspace  count entries
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT for fewer than 2 values,
+  BMS_WORKSPACE_TOO_SMALL, or BMS_NONFINITE (also when the values do not vary).
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_kde_bandwidth_get(const real64 *values, size_t count, BInferenceBandwidth rule, real64 *workspace,
+                                                                     size_t workspace_count, real64 *out);
+
+/*
+Summary: the Gaussian kernel density estimate at each point.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for no values or a bandwidth that
+  is not positive.
+Errors: NULL pointers assert.
+Complexity: O(count point_count).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_kde_evaluate(const real64 *values, size_t count, real64 bandwidth, const real64 *points,
+                                                                size_t point_count, real64 *out_density);
+
+/*
+Summary: maximum likelihood parameters of a distribution.
+Description:
+  Normal, lognormal, exponential, uniform, Poisson, Bernoulli and geometric
+  have closed forms. For the others, minimize the negative log density with
+  blaze_optimization_minimize.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for another kind, values outside
+  the distribution's support, or values that give no valid parameter.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_distribution_fit(BProbabilityDistributionKind kind, const real64 *values, size_t count,
+                                                                    BProbabilityDistributionDescriptor *out);
+
+/*
+Summary: Bayesian updates with conjugate priors: the posterior has the prior's family.
+Params:
+  prior  beta for a success probability; gamma for a Poisson rate; normal for
+         the mean of normal values of known deviation
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for the wrong kind or bad data.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_inference_beta_posterior_compute(const BProbabilityDistributionDescriptor *prior, uint64 successes,
+                                                                          uint64 trials, BProbabilityDistributionDescriptor *out);
+extern NEXUS_NODISCARD BMathStatus blaze_inference_gamma_posterior_compute(const BProbabilityDistributionDescriptor *prior, const real64 *counts,
+                                                                           size_t count, BProbabilityDistributionDescriptor *out);
+extern NEXUS_NODISCARD BMathStatus blaze_inference_normal_posterior_compute(const BProbabilityDistributionDescriptor *prior, const real64 *values,
+                                                                            size_t count, real64 known_deviation,
+                                                                            BProbabilityDistributionDescriptor *out);

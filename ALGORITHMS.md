@@ -1141,6 +1141,24 @@ In `Blaze::Processes`.
 
 Validation: `continuous_reference.py`.
 
+## Exact arithmetic
+
+`Blaze::Exact`: integers of any size and fractions in caller memory.
+
+| Operation | Method | Cost in limbs n |
+|---|---|---|
+| `blaze_integer_sum_compute` / `_difference_compute` / shifts | Carry chains | O(n) |
+| `blaze_integer_product_compute` | Schoolbook, Karatsuba from 32 limbs (48 for squares) | O(n^1.58) |
+| `blaze_integer_quotient_compute` | Knuth's algorithm D | O(n^2) |
+| `blaze_integer_text_parse` / `_format` | Base 10^19 chunks, reciprocal division | O(n^2) |
+| `blaze_number_divisor_compute` / `_bezout_compute` / `_modular_inverse_compute` | Lehmer | O(n^2) |
+| `blaze_number_modular_power_compute` | Montgomery with sliding windows (odd moduli) | O(bits n^1.58) |
+| `blaze_number_power_compute` / `_root_compute` | Binary powering; Newton | |
+| `blaze_number_primality_test` | Miller-Rabin, certain below 2^64 | |
+| `blaze_rational_*` | Reduced fractions, cross cancellation (Knuth 4.5.1); nearest real64 | |
+
+Validation: `exact_reference.py` against Python's integers and fractions.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

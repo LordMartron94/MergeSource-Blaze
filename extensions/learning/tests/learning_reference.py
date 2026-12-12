@@ -14,6 +14,7 @@ from sklearn.linear_model import Lasso, LinearRegression, LogisticRegression, Ri
 from sklearn.mixture import GaussianMixture
 from sklearn.naive_bayes import GaussianNB, MultinomialNB
 from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor
+from sklearn.svm import SVC, SVR
 
 POINTER = C.POINTER(C.c_double)
 
@@ -32,6 +33,15 @@ class Mixed(C.Structure):
 
 class Merge(C.Structure):
     _fields_ = [('first', C.c_uint32), ('second', C.c_uint32), ('distance', C.c_double), ('size', C.c_uint32)]
+
+
+class Machine(C.Structure):
+    _fields_ = [('kernel', C.c_int), ('gamma', C.c_double), ('coefficient', C.c_double), ('degree', C.c_uint32), ('penalty', C.c_double),
+                ('epsilon', C.c_double), ('tolerance', C.c_double), ('maximum_iterations', C.c_size_t)]
+
+
+class Supported(C.Structure):
+    _fields_ = [('bias', C.c_double), ('objective', C.c_double), ('iterations', C.c_size_t), ('support_count', C.c_uint32)]
 
 
 class Lassoed(C.Structure):
@@ -157,6 +167,7 @@ def main():
 
     checks += cluster_checks(api, sized, rng)
     checks += neighbor_checks(api, rng)
+    checks += machine_checks(api, rng)
     print(f'Learning checks passed: {checks}; NumPy {np.__version__}, scikit-learn {sklearn.__version__}')
 
 
@@ -261,6 +272,82 @@ def neighbor_checks(api, rng):
         assert count_predict(view(small), classes, data(priors), data(logs), view(shares)) == 0
         np.testing.assert_allclose(shares, model.predict_proba(small), rtol=1e-8, atol=1e-10)
         checks += 6
+
+    return checks
+
+
+def machine_checks(api, rng):
+    """Support vector machines against libsvm through scikit-learn."""
+    labels_type = C.POINTER(C.c_uint32)
+    size = api('blaze_svm_workspace_count_get', C.c_uint32, C.c_int, C.c_uint32, C.POINTER(C.c_size_t))
+    classifier = api('blaze_svm_classifier_fit', C.POINTER(Matrix), labels_type, C.POINTER(Machine), POINTER, POINTER, C.c_size_t,
+                     C.POINTER(Supported))
+    regression = api('blaze_svm_regression_fit', C.POINTER(Matrix), POINTER, C.POINTER(Machine), POINTER, POINTER, C.c_size_t,
+                     C.POINTER(Supported))
+    decide = api('blaze_svm_decision_compute', C.POINTER(Matrix), POINTER, C.c_double, C.POINTER(Machine), C.POINTER(Matrix), POINTER)
+    checks = 0
+
+    for trial in range(90):
+        rows, columns = int(rng.integers(20, 200)), int(rng.integers(1, 6))
+        x = np.ascontiguousarray(rng.normal(size=(rows, columns)))
+        q = np.ascontiguousarray(rng.normal(size=(25, columns)))
+        signal = np.sin(x @ rng.normal(size=columns)) + 0.3 * rng.normal(size=rows)
+        labels = np.ascontiguousarray(signal > np.median(signal), np.uint32)
+        kind = trial % 3
+        name = ['linear', 'rbf', 'poly'][kind]
+        options = Machine(kind, float(rng.uniform(0.1, 1)), 1.0, int(rng.integers(2, 4)), float(rng.uniform(0.3, 5)), 0.1, 1e-9, 10 ** 7)
+        regress = trial % 2 == 1
+        needed = C.c_size_t()
+        assert size(rows, regress, int(rng.integers(2, rows + 1)), C.byref(needed)) == 0
+        workspace, coefficients, outcome, values = np.zeros(needed.value), np.zeros(rows), Supported(), np.zeros(25)
+        settings = dict(C=options.penalty, kernel=name, gamma=options.gamma, coef0=1.0, degree=options.degree, tol=1e-9)
+        if regress:
+            assert regression(view(x), data(signal), C.byref(options), data(coefficients), data(workspace), workspace.size,
+                              C.byref(outcome)) == 0, trial
+            model = SVR(epsilon=0.1, **settings).fit(x, signal)
+            expected = model.predict(q)
+        else:
+            assert classifier(view(x), labels.ctypes.data_as(labels_type), C.byref(options), data(coefficients), data(workspace),
+                              workspace.size, C.byref(outcome)) == 0, trial
+            model = SVC(**settings).fit(x, labels)
+            expected = model.decision_function(q)
+        assert decide(view(x), data(coefficients), outcome.bias, C.byref(options), view(q), data(values)) == 0
+        # libsvm keeps kernel values in single precision, so it only agrees to that.
+        scale = max(1.0, np.abs(expected).max())
+        np.testing.assert_allclose(values, expected, rtol=0, atol=1e-3 * scale, err_msg=f'{trial} {name} {regress}')
+
+        # The dual objective is unique even where the coefficients are not.
+        gram = {'linear': lambda: x @ x.T, 'poly': lambda: (options.gamma * x @ x.T + 1) ** options.degree,
+                'rbf': lambda: np.exp(-options.gamma * ((x[:, None] - x[None]) ** 2).sum(-1))}[name]()
+
+        def objective(dual):
+            linear = -dual @ signal + 0.1 * np.abs(dual).sum() if regress else -np.abs(dual).sum()
+            return 0.5 * dual @ gram @ dual + linear
+
+        theirs = np.zeros(rows)
+        theirs[model.support_] = model.dual_coef_[0]
+        np.testing.assert_allclose(outcome.objective, objective(coefficients), rtol=1e-8, atol=1e-8)
+        assert outcome.objective <= objective(theirs) + 1e-7 * max(1, abs(outcome.objective)), (trial, outcome.objective, objective(theirs))
+
+        # Optimality from scratch: no pair of variables may improve the objective by more than the tolerance allows.
+        fitted = gram @ coefficients
+        if regress:
+            # Variables a (sign +1) and a* (sign -1) with coefficient a - a*.
+            up, down = np.maximum(coefficients, 0), np.maximum(-coefficients, 0)
+            alphas = np.concatenate([up, down])
+            signs = np.concatenate([np.ones(rows), -np.ones(rows)])
+            gradient = np.concatenate([fitted + 0.1 - signal, -fitted + 0.1 + signal])
+        else:
+            signs = np.where(labels == 1, 1.0, -1.0)
+            alphas = signs * coefficients
+            gradient = signs * fitted - 1
+        assert alphas.min() >= -1e-12 and alphas.max() <= options.penalty + 1e-12
+        assert abs(coefficients.sum()) < 1e-8 * max(1, options.penalty)
+        score = -signs * gradient
+        rising = np.where(signs > 0, alphas < options.penalty, alphas > 0)
+        falling = np.where(signs > 0, alphas > 0, alphas < options.penalty)
+        assert score[rising].max() - score[falling].min() < 1e-6, (trial, score[rising].max() - score[falling].min())
+        checks += 5
 
     return checks
 

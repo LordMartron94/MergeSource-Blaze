@@ -689,4 +689,104 @@ extern NEXUS_NODISCARD BMathStatus blaze_tree_out_of_bag_predict(const BTreeMode
                                                                  const BTreeOptions *options, BMatrixNdf64 *out, real64 *workspace,
                                                                  size_t workspace_count);
 
+/* -------------------------------------------------------------------------- */
+/* SUPPORT VECTOR MACHINES                                                    */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: the similarity a machine is built on.
+  BSK_LINEAR      a . b
+  BSK_RBF         exp(-gamma |a - b|^2)
+  BSK_POLYNOMIAL  (gamma a . b + coefficient)^degree
+*/
+typedef enum BSvmKernel {
+  BSK_LINEAR,
+  BSK_RBF,
+  BSK_POLYNOMIAL
+} BSvmKernel;
+
+/*
+Summary: what to fit and when to stop.
+Params:
+  gamma, coefficient, degree  of the kernel, as BSvmKernel says
+  penalty             C: the cost of each violation, positive
+  epsilon             regression only: errors within it cost nothing
+  tolerance           largest violation of optimality left; 1e-3 is usual
+  maximum_iterations  pair updates at most
+*/
+typedef struct BSvmOptions {
+  BSvmKernel kernel;
+  real64     gamma;
+  real64     coefficient;
+  uint32     degree;
+  real64     penalty;
+  real64     epsilon;
+  real64     tolerance;
+  size_t     maximum_iterations;
+} BSvmOptions;
+
+/*
+Summary: a fitted machine's scalar parts and how the fit went.
+Params:
+  bias           added to every decision value
+  objective      the dual objective reached (smaller is better)
+  support_count  observations with a non-zero coefficient
+*/
+typedef struct BSvmResult {
+  real64 bias;
+  real64 objective;
+  size_t iterations;
+  uint32 support_count;
+} BSvmResult;
+
+/*
+Summary: real64 scratch elements a fit needs.
+Params:
+  regression  TRUE for blaze_svm_regression_fit
+  cache_rows  kernel rows kept, at least 2; rows of them never recompute one
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT.
+Errors: a NULL out_count asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_svm_workspace_count_get(uint32 rows, boolean regression, uint32 cache_rows, size_t *out_count);
+
+/*
+Summary: fit a soft margin classifier for two classes by sequential minimal optimization.
+Description:
+  The cache takes as many kernel rows as workspace_count allows beyond the
+  minimum, up to rows.
+Params:
+  labels            0 or 1 per observation, both present
+  out_coefficients  rows entries, zero except for support vectors
+Returns: BMS_SUCCESS, BMS_LIMIT at maximum_iterations (the outputs are still
+  written), BMS_INVALID_ARGUMENT, BMS_WORKSPACE_TOO_SMALL or BMS_NONFINITE.
+Errors: NULL pointers assert.
+Complexity: O(rows columns) per uncached iteration, O(rows) per cached one.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_svm_classifier_fit(const BMatrixNdConstf64 *observations, const uint32 *labels, const BSvmOptions *options,
+                                                            real64 *out_coefficients, real64 *workspace, size_t workspace_count,
+                                                            BSvmResult *out_result);
+
+/*
+Summary: fit epsilon support vector regression.
+Returns: as blaze_svm_classifier_fit.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_svm_regression_fit(const BMatrixNdConstf64 *observations, const real64 *targets, const BSvmOptions *options,
+                                                            real64 *out_coefficients, real64 *workspace, size_t workspace_count,
+                                                            BSvmResult *out_result);
+
+/*
+Summary: evaluate a machine: bias + the sum over support vectors of coefficient K(vector, query).
+Description:
+  For a classifier the class is 1 where the value is positive; for regression the
+  value is the prediction.
+Params:
+  observations  the ones fitted to
+  out           one value per query
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT or BMS_SHAPE_MISMATCH.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_svm_decision_compute(const BMatrixNdConstf64 *observations, const real64 *coefficients, real64 bias,
+                                                              const BSvmOptions *options, const BMatrixNdConstf64 *queries, real64 *out);
+
 #endif

@@ -986,6 +986,25 @@ Validation: `tree_reference.py` compares splits node by node with
 scikit-learn's trees (equal-gain ties may differ), predictions with its squared
 loss boosting, and checks every logistic split against a search over all splits.
 
+## Support vector machines
+
+In `Blaze::Learning`.
+
+| Operation | Use | Cost |
+|---|---|---|
+| `blaze_svm_classifier_fit` | Two class soft margin, linear, RBF or polynomial kernel | O(n d) per uncached row, O(n) per iteration |
+| `blaze_svm_regression_fit` | Epsilon support vector regression | As above, over 2n variables |
+| `blaze_svm_decision_compute` | Evaluate either | O(q s d) for s support vectors |
+
+Sequential minimal optimization with the second order pair rule, in double
+precision. Kernel rows are cached least recently used; give more workspace to
+keep more. There is no shrinking of the active set yet, and no multiclass
+wrapper (fit one classifier per class or per pair). Feature scaling is the
+caller's job and matters for RBF.
+
+Validation: `learning_reference.py` checks the optimality conditions from
+scratch and that the dual objective is at least as good as libsvm's.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

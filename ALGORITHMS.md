@@ -1005,6 +1005,27 @@ caller's job and matters for RBF.
 Validation: `learning_reference.py` checks the optimality conditions from
 scratch and that the dual objective is at least as good as libsvm's.
 
+## Linear programming and simulated annealing
+
+In `Blaze::Optimization`.
+
+| Operation | Use | Cost |
+|---|---|---|
+| `blaze_program_linear_solve` | Minimize a linear objective under linear constraints and bounds; duals and reduced costs | O(m (m + n)) per pivot |
+| `blaze_annealing_minimize` | Heuristic search over any state given propose and apply callbacks | One proposal per iteration |
+
+The simplex solver is dense: it suits problems up to a few thousand rows. It has
+two phases, handles bounds without extra rows, falls back to Bland's rule on
+long degenerate runs and uses relative tolerances of 1e-9, so scale the data. It
+is not a sparse or integer solver; HiGHS is faster on larger programs.
+
+Annealing never copies the state except to keep the best one, so a proposal that
+prices its change directly costs what that takes. It gives no optimality
+guarantee; the same seed gives the same walk.
+
+Validation: `program_reference.py` compares outcomes and objectives with SciPy's
+HiGHS on random programs and checks the duality conditions.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

@@ -17,6 +17,13 @@ if(BUILD_TESTING)
     add_test(NAME blaze_optimization_tests COMMAND blaze_optimization_tests)
     set_tests_properties(blaze_optimization_tests PROPERTIES TIMEOUT 30)
 
+    foreach(system IN ITEMS program annealing)
+        add_executable(blaze_${system}_tests tests/b_${system}_tests.c)
+        target_link_libraries(blaze_${system}_tests PRIVATE MergeSource::Options Blaze::Optimization)
+        add_test(NAME blaze_${system}_tests COMMAND blaze_${system}_tests)
+        set_tests_properties(blaze_${system}_tests PROPERTIES TIMEOUT 30)
+    endforeach()
+
     add_executable(blaze_minimize_tests tests/b_minimize_tests.c)
     target_link_libraries(blaze_minimize_tests PRIVATE MergeSource::Options Blaze::Optimization)
     add_test(NAME blaze_minimize_tests COMMAND blaze_minimize_tests)

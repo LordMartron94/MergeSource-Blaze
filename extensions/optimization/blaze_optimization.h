@@ -319,3 +319,146 @@ extern NEXUS_NODISCARD BMathStatus blaze_optimization_least_squares_solve(const 
                                                                           const BOptimizationLeastSquaresOptions *options, real64 *parameters,
                                                                           real64 *workspace, uint_large workspace_capacity,
                                                                           BOptimizationResult *out_result);
+
+/* -------------------------------------------------------------------------- */
+/* LINEAR PROGRAMMING                                                         */
+/* -------------------------------------------------------------------------- */
+
+/* Summary: how a constraint row compares with its limit. */
+typedef enum BProgramRelation {
+  BPR_AT_MOST,
+  BPR_EQUAL,
+  BPR_AT_LEAST
+} BProgramRelation;
+
+/*
+Summary: how a linear program ended.
+  BPO_OPTIMAL     solution is a minimum
+  BPO_INFEASIBLE  nothing satisfies the constraints and bounds
+  BPO_UNBOUNDED   the objective falls without limit
+  BPO_STOPPED     the iteration limit was reached first
+*/
+typedef enum BProgramOutcome {
+  BPO_OPTIMAL,
+  BPO_INFEASIBLE,
+  BPO_UNBOUNDED,
+  BPO_STOPPED
+} BProgramOutcome;
+
+/*
+Summary: minimize costs . x subject to constraints x (relation) limits and lower <= x <= upper.
+Params:
+  constraints  rows by variables
+  relations    one per row
+  limits       one per row
+  costs        one per variable
+  lower        NULL for all 0; -infinity for no bound
+  upper        NULL for no upper bounds
+*/
+typedef struct BProgramProblem {
+  const BMatrixNdConstf64 *constraints;
+  const BProgramRelation  *relations;
+  const real64            *limits;
+  const real64            *costs;
+  const real64            *lower;
+  const real64            *upper;
+} BProgramProblem;
+
+typedef struct BProgramResult {
+  BProgramOutcome outcome;
+  real64          objective;
+  size_t          iterations;
+} BProgramResult;
+
+/*
+Summary: real64 scratch elements blaze_program_linear_solve needs.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for a zero or oversized extent.
+Errors: a NULL out_count asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_program_workspace_count_get(uint32 rows, uint32 variables, size_t *out_count);
+
+/*
+Summary: solve a linear program by the bounded variable revised simplex method.
+Description:
+  A two phase primal simplex on a dense basis inverse, refactorized
+  periodically, with Bland's rule after a run of degenerate steps. Tolerances
+  are relative to 1e-9, so scale rows and columns to comparable magnitudes.
+Params:
+  maximum_iterations  pivots and bound flips at most
+  solution            variables entries
+  duals               NULL, or rows entries: change of the minimum per unit of
+                      each limit
+  reduced_costs       NULL, or variables entries
+Returns: BMS_SUCCESS when the outcome is optimal, infeasible or unbounded;
+  BMS_LIMIT when stopped; BMS_INVALID_ARGUMENT, BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL, BMS_NONFINITE, or BMS_ROUNDOFF when the basis becomes
+  numerically singular.
+Errors: NULL pointers (other than the optional ones) assert.
+Complexity: O(rows (rows + variables)) per iteration.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_program_linear_solve(const BProgramProblem *problem, size_t maximum_iterations, real64 *solution,
+                                                              real64 *duals, real64 *reduced_costs, real64 *workspace, size_t workspace_count,
+                                                              BProgramResult *out_result);
+
+/* -------------------------------------------------------------------------- */
+/* SIMULATED ANNEALING                                                        */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: suggest a random change to a state.
+Params:
+  state        the current state; not to be changed
+  move         out: whatever BAnnealingApplyFunc needs to make the change
+  temperature  the current one, to shrink steps with it if wanted
+  random       a splitmix64 state to draw from with nexus_random_splitmix64_next
+Returns: how much the energy would change.
+*/
+typedef real64 BAnnealingProposeFunc(const void *state, void *move, real64 temperature, uint64 *random, void *user_data);
+
+/* Summary: make a proposed change to the state. */
+typedef void BAnnealingApplyFunc(void *state, const void *move, void *user_data);
+
+typedef struct BAnnealingProblem {
+  BAnnealingProposeFunc *propose;
+  BAnnealingApplyFunc   *apply;
+  void                  *user_data;
+  size_t                 state_size; /* bytes */
+} BAnnealingProblem;
+
+/*
+Summary: the cooling schedule.
+Description: the temperature falls geometrically from initial to final over the
+  iterations. An initial temperature around a typical uphill change accepts most
+  moves at the start.
+*/
+typedef struct BAnnealingOptions {
+  real64 initial_temperature;
+  real64 final_temperature;
+  size_t iterations;
+  uint64 seed;
+} BAnnealingOptions;
+
+typedef struct BAnnealingResult {
+  real64 energy;      /* of the final state */
+  real64 best_energy; /* of the best state seen */
+  size_t accepted;
+} BAnnealingResult;
+
+/*
+Summary: simulated annealing over any state.
+Description:
+  A change that lowers the energy is taken; one that raises it by d is taken with
+  probability exp(-d / temperature). Changes are proposed and applied in place,
+  so an iteration costs what evaluating the change costs; the state is copied
+  only when it beats the best so far.
+Params:
+  state           in: the start; out: the final state
+  initial_energy  of the start
+  best_state      out: state_size bytes, the best seen
+  move            caller's buffer for one proposal
+Returns: BMS_SUCCESS, BMS_INVALID_ARGUMENT, or BMS_NONFINITE when a proposal
+  returns NaN.
+Errors: NULL pointers (other than user_data) assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_annealing_minimize(const BAnnealingProblem *problem, const BAnnealingOptions *options, void *state,
+                                                            real64 initial_energy, void *best_state, void *move, BAnnealingResult *out_result);

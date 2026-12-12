@@ -82,13 +82,18 @@ so that the AVX2 path keeps the same partial sums in four registers.
                                                                                                                                                      \
   return total
 
-#define B_KERNEL_DOT_TERM(at) (left[at] * right[at])
-#define B_KERNEL_SUM_TERM(at) (values[at])
+#define B_KERNEL_DOT_TERM(at)      (left[at] * right[at])
+#define B_KERNEL_SUM_TERM(at)      (values[at])
+#define B_KERNEL_DISTANCE_TERM(at) ((left[at] - right[at]) * (left[at] - right[at]))
 
 /* Everything that differs between the two precisions is the type and the lane counts. */
 #define B_KERNEL_DEFINE(REAL, S, BLOCK, LANES)                                                                                                       \
   static REAL b_kernel_portable_dot##S(const REAL *left, const REAL *right, size_t count) {                                                          \
     B_KERNEL_REDUCE(REAL, BLOCK, LANES, B_KERNEL_DOT_TERM);                                                                                          \
+  }                                                                                                                                                  \
+                                                                                                                                                     \
+  static REAL b_kernel_portable_squared_distance##S(const REAL *left, const REAL *right, size_t count) {                                             \
+    B_KERNEL_REDUCE(REAL, BLOCK, LANES, B_KERNEL_DISTANCE_TERM);                                                                                     \
   }                                                                                                                                                  \
                                                                                                                                                      \
   static REAL b_kernel_portable_sum##S(const REAL *values, size_t count) {                                                                           \
@@ -204,6 +209,22 @@ so that the AVX2 path keeps the same partial sums in four registers.
     NEXUS_PROGRAM_PRECONDITION(count == 0 || (left != NULL && right != NULL), "arrays must not be NULL");                                            \
                                                                                                                                                      \
     return b_kernel_platform_dot_fused##S(left, right, count, &result) ? result : blaze_kernel_dot##S(left, right, count);                           \
+  }                                                                                                                                                  \
+                                                                                                                                                     \
+  REAL blaze_kernel_squared_distance##S(const REAL *left, const REAL *right, size_t count) {                                                         \
+    REAL result;                                                                                                                                     \
+                                                                                                                                                     \
+    NEXUS_PROGRAM_PRECONDITION(count == 0 || (left != NULL && right != NULL), "arrays must not be NULL");                                            \
+                                                                                                                                                     \
+    return b_kernel_platform_squared_distance##S(left, right, count, &result) ? result : b_kernel_portable_squared_distance##S(left, right, count);  \
+  }                                                                                                                                                  \
+                                                                                                                                                     \
+  REAL blaze_kernel_squared_distance_fused##S(const REAL *left, const REAL *right, size_t count) {                                                   \
+    REAL result;                                                                                                                                     \
+                                                                                                                                                     \
+    NEXUS_PROGRAM_PRECONDITION(count == 0 || (left != NULL && right != NULL), "arrays must not be NULL");                                            \
+                                                                                                                                                     \
+    return b_kernel_platform_squared_distance_fused##S(left, right, count, &result) ? result : blaze_kernel_squared_distance##S(left, right, count); \
   }                                                                                                                                                  \
                                                                                                                                                      \
   REAL blaze_kernel_sum##S(const REAL *values, size_t count) {                                                                                       \

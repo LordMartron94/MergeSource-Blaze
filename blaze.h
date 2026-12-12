@@ -21732,6 +21732,7 @@ Description:
       quarter of the lanes apart fold as (a + b) + (c + d), then the upper half
       of what remains folds onto the lower until one value is left. The other
       elements are then added in order.
+    - squared_distance: (left[i] - right[i]) squared, summed in dot's order.
     - add_scaled: accumulator[i] + (scale * values[i]).
     - matrix_vector: each row's dot with the vector.
     - matrix_multiply: every element of out is 0 plus its products, added in the
@@ -21749,12 +21750,14 @@ Ownership: every pointer is borrowed. out must not overlap an input;
   accumulator may be values itself, or must not overlap it.
 Errors: NULL pointers with a nonzero size, short strides and overlap assert.
 Thread-safety: safe from any thread on distinct outputs.
-Complexity: dot, sum and add_scaled O(count); matrix_vector O(rows * columns);
+Complexity: dot, squared_distance, sum and add_scaled O(count); matrix_vector O(rows * columns);
   matrix_multiply O(rows * inner * columns) with 16 KiB of stack and no
   allocation, apart from what a pool job takes.
 */
 extern real32 blaze_kernel_dotf32(const real32 *left, const real32 *right, size_t count);
 extern real32 blaze_kernel_dot_fusedf32(const real32 *left, const real32 *right, size_t count);
+extern real32 blaze_kernel_squared_distancef32(const real32 *left, const real32 *right, size_t count);
+extern real32 blaze_kernel_squared_distance_fusedf32(const real32 *left, const real32 *right, size_t count);
 extern real32 blaze_kernel_sumf32(const real32 *values, size_t count);
 extern void   blaze_kernel_add_scaledf32(real32 scale, const real32 *values, real32 *accumulator, size_t count);
 extern void   blaze_kernel_add_scaled_fusedf32(real32 scale, const real32 *values, real32 *accumulator, size_t count);
@@ -21766,6 +21769,8 @@ extern void   blaze_kernel_matrix_multiply_fusedf32(const real32 *left, size_t l
                                                    size_t out_stride, uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
 extern real64 blaze_kernel_dotf64(const real64 *left, const real64 *right, size_t count);
 extern real64 blaze_kernel_dot_fusedf64(const real64 *left, const real64 *right, size_t count);
+extern real64 blaze_kernel_squared_distancef64(const real64 *left, const real64 *right, size_t count);
+extern real64 blaze_kernel_squared_distance_fusedf64(const real64 *left, const real64 *right, size_t count);
 extern real64 blaze_kernel_sumf64(const real64 *values, size_t count);
 extern void   blaze_kernel_add_scaledf64(real64 scale, const real64 *values, real64 *accumulator, size_t count);
 extern void   blaze_kernel_add_scaled_fusedf64(real64 scale, const real64 *values, real64 *accumulator, size_t count);

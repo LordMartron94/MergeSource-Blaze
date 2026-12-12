@@ -101,6 +101,10 @@ static B_KERNEL_AVX2 real64 b_kernel_fold_f64(__m256d first, __m256d second, __m
 #  define B_KERNEL_FUSED_STEP(P, into, at) into = _mm256_fmadd_##P(_mm256_loadu_##P(left + (at)), _mm256_loadu_##P(right + (at)), into)
 #  define B_KERNEL_SUM_STEP(P, into, at)   into = _mm256_add_##P(into, _mm256_loadu_##P(values + (at)))
 
+#  define B_KERNEL_DIFFERENCE(P, at)                _mm256_sub_##P(_mm256_loadu_##P(left + (at)), _mm256_loadu_##P(right + (at)))
+#  define B_KERNEL_DISTANCE_STEP(P, into, at)       into = _mm256_add_##P(into, _mm256_mul_##P(B_KERNEL_DIFFERENCE(P, at), B_KERNEL_DIFFERENCE(P, at)))
+#  define B_KERNEL_FUSED_DISTANCE_STEP(P, into, at) into = _mm256_fmadd_##P(B_KERNEL_DIFFERENCE(P, at), B_KERNEL_DIFFERENCE(P, at), into)
+
 #  define B_KERNEL_PLAIN_MADD(P, a, b, c) _mm256_add_##P(c, _mm256_mul_##P(a, b))
 #  define B_KERNEL_FUSED_MADD(P, a, b, c) _mm256_fmadd_##P(a, b, c)
 
@@ -242,6 +246,14 @@ whatever its stride. A panel or tile that runs past the last column goes through
       B_KERNEL_AVX2_REDUCE(VEC, P, S, WIDTH, B_KERNEL_FUSED_STEP, *out = FMA(left[i], right[i], *out))                                               \
     }                                                                                                                                                \
                                                                                                                                                      \
+    static B_KERNEL_AVX2 void b_kernel_avx2_squared_distance_##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                     \
+      B_KERNEL_AVX2_REDUCE(VEC, P, S, WIDTH, B_KERNEL_DISTANCE_STEP, *out += (left[i] - right[i]) * (left[i] - right[i]))                            \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    static B_KERNEL_FMA void b_kernel_fma_squared_distance_##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                       \
+      B_KERNEL_AVX2_REDUCE(VEC, P, S, WIDTH, B_KERNEL_FUSED_DISTANCE_STEP, *out = FMA(left[i] - right[i], left[i] - right[i], *out))                 \
+    }                                                                                                                                                \
+                                                                                                                                                     \
     static B_KERNEL_AVX2 void b_kernel_avx2_sum_##S(const REAL *values, size_t count, REAL *out) {                                                   \
       B_KERNEL_AVX2_REDUCE(VEC, P, S, WIDTH, B_KERNEL_SUM_STEP, *out += values[i])                                                                   \
     }                                                                                                                                                \
@@ -300,6 +312,20 @@ static boolean b_kernel_is_worth_packing(uint32 row_begin, uint32 row_end, uint3
       b_kernel_fma_dot_##S(left, right, count, out);                                                                                                 \
       return TRUE;                                                                                                                                   \
     }                                                                                                                                                \
+    boolean b_kernel_platform_squared_distance##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                                    \
+      if (!(b_kernel_has_avx2())) {                                                                                                                  \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_avx2_squared_distance_##S(left, right, count, out);                                                                                   \
+      return TRUE;                                                                                                                                   \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_squared_distance_fused##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                              \
+      if (!(b_kernel_has_fma())) {                                                                                                                   \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_fma_squared_distance_##S(left, right, count, out);                                                                                    \
+      return TRUE;                                                                                                                                   \
+    }                                                                                                                                                \
     boolean b_kernel_platform_sum##S(const REAL *values, size_t count, REAL *out) {                                                                  \
       if (!(b_kernel_has_avx2())) {                                                                                                                  \
         return FALSE;                                                                                                                                \
@@ -350,6 +376,20 @@ static boolean b_kernel_is_worth_packing(uint32 row_begin, uint32 row_end, uint3
       return FALSE;                                                                                                                                  \
     }                                                                                                                                                \
     boolean b_kernel_platform_dot_fused##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                                           \
+      (void)left;                                                                                                                                    \
+      (void)right;                                                                                                                                   \
+      (void)count;                                                                                                                                   \
+      (void)out;                                                                                                                                     \
+      return FALSE;                                                                                                                                  \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_squared_distance##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                                    \
+      (void)left;                                                                                                                                    \
+      (void)right;                                                                                                                                   \
+      (void)count;                                                                                                                                   \
+      (void)out;                                                                                                                                     \
+      return FALSE;                                                                                                                                  \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_squared_distance_fused##S(const REAL *left, const REAL *right, size_t count, REAL *out) {                              \
       (void)left;                                                                                                                                    \
       (void)right;                                                                                                                                   \
       (void)count;                                                                                                                                   \

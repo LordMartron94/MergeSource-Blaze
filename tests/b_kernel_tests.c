@@ -83,6 +83,15 @@ static real64 b_test_value(uint64 *state) {
       CHECK(b_test_same##S(blaze_kernel_dot##S(left, right, count), dot));                                                                           \
       CHECK(b_test_same##S(blaze_kernel_sum##S(left, count), b_test_dot##S(left, NULL, count)));                                                     \
                                                                                                                                                      \
+      /* The squared distance is the dot of the differences with themselves, in the same order. */                                                   \
+      for (i = 0; i < count; i++) {                                                                                                                  \
+        expected[i] = left[i] - right[i];                                                                                                            \
+      }                                                                                                                                              \
+                                                                                                                                                     \
+      CHECK(b_test_same##S(blaze_kernel_squared_distance##S(left, right, count), b_test_dot##S(expected, expected, count)));                         \
+      CHECK((real64)blaze_numerics_fabs##S(blaze_kernel_squared_distance_fused##S(left, right, count) - b_test_dot##S(expected, expected, count)) <= \
+            (TOLERANCE) * (real64)b_test_dot##S(expected, expected, count));                                                                         \
+                                                                                                                                                     \
       for (i = 0; i < count; i++) {                                                                                                                  \
         magnitude += (real64)blaze_numerics_fabs##S(left[i] * right[i]);                                                                             \
       }                                                                                                                                              \

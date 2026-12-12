@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Validate actual Blaze gradient and Adam updates with NumPy and scikit-learn."""
+"""Validate actual Blaze gradient, Adam and minimizers with NumPy, scikit-learn and SciPy."""
 import argparse
 import ctypes as C
 from pathlib import Path
 import numpy as np
+import scipy
 import sklearn
+from scipy.optimize import minimize as scipy_minimize
 from sklearn.neural_network._stochastic_optimizers import AdamOptimizer
 
 
@@ -106,6 +108,59 @@ def main():
     for dimension,beta1,beta2,epsilon in [(0,.9,.999,1e-8),(2**64-1,.9,.999,1e-8),(1,1,.999,1e-8),(1,-.1,.999,1e-8),
             (1,.9,1,1e-8),(1,.9,np.nan,1e-8),(1,.9,.999,0),(1,.9,.999,np.inf)]:
         model=C.c_void_p(1234);assert create(dimension,beta1,beta2,epsilon,C.byref(model))==1 and model.value==1234;checks+=1
-    print(f'Gradient/Adam differential/property checks passed: {checks}; NumPy {np.__version__}, scikit-learn {sklearn.__version__}')
+    checks+=minimizer_checks(lib)
+    print(f'Gradient/Adam/minimizer checks passed: {checks}; NumPy {np.__version__}, scikit-learn {sklearn.__version__}, SciPy {scipy.__version__}')
+
+def minimizer_checks(lib):
+    """Each method must reach the minimum SciPy finds for a smooth strictly convex function."""
+    pointer=C.POINTER(C.c_double);rng=np.random.default_rng(20261212);checks=0
+    Objective=C.CFUNCTYPE(C.c_int,pointer,C.c_size_t,pointer,pointer,C.c_void_p)
+    Hessian=C.CFUNCTYPE(C.c_int,pointer,C.c_size_t,pointer,C.c_void_p)
+    class Problem(C.Structure):
+        _fields_=[('objective',Objective),('hessian',Hessian),('user_data',C.c_void_p),('dimension',C.c_size_t)]
+    class Options(C.Structure):
+        _fields_=[('method',C.c_int),('gradient_tolerance',C.c_double),('step_tolerance',C.c_double),('value_tolerance',C.c_double),
+                  ('initial_step',C.c_double),('max_iterations',C.c_size_t),('max_evaluations',C.c_size_t),('memory',C.c_uint32)]
+    class Result(C.Structure):
+        _fields_=[('value',C.c_double),('gradient_norm',C.c_double),('iterations',C.c_size_t),('evaluations',C.c_size_t),('reason',C.c_int)]
+    count_get=lib.blaze_optimization_minimize_workspace_count_get;count_get.restype=C.c_int
+    count_get.argtypes=(C.c_size_t,C.POINTER(Options),C.POINTER(C.c_size_t))
+    minimize=lib.blaze_optimization_minimize;minimize.restype=C.c_int
+    minimize.argtypes=(C.POINTER(Problem),C.POINTER(Options),pointer,pointer,C.c_size_t,C.POINTER(Result))
+
+    for trial in range(60):
+        n=int(rng.integers(1,13));rows=int(rng.integers(1,30))
+        matrix=rng.normal(size=(rows,n));shift=rng.normal(size=rows);ridge=float(10**rng.uniform(-2,0))
+        value=lambda x:float(np.logaddexp(0,matrix@x+shift).sum()+0.5*ridge*x@x)
+        slope=lambda x:matrix.T@(1/(1+np.exp(-(matrix@x+shift))))+ridge*x
+        def curve(x):
+            weight=1/(1+np.exp(-(matrix@x+shift)))
+            return (matrix.T*(weight*(1-weight)))@matrix+ridge*np.eye(n)
+
+        @Objective
+        def objective(x,count,out_value,out_gradient,_):
+            point=np.ctypeslib.as_array(x,(count,));out_value[0]=value(point)
+            if out_gradient:np.ctypeslib.as_array(out_gradient,(count,))[:]=slope(point)
+            return 0
+
+        @Hessian
+        def hessian(x,count,out_hessian,_):
+            np.ctypeslib.as_array(out_hessian,(count,count))[:]=curve(np.ctypeslib.as_array(x,(count,)))
+            return 0
+
+        start=rng.normal(size=n)*3
+        expected=scipy_minimize(value,start,jac=slope,hess=curve,method='trust-exact',options={'gtol':1e-10}).x
+        for method in range(5):
+            if method==4 and n>6:continue
+            options=Options(method,1e-8,1e-9 if method==4 else 0,1e-13,0.5,200000,1000000,8)
+            required=C.c_size_t();assert count_get(n,C.byref(options),C.byref(required))==0
+            workspace=(C.c_double*required.value)();x=start.copy();result=Result();problem=Problem(objective,hessian,None,n)
+            status=minimize(C.byref(problem),C.byref(options),x.ctypes.data_as(pointer),workspace,required.value,C.byref(result))
+            # Near the minimum the value stops changing before the gradient reaches the tolerance.
+            assert status in (0,4),(trial,method,status,result.reason)
+            np.testing.assert_allclose(x,expected,rtol=0,atol=1e-4/np.sqrt(ridge));checks+=1
+            assert result.value<=value(expected)+1e-9*max(1,abs(value(expected))),(trial,method,result.value,value(expected));checks+=1
+    return checks
+
 
 if __name__=='__main__':main()

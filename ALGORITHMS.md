@@ -773,6 +773,40 @@ paths; `extensions/optimization/tests/optimization_reference.py` compares 500-st
 moments with independent NumPy recurrences and scikit-learn's Adam, plus alias,
 capacity, rollback, reset and extreme-gradient cases.
 
+## Minimizers
+
+`blaze_optimization_minimize` finds a local minimum of a function Blaze calls
+itself. The caller describes the problem (objective, optional Hessian, dimension)
+and the method with its tolerances and budgets, and gives the scratch buffer whose
+size `_minimize_workspace_count_get` reports.
+
+| Method | When to use it | Scratch (doubles) and cost per step |
+|---|---|---|
+| `BOM_GRADIENT_DESCENT` | Cheap gradients, well-scaled problems | 5n; O(n) |
+| `BOM_NEWTON` | A Hessian is available and n is small | 5n + 2n^2; O(n^3) |
+| `BOM_BFGS` | Smooth problems up to a few hundred parameters | 8n + n^2; O(n^2) |
+| `BOM_LBFGS` | Smooth problems with many parameters | (5 + 2m)n + 2m; O(nm) |
+| `BOM_NELDER_MEAD` | No gradient, or kinks; a handful of parameters | 5n + n^2 + 1; O(n^2) |
+
+The gradient methods share one strong Wolfe line search, so they only move
+downhill, and the returned parameters are the best point accepted even when the
+search stops on a budget or an error. A point where the function or gradient is
+not finite counts as infinitely high, which lets barrier functions be minimized
+without bounds. Newton shifts the Hessian by a multiple of the identity until its
+Cholesky factorization succeeds. Nelder-Mead uses the dimension-dependent
+coefficients of Gao and Han. BFGS and L-BFGS update through the array kernels.
+
+Success means the named test held (flat gradient, small step or small simplex),
+never that the minimum is global: the chained Rosenbrock function in four or more
+dimensions has a second local minimum that Newton finds from the usual start.
+
+References: Nocedal and Wright, Numerical Optimization, 2nd ed. (algorithms 3.3,
+3.5, 3.6, 6.1 and 7.5); [Gao and Han](https://doi.org/10.1007/s10589-010-9329-3).
+Validation: `extensions/optimization/tests/b_minimize_tests.c` covers analytic
+minima, budgets, callback errors, undefined regions and a gradient of the wrong
+sign; `optimization_reference.py` compares every method with SciPy on strictly
+convex functions.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

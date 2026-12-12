@@ -867,3 +867,94 @@ Complexity: O(steps states^2).
 */
 extern NEXUS_NODISCARD BMathStatus blaze_chain_distribution_advance(const BMatrixNdConstf64 *transition, real64 *distribution, uint32 steps,
                                                                     real64 *workspace);
+
+/* -------------------------------------------------------------------------- */
+/* DECISION PROCESSES                                                         */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: a finite Markov decision process.
+Params:
+  transitions  states * actions rows by states columns: row s * actions + a
+               holds where action a leads from state s, and sums to 1. An empty
+               row means the action is not available there; every state needs
+               one that is
+  rewards      states * actions expected immediate rewards, laid out like the
+               rows; those of unavailable actions are ignored
+Ownership: everything is borrowed.
+*/
+typedef struct BMdpModel {
+  const BSparseCsrConstf64 *transitions;
+  const real64             *rewards;
+  uint32                    states;
+  uint32                    actions;
+} BMdpModel;
+
+/*
+Summary: how an iteration ended.
+Params: residual  the largest change in a value in the last sweep
+*/
+typedef struct BMdpResult {
+  uint32 iterations;
+  real64 residual;
+} BMdpResult;
+
+/*
+Summary: optimal values and actions for a discounted infinite horizon by value
+  iteration, updating in place (Gauss-Seidel).
+Description:
+  Stops when the change is small enough that every value is within tolerance of
+  the optimum, and the greedy policy within twice that.
+Params:
+  discount  in [0, 1)
+  values    states values: the starting guess (zeros will do), then the result
+  policy    states actions, the greedy ones for values
+Returns: BMS_SUCCESS; BMS_INVALID_ARGUMENT; or BMS_LIMIT when maximum_iterations
+  sweeps were not enough, with values and policy as far as they got.
+Errors: NULL pointers assert.
+Complexity: O(iterations * stored transitions).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_mdp_values_iterate(const BMdpModel *model, real64 discount, real64 tolerance, uint32 maximum_iterations,
+                                                            real64 *values, uint32 *policy, BMdpResult *result);
+
+/*
+Summary: the values of following one policy forever, by Gauss-Seidel sweeps.
+Params:
+  policy  an available action per state
+  values  as for blaze_mdp_values_iterate
+Returns: as blaze_mdp_values_iterate (without a policy to write).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_mdp_policy_evaluate(const BMdpModel *model, real64 discount, const uint32 *policy, real64 tolerance,
+                                                             uint32 maximum_iterations, real64 *values, BMdpResult *result);
+
+/*
+Summary: optimal values and actions by policy iteration: evaluate the policy,
+  act greedily on it, until no action improves.
+Description:
+  Fewer, more expensive rounds than value iteration; better when the discount is
+  close to 1. result->iterations counts the rounds.
+Params:
+  policy  states actions: ignored on entry, the optimal policy on return
+  values  as for blaze_mdp_values_iterate
+Returns: as blaze_mdp_values_iterate, maximum_iterations bounding both the
+  rounds and each round's sweeps.
+Errors: NULL pointers assert.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_mdp_policy_iterate(const BMdpModel *model, real64 discount, real64 tolerance, uint32 maximum_iterations,
+                                                            real64 *values, uint32 *policy, BMdpResult *result);
+
+/*
+Summary: optimal actions for a fixed number of steps, by backward induction.
+Params:
+  discount   in [0, 1]
+  terminal   NULL for none, or a value per state reached after the last step
+  values     per state, the optimal value with horizon steps to go
+  policies   horizon * states: policies[step * states + s] is the action to take
+             in s at step (0 is the first)
+  workspace  states values
+Returns: BMS_SUCCESS or BMS_INVALID_ARGUMENT.
+Errors: NULL pointers (other than terminal) assert.
+Complexity: O(horizon * stored transitions).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_mdp_horizon_solve(const BMdpModel *model, real64 discount, uint32 horizon, const real64 *terminal,
+                                                           real64 *values, uint32 *policies, real64 *workspace);

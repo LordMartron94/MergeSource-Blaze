@@ -1112,6 +1112,20 @@ the transition graph, not from rounded numbers.
 
 Validation: `chain_reference.py`.
 
+## Markov decision processes
+
+In `Blaze::Processes`. Transitions are a CSR matrix with one row per state and
+action; an empty row is an unavailable action.
+
+| Operation | Use | Cost |
+|---|---|---|
+| `blaze_mdp_values_iterate` | Optimal values and policy by Gauss-Seidel value iteration, with a proven tolerance | O(sweeps * entries) |
+| `blaze_mdp_policy_evaluate` | The values of one policy | O(sweeps * entries) |
+| `blaze_mdp_policy_iterate` | Policy iteration, for discounts close to 1 | O(rounds * sweeps * entries) |
+| `blaze_mdp_horizon_solve` | Backward induction over a finite horizon | O(horizon * entries) |
+
+Validation: `mdp_reference.py`, which solves the same problems as linear programs.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

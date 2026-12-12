@@ -2,8 +2,8 @@
 
 Numerical primitives, batched projections, complex numbers, fixed-size vectors,
 and geometry, including rectangles and 2D affine transforms (every signed
-primitive), in `blaze.h`. Colour, noise, statistics, Markov processes and
-optimization are optional extensions, each with its own header and target; see
+primitive), in `blaze.h`. Colour, noise, statistics, Markov processes,
+optimization and learning are optional extensions, each with its own header and target; see
 [ALGORITHMS.md § Core and extensions](ALGORITHMS.md#core-and-extensions).
 
 See [ALGORITHMS.md](ALGORITHMS.md) for implemented algorithm families,

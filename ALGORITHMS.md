@@ -25,7 +25,8 @@ See [adr/0011](adr/0011-core-with-optional-domain-extensions.md).
 | `Blaze::Noise` | `extensions/noise/blaze_noise.h` | Noise fields and their composition |
 | `Blaze::Statistics` | `extensions/statistics/blaze_statistics.h` | Descriptive statistics, probability distributions, sample budgets |
 | `Blaze::Processes` | `extensions/processes/blaze_processes.h` | Markov models and symbol sequence models |
-| `Blaze::Optimization` | `extensions/optimization/blaze_optimization.h` | Gradient and Adam update kernels |
+| `Blaze::Optimization` | `extensions/optimization/blaze_optimization.h` | Update kernels, minimizers and least squares |
+| `Blaze::Learning` | `extensions/learning/blaze_learning.h` | Regression and principal components |
 
 ## Choosing an existing operation
 
@@ -828,6 +829,34 @@ References: Madsen, Nielsen and Tingleff, Methods for Non-Linear Least Squares
 Problems (2004). Validation: `b_minimize_tests.c` covers the classic valley, an
 exponential decay fit, a rank-deficient fit, budgets and callback errors;
 `optimization_reference.py` compares 200 random fits with SciPy.
+
+## Regression and principal components
+
+In `Blaze::Learning`. Observations are one row per observation; every call takes
+caller scratch and allocates nothing.
+
+| Operation | Model | Method |
+|---|---|---|
+| `blaze_regression_linear_fit` | Least squares; ridge with a penalty | Pivoted QR of the centred (and augmented) data |
+| `blaze_regression_lasso_fit` | L1 penalty, sparse coefficients | Coordinate descent, stopped by the duality gap |
+| `blaze_regression_logistic_fit` | Two classes, optional L2 penalty | Newton, through `blaze_optimization_minimize` |
+| `blaze_regression_polynomial_fit` | Degree-d polynomial in one variable | QR in the variable moved to [-1, 1] |
+| `blaze_pca_fit` / `_transform` | Directions of greatest variance | SVD of the centred data |
+
+The penalties follow the common conventions, which differ between ridge and
+lasso: ridge minimizes |r|^2 + penalty |b|^2, lasso |r|^2 / (2n) + penalty |b|_1,
+logistic the summed log loss plus penalty |b|^2 / 2. No intercept is penalized.
+Columns are not rescaled; standardize them first when their units differ and a
+penalty is used.
+
+Without a penalty, linear regression reports `BMS_SINGULAR` for dependent
+columns instead of choosing one of the many fits. Polynomial coefficients belong
+to the moved variable, returned as centre and half-width, because the powers of
+an unmoved x lose precision quickly.
+
+Decision: [0013-learning-extension](adr/0013-learning-extension-for-fitted-models.md).
+Validation: `extensions/learning/tests/`; `learning_reference.py` compares
+random problems with scikit-learn and NumPy.
 
 ## Array kernels
 

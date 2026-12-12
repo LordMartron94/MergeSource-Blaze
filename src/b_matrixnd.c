@@ -24,6 +24,60 @@ boolean blaze_matrixnd_layout_validate(const void *elements, uint32 rows, uint32
   return *out_span <= (size_t)-1 - address;
 }
 
+/* Whether a run of values is free of NaN and infinity; written so that it vectorizes. */
+static boolean b_matrixnd_run_is_finitef32(const real32 *values, size_t count) {
+  uint32 finite = 1;
+  size_t index;
+
+  for (index = 0; index < count; index++) {
+    finite &= (uint32)(blaze_numerics_fabsf32(values[index]) <= REAL32_MAX_VAL);
+  }
+
+  return (boolean)(finite != 0);
+}
+
+/*
+The triangular solve for one contiguous right-hand side. Each form keeps the
+factor's run contiguous: rows of the factor as given are dotted with the solved
+part, and rows of a transposed factor are subtracted from the rest.
+*/
+static BMathStatus b_matrixnd_vector_solvef32(const BMatrixNdConstf32 *factor, boolean forward, boolean transpose, boolean unit_diagonal,
+                                              real32 *right) {
+  uint32 dimension = factor->rows;
+  uint32 iteration;
+
+  for (iteration = 0; iteration < dimension; iteration++) {
+    uint32        row   = forward ? iteration : dimension - iteration - 1U;
+    const real32 *line  = factor->elements + ((size_t)row * factor->row_stride);
+    uint32        start = forward ? 0U : row + 1U;
+    uint32        count = forward ? row : dimension - row - 1U;
+    real32        value = right[row];
+
+    if (!transpose) {
+      value -= blaze_kernel_dot_fusedf32(line + start, right + start, count);
+    }
+
+    if (!unit_diagonal) {
+      value /= line[row];
+    }
+
+    if (!blaze_numerics_is_finitef32(value)) {
+      return BMS_NONFINITE;
+    }
+
+    right[row] = value;
+
+    if (transpose) {
+      /* The equations still open are those on the other side of this row. */
+      start = forward ? row + 1U : 0U;
+      count = forward ? dimension - row - 1U : row;
+      blaze_kernel_add_scaled_fusedf32(-value, line + start, right + start, count);
+    }
+  }
+
+  return BMS_SUCCESS;
+}
+
 static BMathStatus b_matrixnd_input_validatef32(const real32 *elements, uint32 rows, uint32 columns, size_t stride, size_t capacity,
                                                 size_t *out_span) {
   uint32 row;
@@ -109,7 +163,6 @@ BMathStatus blaze_matrixnd_triangular_solvef32(const BMatrixNdConstf32 *factor, 
   uint32      column;
   uint32      k;
   boolean     forward;
-  real32      value;
   real32      coefficient;
 
   NEXUS_PROGRAM_PRECONDITION(factor != NULL && right != NULL, "%s", "triangular solve descriptors must not be NULL");
@@ -146,26 +199,30 @@ BMathStatus blaze_matrixnd_triangular_solvef32(const BMatrixNdConstf32 *factor, 
 
   forward = lower != transpose;
 
+  if (right->columns == 1U && right->row_stride == 1U) {
+    return b_matrixnd_vector_solvef32(factor, forward, transpose, unit_diagonal, right->elements);
+  }
+
   for (iteration = 0; iteration < dimension; iteration++) {
-    row = forward ? iteration : dimension - iteration - 1U;
+    real32 *target;
 
-    for (column = 0; column < right->columns; column++) {
-      value = right->elements[((size_t)row * right->row_stride) + column];
+    row    = forward ? iteration : dimension - iteration - 1U;
+    target = right->elements + ((size_t)row * right->row_stride);
 
-      for (k = forward ? 0U : row + 1U; k < (forward ? row : dimension); k++) {
-        coefficient = transpose ? factor->elements[((size_t)k * factor->row_stride) + row] : factor->elements[((size_t)row * factor->row_stride) + k];
-        value       = blaze_numerics_fmaf32(-coefficient, right->elements[((size_t)k * right->row_stride) + column], value);
+    /* Every right-hand side takes the same steps in the same order, one solved row at a time. */
+    for (k = forward ? 0U : row + 1U; k < (forward ? row : dimension); k++) {
+      coefficient = transpose ? factor->elements[((size_t)k * factor->row_stride) + row] : factor->elements[((size_t)row * factor->row_stride) + k];
+      blaze_kernel_add_scaled_fusedf32(-coefficient, right->elements + ((size_t)k * right->row_stride), target, right->columns);
+    }
+
+    if (!unit_diagonal) {
+      for (column = 0; column < right->columns; column++) {
+        target[column] /= factor->elements[((size_t)row * factor->row_stride) + row];
       }
+    }
 
-      if (!unit_diagonal) {
-        value /= factor->elements[((size_t)row * factor->row_stride) + row];
-      }
-
-      if (!blaze_numerics_is_finitef32(value)) {
-        return BMS_NONFINITE;
-      }
-
-      right->elements[((size_t)row * right->row_stride) + column] = value;
+    if (!b_matrixnd_run_is_finitef32(target, right->columns)) {
+      return BMS_NONFINITE;
     }
   }
 
@@ -234,15 +291,11 @@ BMathStatus blaze_matrixnd_lu_factorf32(BMatrixNdf32 *matrix, uint32 *pivots, si
       multiplier = matrix->elements[((size_t)row * matrix->row_stride) + column] / matrix->elements[((size_t)column * matrix->row_stride) + column];
       matrix->elements[((size_t)row * matrix->row_stride) + column] = multiplier;
 
-      for (k = column + 1U; k < matrix->columns; k++) {
-        value = blaze_numerics_fmaf32(-multiplier, matrix->elements[((size_t)column * matrix->row_stride) + k],
-                                      matrix->elements[((size_t)row * matrix->row_stride) + k]);
+      blaze_kernel_add_scaled_fusedf32(-multiplier, matrix->elements + ((size_t)column * matrix->row_stride) + column + 1U,
+                                       matrix->elements + ((size_t)row * matrix->row_stride) + column + 1U, (size_t)matrix->columns - column - 1U);
 
-        if (!blaze_numerics_is_finitef32(value)) {
-          return BMS_NONFINITE;
-        }
-
-        matrix->elements[((size_t)row * matrix->row_stride) + k] = value;
+      if (!b_matrixnd_run_is_finitef32(matrix->elements + ((size_t)row * matrix->row_stride) + column + 1U, (size_t)matrix->columns - column - 1U)) {
+        return BMS_NONFINITE;
       }
     }
   }
@@ -327,7 +380,6 @@ BMathStatus blaze_matrixnd_cholesky_factorf32(BMatrixNdf32 *matrix, real32 relat
   size_t      span;
   uint32      row;
   uint32      column;
-  uint32      k;
   real32      scale;
   real32      value;
 
@@ -377,12 +429,9 @@ BMathStatus blaze_matrixnd_cholesky_factorf32(BMatrixNdf32 *matrix, real32 relat
 
   for (row = 0; row < matrix->rows; row++) {
     for (column = 0; column <= row; column++) {
-      value = matrix->elements[((size_t)row * matrix->row_stride) + column];
-
-      for (k = 0; k < column; k++) {
-        value = blaze_numerics_fmaf32(-matrix->elements[((size_t)row * matrix->row_stride) + k],
-                                      matrix->elements[((size_t)column * matrix->row_stride) + k], value);
-      }
+      value = matrix->elements[((size_t)row * matrix->row_stride) + column] -
+              blaze_kernel_dot_fusedf32(matrix->elements + ((size_t)row * matrix->row_stride),
+                                        matrix->elements + ((size_t)column * matrix->row_stride), column);
 
       if (!blaze_numerics_is_finitef32(value)) {
         return BMS_NONFINITE;
@@ -806,6 +855,60 @@ BMathStatus blaze_matrixnd_qr_solvef32(const BMatrixNdConstf32 *factor, const re
   return BMS_SUCCESS;
 }
 
+/* Whether a run of values is free of NaN and infinity; written so that it vectorizes. */
+static boolean b_matrixnd_run_is_finitef64(const real64 *values, size_t count) {
+  uint32 finite = 1;
+  size_t index;
+
+  for (index = 0; index < count; index++) {
+    finite &= (uint32)(blaze_numerics_fabsf64(values[index]) <= REAL64_MAX_VAL);
+  }
+
+  return (boolean)(finite != 0);
+}
+
+/*
+The triangular solve for one contiguous right-hand side. Each form keeps the
+factor's run contiguous: rows of the factor as given are dotted with the solved
+part, and rows of a transposed factor are subtracted from the rest.
+*/
+static BMathStatus b_matrixnd_vector_solvef64(const BMatrixNdConstf64 *factor, boolean forward, boolean transpose, boolean unit_diagonal,
+                                              real64 *right) {
+  uint32 dimension = factor->rows;
+  uint32 iteration;
+
+  for (iteration = 0; iteration < dimension; iteration++) {
+    uint32        row   = forward ? iteration : dimension - iteration - 1U;
+    const real64 *line  = factor->elements + ((size_t)row * factor->row_stride);
+    uint32        start = forward ? 0U : row + 1U;
+    uint32        count = forward ? row : dimension - row - 1U;
+    real64        value = right[row];
+
+    if (!transpose) {
+      value -= blaze_kernel_dot_fusedf64(line + start, right + start, count);
+    }
+
+    if (!unit_diagonal) {
+      value /= line[row];
+    }
+
+    if (!blaze_numerics_is_finitef64(value)) {
+      return BMS_NONFINITE;
+    }
+
+    right[row] = value;
+
+    if (transpose) {
+      /* The equations still open are those on the other side of this row. */
+      start = forward ? row + 1U : 0U;
+      count = forward ? dimension - row - 1U : row;
+      blaze_kernel_add_scaled_fusedf64(-value, line + start, right + start, count);
+    }
+  }
+
+  return BMS_SUCCESS;
+}
+
 static BMathStatus b_matrixnd_input_validatef64(const real64 *elements, uint32 rows, uint32 columns, size_t stride, size_t capacity,
                                                 size_t *out_span) {
   uint32 row;
@@ -891,7 +994,6 @@ BMathStatus blaze_matrixnd_triangular_solvef64(const BMatrixNdConstf64 *factor, 
   uint32      column;
   uint32      k;
   boolean     forward;
-  real64      value;
   real64      coefficient;
 
   NEXUS_PROGRAM_PRECONDITION(factor != NULL && right != NULL, "%s", "triangular solve descriptors must not be NULL");
@@ -928,26 +1030,30 @@ BMathStatus blaze_matrixnd_triangular_solvef64(const BMatrixNdConstf64 *factor, 
 
   forward = lower != transpose;
 
+  if (right->columns == 1U && right->row_stride == 1U) {
+    return b_matrixnd_vector_solvef64(factor, forward, transpose, unit_diagonal, right->elements);
+  }
+
   for (iteration = 0; iteration < dimension; iteration++) {
-    row = forward ? iteration : dimension - iteration - 1U;
+    real64 *target;
 
-    for (column = 0; column < right->columns; column++) {
-      value = right->elements[((size_t)row * right->row_stride) + column];
+    row    = forward ? iteration : dimension - iteration - 1U;
+    target = right->elements + ((size_t)row * right->row_stride);
 
-      for (k = forward ? 0U : row + 1U; k < (forward ? row : dimension); k++) {
-        coefficient = transpose ? factor->elements[((size_t)k * factor->row_stride) + row] : factor->elements[((size_t)row * factor->row_stride) + k];
-        value       = blaze_numerics_fmaf64(-coefficient, right->elements[((size_t)k * right->row_stride) + column], value);
+    /* Every right-hand side takes the same steps in the same order, one solved row at a time. */
+    for (k = forward ? 0U : row + 1U; k < (forward ? row : dimension); k++) {
+      coefficient = transpose ? factor->elements[((size_t)k * factor->row_stride) + row] : factor->elements[((size_t)row * factor->row_stride) + k];
+      blaze_kernel_add_scaled_fusedf64(-coefficient, right->elements + ((size_t)k * right->row_stride), target, right->columns);
+    }
+
+    if (!unit_diagonal) {
+      for (column = 0; column < right->columns; column++) {
+        target[column] /= factor->elements[((size_t)row * factor->row_stride) + row];
       }
+    }
 
-      if (!unit_diagonal) {
-        value /= factor->elements[((size_t)row * factor->row_stride) + row];
-      }
-
-      if (!blaze_numerics_is_finitef64(value)) {
-        return BMS_NONFINITE;
-      }
-
-      right->elements[((size_t)row * right->row_stride) + column] = value;
+    if (!b_matrixnd_run_is_finitef64(target, right->columns)) {
+      return BMS_NONFINITE;
     }
   }
 
@@ -1016,15 +1122,11 @@ BMathStatus blaze_matrixnd_lu_factorf64(BMatrixNdf64 *matrix, uint32 *pivots, si
       multiplier = matrix->elements[((size_t)row * matrix->row_stride) + column] / matrix->elements[((size_t)column * matrix->row_stride) + column];
       matrix->elements[((size_t)row * matrix->row_stride) + column] = multiplier;
 
-      for (k = column + 1U; k < matrix->columns; k++) {
-        value = blaze_numerics_fmaf64(-multiplier, matrix->elements[((size_t)column * matrix->row_stride) + k],
-                                      matrix->elements[((size_t)row * matrix->row_stride) + k]);
+      blaze_kernel_add_scaled_fusedf64(-multiplier, matrix->elements + ((size_t)column * matrix->row_stride) + column + 1U,
+                                       matrix->elements + ((size_t)row * matrix->row_stride) + column + 1U, (size_t)matrix->columns - column - 1U);
 
-        if (!blaze_numerics_is_finitef64(value)) {
-          return BMS_NONFINITE;
-        }
-
-        matrix->elements[((size_t)row * matrix->row_stride) + k] = value;
+      if (!b_matrixnd_run_is_finitef64(matrix->elements + ((size_t)row * matrix->row_stride) + column + 1U, (size_t)matrix->columns - column - 1U)) {
+        return BMS_NONFINITE;
       }
     }
   }
@@ -1109,7 +1211,6 @@ BMathStatus blaze_matrixnd_cholesky_factorf64(BMatrixNdf64 *matrix, real64 relat
   size_t      span;
   uint32      row;
   uint32      column;
-  uint32      k;
   real64      scale;
   real64      value;
 
@@ -1159,12 +1260,9 @@ BMathStatus blaze_matrixnd_cholesky_factorf64(BMatrixNdf64 *matrix, real64 relat
 
   for (row = 0; row < matrix->rows; row++) {
     for (column = 0; column <= row; column++) {
-      value = matrix->elements[((size_t)row * matrix->row_stride) + column];
-
-      for (k = 0; k < column; k++) {
-        value = blaze_numerics_fmaf64(-matrix->elements[((size_t)row * matrix->row_stride) + k],
-                                      matrix->elements[((size_t)column * matrix->row_stride) + k], value);
-      }
+      value = matrix->elements[((size_t)row * matrix->row_stride) + column] -
+              blaze_kernel_dot_fusedf64(matrix->elements + ((size_t)row * matrix->row_stride),
+                                        matrix->elements + ((size_t)column * matrix->row_stride), column);
 
       if (!blaze_numerics_is_finitef64(value)) {
         return BMS_NONFINITE;

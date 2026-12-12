@@ -1071,6 +1071,28 @@ about twice as long (no packed micro-kernel for this shape yet), softmax about
 Validation: `tensor_reference.py`, which compares values and gradients with
 PyTorch.
 
+## Signal processing
+
+In `Blaze::Signal`, on `real64` and `BComplexf64`.
+
+| Operation | Use | Cost |
+|---|---|---|
+| `blaze_fourier_complex_transform` | DFT and inverse of any length | O(n log n): Stockham radices 4, 2, 3, 5, 7, 11, 13; Bluestein for larger primes |
+| `blaze_fourier_real_transform` / `_real_invert` | DFT of reals and back | about half the complex transform for even lengths |
+| `blaze_convolution_sequence_compute` / `_correlate` | Full, same and valid convolution or correlation | direct or by transforms, chosen by size alone |
+| `blaze_window_values_compute` | Hann, Hamming, Blackman, Blackman-Harris, Bartlett, Kaiser | O(n) |
+| `blaze_filter_fir_design` / `_fir_apply` | Windowed-sinc design; streaming application | O(n taps) |
+| `blaze_filter_butterworth_design` / `_sections_apply` | Butterworth as second order sections; streaming application | O(n sections) |
+| `blaze_spectrum_power_estimate` | Welch power spectral density | O(n log segment) |
+
+A plan is computed once per length in caller memory and may be shared between
+threads, each with its own scratch.
+
+Against SciPy 1.18 on one core, complex transforms take from 0.4 to 1.0 times as
+long, and large prime lengths 1.15 times.
+
+Validation: `signal_reference.py`, which compares with NumPy and SciPy.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_squared_distance`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

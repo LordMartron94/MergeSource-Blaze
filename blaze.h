@@ -21718,6 +21718,211 @@ extern BMathStatus blaze_calculus_root_findf64(BFunctionf64 *function, const voi
                                                real64 relative_tolerance, uint32 maximum_evaluations, BCalculusResultf64 *out);
 
 /* -------------------------------------------------------------------------- */
+/* COMPLEX NUMBERS                                                            */
+/* -------------------------------------------------------------------------- */
+
+/*
+Summary: complex numbers as a pair of reals, real part first, in both precisions.
+Description:
+  An array of them is interleaved real and imaginary parts, the layout C, C++,
+  Fortran and NumPy use. div scales to avoid overflow in the intermediates;
+  argument is in (-pi, pi]; log and sqrt are the principal branches, cut along
+  the negative real axis. Everything else follows IEEE arithmetic on the parts.
+*/
+
+typedef struct BComplexf32 {
+  real32 real;
+  real32 imaginary;
+} BComplexf32;
+
+static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_make(real32 real, real32 imaginary) {
+  BComplexf32 value;
+
+  value.real      = real;
+  value.imaginary = imaginary;
+
+  return value;
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_add(BComplexf32 left, BComplexf32 right) {
+  return blaze_complexf32_make(left.real + right.real, left.imaginary + right.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_sub(BComplexf32 left, BComplexf32 right) {
+  return blaze_complexf32_make(left.real - right.real, left.imaginary - right.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_mul(BComplexf32 left, BComplexf32 right) {
+  return blaze_complexf32_make((left.real * right.real) - (left.imaginary * right.imaginary),
+                               (left.real * right.imaginary) + (left.imaginary * right.real));
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_div(BComplexf32 left, BComplexf32 right) {
+  real32 ratio;
+  real32 denominator;
+
+  /* Smith's method: scaling by the larger part keeps the intermediates in range. */
+  if (blaze_numerics_fabsf32(right.real) >= blaze_numerics_fabsf32(right.imaginary)) {
+    ratio       = right.imaginary / right.real;
+    denominator = right.real + (right.imaginary * ratio);
+
+    return blaze_complexf32_make((left.real + (left.imaginary * ratio)) / denominator, (left.imaginary - (left.real * ratio)) / denominator);
+  }
+
+  ratio       = right.real / right.imaginary;
+  denominator = (right.real * ratio) + right.imaginary;
+
+  return blaze_complexf32_make(((left.real * ratio) + left.imaginary) / denominator, ((left.imaginary * ratio) - left.real) / denominator);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_scale(BComplexf32 value, real32 factor) {
+  return blaze_complexf32_make(value.real * factor, value.imaginary * factor);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_conjugate(BComplexf32 value) {
+  return blaze_complexf32_make(value.real, -value.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED real32 blaze_complexf32_abs(BComplexf32 value) {
+  return blaze_numerics_hypotf32(value.real, value.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED real32 blaze_complexf32_abs_squared(BComplexf32 value) {
+  return (value.real * value.real) + (value.imaginary * value.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED real32 blaze_complexf32_argument(BComplexf32 value) {
+  return blaze_numerics_atan2f32(value.imaginary, value.real);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_polar(real32 magnitude, real32 angle) {
+  return blaze_complexf32_make(magnitude * blaze_numerics_cosf32(angle), magnitude * blaze_numerics_sinf32(angle));
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_exp(BComplexf32 value) {
+  return blaze_complexf32_polar(blaze_numerics_expf32(value.real), value.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_log(BComplexf32 value) {
+  return blaze_complexf32_make(blaze_numerics_logf32(blaze_complexf32_abs(value)), blaze_complexf32_argument(value));
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_sqrt(BComplexf32 value) {
+  real32 magnitude = blaze_complexf32_abs(value);
+  real32 root;
+
+  if (magnitude == 0) {
+    return blaze_complexf32_make(0, value.imaginary);
+  }
+
+  if (value.real > 0) {
+    root = blaze_numerics_sqrtf32(((real32)0.5 * magnitude) + ((real32)0.5 * value.real));
+
+    return blaze_complexf32_make(root, (real32)0.5 * (value.imaginary / root));
+  }
+
+  root = blaze_numerics_sqrtf32(((real32)0.5 * magnitude) - ((real32)0.5 * value.real));
+
+  return blaze_complexf32_make((real32)0.5 * (blaze_numerics_fabsf32(value.imaginary) / root), blaze_numerics_copysignf32(root, value.imaginary));
+}
+
+typedef struct BComplexf64 {
+  real64 real;
+  real64 imaginary;
+} BComplexf64;
+
+static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_make(real64 real, real64 imaginary) {
+  BComplexf64 value;
+
+  value.real      = real;
+  value.imaginary = imaginary;
+
+  return value;
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_add(BComplexf64 left, BComplexf64 right) {
+  return blaze_complexf64_make(left.real + right.real, left.imaginary + right.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_sub(BComplexf64 left, BComplexf64 right) {
+  return blaze_complexf64_make(left.real - right.real, left.imaginary - right.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_mul(BComplexf64 left, BComplexf64 right) {
+  return blaze_complexf64_make((left.real * right.real) - (left.imaginary * right.imaginary),
+                               (left.real * right.imaginary) + (left.imaginary * right.real));
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_div(BComplexf64 left, BComplexf64 right) {
+  real64 ratio;
+  real64 denominator;
+
+  /* Smith's method: scaling by the larger part keeps the intermediates in range. */
+  if (blaze_numerics_fabsf64(right.real) >= blaze_numerics_fabsf64(right.imaginary)) {
+    ratio       = right.imaginary / right.real;
+    denominator = right.real + (right.imaginary * ratio);
+
+    return blaze_complexf64_make((left.real + (left.imaginary * ratio)) / denominator, (left.imaginary - (left.real * ratio)) / denominator);
+  }
+
+  ratio       = right.real / right.imaginary;
+  denominator = (right.real * ratio) + right.imaginary;
+
+  return blaze_complexf64_make(((left.real * ratio) + left.imaginary) / denominator, ((left.imaginary * ratio) - left.real) / denominator);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_scale(BComplexf64 value, real64 factor) {
+  return blaze_complexf64_make(value.real * factor, value.imaginary * factor);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_conjugate(BComplexf64 value) {
+  return blaze_complexf64_make(value.real, -value.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED real64 blaze_complexf64_abs(BComplexf64 value) {
+  return blaze_numerics_hypotf64(value.real, value.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED real64 blaze_complexf64_abs_squared(BComplexf64 value) {
+  return (value.real * value.real) + (value.imaginary * value.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED real64 blaze_complexf64_argument(BComplexf64 value) {
+  return blaze_numerics_atan2f64(value.imaginary, value.real);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_polar(real64 magnitude, real64 angle) {
+  return blaze_complexf64_make(magnitude * blaze_numerics_cosf64(angle), magnitude * blaze_numerics_sinf64(angle));
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_exp(BComplexf64 value) {
+  return blaze_complexf64_polar(blaze_numerics_expf64(value.real), value.imaginary);
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_log(BComplexf64 value) {
+  return blaze_complexf64_make(blaze_numerics_logf64(blaze_complexf64_abs(value)), blaze_complexf64_argument(value));
+}
+
+static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_sqrt(BComplexf64 value) {
+  real64 magnitude = blaze_complexf64_abs(value);
+  real64 root;
+
+  if (magnitude == 0) {
+    return blaze_complexf64_make(0, value.imaginary);
+  }
+
+  if (value.real > 0) {
+    root = blaze_numerics_sqrtf64((0.5 * magnitude) + (0.5 * value.real));
+
+    return blaze_complexf64_make(root, 0.5 * (value.imaginary / root));
+  }
+
+  root = blaze_numerics_sqrtf64((0.5 * magnitude) - (0.5 * value.real));
+
+  return blaze_complexf64_make(0.5 * (blaze_numerics_fabsf64(value.imaginary) / root), blaze_numerics_copysignf64(root, value.imaginary));
+}
+
+/* -------------------------------------------------------------------------- */
 /* ARRAY KERNELS                                                              */
 /* -------------------------------------------------------------------------- */
 
@@ -21762,11 +21967,12 @@ extern real32 blaze_kernel_sumf32(const real32 *values, size_t count);
 extern void   blaze_kernel_add_scaledf32(real32 scale, const real32 *values, real32 *accumulator, size_t count);
 extern void   blaze_kernel_add_scaled_fusedf32(real32 scale, const real32 *values, real32 *accumulator, size_t count);
 extern void   blaze_kernel_matrix_vectorf32(const real32 *matrix, size_t row_stride, const real32 *vector, real32 *out, uint32 rows, uint32 columns);
-extern void   blaze_kernel_matrix_vector_fusedf32(const real32 *matrix, size_t row_stride, const real32 *vector, real32 *out, uint32 rows, uint32 columns);
-extern void   blaze_kernel_matrix_multiplyf32(const real32 *left, size_t left_stride, const real32 *right, size_t right_stride, real32 *out, size_t out_stride,
-                                             uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
+extern void   blaze_kernel_matrix_vector_fusedf32(const real32 *matrix, size_t row_stride, const real32 *vector, real32 *out, uint32 rows,
+                                                  uint32 columns);
+extern void   blaze_kernel_matrix_multiplyf32(const real32 *left, size_t left_stride, const real32 *right, size_t right_stride, real32 *out,
+                                              size_t out_stride, uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
 extern void   blaze_kernel_matrix_multiply_fusedf32(const real32 *left, size_t left_stride, const real32 *right, size_t right_stride, real32 *out,
-                                                   size_t out_stride, uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
+                                                    size_t out_stride, uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
 extern real64 blaze_kernel_dotf64(const real64 *left, const real64 *right, size_t count);
 extern real64 blaze_kernel_dot_fusedf64(const real64 *left, const real64 *right, size_t count);
 extern real64 blaze_kernel_squared_distancef64(const real64 *left, const real64 *right, size_t count);
@@ -21775,11 +21981,12 @@ extern real64 blaze_kernel_sumf64(const real64 *values, size_t count);
 extern void   blaze_kernel_add_scaledf64(real64 scale, const real64 *values, real64 *accumulator, size_t count);
 extern void   blaze_kernel_add_scaled_fusedf64(real64 scale, const real64 *values, real64 *accumulator, size_t count);
 extern void   blaze_kernel_matrix_vectorf64(const real64 *matrix, size_t row_stride, const real64 *vector, real64 *out, uint32 rows, uint32 columns);
-extern void   blaze_kernel_matrix_vector_fusedf64(const real64 *matrix, size_t row_stride, const real64 *vector, real64 *out, uint32 rows, uint32 columns);
-extern void   blaze_kernel_matrix_multiplyf64(const real64 *left, size_t left_stride, const real64 *right, size_t right_stride, real64 *out, size_t out_stride,
-                                             uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
+extern void   blaze_kernel_matrix_vector_fusedf64(const real64 *matrix, size_t row_stride, const real64 *vector, real64 *out, uint32 rows,
+                                                  uint32 columns);
+extern void   blaze_kernel_matrix_multiplyf64(const real64 *left, size_t left_stride, const real64 *right, size_t right_stride, real64 *out,
+                                              size_t out_stride, uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
 extern void   blaze_kernel_matrix_multiply_fusedf64(const real64 *left, size_t left_stride, const real64 *right, size_t right_stride, real64 *out,
-                                                   size_t out_stride, uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
+                                                    size_t out_stride, uint32 rows, uint32 inner, uint32 columns, NexusThreadsPool *pool);
 
 /* -------------------------------------------------------------------------- */
 /* RUNTIME-SIZED MATRICES                                                      */

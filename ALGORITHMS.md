@@ -807,6 +807,28 @@ minima, budgets, callback errors, undefined regions and a gradient of the wrong
 sign; `optimization_reference.py` compares every method with SciPy on strictly
 convex functions.
 
+### Least squares
+
+`blaze_optimization_least_squares_solve` fits parameters to residuals with their
+Jacobian, minimizing half the sum of squares. Each step solves the linearized
+problem by pivoted Householder QR, so the normal equations, which square the
+condition number, are never formed.
+
+| Method | When to use it |
+|---|---|
+| `BOL_LEVENBERG_MARQUARDT` | The default: tolerates poor starts and rank-deficient Jacobians |
+| `BOL_GAUSS_NEWTON` | A good start and small residuals; reports `BMS_SINGULAR` on a rank-deficient Jacobian |
+
+Levenberg-Marquardt scales its damping by the largest norm each Jacobian column
+has had, which makes it indifferent to the parameters' units, and follows the
+gain ratio (Nielsen's update). Cost per step is O(m n^2); scratch is
+2mn + (m + n)n plus O(m + n) doubles.
+
+References: Madsen, Nielsen and Tingleff, Methods for Non-Linear Least Squares
+Problems (2004). Validation: `b_minimize_tests.c` covers the classic valley, an
+exponential decay fit, a rank-deficient fit, budgets and callback errors;
+`optimization_reference.py` compares 200 random fits with SciPy.
+
 ## Array kernels
 
 `blaze_kernel_dot`, `_sum`, `_add_scaled`, `_matrix_vector` and `_matrix_multiply`

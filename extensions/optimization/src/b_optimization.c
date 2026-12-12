@@ -999,3 +999,327 @@ BMathStatus blaze_optimization_minimize(const BOptimizationProblem *problem, con
 
   return simplex ? b_optimization_simplex(&search, workspace, out_result) : b_optimization_descend(&search, workspace + (5U * dimension), out_result);
 }
+
+/* Damping beyond which a step no longer moves the parameters at all. */
+#define B_OPTIMIZATION_DAMPING_LIMIT 1.0e32
+
+/* Below this the damping rows stop separating columns that repeat each other. */
+#define B_OPTIMIZATION_DAMPING_FLOOR 1.0e-20
+
+/* A diagonal of R this small against the largest is rounding noise, not rank. */
+#define B_OPTIMIZATION_RANK_CUTOFF 1.0e-12
+
+/* The shortest Gauss-Newton step tried, as a fraction of the full one. */
+#define B_OPTIMIZATION_SHORTEST_STEP 1.0e-10
+
+BMathStatus blaze_optimization_least_squares_workspace_count_get(uint_large dimension, uint_large residual_count, uint_large *out_count) {
+  uint_large rows;
+
+  NEXUS_PROGRAM_PRECONDITION(out_count != NULL, "%s", "count output must not be NULL");
+
+  if (dimension == 0 || residual_count < dimension || residual_count > (uint_large)1U << 30U) {
+    return BMS_INVALID_ARGUMENT;
+  }
+
+  rows = residual_count + dimension;
+
+  /* Two Jacobians, the augmented matrix and right side, and QR scratch; then the vectors. */
+  *out_count = (2U * residual_count * dimension) + (rows * dimension) + (2U * rows) + (2U * residual_count) + (7U * dimension);
+
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_optimization_least_squares_solve(const BOptimizationLeastSquaresProblem *problem, const BOptimizationLeastSquaresOptions *options,
+                                                   real64 *parameters, real64 *workspace, uint_large workspace_capacity,
+                                                   BOptimizationResult *out_result) {
+  uint_large        dimension;
+  uint_large        residual_count;
+  uint_large        required;
+  uint_large        rows;
+  size_t            parameter_span;
+  size_t            workspace_span;
+  real64           *jacobian;
+  real64           *trial_jacobian;
+  real64           *augmented;
+  real64           *right;
+  real64           *scratch;
+  real64           *residuals;
+  real64           *trial_residuals;
+  real64           *gradient;
+  real64           *scale;
+  real64           *step;
+  real64           *trial;
+  real64           *tau;
+  uint32           *permutation;
+  BMatrixNdf64      matrix;
+  BMatrixNdf64      column;
+  BMatrixNdf64      solution;
+  BMatrixNdConstf64 factored;
+  BMatrixNdConstf64 column_view;
+  real64            damping;
+  real64            cutoff;
+  real64            growth = 2;
+  real64            cost;
+  uint_large        evaluations = 0;
+  boolean           gauss_newton;
+  BMathStatus       status;
+  uint_large        row;
+  uint_large        index;
+
+  NEXUS_PROGRAM_PRECONDITION(problem != NULL && problem->residuals != NULL && options != NULL && parameters != NULL && workspace != NULL &&
+                                 out_result != NULL,
+                             "%s", "least squares arguments must not be NULL");
+
+  dimension      = problem->dimension;
+  residual_count = problem->residual_count;
+  status         = blaze_optimization_least_squares_workspace_count_get(dimension, residual_count, &required);
+
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+
+  gauss_newton = (boolean)(options->method == BOL_GAUSS_NEWTON);
+
+  if ((!gauss_newton && options->method != BOL_LEVENBERG_MARQUARDT) || !(options->gradient_tolerance >= 0) || !(options->step_tolerance >= 0) ||
+      (!gauss_newton && (!(options->initial_damping > 0) || !blaze_numerics_is_finitef64(options->initial_damping))) ||
+      options->max_iterations == 0 || options->max_evaluations == 0) {
+    return BMS_INVALID_ARGUMENT;
+  }
+
+  if (workspace_capacity < required) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+
+  if (!nexus_memory_span_validate(parameters, dimension, NEXUS_SIZEOF(real64), &parameter_span) ||
+      !nexus_memory_span_validate(workspace, required, NEXUS_SIZEOF(real64), &workspace_span)) {
+    return BMS_INVALID_ARGUMENT;
+  }
+
+  if (nexus_memory_ranges_overlap(parameters, parameter_span, workspace, workspace_span)) {
+    return BMS_OVERLAP;
+  }
+
+  rows            = residual_count + dimension;
+  jacobian        = workspace;
+  trial_jacobian  = jacobian + (residual_count * dimension);
+  augmented       = trial_jacobian + (residual_count * dimension);
+  right           = augmented + (rows * dimension);
+  scratch         = right + rows; /* rows + dimension entries */
+  residuals       = scratch + rows + dimension;
+  trial_residuals = residuals + residual_count;
+  gradient        = trial_residuals + residual_count;
+  scale           = gradient + dimension;
+  step            = scale + dimension;
+  trial           = step + dimension;
+  tau             = trial + dimension;
+  permutation     = (uint32 *)(void *)(tau + dimension);
+  damping         = gauss_newton ? 0 : options->initial_damping;
+  cutoff          = gauss_newton ? B_OPTIMIZATION_RANK_CUTOFF : 0;
+
+  if (blaze_matrixndf64_view_make(augmented, (uint32)rows, (uint32)dimension, (size_t)dimension, (size_t)rows * dimension, &matrix) != BMS_SUCCESS ||
+      blaze_matrixndf64_view_make(right, (uint32)rows, 1U, 1U, (size_t)rows, &column) != BMS_SUCCESS ||
+      blaze_matrixndf64_view_make(step, (uint32)dimension, 1U, 1U, (size_t)dimension, &solution) != BMS_SUCCESS) {
+    return BMS_INVALID_ARGUMENT;
+  }
+
+  out_result->iterations    = 0;
+  out_result->evaluations   = 1;
+  out_result->value         = BLAZE_NUMERICS_NAN_F64;
+  out_result->gradient_norm = BLAZE_NUMERICS_NAN_F64;
+  out_result->reason        = BOS_CALLBACK;
+  status                    = problem->residuals(parameters, dimension, residuals, jacobian, residual_count, problem->user_data);
+
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+
+  if (!b_optimization_are_finite(residuals, residual_count) || !b_optimization_are_finite(jacobian, residual_count * dimension)) {
+    return BMS_NONFINITE;
+  }
+
+  evaluations = 1;
+  cost        = 0.5 * blaze_kernel_dotf64(residuals, residuals, (size_t)residual_count);
+
+  for (index = 0; index < dimension; index++) {
+    scale[index] = 0;
+  }
+
+  for (;;) {
+    real64 *column_norms = trial; /* free until the step is taken */
+    real64  predicted;
+    real64  trial_cost;
+    real64  fraction = 1;
+    real64  descent;
+    uint32  rank;
+
+    for (index = 0; index < dimension; index++) {
+      gradient[index]     = 0;
+      column_norms[index] = 0;
+    }
+
+    for (row = 0; row < residual_count; row++) {
+      const real64 *line = jacobian + (row * dimension);
+
+      blaze_kernel_add_scaledf64(residuals[row], line, gradient, (size_t)dimension);
+
+      for (index = 0; index < dimension; index++) {
+        column_norms[index] += line[index] * line[index];
+      }
+    }
+
+    for (index = 0; index < dimension; index++) {
+      scale[index] = blaze_numerics_fmaxf64(scale[index], blaze_numerics_sqrtf64(column_norms[index]));
+    }
+
+    out_result->value         = cost;
+    out_result->gradient_norm = b_optimization_largest(gradient, dimension);
+    out_result->evaluations   = evaluations;
+
+    if (out_result->gradient_norm <= options->gradient_tolerance) {
+      out_result->reason = BOS_GRADIENT;
+      return BMS_SUCCESS;
+    }
+
+    if (out_result->iterations >= options->max_iterations) {
+      out_result->reason = BOS_ITERATIONS;
+      return BMS_LIMIT;
+    }
+
+    /* Damping is raised until a step lowers the cost. */
+    for (;;) {
+      real64 root = blaze_numerics_sqrtf64(damping);
+
+      nexus_memory_bytes_copy(jacobian, augmented, residual_count * dimension * NEXUS_SIZEOF(real64));
+      nexus_memory_bytes_clear(augmented + (residual_count * dimension), dimension * dimension * NEXUS_SIZEOF(real64));
+
+      for (index = 0; index < dimension; index++) {
+        augmented[((residual_count + index) * dimension) + index] = root * (scale[index] > 0 ? scale[index] : 1);
+      }
+
+      for (row = 0; row < rows; row++) {
+        right[row] = row < residual_count ? -residuals[row] : 0;
+      }
+
+      status = blaze_matrixnd_qr_factorf64(&matrix, tau, (size_t)dimension, permutation, (size_t)dimension, cutoff, &rank);
+
+      if (status == BMS_SUCCESS) {
+        blaze_matrixndf64_read_view_get(&matrix, &factored);
+        blaze_matrixndf64_read_view_get(&column, &column_view);
+        status = blaze_matrixnd_qr_solvef64(&factored, tau, (size_t)dimension, permutation, (size_t)dimension, cutoff, &column_view, &solution,
+                                            scratch, (size_t)(rows + dimension));
+      }
+
+      /* More damping makes the system full rank; Gauss-Newton has none to add. */
+      if (status == BMS_SINGULAR && !gauss_newton && damping < B_OPTIMIZATION_DAMPING_LIMIT) {
+        damping *= growth;
+        growth *= 2;
+        continue;
+      }
+
+      if (status != BMS_SUCCESS) {
+        out_result->reason = BOS_LINE_SEARCH;
+        return status;
+      }
+
+      if (options->step_tolerance > 0 && b_optimization_largest(step, dimension) <=
+                                             options->step_tolerance * blaze_numerics_fmaxf64(1, b_optimization_largest(parameters, dimension))) {
+        out_result->reason = BOS_STEP;
+        return BMS_SUCCESS;
+      }
+
+      descent = blaze_kernel_dotf64(gradient, step, (size_t)dimension);
+
+      if (evaluations >= options->max_evaluations) {
+        out_result->reason = BOS_EVALUATIONS;
+        return BMS_LIMIT;
+      }
+
+      for (index = 0; index < dimension; index++) {
+        trial[index] = parameters[index] + (fraction * step[index]);
+      }
+
+      out_result->evaluations = ++evaluations;
+      status                  = problem->residuals(trial, dimension, trial_residuals, trial_jacobian, residual_count, problem->user_data);
+
+      if (status != BMS_SUCCESS) {
+        out_result->reason = BOS_CALLBACK;
+        return status;
+      }
+
+      trial_cost = b_optimization_are_finite(trial_residuals, residual_count) && b_optimization_are_finite(trial_jacobian, residual_count * dimension)
+                       ? 0.5 * blaze_kernel_dotf64(trial_residuals, trial_residuals, (size_t)residual_count)
+                       : BLAZE_NUMERICS_INFINITY_F64;
+
+      if (gauss_newton) {
+        /* The same step shortened: retry without factoring again. */
+        while (!(trial_cost <= cost + (B_OPTIMIZATION_DECREASE * fraction * descent)) || !(trial_cost < cost)) {
+          fraction *= 0.5;
+
+          if (fraction < B_OPTIMIZATION_SHORTEST_STEP) {
+            out_result->reason = BOS_LINE_SEARCH;
+            return BMS_ROUNDOFF;
+          }
+
+          if (evaluations >= options->max_evaluations) {
+            out_result->reason = BOS_EVALUATIONS;
+            return BMS_LIMIT;
+          }
+
+          for (index = 0; index < dimension; index++) {
+            trial[index] = parameters[index] + (fraction * step[index]);
+          }
+
+          out_result->evaluations = ++evaluations;
+          status                  = problem->residuals(trial, dimension, trial_residuals, trial_jacobian, residual_count, problem->user_data);
+
+          if (status != BMS_SUCCESS) {
+            out_result->reason = BOS_CALLBACK;
+            return status;
+          }
+
+          trial_cost =
+              b_optimization_are_finite(trial_residuals, residual_count) && b_optimization_are_finite(trial_jacobian, residual_count * dimension)
+                  ? 0.5 * blaze_kernel_dotf64(trial_residuals, trial_residuals, (size_t)residual_count)
+                  : BLAZE_NUMERICS_INFINITY_F64;
+        }
+
+        break;
+      }
+
+      /* What the linear model promised: half of step' (damping D^2 step - gradient). */
+      predicted = -descent;
+
+      for (index = 0; index < dimension; index++) {
+        real64 width = scale[index] > 0 ? scale[index] : 1;
+
+        predicted += damping * width * width * step[index] * step[index];
+      }
+
+      predicted *= 0.5;
+
+      if (trial_cost < cost && predicted > 0) {
+        real64 gain  = (cost - trial_cost) / predicted;
+        real64 shape = (2 * gain) - 1;
+
+        damping *= blaze_numerics_fmaxf64(1.0 / 3.0, 1 - (shape * shape * shape));
+        damping = blaze_numerics_fmaxf64(damping, B_OPTIMIZATION_DAMPING_FLOOR);
+        growth  = 2;
+        break;
+      }
+
+      damping *= growth;
+      growth *= 2;
+
+      if (!(damping < B_OPTIMIZATION_DAMPING_LIMIT)) {
+        out_result->reason = BOS_LINE_SEARCH;
+        return BMS_ROUNDOFF;
+      }
+    }
+
+    nexus_memory_bytes_copy(trial, parameters, dimension * NEXUS_SIZEOF(real64));
+    nexus_memory_bytes_copy(trial_residuals, residuals, residual_count * NEXUS_SIZEOF(real64));
+    nexus_memory_bytes_copy(trial_jacobian, jacobian, residual_count * dimension * NEXUS_SIZEOF(real64));
+    cost = trial_cost;
+    out_result->iterations++;
+  }
+}

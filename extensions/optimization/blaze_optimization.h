@@ -233,3 +233,89 @@ Complexity: per iteration O(n) for gradient descent, O(n m) for L-BFGS, O(n^2)
 extern NEXUS_NODISCARD BMathStatus blaze_optimization_minimize(const BOptimizationProblem *problem, const BOptimizationOptions *options,
                                                                real64 *parameters, real64 *workspace, uint_large workspace_capacity,
                                                                BOptimizationResult *out_result);
+
+/*
+Summary: the residuals of a least squares problem at parameters and, when asked, their Jacobian.
+Params:
+  out_residuals  residual_count entries
+  out_jacobian   residual_count rows of dimension entries, or NULL; entry (i, j) is
+                 the derivative of residual i by parameter j
+Returns: BMS_SUCCESS; any other status ends the search and is returned from it.
+  A non-finite residual or derivative marks a point the search backs away from.
+*/
+typedef BMathStatus (*BOptimizationResidualFunc)(const real64 *parameters, uint_large dimension, real64 *out_residuals, real64 *out_jacobian,
+                                                 uint_large residual_count, void *user_data);
+
+/*
+Summary: how a least squares search chooses its steps.
+  BOL_GAUSS_NEWTON          the linearized solution, shortened until it helps
+  BOL_LEVENBERG_MARQUARDT   the linearized solution, damped towards steepest descent
+*/
+typedef enum BOptimizationLeastSquaresMethod {
+  BOL_GAUSS_NEWTON,
+  BOL_LEVENBERG_MARQUARDT
+} BOptimizationLeastSquaresMethod;
+
+/*
+Summary: what to fit.
+Params:
+  residuals       required
+  user_data       given to it
+  dimension       parameters, at least 1
+  residual_count  residuals, at least dimension
+*/
+typedef struct BOptimizationLeastSquaresProblem {
+  BOptimizationResidualFunc residuals;
+  void                     *user_data;
+  uint_large                dimension;
+  uint_large                residual_count;
+} BOptimizationLeastSquaresProblem;
+
+/*
+Summary: how to fit; every field the method reads must be set.
+Params:
+  method              see BOptimizationLeastSquaresMethod
+  gradient_tolerance  largest component of the gradient J'r accepted as flat
+  step_tolerance      smallest movement worth continuing, relative to the largest
+                      parameter or 1; zero turns the test off
+  initial_damping     Levenberg-Marquardt: positive; 1e-3 near a good start, 1 far from one
+  max_iterations      at least 1
+  max_evaluations     at least 1; residual calls
+*/
+typedef struct BOptimizationLeastSquaresOptions {
+  BOptimizationLeastSquaresMethod method;
+  real64                          gradient_tolerance;
+  real64                          step_tolerance;
+  real64                          initial_damping;
+  uint_large                      max_iterations;
+  uint_large                      max_evaluations;
+} BOptimizationLeastSquaresOptions;
+
+/*
+Summary: real64 scratch elements blaze_optimization_least_squares_solve needs.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for a zero dimension, fewer
+  residuals than parameters, or a size beyond 2^31.
+Errors: a NULL out_count asserts.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_optimization_least_squares_workspace_count_get(uint_large dimension, uint_large residual_count,
+                                                                                        uint_large *out_count);
+
+/*
+Summary: find parameters that locally minimize half the sum of squared residuals.
+Description:
+  Each step solves the linearized problem by pivoted QR, so the normal equations
+  are never formed. Levenberg-Marquardt scales its damping by the largest norm
+  each Jacobian column has had and adjusts it by the gain ratio.
+Params:
+  parameters  dimension entries: the start in, the best point out
+  out_result  value is half the sum of squares; gradient_norm the largest entry of J'r
+Returns: as blaze_optimization_minimize, and BMS_SINGULAR when Gauss-Newton meets a
+  rank-deficient Jacobian.
+Errors: NULL pointers assert.
+Ownership: every pointer is borrowed. No allocation.
+Complexity: O(m n^2) per step; 2 m n + (m + n) n plus O(m + n) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_optimization_least_squares_solve(const BOptimizationLeastSquaresProblem *problem,
+                                                                          const BOptimizationLeastSquaresOptions *options, real64 *parameters,
+                                                                          real64 *workspace, uint_large workspace_capacity,
+                                                                          BOptimizationResult *out_result);

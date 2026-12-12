@@ -243,11 +243,157 @@ static void b_test_nonsmooth(void) {
   CHECK(blaze_numerics_is_nanf64(result.gradient_norm));
 }
 
+/* Rosenbrock's function as two residuals. */
+static BMathStatus b_test_valley(const real64 *x, uint_large dimension, real64 *out_residuals, real64 *out_jacobian, uint_large residual_count,
+                                 void *user_data) {
+  BTestProblem *problem = (BTestProblem *)user_data;
+
+  CHECK(dimension == 2U && residual_count == 2U);
+
+  if (++problem->calls == problem->fail_at) {
+    return BMS_SINGULAR;
+  }
+
+  out_residuals[0] = 10 * (x[1] - (x[0] * x[0]));
+  out_residuals[1] = 1 - x[0];
+
+  if (out_jacobian != NULL) {
+    out_jacobian[0] = -20 * x[0];
+    out_jacobian[1] = 10;
+    out_jacobian[2] = -1;
+    out_jacobian[3] = 0;
+  }
+
+  return BMS_SUCCESS;
+}
+
+#define SAMPLES 40U
+
+/* y = 2.5 exp(-1.3 t) + 0.5 at forty times, with a small fixed disturbance. */
+static BMathStatus b_test_decay(const real64 *x, uint_large dimension, real64 *out_residuals, real64 *out_jacobian, uint_large residual_count,
+                                void *user_data) {
+  uint_large i;
+
+  (void)user_data;
+  CHECK(dimension == 3U && residual_count == SAMPLES);
+
+  for (i = 0; i < residual_count; i++) {
+    real64 time     = (real64)i * 0.1;
+    real64 observed = (2.5 * blaze_numerics_expf64(-1.3 * time)) + 0.5 + (((i % 3U) == 0U ? 0.002 : -0.001));
+    real64 decayed  = blaze_numerics_expf64(x[1] * time);
+
+    out_residuals[i] = (x[0] * decayed) + x[2] - observed;
+
+    if (out_jacobian != NULL) {
+      out_jacobian[i * 3U]        = decayed;
+      out_jacobian[(i * 3U) + 1U] = x[0] * time * decayed;
+      out_jacobian[(i * 3U) + 2U] = 1;
+    }
+  }
+
+  return BMS_SUCCESS;
+}
+
+/* A fit where two parameters do the same thing, so the Jacobian has rank 1. */
+static BMathStatus b_test_redundant(const real64 *x, uint_large dimension, real64 *out_residuals, real64 *out_jacobian, uint_large residual_count,
+                                    void *user_data) {
+  uint_large i;
+
+  (void)user_data;
+  (void)dimension;
+
+  for (i = 0; i < residual_count; i++) {
+    out_residuals[i] = x[0] + x[1] - (real64)i;
+
+    if (out_jacobian != NULL) {
+      out_jacobian[i * 2U]        = 1;
+      out_jacobian[(i * 2U) + 1U] = 1;
+    }
+  }
+
+  return BMS_SUCCESS;
+}
+
+static void b_test_least_squares(void) {
+  static real64                    scratch[SCRATCH];
+  BTestProblem                     state = {0, 0, 1};
+  BOptimizationLeastSquaresProblem problem;
+  BOptimizationLeastSquaresOptions options = {BOL_LEVENBERG_MARQUARDT, 1e-10, 0, 1e-3, 200U, 1000U};
+  BOptimizationResult              result;
+  uint_large                       required = 0;
+  uint32                           method;
+
+  for (method = 0; method < 2U; method++) {
+    real64 valley[2] = {-1.2, 1};
+    real64 decay[3]  = {1, -1, 0};
+
+    options.method         = method == 0U ? BOL_GAUSS_NEWTON : BOL_LEVENBERG_MARQUARDT;
+    problem.residuals      = b_test_valley;
+    problem.user_data      = &state;
+    problem.dimension      = 2U;
+    problem.residual_count = 2U;
+    state.calls            = 0;
+    CHECK(blaze_optimization_least_squares_solve(&problem, &options, valley, scratch, SCRATCH, &result) == BMS_SUCCESS);
+    CHECK(blaze_numerics_fabsf64(valley[0] - 1) < 1e-8 && blaze_numerics_fabsf64(valley[1] - 1) < 1e-8 && result.value < 1e-16);
+    CHECK(result.evaluations == state.calls);
+
+    problem.residuals      = b_test_decay;
+    problem.dimension      = 3U;
+    problem.residual_count = SAMPLES;
+    CHECK(blaze_optimization_least_squares_workspace_count_get(3U, SAMPLES, &required) == BMS_SUCCESS && required <= SCRATCH);
+    options.gradient_tolerance = 1e-9;
+    CHECK(blaze_optimization_least_squares_solve(&problem, &options, decay, scratch, required, &result) == BMS_SUCCESS);
+    CHECK(blaze_numerics_fabsf64(decay[0] - 2.5) < 0.01 && blaze_numerics_fabsf64(decay[1] + 1.3) < 0.01 &&
+          blaze_numerics_fabsf64(decay[2] - 0.5) < 0.01);
+  }
+
+  /* Damping carries Levenberg-Marquardt through a rank-deficient fit; Gauss-Newton says so. */
+  {
+    real64 pair[2] = {0, 0};
+
+    problem.residuals      = b_test_redundant;
+    problem.dimension      = 2U;
+    problem.residual_count = 5U;
+    options.method         = BOL_LEVENBERG_MARQUARDT;
+    CHECK(blaze_optimization_least_squares_solve(&problem, &options, pair, scratch, SCRATCH, &result) == BMS_SUCCESS);
+    CHECK(blaze_numerics_fabsf64(pair[0] + pair[1] - 2) < 1e-6 && blaze_numerics_fabsf64(result.value - 5) < 1e-9);
+
+    options.method = BOL_GAUSS_NEWTON;
+    pair[0]        = 0;
+    pair[1]        = 0;
+    CHECK(blaze_optimization_least_squares_solve(&problem, &options, pair, scratch, SCRATCH, &result) == BMS_SINGULAR);
+  }
+
+  {
+    real64 valley[2] = {-1.2, 1};
+
+    problem.residuals       = b_test_valley;
+    problem.dimension       = 2U;
+    problem.residual_count  = 2U;
+    options.method          = BOL_LEVENBERG_MARQUARDT;
+    options.max_evaluations = 3U;
+    state.calls             = 0;
+    CHECK(blaze_optimization_least_squares_solve(&problem, &options, valley, scratch, SCRATCH, &result) == BMS_LIMIT &&
+          result.reason == BOS_EVALUATIONS);
+    options.max_evaluations = 1000U;
+    state.calls             = 0;
+    state.fail_at           = 3U;
+    CHECK(blaze_optimization_least_squares_solve(&problem, &options, valley, scratch, SCRATCH, &result) == BMS_SINGULAR &&
+          result.reason == BOS_CALLBACK);
+    state.fail_at = 0;
+    CHECK(blaze_optimization_least_squares_solve(&problem, &options, valley, scratch, 4U, &result) == BMS_WORKSPACE_TOO_SMALL);
+    CHECK(blaze_optimization_least_squares_solve(&problem, &options, scratch, scratch, SCRATCH, &result) == BMS_OVERLAP);
+    problem.residual_count = 1U;
+    CHECK(blaze_optimization_least_squares_solve(&problem, &options, valley, scratch, SCRATCH, &result) == BMS_INVALID_ARGUMENT);
+  }
+}
+
 int main(void) {
   b_test_rosenbrock_methods();
   b_test_limits();
   b_test_undefined_regions();
   b_test_nonsmooth();
+  b_test_least_squares();
 
   return 0;
 }

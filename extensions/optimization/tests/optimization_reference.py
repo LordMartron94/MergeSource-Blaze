@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import scipy
 import sklearn
-from scipy.optimize import minimize as scipy_minimize
+from scipy.optimize import least_squares as scipy_least_squares, minimize as scipy_minimize
 from sklearn.neural_network._stochastic_optimizers import AdamOptimizer
 
 
@@ -108,7 +108,7 @@ def main():
     for dimension,beta1,beta2,epsilon in [(0,.9,.999,1e-8),(2**64-1,.9,.999,1e-8),(1,1,.999,1e-8),(1,-.1,.999,1e-8),
             (1,.9,1,1e-8),(1,.9,np.nan,1e-8),(1,.9,.999,0),(1,.9,.999,np.inf)]:
         model=C.c_void_p(1234);assert create(dimension,beta1,beta2,epsilon,C.byref(model))==1 and model.value==1234;checks+=1
-    checks+=minimizer_checks(lib)
+    checks+=minimizer_checks(lib)+least_squares_checks(lib)
     print(f'Gradient/Adam/minimizer checks passed: {checks}; NumPy {np.__version__}, scikit-learn {sklearn.__version__}, SciPy {scipy.__version__}')
 
 def minimizer_checks(lib):
@@ -160,6 +160,48 @@ def minimizer_checks(lib):
             assert status in (0,4),(trial,method,status,result.reason)
             np.testing.assert_allclose(x,expected,rtol=0,atol=1e-4/np.sqrt(ridge));checks+=1
             assert result.value<=value(expected)+1e-9*max(1,abs(value(expected))),(trial,method,result.value,value(expected));checks+=1
+    return checks
+
+
+def least_squares_checks(lib):
+    """Both methods must reach the cost SciPy reaches on random exponential fits."""
+    pointer=C.POINTER(C.c_double);rng=np.random.default_rng(77);checks=0
+    Residuals=C.CFUNCTYPE(C.c_int,pointer,C.c_size_t,pointer,pointer,C.c_size_t,C.c_void_p)
+    class Problem(C.Structure):
+        _fields_=[('residuals',Residuals),('user_data',C.c_void_p),('dimension',C.c_size_t),('residual_count',C.c_size_t)]
+    class Options(C.Structure):
+        _fields_=[('method',C.c_int),('gradient_tolerance',C.c_double),('step_tolerance',C.c_double),('initial_damping',C.c_double),
+                  ('max_iterations',C.c_size_t),('max_evaluations',C.c_size_t)]
+    class Result(C.Structure):
+        _fields_=[('value',C.c_double),('gradient_norm',C.c_double),('iterations',C.c_size_t),('evaluations',C.c_size_t),('reason',C.c_int)]
+    count_get=lib.blaze_optimization_least_squares_workspace_count_get;count_get.restype=C.c_int
+    count_get.argtypes=(C.c_size_t,C.c_size_t,C.POINTER(C.c_size_t))
+    solve=lib.blaze_optimization_least_squares_solve;solve.restype=C.c_int
+    solve.argtypes=(C.POINTER(Problem),C.POINTER(Options),pointer,pointer,C.c_size_t,C.POINTER(Result))
+
+    for trial in range(200):
+        m=int(rng.integers(6,60));time=np.sort(rng.uniform(0,3,m))
+        truth=np.array([rng.uniform(1,4),-rng.uniform(0.3,2),rng.uniform(-1,1)])
+        observed=truth[0]*np.exp(truth[1]*time)+truth[2]+rng.normal(0,0.01,m)
+        model=lambda x:x[0]*np.exp(x[1]*time)+x[2]-observed
+        jacobian=lambda x:np.stack([np.exp(x[1]*time),x[0]*time*np.exp(x[1]*time),np.ones(m)],axis=1)
+
+        @Residuals
+        def residuals(x,n,out_residuals,out_jacobian,count,_):
+            point=np.ctypeslib.as_array(x,(n,));np.ctypeslib.as_array(out_residuals,(count,))[:]=model(point)
+            if out_jacobian:np.ctypeslib.as_array(out_jacobian,(count,n))[:]=jacobian(point)
+            return 0
+
+        start=truth+rng.normal(0,0.2,3)
+        expected=scipy_least_squares(model,start,jac=jacobian,method='lm',ftol=1e-15,xtol=1e-15,gtol=1e-15)
+        for method in (0,1):
+            required=C.c_size_t();assert count_get(3,m,C.byref(required))==0
+            workspace=(C.c_double*required.value)();x=start.copy();result=Result();problem=Problem(residuals,None,3,m)
+            options=Options(method,1e-9,1e-12,1e-3,500,5000)
+            status=solve(C.byref(problem),C.byref(options),x.ctypes.data_as(pointer),workspace,required.value,C.byref(result))
+            assert status in (0,4),(trial,method,status,result.reason)
+            assert result.value<=expected.cost*(1+1e-8)+1e-15,(trial,method,result.value,expected.cost);checks+=1
+            np.testing.assert_allclose(result.value,0.5*np.sum(model(x)**2),rtol=1e-12);checks+=1
     return checks
 
 

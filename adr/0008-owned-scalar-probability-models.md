@@ -1,7 +1,7 @@
 # 0008. Owned cached scalar probability models
 
 ## Status
-Proposed — implementation draft for Mr. Hoorn to finalize.
+*Accepted*
 
 ## Context and Problem Statement
 Blaze needs reusable probability laws before inference and mixture models.

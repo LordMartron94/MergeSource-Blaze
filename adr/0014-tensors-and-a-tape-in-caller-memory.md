@@ -1,7 +1,7 @@
 # 0014. Tensors are borrowed views and the autodiff tape lives in caller memory
 
 ## Status
-*Proposed*
+*Accepted*
 
 ## Context and Problem Statement
 The roadmap adds N-dimensional arrays, neural network kernels and reverse mode differentiation. Blaze allocates

@@ -1,7 +1,7 @@
 # 0016. An optional OpenBLAS backend behind the same API
 
 ## Status
-*Proposed*
+*Accepted*
 
 ## Context and Problem Statement
 Blaze's own dense routines trail OpenBLAS and LAPACK: about 1.7 times for LU and Cholesky at 500, and twice for the

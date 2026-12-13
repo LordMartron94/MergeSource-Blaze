@@ -1,7 +1,7 @@
 # 0006. Borrowed CSR storage and verified sparse iterates
 
 ## Status
-Proposed — implementation draft for Mr. Hoorn to finalize.
+*Accepted*
 
 ## Context and Problem Statement
 Blaze needs sparse matrix operations and iterative systems without forcing

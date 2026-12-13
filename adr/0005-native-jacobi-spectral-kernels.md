@@ -1,7 +1,7 @@
 # 0005. Native Jacobi spectral kernels
 
 ## Status
-Proposed — implementation draft for Mr. Hoorn to finalize.
+*Accepted*
 
 ## Context and Problem Statement
 PCA, minimum-norm solves, and low-rank approximations require real spectral

@@ -423,7 +423,7 @@ translucent backgrounds. The existing packed sRGB metrics remain available.
 Raw Lab CIEDE2000 accepts three-component arrays under the same white.
 
 This replaces `BColorSrgb`, `BColorLab`, `BColorOklab` and the pairwise
-conversion entry points. See the draft [0001-unified-color-value](adr/0001-unified-color-value.md)
+conversion entry points. See [0001-unified-color-value](adr/0001-unified-color-value.md)
 for the storage choice and migration rationale. Conversion mechanics follow
 [CSS Color 4](https://www.w3.org/TR/css-color-4/#color-conversion-code).
 

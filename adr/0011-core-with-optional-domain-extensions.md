@@ -1,7 +1,7 @@
 # 0011. A mathematical core with optional domain extensions
 
 ## Status
-*Proposed*
+*Accepted*
 
 ## Context and Problem Statement
 Blaze is where computation belongs, and its roadmap adds statistics, processes, learning, signal processing and exact

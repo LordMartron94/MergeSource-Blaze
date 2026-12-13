@@ -1,7 +1,7 @@
 # 0017. The caller owns the floating-point environment
 
 ## Status
-*Proposed*
+*Accepted*
 
 ## Context and Problem Statement
 Arithmetic on subnormal numbers is very slow on x86. A recursive filter whose input falls silent took 1.8 s instead

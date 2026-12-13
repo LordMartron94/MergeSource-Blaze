@@ -1,7 +1,7 @@
 # 0012. Array kernels with a fixed order of operations and a separate fused mode
 
 ## Status
-*Proposed*
+*Accepted*
 
 ## Context and Problem Statement
 Blaze had no operations on plain arrays, and its matrix product was a scalar loop. Vector instructions make these

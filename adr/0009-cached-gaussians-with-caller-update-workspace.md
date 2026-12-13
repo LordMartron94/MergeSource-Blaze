@@ -1,7 +1,7 @@
 # 0009. Cached Gaussians with caller update workspace
 
 ## Status
-Proposed — implementation draft for Mr. Hoorn to finalize.
+*Accepted*
 
 ## Context and Problem Statement
 Repeated multivariate Gaussian likelihoods and mixture-model updates need valid

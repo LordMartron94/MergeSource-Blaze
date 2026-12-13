@@ -1,7 +1,7 @@
 # 0001. Unified color value
 
 ## Status
-Proposed — implementation draft for Mr. Hoorn to finalize.
+*Accepted*
 
 ## Context and Problem Statement
 

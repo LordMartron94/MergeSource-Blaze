@@ -1,7 +1,7 @@
 # 0013. A learning extension for fitted models
 
 ## Status
-*Proposed*
+*Accepted*
 
 ## Context and Problem Statement
 The roadmap adds models fitted to data: regression, principal components, and later clustering, classifiers and time

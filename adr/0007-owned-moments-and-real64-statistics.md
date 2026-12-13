@@ -1,7 +1,7 @@
 # 0007. Owned moments and real64 statistical accumulation
 
 ## Status
-Proposed — implementation draft for Mr. Hoorn to finalize.
+*Accepted*
 
 ## Context and Problem Statement
 Blaze needs independently useful statistics before likelihood models,

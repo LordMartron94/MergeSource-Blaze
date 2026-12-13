@@ -1,7 +1,7 @@
 # 0015. Exact numbers live in caller memory
 
 ## Status
-*Proposed*
+*Accepted*
 
 ## Context and Problem Statement
 The roadmap adds integers of any size and fractions. Their length is not known in advance, while Blaze allocates

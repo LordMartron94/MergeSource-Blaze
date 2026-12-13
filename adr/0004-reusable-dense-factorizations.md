@@ -1,7 +1,7 @@
 # 0004. Reusable dense factorizations
 
 ## Status
-Proposed — implementation draft for Mr. Hoorn to finalize.
+*Accepted*
 
 ## Context and Problem Statement
 

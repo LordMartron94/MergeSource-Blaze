@@ -1,7 +1,7 @@
 # 0010. Caller-staged update kernels and root-space Adam state
 
 ## Status
-Proposed — implementation draft for Mr. Hoorn to finalize.
+*Accepted*
 
 ## Context and Problem Statement
 Blaze needs parameter-update kernels that training code elsewhere can drive.

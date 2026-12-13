@@ -352,7 +352,7 @@ O(M*N*min(M,N)) for SVD. Scratch is O(N^2) and O(M*N+min(M,N)^2), respectively.
 
 Definitions and background: [LAPACK Jacobi SVD](https://www.netlib.org/lapack/explore-html/d9/deb/group__gesvj.html),
 [Jacobi eigenvalue algorithm](https://www.cs.cornell.edu/courses/cs6210/2025fa/lec/2025-11-05.html).
-Decision draft: [0005-native-jacobi-spectral-kernels](adr/0005-native-jacobi-spectral-kernels.md).
+Decision: [0005-native-jacobi-spectral-kernels](adr/0005-native-jacobi-spectral-kernels.md).
 Validation: `b_matrixnd_spectral_tests.c` builds in both configurable precisions;
 `tests/spectral_reference.py` compares actual exported f32/f64 kernels with
 NumPy/SciPy, using reconstruction, orthogonality, singular/eigenvalue comparisons,
@@ -482,7 +482,7 @@ significance nor a positive-definiteness certificate. Work is O(M*D^2), scratch
 O(D^2). Matrix/mean outputs commit together only on success; padding is preserved.
 
 No numerical loop allocates. Streaming objects allocate once at creation;
-buffer operations borrow caller storage. API design draft:
+buffer operations borrow caller storage. API design:
 [0007-owned-moments-and-real64-statistics](adr/0007-owned-moments-and-real64-statistics.md).
 Definitions: [Pébay's Sandia moment/merge report](https://www.sandia.gov/research/publications/details/formulas-for-robust-one-pass-parallel-computation-of-covariances-and-arbitr-2008-09-01/),
 [SciPy skewness](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.skew.html),
@@ -564,7 +564,7 @@ for the model lifecycle. Setters validate a replacement before committing; the
 getter returns a detached configuration. Shared const models can serve independent
 simulations with separately supplied Nexus generators. There is no stored RNG,
 spare normal variate, or allocation on the successful evaluation/sampling path.
-See proposed decision [0008-owned-scalar-probability-models](adr/0008-owned-scalar-probability-models.md).
+See decision [0008-owned-scalar-probability-models](adr/0008-owned-scalar-probability-models.md).
 
 | Kind | Parameters and support | Typical numerical use |
 |---|---|---|

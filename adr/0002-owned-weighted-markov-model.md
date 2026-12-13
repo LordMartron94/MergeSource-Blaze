@@ -1,7 +1,7 @@
 # 0002. Owned weighted Markov model
 
 ## Status
-Proposed — implementation draft for Mr. Hoorn to finalize.
+*Accepted*
 
 ## Context and Problem Statement
 

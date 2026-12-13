@@ -3,6 +3,15 @@
 #include "../blaze.h"
 #include "./b_internal.h" /* IWYU pragma: keep */
 
+/* A sum of squares inside these bounds neither overflowed nor lost anything that matters to underflow. */
+#define B_MATRIXND_SQUARES_LOW_F32  1.0e-24F
+#define B_MATRIXND_SQUARES_HIGH_F32 1.0e30F
+#define B_MATRIXND_SQUARES_LOW_F64  1.0e-280
+#define B_MATRIXND_SQUARES_HIGH_F64 1.0e280
+
+/* Columns worked on side by side, few enough to keep their running values on the stack. */
+#define B_MATRIXND_COLUMN_BLOCK 32U
+
 boolean blaze_matrixnd_layout_validate(const void *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, size_t scalar_size,
                                        size_t *out_span) {
   size_t count;
@@ -99,54 +108,168 @@ static BMathStatus b_matrixnd_input_validatef32(const real32 *elements, uint32 r
   return BMS_SUCCESS;
 }
 
-/*
-Summary: applies one scaled Householder reflector without overflowing its dot product.
-*/
-static BMathStatus b_matrixnd_reflector_applyf32(const real32 *factor, uint32 rows, size_t factor_stride, uint32 index, real32 tau, real32 *right,
-                                                 uint32 right_columns, size_t right_stride) {
+/* The sums of squares of neighbouring columns over a run of rows, read along the rows. */
+static void b_matrixnd_column_squaresf32(const real32 *elements, size_t stride, uint32 rows, uint32 width, real32 *squares) {
   uint32 row;
   uint32 column;
+
+  for (column = 0; column < width; column++) {
+    squares[column] = 0;
+  }
+  for (row = 0; row < rows; row++) {
+    const real32 *line = elements + ((size_t)row * stride);
+
+    if (b_kernel_platform_add_squaresf32(line, squares, width)) {
+      continue;
+    }
+    for (column = 0; column < width; column++) {
+      squares[column] += line[column] * line[column];
+    }
+  }
+}
+
+/* The length of a column whose sum of squares is at hand; a doubtful sum is measured again with care. */
+static real32 b_matrixnd_column_lengthf32(const real32 *column, size_t stride, uint32 rows, real32 squares) {
+  real32 largest = 0;
+  real32 norm    = 0;
+  uint32 row;
+
+  if (squares >= B_MATRIXND_SQUARES_LOW_F32 && squares <= B_MATRIXND_SQUARES_HIGH_F32) {
+    return blaze_numerics_sqrtf32(squares);
+  }
+
+  for (row = 0; row < rows; row++) {
+    largest = blaze_numerics_fmaxf32(largest, blaze_numerics_fabsf32(column[(size_t)row * stride]));
+  }
+  if (largest == 0) {
+    return 0;
+  }
+  for (row = 0; row < rows; row++) {
+    norm = blaze_numerics_hypotf32(norm, column[(size_t)row * stride]);
+  }
+  return norm;
+}
+
+/*
+Summary: applies one scaled Householder reflector to one column without overflowing its dot product.
+*/
+static BMathStatus b_matrixnd_reflector_scaledf32(const real32 *factor, uint32 rows, size_t factor_stride, uint32 index, real32 tau, real32 *right,
+                                                  uint32 column, size_t right_stride) {
+  uint32 row;
   real32 scale;
   real32 dot;
   real32 coefficient;
   real32 value;
 
-  if (tau == 0) {
+  scale = 0;
+
+  for (row = index; row < rows; row++) {
+    scale = blaze_numerics_fmaxf32(scale, blaze_numerics_fabsf32(right[((size_t)row * right_stride) + column]));
+  }
+
+  if (scale == 0) {
     return BMS_SUCCESS;
   }
 
-  for (column = 0; column < right_columns; column++) {
-    scale = 0;
+  dot = right[((size_t)index * right_stride) + column] / scale;
 
-    for (row = index; row < rows; row++) {
-      scale = blaze_numerics_fmaxf32(scale, blaze_numerics_fabsf32(right[((size_t)row * right_stride) + column]));
-    }
+  for (row = index + 1U; row < rows; row++) {
+    dot = blaze_numerics_fmaf32(factor[((size_t)row * factor_stride) + index], right[((size_t)row * right_stride) + column] / scale, dot);
+  }
 
-    if (scale == 0) {
-      continue;
-    }
+  coefficient = tau * dot;
 
-    dot = right[((size_t)index * right_stride) + column] / scale;
+  if (!blaze_numerics_is_finitef32(coefficient)) {
+    return BMS_NONFINITE;
+  }
 
-    for (row = index + 1U; row < rows; row++) {
-      dot = blaze_numerics_fmaf32(factor[((size_t)row * factor_stride) + index], right[((size_t)row * right_stride) + column] / scale, dot);
-    }
+  for (row = index; row < rows; row++) {
+    value = row == index ? 1 : factor[((size_t)row * factor_stride) + index];
+    value = blaze_numerics_fmaf32(-coefficient, value, right[((size_t)row * right_stride) + column] / scale) * scale;
 
-    coefficient = tau * dot;
-
-    if (!blaze_numerics_is_finitef32(coefficient)) {
+    if (!blaze_numerics_is_finitef32(value)) {
       return BMS_NONFINITE;
     }
 
-    for (row = index; row < rows; row++) {
-      value = row == index ? 1 : factor[((size_t)row * factor_stride) + index];
-      value = blaze_numerics_fmaf32(-coefficient, value, right[((size_t)row * right_stride) + column] / scale) * scale;
+    right[((size_t)row * right_stride) + column] = value;
+  }
 
-      if (!blaze_numerics_is_finitef32(value)) {
+  return BMS_SUCCESS;
+}
+
+/*
+Summary: applies one Householder reflector to a run of columns.
+Description: columns whose entries are of ordinary size are done together along
+  the rows; the others go one at a time through the scaled form. With
+  next_length, the longest column below row 'index' afterwards and its place in
+  the run are reported too, the first of equals.
+*/
+static BMathStatus b_matrixnd_reflector_applyf32(const real32 *factor, uint32 rows, size_t factor_stride, uint32 index, real32 tau, real32 *right,
+                                                 uint32 right_columns, size_t right_stride, real32 *next_length, uint32 *next_column) {
+  real32        squares[B_MATRIXND_COLUMN_BLOCK];
+  real32        remaining[B_MATRIXND_COLUMN_BLOCK];
+  real32        coefficient[B_MATRIXND_COLUMN_BLOCK];
+  boolean       ordinary[B_MATRIXND_COLUMN_BLOCK];
+  const real32 *tail = factor + ((size_t)(index + 1U) * factor_stride) + index;
+  BMathStatus   status;
+  uint32        below = rows - index - 1U;
+  uint32        begin;
+  uint32        width;
+  uint32        row;
+  uint32        column;
+
+  for (begin = 0; begin < right_columns; begin += width) {
+    real32 *block = right + begin;
+    real32 *head  = block + ((size_t)index * right_stride);
+    real32 *body  = block + ((size_t)(index + 1U) * right_stride);
+
+    width = right_columns - begin < B_MATRIXND_COLUMN_BLOCK ? right_columns - begin : B_MATRIXND_COLUMN_BLOCK;
+    b_matrixnd_column_squaresf32(head, right_stride, rows - index, width, squares);
+
+    /* The reflector starts with one, so the head row opens every dot product. */
+    for (column = 0; column < width; column++) {
+      ordinary[column]    = (boolean)(squares[column] >= B_MATRIXND_SQUARES_LOW_F32 && squares[column] <= B_MATRIXND_SQUARES_HIGH_F32);
+      coefficient[column] = head[column];
+      remaining[column]   = 0;
+    }
+    if (!b_kernel_platform_column_dotsf32(tail, factor_stride, body, right_stride, below, width, coefficient)) {
+      for (row = 0; row < below; row++) {
+        blaze_kernel_add_scaled_fusedf32(tail[(size_t)row * factor_stride], body + ((size_t)row * right_stride), coefficient, width);
+      }
+    }
+    for (column = 0; column < width; column++) {
+      coefficient[column] = ordinary[column] ? -(tau * coefficient[column]) : 0;
+      if (!blaze_numerics_is_finitef32(coefficient[column])) {
         return BMS_NONFINITE;
       }
+      head[column] += coefficient[column];
+    }
+    if (!b_kernel_platform_column_updatef32(tail, factor_stride, coefficient, body, right_stride, below, width, remaining)) {
+      for (row = 0; row < below; row++) {
+        blaze_kernel_add_scaled_fusedf32(tail[(size_t)row * factor_stride], coefficient, body + ((size_t)row * right_stride), width);
+      }
+      b_matrixnd_column_squaresf32(body, right_stride, below, width, remaining);
+    }
 
-      right[((size_t)row * right_stride) + column] = value;
+    for (column = 0; column < width; column++) {
+      if (!ordinary[column]) {
+        status = b_matrixnd_reflector_scaledf32(factor, rows, factor_stride, index, tau, right, begin + column, right_stride);
+        if (status != BMS_SUCCESS) {
+          return status;
+        }
+        b_matrixnd_column_squaresf32(body + column, right_stride, below, 1U, remaining + column);
+      }
+      if (next_length != NULL) {
+        real32 length = b_matrixnd_column_lengthf32(body + column, right_stride, below, remaining[column]);
+
+        if (!blaze_numerics_is_finitef32(length)) {
+          return BMS_NONFINITE;
+        }
+        if (length > *next_length) {
+          *next_length = length;
+          *next_column = begin + column;
+        }
+      }
     }
   }
 
@@ -532,6 +655,9 @@ BMathStatus blaze_matrixnd_qr_factorf32(BMatrixNdf32 *matrix, real32 *tau, size_
   uint32      pivot;
   uint32      index;
   uint32      temporary_index;
+  boolean     measured = FALSE;
+  uint32      width;
+  real32      squares[B_MATRIXND_COLUMN_BLOCK];
   real32      norm;
   real32      best_norm;
   real32      beta;
@@ -580,24 +706,29 @@ BMathStatus blaze_matrixnd_qr_factorf32(BMatrixNdf32 *matrix, real32 *tau, size_
   }
 
   for (index = 0; index < count; index++) {
-    pivot     = index;
-    best_norm = 0;
+    if (!measured) {
+      /* Recompute norms instead of losing significance through downdates. */
+      best_norm = 0;
+      pivot     = index;
 
-    /* Recompute norms instead of losing significance through downdates. */
-    for (candidate = index; candidate < matrix->columns; candidate++) {
-      norm = 0;
+      for (candidate = index; candidate < matrix->columns; candidate += width) {
+        const real32 *top = matrix->elements + ((size_t)index * matrix->row_stride) + candidate;
 
-      for (row = index; row < matrix->rows; row++) {
-        norm = blaze_numerics_hypotf32(norm, matrix->elements[((size_t)row * matrix->row_stride) + candidate]);
-      }
+        width = matrix->columns - candidate < B_MATRIXND_COLUMN_BLOCK ? matrix->columns - candidate : B_MATRIXND_COLUMN_BLOCK;
+        b_matrixnd_column_squaresf32(top, matrix->row_stride, matrix->rows - index, width, squares);
 
-      if (!blaze_numerics_is_finitef32(norm)) {
-        return BMS_NONFINITE;
-      }
+        for (column = 0; column < width; column++) {
+          norm = b_matrixnd_column_lengthf32(top + column, matrix->row_stride, matrix->rows - index, squares[column]);
 
-      if (norm > best_norm) {
-        best_norm = norm;
-        pivot     = candidate;
+          if (!blaze_numerics_is_finitef32(norm)) {
+            return BMS_NONFINITE;
+          }
+
+          if (norm > best_norm) {
+            best_norm = norm;
+            pivot     = candidate + column;
+          }
+        }
       }
     }
 
@@ -615,6 +746,7 @@ BMathStatus blaze_matrixnd_qr_factorf32(BMatrixNdf32 *matrix, real32 *tau, size_
 
     if (best_norm == 0) {
       tau[index] = 0;
+      measured   = FALSE;
       continue;
     }
 
@@ -630,11 +762,19 @@ BMathStatus blaze_matrixnd_qr_factorf32(BMatrixNdf32 *matrix, real32 *tau, size_
     }
 
     matrix->elements[((size_t)index * matrix->row_stride) + index] = beta;
-    status = b_matrixnd_reflector_applyf32(matrix->elements, matrix->rows, matrix->row_stride, index, tau[index], matrix->elements + index + 1U,
-                                           matrix->columns - index - 1U, matrix->row_stride);
+    /* The update measures what is left of each column, which picks the next pivot. */
+    measured  = (boolean)(index + 1U < count && tau[index] != 0);
+    best_norm = 0;
+    pivot     = index + 1U;
+    if (tau[index] != 0) {
+      uint32 next = 0;
 
-    if (status != BMS_SUCCESS) {
-      return status;
+      status = b_matrixnd_reflector_applyf32(matrix->elements, matrix->rows, matrix->row_stride, index, tau[index], matrix->elements + index + 1U,
+                                             matrix->columns - index - 1U, matrix->row_stride, measured ? &best_norm : NULL, &next);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      pivot += next;
     }
   }
 
@@ -707,7 +847,7 @@ BMathStatus blaze_matrixnd_qr_applyf32(const BMatrixNdConstf32 *factor, const re
   for (iteration = 0; iteration < count; iteration++) {
     index  = transpose ? iteration : count - iteration - 1U;
     status = b_matrixnd_reflector_applyf32(factor->elements, factor->rows, factor->row_stride, index, tau[index], right->elements, right->columns,
-                                           right->row_stride);
+                                           right->row_stride, NULL, NULL);
 
     if (status != BMS_SUCCESS) {
       return status;
@@ -930,54 +1070,168 @@ static BMathStatus b_matrixnd_input_validatef64(const real64 *elements, uint32 r
   return BMS_SUCCESS;
 }
 
-/*
-Summary: applies one scaled Householder reflector without overflowing its dot product.
-*/
-static BMathStatus b_matrixnd_reflector_applyf64(const real64 *factor, uint32 rows, size_t factor_stride, uint32 index, real64 tau, real64 *right,
-                                                 uint32 right_columns, size_t right_stride) {
+/* The sums of squares of neighbouring columns over a run of rows, read along the rows. */
+static void b_matrixnd_column_squaresf64(const real64 *elements, size_t stride, uint32 rows, uint32 width, real64 *squares) {
   uint32 row;
   uint32 column;
+
+  for (column = 0; column < width; column++) {
+    squares[column] = 0;
+  }
+  for (row = 0; row < rows; row++) {
+    const real64 *line = elements + ((size_t)row * stride);
+
+    if (b_kernel_platform_add_squaresf64(line, squares, width)) {
+      continue;
+    }
+    for (column = 0; column < width; column++) {
+      squares[column] += line[column] * line[column];
+    }
+  }
+}
+
+/* The length of a column whose sum of squares is at hand; a doubtful sum is measured again with care. */
+static real64 b_matrixnd_column_lengthf64(const real64 *column, size_t stride, uint32 rows, real64 squares) {
+  real64 largest = 0;
+  real64 norm    = 0;
+  uint32 row;
+
+  if (squares >= B_MATRIXND_SQUARES_LOW_F64 && squares <= B_MATRIXND_SQUARES_HIGH_F64) {
+    return blaze_numerics_sqrtf64(squares);
+  }
+
+  for (row = 0; row < rows; row++) {
+    largest = blaze_numerics_fmaxf64(largest, blaze_numerics_fabsf64(column[(size_t)row * stride]));
+  }
+  if (largest == 0) {
+    return 0;
+  }
+  for (row = 0; row < rows; row++) {
+    norm = blaze_numerics_hypotf64(norm, column[(size_t)row * stride]);
+  }
+  return norm;
+}
+
+/*
+Summary: applies one scaled Householder reflector to one column without overflowing its dot product.
+*/
+static BMathStatus b_matrixnd_reflector_scaledf64(const real64 *factor, uint32 rows, size_t factor_stride, uint32 index, real64 tau, real64 *right,
+                                                  uint32 column, size_t right_stride) {
+  uint32 row;
   real64 scale;
   real64 dot;
   real64 coefficient;
   real64 value;
 
-  if (tau == 0) {
+  scale = 0;
+
+  for (row = index; row < rows; row++) {
+    scale = blaze_numerics_fmaxf64(scale, blaze_numerics_fabsf64(right[((size_t)row * right_stride) + column]));
+  }
+
+  if (scale == 0) {
     return BMS_SUCCESS;
   }
 
-  for (column = 0; column < right_columns; column++) {
-    scale = 0;
+  dot = right[((size_t)index * right_stride) + column] / scale;
 
-    for (row = index; row < rows; row++) {
-      scale = blaze_numerics_fmaxf64(scale, blaze_numerics_fabsf64(right[((size_t)row * right_stride) + column]));
-    }
+  for (row = index + 1U; row < rows; row++) {
+    dot = blaze_numerics_fmaf64(factor[((size_t)row * factor_stride) + index], right[((size_t)row * right_stride) + column] / scale, dot);
+  }
 
-    if (scale == 0) {
-      continue;
-    }
+  coefficient = tau * dot;
 
-    dot = right[((size_t)index * right_stride) + column] / scale;
+  if (!blaze_numerics_is_finitef64(coefficient)) {
+    return BMS_NONFINITE;
+  }
 
-    for (row = index + 1U; row < rows; row++) {
-      dot = blaze_numerics_fmaf64(factor[((size_t)row * factor_stride) + index], right[((size_t)row * right_stride) + column] / scale, dot);
-    }
+  for (row = index; row < rows; row++) {
+    value = row == index ? 1 : factor[((size_t)row * factor_stride) + index];
+    value = blaze_numerics_fmaf64(-coefficient, value, right[((size_t)row * right_stride) + column] / scale) * scale;
 
-    coefficient = tau * dot;
-
-    if (!blaze_numerics_is_finitef64(coefficient)) {
+    if (!blaze_numerics_is_finitef64(value)) {
       return BMS_NONFINITE;
     }
 
-    for (row = index; row < rows; row++) {
-      value = row == index ? 1 : factor[((size_t)row * factor_stride) + index];
-      value = blaze_numerics_fmaf64(-coefficient, value, right[((size_t)row * right_stride) + column] / scale) * scale;
+    right[((size_t)row * right_stride) + column] = value;
+  }
 
-      if (!blaze_numerics_is_finitef64(value)) {
+  return BMS_SUCCESS;
+}
+
+/*
+Summary: applies one Householder reflector to a run of columns.
+Description: columns whose entries are of ordinary size are done together along
+  the rows; the others go one at a time through the scaled form. With
+  next_length, the longest column below row 'index' afterwards and its place in
+  the run are reported too, the first of equals.
+*/
+static BMathStatus b_matrixnd_reflector_applyf64(const real64 *factor, uint32 rows, size_t factor_stride, uint32 index, real64 tau, real64 *right,
+                                                 uint32 right_columns, size_t right_stride, real64 *next_length, uint32 *next_column) {
+  real64        squares[B_MATRIXND_COLUMN_BLOCK];
+  real64        remaining[B_MATRIXND_COLUMN_BLOCK];
+  real64        coefficient[B_MATRIXND_COLUMN_BLOCK];
+  boolean       ordinary[B_MATRIXND_COLUMN_BLOCK];
+  const real64 *tail = factor + ((size_t)(index + 1U) * factor_stride) + index;
+  BMathStatus   status;
+  uint32        below = rows - index - 1U;
+  uint32        begin;
+  uint32        width;
+  uint32        row;
+  uint32        column;
+
+  for (begin = 0; begin < right_columns; begin += width) {
+    real64 *block = right + begin;
+    real64 *head  = block + ((size_t)index * right_stride);
+    real64 *body  = block + ((size_t)(index + 1U) * right_stride);
+
+    width = right_columns - begin < B_MATRIXND_COLUMN_BLOCK ? right_columns - begin : B_MATRIXND_COLUMN_BLOCK;
+    b_matrixnd_column_squaresf64(head, right_stride, rows - index, width, squares);
+
+    /* The reflector starts with one, so the head row opens every dot product. */
+    for (column = 0; column < width; column++) {
+      ordinary[column]    = (boolean)(squares[column] >= B_MATRIXND_SQUARES_LOW_F64 && squares[column] <= B_MATRIXND_SQUARES_HIGH_F64);
+      coefficient[column] = head[column];
+      remaining[column]   = 0;
+    }
+    if (!b_kernel_platform_column_dotsf64(tail, factor_stride, body, right_stride, below, width, coefficient)) {
+      for (row = 0; row < below; row++) {
+        blaze_kernel_add_scaled_fusedf64(tail[(size_t)row * factor_stride], body + ((size_t)row * right_stride), coefficient, width);
+      }
+    }
+    for (column = 0; column < width; column++) {
+      coefficient[column] = ordinary[column] ? -(tau * coefficient[column]) : 0;
+      if (!blaze_numerics_is_finitef64(coefficient[column])) {
         return BMS_NONFINITE;
       }
+      head[column] += coefficient[column];
+    }
+    if (!b_kernel_platform_column_updatef64(tail, factor_stride, coefficient, body, right_stride, below, width, remaining)) {
+      for (row = 0; row < below; row++) {
+        blaze_kernel_add_scaled_fusedf64(tail[(size_t)row * factor_stride], coefficient, body + ((size_t)row * right_stride), width);
+      }
+      b_matrixnd_column_squaresf64(body, right_stride, below, width, remaining);
+    }
 
-      right[((size_t)row * right_stride) + column] = value;
+    for (column = 0; column < width; column++) {
+      if (!ordinary[column]) {
+        status = b_matrixnd_reflector_scaledf64(factor, rows, factor_stride, index, tau, right, begin + column, right_stride);
+        if (status != BMS_SUCCESS) {
+          return status;
+        }
+        b_matrixnd_column_squaresf64(body + column, right_stride, below, 1U, remaining + column);
+      }
+      if (next_length != NULL) {
+        real64 length = b_matrixnd_column_lengthf64(body + column, right_stride, below, remaining[column]);
+
+        if (!blaze_numerics_is_finitef64(length)) {
+          return BMS_NONFINITE;
+        }
+        if (length > *next_length) {
+          *next_length = length;
+          *next_column = begin + column;
+        }
+      }
     }
   }
 
@@ -1363,6 +1617,9 @@ BMathStatus blaze_matrixnd_qr_factorf64(BMatrixNdf64 *matrix, real64 *tau, size_
   uint32      pivot;
   uint32      index;
   uint32      temporary_index;
+  boolean     measured = FALSE;
+  uint32      width;
+  real64      squares[B_MATRIXND_COLUMN_BLOCK];
   real64      norm;
   real64      best_norm;
   real64      beta;
@@ -1411,24 +1668,29 @@ BMathStatus blaze_matrixnd_qr_factorf64(BMatrixNdf64 *matrix, real64 *tau, size_
   }
 
   for (index = 0; index < count; index++) {
-    pivot     = index;
-    best_norm = 0;
+    if (!measured) {
+      /* Recompute norms instead of losing significance through downdates. */
+      best_norm = 0;
+      pivot     = index;
 
-    /* Recompute norms instead of losing significance through downdates. */
-    for (candidate = index; candidate < matrix->columns; candidate++) {
-      norm = 0;
+      for (candidate = index; candidate < matrix->columns; candidate += width) {
+        const real64 *top = matrix->elements + ((size_t)index * matrix->row_stride) + candidate;
 
-      for (row = index; row < matrix->rows; row++) {
-        norm = blaze_numerics_hypotf64(norm, matrix->elements[((size_t)row * matrix->row_stride) + candidate]);
-      }
+        width = matrix->columns - candidate < B_MATRIXND_COLUMN_BLOCK ? matrix->columns - candidate : B_MATRIXND_COLUMN_BLOCK;
+        b_matrixnd_column_squaresf64(top, matrix->row_stride, matrix->rows - index, width, squares);
 
-      if (!blaze_numerics_is_finitef64(norm)) {
-        return BMS_NONFINITE;
-      }
+        for (column = 0; column < width; column++) {
+          norm = b_matrixnd_column_lengthf64(top + column, matrix->row_stride, matrix->rows - index, squares[column]);
 
-      if (norm > best_norm) {
-        best_norm = norm;
-        pivot     = candidate;
+          if (!blaze_numerics_is_finitef64(norm)) {
+            return BMS_NONFINITE;
+          }
+
+          if (norm > best_norm) {
+            best_norm = norm;
+            pivot     = candidate + column;
+          }
+        }
       }
     }
 
@@ -1446,6 +1708,7 @@ BMathStatus blaze_matrixnd_qr_factorf64(BMatrixNdf64 *matrix, real64 *tau, size_
 
     if (best_norm == 0) {
       tau[index] = 0;
+      measured   = FALSE;
       continue;
     }
 
@@ -1461,11 +1724,19 @@ BMathStatus blaze_matrixnd_qr_factorf64(BMatrixNdf64 *matrix, real64 *tau, size_
     }
 
     matrix->elements[((size_t)index * matrix->row_stride) + index] = beta;
-    status = b_matrixnd_reflector_applyf64(matrix->elements, matrix->rows, matrix->row_stride, index, tau[index], matrix->elements + index + 1U,
-                                           matrix->columns - index - 1U, matrix->row_stride);
+    /* The update measures what is left of each column, which picks the next pivot. */
+    measured  = (boolean)(index + 1U < count && tau[index] != 0);
+    best_norm = 0;
+    pivot     = index + 1U;
+    if (tau[index] != 0) {
+      uint32 next = 0;
 
-    if (status != BMS_SUCCESS) {
-      return status;
+      status = b_matrixnd_reflector_applyf64(matrix->elements, matrix->rows, matrix->row_stride, index, tau[index], matrix->elements + index + 1U,
+                                             matrix->columns - index - 1U, matrix->row_stride, measured ? &best_norm : NULL, &next);
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+      pivot += next;
     }
   }
 
@@ -1538,7 +1809,7 @@ BMathStatus blaze_matrixnd_qr_applyf64(const BMatrixNdConstf64 *factor, const re
   for (iteration = 0; iteration < count; iteration++) {
     index  = transpose ? iteration : count - iteration - 1U;
     status = b_matrixnd_reflector_applyf64(factor->elements, factor->rows, factor->row_stride, index, tau[index], right->elements, right->columns,
-                                           right->row_stride);
+                                           right->row_stride, NULL, NULL);
 
     if (status != BMS_SUCCESS) {
       return status;
@@ -1750,10 +2021,6 @@ BMathStatus blaze_matrixnd_pseudoinverse_workspace_count_get(uint32 rows, uint32
 }
 
 /* Cyclic Jacobi kernels operate in the native scalar precision, on vectors stored contiguously. */
-
-/* A sum of squares inside these bounds neither overflowed nor lost anything that matters to underflow. */
-#define B_MATRIXND_SQUARES_LOW_F32  1.0e-24F
-#define B_MATRIXND_SQUARES_HIGH_F32 1.0e30F
 
 /* Norms inside these bounds keep the product of two columns' entries well inside the range. */
 #define B_MATRIXND_NORM_LOW_F32  1.0e-12F
@@ -2408,10 +2675,6 @@ BMathStatus blaze_matrixnd_pseudoinversef32(const BMatrixNdConstf32 *matrix, rea
 }
 
 /* Cyclic Jacobi kernels operate in the native scalar precision, on vectors stored contiguously. */
-
-/* A sum of squares inside these bounds neither overflowed nor lost anything that matters to underflow. */
-#define B_MATRIXND_SQUARES_LOW_F64  1.0e-280
-#define B_MATRIXND_SQUARES_HIGH_F64 1.0e280
 
 /* Norms inside these bounds keep the product of two columns' entries well inside the range. */
 #define B_MATRIXND_NORM_LOW_F64  1.0e-140

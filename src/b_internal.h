@@ -42,3 +42,23 @@ Returns: FALSE, having done nothing, when this processor cannot run it.
 */
 extern boolean b_kernel_platform_rotatef32(real32 *first, real32 *second, size_t count, real32 cosine, real32 sine, real32 *squares);
 extern boolean b_kernel_platform_rotatef64(real64 *first, real64 *second, size_t count, real64 cosine, real64 sine, real64 *squares);
+
+/* Summary: add the square of each value to its accumulator; FALSE, having done nothing, without AVX2 and FMA. */
+extern boolean b_kernel_platform_add_squaresf32(const real32 *values, real32 *accumulator, size_t count);
+extern boolean b_kernel_platform_add_squaresf64(const real64 *values, real64 *accumulator, size_t count);
+
+/*
+Summary: two passes over a run of neighbouring columns, a row at a time.
+Description: column_dots adds vector[row] * block[row][column] to sums[column];
+  column_update adds vector[row] * scales[column] to block[row][column] and the
+  square of the result to squares[column]. Both fuse.
+Returns: FALSE, having done nothing, when this processor cannot run them.
+*/
+extern boolean b_kernel_platform_column_dotsf32(const real32 *vector, size_t vector_stride, const real32 *block, size_t block_stride, size_t rows,
+                                                size_t width, real32 *sums);
+extern boolean b_kernel_platform_column_updatef32(const real32 *vector, size_t vector_stride, const real32 *scales, real32 *block,
+                                                  size_t block_stride, size_t rows, size_t width, real32 *squares);
+extern boolean b_kernel_platform_column_dotsf64(const real64 *vector, size_t vector_stride, const real64 *block, size_t block_stride, size_t rows,
+                                                size_t width, real64 *sums);
+extern boolean b_kernel_platform_column_updatef64(const real64 *vector, size_t vector_stride, const real64 *scales, real64 *block,
+                                                  size_t block_stride, size_t rows, size_t width, real64 *squares);

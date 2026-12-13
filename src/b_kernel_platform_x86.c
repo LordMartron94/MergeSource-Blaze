@@ -562,4 +562,185 @@ B_KERNEL_ROTATE_STUB(real64, f64)
 
 #endif
 
+#if B_KERNEL_X86
+
+#  define B_KERNEL_SQUARES_DEFINE(REAL, VEC, P, S, WIDTH, FMA)                                                                                       \
+    static B_KERNEL_FMA void b_kernel_add_squares_##S(const REAL *values, REAL *accumulator, size_t count) {                                         \
+      size_t i = 0;                                                                                                                                  \
+                                                                                                                                                     \
+      for (; i + (WIDTH) <= count; i += (WIDTH)) {                                                                                                   \
+        VEC value = _mm256_loadu_##P(values + i);                                                                                                    \
+                                                                                                                                                     \
+        _mm256_storeu_##P(accumulator + i, _mm256_fmadd_##P(value, value, _mm256_loadu_##P(accumulator + i)));                                       \
+      }                                                                                                                                              \
+      for (; i < count; i++) {                                                                                                                       \
+        accumulator[i] = FMA(values[i], values[i], accumulator[i]);                                                                                  \
+      }                                                                                                                                              \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    boolean b_kernel_platform_add_squares##S(const REAL *values, REAL *accumulator, size_t count) {                                                  \
+      if (!b_kernel_has_fma()) {                                                                                                                     \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_add_squares_##S(values, accumulator, count);                                                                                          \
+      return TRUE;                                                                                                                                   \
+    }
+
+B_KERNEL_SQUARES_DEFINE(real32, __m256, ps, f32, 8U, __builtin_fmaf)
+B_KERNEL_SQUARES_DEFINE(real64, __m256d, pd, f64, 4U, __builtin_fma)
+
+#else
+
+#  define B_KERNEL_SQUARES_STUB(REAL, S)                                                                                                             \
+    boolean b_kernel_platform_add_squares##S(const REAL *values, REAL *accumulator, size_t count) {                                                  \
+      (void)values;                                                                                                                                  \
+      (void)accumulator;                                                                                                                             \
+      (void)count;                                                                                                                                   \
+      return FALSE;                                                                                                                                  \
+    }
+
+B_KERNEL_SQUARES_STUB(real32, f32)
+B_KERNEL_SQUARES_STUB(real64, f64)
+
+#endif
+
+#if B_KERNEL_X86
+
+/*
+Eight registers of running values cover 32 columns in the first pass and, with
+four of scales, 16 in the second, so no row waits for the one before it.
+*/
+#  define B_KERNEL_COLUMNS_DEFINE(REAL, VEC, P, S, WIDTH, FMA)                                                                                       \
+    static B_KERNEL_FMA void b_kernel_column_dots_##S(const REAL *vector, size_t vector_stride, const REAL *block, size_t block_stride, size_t rows, \
+                                                      size_t width, REAL *sums) {                                                                    \
+      size_t column = 0;                                                                                                                             \
+      size_t row;                                                                                                                                    \
+                                                                                                                                                     \
+      for (; column + ((size_t)8 * (WIDTH)) <= width; column += (size_t)8 * (WIDTH)) {                                                               \
+        VEC total[8];                                                                                                                                \
+        int part;                                                                                                                                    \
+                                                                                                                                                     \
+        for (part = 0; part < 8; part++) {                                                                                                           \
+          total[part] = _mm256_loadu_##P(sums + column + ((size_t)part * (WIDTH)));                                                                  \
+        }                                                                                                                                            \
+        for (row = 0; row < rows; row++) {                                                                                                           \
+          const VEC   scale = _mm256_set1_##P(vector[row * vector_stride]);                                                                          \
+          const REAL *line  = block + (row * block_stride) + column;                                                                                 \
+                                                                                                                                                     \
+          for (part = 0; part < 8; part++) {                                                                                                         \
+            total[part] = _mm256_fmadd_##P(scale, _mm256_loadu_##P(line + ((size_t)part * (WIDTH))), total[part]);                                   \
+          }                                                                                                                                          \
+        }                                                                                                                                            \
+        for (part = 0; part < 8; part++) {                                                                                                           \
+          _mm256_storeu_##P(sums + column + ((size_t)part * (WIDTH)), total[part]);                                                                  \
+        }                                                                                                                                            \
+      }                                                                                                                                              \
+      for (; column + (WIDTH) <= width; column += (WIDTH)) {                                                                                         \
+        VEC total = _mm256_loadu_##P(sums + column);                                                                                                 \
+                                                                                                                                                     \
+        for (row = 0; row < rows; row++) {                                                                                                           \
+          total = _mm256_fmadd_##P(_mm256_set1_##P(vector[row * vector_stride]), _mm256_loadu_##P(block + (row * block_stride) + column), total);    \
+        }                                                                                                                                            \
+        _mm256_storeu_##P(sums + column, total);                                                                                                     \
+      }                                                                                                                                              \
+      for (; column < width; column++) {                                                                                                             \
+        for (row = 0; row < rows; row++) {                                                                                                           \
+          sums[column] = FMA(vector[row * vector_stride], block[(row * block_stride) + column], sums[column]);                                       \
+        }                                                                                                                                            \
+      }                                                                                                                                              \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    static B_KERNEL_FMA void b_kernel_column_update_##S(const REAL *vector, size_t vector_stride, const REAL *scales, REAL *block,                   \
+                                                        size_t block_stride, size_t rows, size_t width, REAL *squares) {                             \
+      size_t column = 0;                                                                                                                             \
+      size_t row;                                                                                                                                    \
+                                                                                                                                                     \
+      for (; column + ((size_t)4 * (WIDTH)) <= width; column += (size_t)4 * (WIDTH)) {                                                               \
+        VEC factor[4];                                                                                                                               \
+        VEC total[4];                                                                                                                                \
+        int part;                                                                                                                                    \
+                                                                                                                                                     \
+        for (part = 0; part < 4; part++) {                                                                                                           \
+          factor[part] = _mm256_loadu_##P(scales + column + ((size_t)part * (WIDTH)));                                                               \
+          total[part]  = _mm256_loadu_##P(squares + column + ((size_t)part * (WIDTH)));                                                              \
+        }                                                                                                                                            \
+        for (row = 0; row < rows; row++) {                                                                                                           \
+          const VEC scale = _mm256_set1_##P(vector[row * vector_stride]);                                                                            \
+          REAL     *line  = block + (row * block_stride) + column;                                                                                   \
+                                                                                                                                                     \
+          for (part = 0; part < 4; part++) {                                                                                                         \
+            const VEC value = _mm256_fmadd_##P(scale, factor[part], _mm256_loadu_##P(line + ((size_t)part * (WIDTH))));                              \
+                                                                                                                                                     \
+            _mm256_storeu_##P(line + ((size_t)part * (WIDTH)), value);                                                                               \
+            total[part] = _mm256_fmadd_##P(value, value, total[part]);                                                                               \
+          }                                                                                                                                          \
+        }                                                                                                                                            \
+        for (part = 0; part < 4; part++) {                                                                                                           \
+          _mm256_storeu_##P(squares + column + ((size_t)part * (WIDTH)), total[part]);                                                               \
+        }                                                                                                                                            \
+      }                                                                                                                                              \
+      for (; column < width; column++) {                                                                                                             \
+        for (row = 0; row < rows; row++) {                                                                                                           \
+          REAL *value = block + (row * block_stride) + column;                                                                                       \
+                                                                                                                                                     \
+          *value          = FMA(vector[row * vector_stride], scales[column], *value);                                                                \
+          squares[column] = FMA(*value, *value, squares[column]);                                                                                    \
+        }                                                                                                                                            \
+      }                                                                                                                                              \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    boolean b_kernel_platform_column_dots##S(const REAL *vector, size_t vector_stride, const REAL *block, size_t block_stride, size_t rows,          \
+                                             size_t width, REAL *sums) {                                                                             \
+      if (!b_kernel_has_fma()) {                                                                                                                     \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_column_dots_##S(vector, vector_stride, block, block_stride, rows, width, sums);                                                       \
+      return TRUE;                                                                                                                                   \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    boolean b_kernel_platform_column_update##S(const REAL *vector, size_t vector_stride, const REAL *scales, REAL *block, size_t block_stride,       \
+                                               size_t rows, size_t width, REAL *squares) {                                                           \
+      if (!b_kernel_has_fma()) {                                                                                                                     \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_column_update_##S(vector, vector_stride, scales, block, block_stride, rows, width, squares);                                          \
+      return TRUE;                                                                                                                                   \
+    }
+
+B_KERNEL_COLUMNS_DEFINE(real32, __m256, ps, f32, 8U, __builtin_fmaf)
+B_KERNEL_COLUMNS_DEFINE(real64, __m256d, pd, f64, 4U, __builtin_fma)
+
+#else
+
+#  define B_KERNEL_COLUMNS_STUB(REAL, S)                                                                                                             \
+    boolean b_kernel_platform_column_dots##S(const REAL *vector, size_t vector_stride, const REAL *block, size_t block_stride, size_t rows,          \
+                                             size_t width, REAL *sums) {                                                                             \
+      (void)vector;                                                                                                                                  \
+      (void)vector_stride;                                                                                                                           \
+      (void)block;                                                                                                                                   \
+      (void)block_stride;                                                                                                                            \
+      (void)rows;                                                                                                                                    \
+      (void)width;                                                                                                                                   \
+      (void)sums;                                                                                                                                    \
+      return FALSE;                                                                                                                                  \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    boolean b_kernel_platform_column_update##S(const REAL *vector, size_t vector_stride, const REAL *scales, REAL *block, size_t block_stride,       \
+                                               size_t rows, size_t width, REAL *squares) {                                                           \
+      (void)vector;                                                                                                                                  \
+      (void)vector_stride;                                                                                                                           \
+      (void)scales;                                                                                                                                  \
+      (void)block;                                                                                                                                   \
+      (void)block_stride;                                                                                                                            \
+      (void)rows;                                                                                                                                    \
+      (void)width;                                                                                                                                   \
+      (void)squares;                                                                                                                                 \
+      return FALSE;                                                                                                                                  \
+    }
+
+B_KERNEL_COLUMNS_STUB(real32, f32)
+B_KERNEL_COLUMNS_STUB(real64, f64)
+
+#endif
+
 /* NOLINTEND(bugprone-macro-parentheses, readability-non-const-parameter) */

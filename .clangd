@@ -1,0 +1,4 @@
+If:
+  PathMatch: src/b_backend_openblas\.c
+CompileFlags:
+  CompilationDatabase: build-openblas

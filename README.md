@@ -44,6 +44,15 @@ An installed CBLAS/LAPACKE build can instead be selected with
 [the backend decision](adr/0016-optional-openblas-backend.md) and
 [third-party notices](THIRD_PARTY_NOTICES.md) for its constraints and licences.
 
+The OpenBLAS source file is excluded from native builds. To edit that file
+with clangd, configure the OpenBLAS build in `blaze/build-openblas` as above,
+also passing `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, and build it once so the
+OpenBLAS headers exist. Blaze's `.clangd` selects that database only for
+`src/b_backend_openblas.c`; other files retain their normal build commands.
+This gives the editor the backend's real include paths and
+`BLAZE_BACKEND_OPENBLAS=1` without changing the native build. If the editor
+already has the file open, restart its clangd session after setup.
+
 An embedding CMake project can add Nexus and Blaze with `add_subdirectory`,
 then link `Blaze::Blaze` and whichever extension targets it uses, such as
 `Blaze::Statistics` or `Blaze::Exact`. No private MergeSource files are

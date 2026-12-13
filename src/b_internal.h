@@ -34,3 +34,11 @@ extern boolean b_kernel_platform_matrix_rowsf64(const real64 *left, size_t left_
                                                 size_t out_stride, uint32 row_begin, uint32 row_end, uint32 inner, uint32 columns);
 extern boolean b_kernel_platform_matrix_rows_fusedf64(const real64 *left, size_t left_stride, const real64 *right, size_t right_stride, real64 *out,
                                                       size_t out_stride, uint32 row_begin, uint32 row_end, uint32 inner, uint32 columns);
+
+/*
+Summary: turn two vectors through a plane rotation.
+Params: squares  NULL, or two values that receive the sums of squares of the results
+Returns: FALSE, having done nothing, when this processor cannot run it.
+*/
+extern boolean b_kernel_platform_rotatef32(real32 *first, real32 *second, size_t count, real32 cosine, real32 sine, real32 *squares);
+extern boolean b_kernel_platform_rotatef64(real64 *first, real64 *second, size_t count, real64 cosine, real64 sine, real64 *squares);

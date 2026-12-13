@@ -450,4 +450,116 @@ static boolean b_kernel_is_worth_packing(uint32 row_begin, uint32 row_end, uint3
 B_KERNEL_PLATFORM_DEFINE(real32, f32, 8U)
 B_KERNEL_PLATFORM_DEFINE(real64, f64, 4U)
 
+#if B_KERNEL_X86
+
+/*
+first' = cosine first - sine second and second' = sine first + cosine second, fused as the portable code is.
+With 'squares' the sums of squares of the two results are gathered on the way.
+*/
+#  define B_KERNEL_ROTATE_STEP(P, VEC, at, one_total, two_total)                                                                                     \
+    do {                                                                                                                                             \
+      VEC left  = _mm256_loadu_##P(first + (at));                                                                                                    \
+      VEC right = _mm256_loadu_##P(second + (at));                                                                                                   \
+      VEC one   = _mm256_fnmadd_##P(sines, right, _mm256_mul_##P(cosines, left));                                                                    \
+      VEC two   = _mm256_fmadd_##P(sines, left, _mm256_mul_##P(cosines, right));                                                                     \
+                                                                                                                                                     \
+      _mm256_storeu_##P(first + (at), one);                                                                                                          \
+      _mm256_storeu_##P(second + (at), two);                                                                                                         \
+      if (measure) {                                                                                                                                 \
+        one_total = _mm256_fmadd_##P(one, one, one_total);                                                                                           \
+        two_total = _mm256_fmadd_##P(two, two, two_total);                                                                                           \
+      }                                                                                                                                              \
+    } while (0)
+
+#  define B_KERNEL_ROTATE_DEFINE(REAL, VEC, P, S, WIDTH, FMA)                                                                                        \
+    static B_KERNEL_FMA __attribute__((always_inline)) __inline__ void b_kernel_rotate_##S(REAL *first, REAL *second, size_t count, REAL cosine,     \
+                                                                                           REAL sine, const int measure, REAL *squares) {            \
+      VEC    cosines  = _mm256_set1_##P(cosine);                                                                                                     \
+      VEC    sines    = _mm256_set1_##P(sine);                                                                                                       \
+      VEC    one_near = _mm256_setzero_##P();                                                                                                        \
+      VEC    one_far  = _mm256_setzero_##P();                                                                                                        \
+      VEC    two_near = _mm256_setzero_##P();                                                                                                        \
+      VEC    two_far  = _mm256_setzero_##P();                                                                                                        \
+      REAL   one_rest = 0;                                                                                                                           \
+      REAL   two_rest = 0;                                                                                                                           \
+      size_t i        = 0;                                                                                                                           \
+      size_t lane;                                                                                                                                   \
+                                                                                                                                                     \
+      for (; i + ((size_t)2 * (WIDTH)) <= count; i += (size_t)2 * (WIDTH)) {                                                                         \
+        B_KERNEL_ROTATE_STEP(P, VEC, i, one_near, two_near);                                                                                         \
+        B_KERNEL_ROTATE_STEP(P, VEC, i + (WIDTH), one_far, two_far);                                                                                 \
+      }                                                                                                                                              \
+      if (i + (WIDTH) <= count) {                                                                                                                    \
+        B_KERNEL_ROTATE_STEP(P, VEC, i, one_near, two_near);                                                                                         \
+        i += (WIDTH);                                                                                                                                \
+      }                                                                                                                                              \
+                                                                                                                                                     \
+      for (; i < count; i++) {                                                                                                                       \
+        REAL left  = first[i];                                                                                                                       \
+        REAL right = second[i];                                                                                                                      \
+                                                                                                                                                     \
+        first[i]  = FMA(-sine, right, cosine * left);                                                                                                \
+        second[i] = FMA(sine, left, cosine * right);                                                                                                 \
+        if (measure) {                                                                                                                               \
+          one_rest = FMA(first[i], first[i], one_rest);                                                                                              \
+          two_rest = FMA(second[i], second[i], two_rest);                                                                                            \
+        }                                                                                                                                            \
+      }                                                                                                                                              \
+                                                                                                                                                     \
+      if (measure) {                                                                                                                                 \
+        REAL ones[WIDTH];                                                                                                                            \
+        REAL twos[WIDTH];                                                                                                                            \
+                                                                                                                                                     \
+        _mm256_storeu_##P(ones, _mm256_add_##P(one_near, one_far));                                                                                  \
+        _mm256_storeu_##P(twos, _mm256_add_##P(two_near, two_far));                                                                                  \
+        for (lane = 0; lane < (WIDTH); lane++) {                                                                                                     \
+          one_rest += ones[lane];                                                                                                                    \
+          two_rest += twos[lane];                                                                                                                    \
+        }                                                                                                                                            \
+        squares[0] = one_rest;                                                                                                                       \
+        squares[1] = two_rest;                                                                                                                       \
+      }                                                                                                                                              \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    static B_KERNEL_FMA void b_kernel_rotate_measured_##S(REAL *first, REAL *second, size_t count, REAL cosine, REAL sine, REAL *squares) {          \
+      b_kernel_rotate_##S(first, second, count, cosine, sine, 1, squares);                                                                           \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    static B_KERNEL_FMA void b_kernel_rotate_plain_##S(REAL *first, REAL *second, size_t count, REAL cosine, REAL sine) {                            \
+      b_kernel_rotate_##S(first, second, count, cosine, sine, 0, NULL);                                                                              \
+    }                                                                                                                                                \
+                                                                                                                                                     \
+    boolean b_kernel_platform_rotate##S(REAL *first, REAL *second, size_t count, REAL cosine, REAL sine, REAL *squares) {                            \
+      if (!b_kernel_has_fma()) {                                                                                                                     \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      if (squares != NULL) {                                                                                                                         \
+        b_kernel_rotate_measured_##S(first, second, count, cosine, sine, squares);                                                                   \
+      } else {                                                                                                                                       \
+        b_kernel_rotate_plain_##S(first, second, count, cosine, sine);                                                                               \
+      }                                                                                                                                              \
+      return TRUE;                                                                                                                                   \
+    }
+
+B_KERNEL_ROTATE_DEFINE(real32, __m256, ps, f32, 8U, __builtin_fmaf)
+B_KERNEL_ROTATE_DEFINE(real64, __m256d, pd, f64, 4U, __builtin_fma)
+
+#else
+
+#  define B_KERNEL_ROTATE_STUB(REAL, S)                                                                                                              \
+    boolean b_kernel_platform_rotate##S(REAL *first, REAL *second, size_t count, REAL cosine, REAL sine, REAL *squares) {                            \
+      (void)first;                                                                                                                                   \
+      (void)second;                                                                                                                                  \
+      (void)count;                                                                                                                                   \
+      (void)cosine;                                                                                                                                  \
+      (void)sine;                                                                                                                                    \
+      (void)squares;                                                                                                                                 \
+      return FALSE;                                                                                                                                  \
+    }
+
+B_KERNEL_ROTATE_STUB(real32, f32)
+B_KERNEL_ROTATE_STUB(real64, f64)
+
+#endif
+
 /* NOLINTEND(bugprone-macro-parentheses, readability-non-const-parameter) */

@@ -1,6 +1,7 @@
 #include <nexus.h>
 
 #include "../blaze.h"
+#include "./b_internal.h" /* IWYU pragma: keep */
 
 boolean blaze_matrixnd_layout_validate(const void *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity, size_t scalar_size,
                                        size_t *out_span) {
@@ -1748,31 +1749,55 @@ BMathStatus blaze_matrixnd_pseudoinverse_workspace_count_get(uint32 rows, uint32
   return BMS_SUCCESS;
 }
 
-/* Cyclic Jacobi kernels operate in the native scalar precision. */
-static real32 b_matrixnd_column_normf32(const real32 *matrix, uint32 rows, uint32 columns, uint32 column) {
-  uint32 row;
-  real32 norm;
-  norm = 0;
-  for (row = 0; row < rows; row++) {
-    norm = blaze_numerics_hypotf32(norm, matrix[((size_t)row * columns) + column]);
+/* Cyclic Jacobi kernels operate in the native scalar precision, on vectors stored contiguously. */
+
+/* A sum of squares inside these bounds neither overflowed nor lost anything that matters to underflow. */
+#define B_MATRIXND_SQUARES_LOW_F32  1.0e-24F
+#define B_MATRIXND_SQUARES_HIGH_F32 1.0e30F
+
+/* Norms inside these bounds keep the product of two columns' entries well inside the range. */
+#define B_MATRIXND_NORM_LOW_F32  1.0e-12F
+#define B_MATRIXND_NORM_HIGH_F32 1.0e15F
+
+/* The norm of a vector whose sum of squares is at hand. */
+static real32 b_matrixnd_norm_fromf32(real32 squares, const real32 *values, uint32 count) {
+  real32 norm = 0;
+  uint32 index;
+
+  if (squares >= B_MATRIXND_SQUARES_LOW_F32 && squares <= B_MATRIXND_SQUARES_HIGH_F32) {
+    return blaze_numerics_sqrtf32(squares);
+  }
+
+  for (index = 0; index < count; index++) {
+    norm = blaze_numerics_hypotf32(norm, values[index]);
   }
   return norm;
 }
 
-static real32 b_matrixnd_column_correlationf32(const real32 *matrix, uint32 rows, uint32 columns, uint32 first, uint32 second, real32 first_norm,
-                                               real32 second_norm) {
-  uint32 row;
+static real32 b_matrixnd_normf32(const real32 *values, uint32 count) {
+  return b_matrixnd_norm_fromf32(blaze_kernel_dot_fusedf32(values, values, count), values, count);
+}
+
+static real32 b_matrixnd_correlationf32(const real32 *first, const real32 *second, uint32 count, real32 first_norm, real32 second_norm) {
+  uint32 index;
   real32 sum;
   real32 correction;
   real32 term;
   real32 next;
-  sum        = 0;
-  correction = 0;
+
   if (first_norm == 0 || second_norm == 0) {
     return 0;
   }
-  for (row = 0; row < rows; row++) {
-    term       = ((matrix[((size_t)row * columns) + first] / first_norm) * (matrix[((size_t)row * columns) + second] / second_norm)) - correction;
+
+  if (first_norm >= B_MATRIXND_NORM_LOW_F32 && first_norm <= B_MATRIXND_NORM_HIGH_F32 && second_norm >= B_MATRIXND_NORM_LOW_F32 &&
+      second_norm <= B_MATRIXND_NORM_HIGH_F32) {
+    return (blaze_kernel_dot_fusedf32(first, second, count) / first_norm) / second_norm;
+  }
+
+  sum        = 0;
+  correction = 0;
+  for (index = 0; index < count; index++) {
+    term       = ((first[index] / first_norm) * (second[index] / second_norm)) - correction;
     next       = sum + term;
     correction = (next - sum) - term;
     sum        = next;
@@ -1780,15 +1805,54 @@ static real32 b_matrixnd_column_correlationf32(const real32 *matrix, uint32 rows
   return sum;
 }
 
-static void b_matrixnd_columns_rotatef32(real32 *matrix, uint32 rows, uint32 columns, uint32 first, uint32 second, real32 cosine, real32 sine) {
-  uint32 row;
-  real32 left;
-  real32 right;
-  for (row = 0; row < rows; row++) {
-    left                                     = matrix[((size_t)row * columns) + first];
-    right                                    = matrix[((size_t)row * columns) + second];
-    matrix[((size_t)row * columns) + first]  = blaze_numerics_fmaf32(-sine, right, cosine * left);
-    matrix[((size_t)row * columns) + second] = blaze_numerics_fmaf32(sine, left, cosine * right);
+/*
+Turns two vectors through a plane rotation. With 'squares', the sums of squares of the results come back
+there, and the return is FALSE when a result is not finite.
+*/
+static boolean b_matrixnd_rotatef32(real32 *first, real32 *second, uint32 count, real32 cosine, real32 sine, real32 *squares) {
+  uint32 index;
+
+  if (!b_kernel_platform_rotatef32(first, second, count, cosine, sine, squares)) {
+    real32 one = 0;
+    real32 two = 0;
+
+    for (index = 0; index < count; index++) {
+      real32 left  = first[index];
+      real32 right = second[index];
+
+      first[index]  = blaze_numerics_fmaf32(-sine, right, cosine * left);
+      second[index] = blaze_numerics_fmaf32(sine, left, cosine * right);
+      if (squares != NULL) {
+        one = blaze_numerics_fmaf32(first[index], first[index], one);
+        two = blaze_numerics_fmaf32(second[index], second[index], two);
+      }
+    }
+    if (squares != NULL) {
+      squares[0] = one;
+      squares[1] = two;
+    }
+  }
+
+  /* A finite sum proves finite parts; a sum can also overflow over finite ones. */
+  if (squares == NULL || (blaze_numerics_is_finitef32(squares[0]) && blaze_numerics_is_finitef32(squares[1]))) {
+    return TRUE;
+  }
+  for (index = 0; index < count; index++) {
+    if (!blaze_numerics_is_finitef32(first[index]) || !blaze_numerics_is_finitef32(second[index])) {
+      return FALSE;
+    }
+  }
+  return TRUE;
+}
+
+static void b_matrixnd_swapf32(real32 *first, real32 *second, uint32 count) {
+  uint32 index;
+
+  for (index = 0; index < count; index++) {
+    real32 value = first[index];
+
+    first[index]  = second[index];
+    second[index] = value;
   }
 }
 
@@ -1805,6 +1869,7 @@ static real32 b_matrixnd_jacobi_tangentf32(real32 difference, real32 cross) {
 BMathStatus blaze_matrixnd_eigen_symmetricf32(const BMatrixNdConstf32 *matrix, real32 symmetry_tolerance, real32 tolerance, uint32 maximum_sweeps,
                                               real32 *eigenvalues, size_t eigenvalue_capacity, BMatrixNdf32 *eigenvectors, real32 *workspace,
                                               size_t workspace_count, BMatrixSpectralResult *result) {
+  real32      squares[2];
   BMathStatus status;
   size_t      input_span;
   size_t      vector_span;
@@ -1931,27 +1996,27 @@ BMathStatus blaze_matrixnd_eigen_symmetricf32(const BMatrixNdConstf32 *matrix, r
         if (!blaze_numerics_is_finitef32(value) || !blaze_numerics_is_finitef32(right)) {
           return BMS_NONFINITE;
         }
+        /* The block is set afterwards, so it goes through the rotation as zeros. */
+        working[((size_t)first * dimension) + first]   = 0;
+        working[((size_t)second * dimension) + second] = 0;
+        working[((size_t)first * dimension) + second]  = 0;
+        working[((size_t)second * dimension) + first]  = 0;
+        /* In a symmetric matrix the two columns are the two rows. */
+        if (!b_matrixnd_rotatef32(working + ((size_t)first * dimension), working + ((size_t)second * dimension), dimension, cosine, sine, squares)) {
+          return BMS_NONFINITE;
+        }
         working[((size_t)first * dimension) + first]   = value;
         working[((size_t)second * dimension) + second] = right;
         working[((size_t)first * dimension) + second]  = 0;
         working[((size_t)second * dimension) + first]  = 0;
+        /* Row 'second' is mirrored at once; row 'first' is read only here until the loop over 'second' ends. */
         for (index = 0; index < dimension; index++) {
-          if (index == first || index == second) {
-            continue;
-          }
-          left  = working[((size_t)index * dimension) + first];
-          right = working[((size_t)index * dimension) + second];
-          value = blaze_numerics_fmaf32(-sine, right, cosine * left);
-          right = blaze_numerics_fmaf32(sine, left, cosine * right);
-          if (!blaze_numerics_is_finitef32(value) || !blaze_numerics_is_finitef32(right)) {
-            return BMS_NONFINITE;
-          }
-          working[((size_t)index * dimension) + first]  = value;
-          working[((size_t)first * dimension) + index]  = value;
-          working[((size_t)index * dimension) + second] = right;
-          working[((size_t)second * dimension) + index] = right;
+          working[((size_t)index * dimension) + second] = working[((size_t)second * dimension) + index];
         }
-        b_matrixnd_columns_rotatef32(vectors, dimension, dimension, first, second, cosine, sine);
+        (void)b_matrixnd_rotatef32(vectors + ((size_t)first * dimension), vectors + ((size_t)second * dimension), dimension, cosine, sine, NULL);
+      }
+      for (index = 0; index < dimension; index++) {
+        working[((size_t)index * dimension) + first] = working[((size_t)first * dimension) + index];
       }
     }
     sweeps++;
@@ -1966,16 +2031,12 @@ BMathStatus blaze_matrixnd_eigen_symmetricf32(const BMatrixNdConstf32 *matrix, r
     value                                              = working[((size_t)selected * dimension) + selected];
     working[((size_t)selected * dimension) + selected] = working[((size_t)first * dimension) + first];
     working[((size_t)first * dimension) + first]       = value;
-    for (row = 0; row < dimension; row++) {
-      value                                         = vectors[((size_t)row * dimension) + selected];
-      vectors[((size_t)row * dimension) + selected] = vectors[((size_t)row * dimension) + first];
-      vectors[((size_t)row * dimension) + first]    = value;
-    }
+    b_matrixnd_swapf32(vectors + ((size_t)selected * dimension), vectors + ((size_t)first * dimension), dimension);
   }
   for (row = 0; row < dimension; row++) {
     eigenvalues[row] = working[((size_t)row * dimension) + row];
     for (column = 0; column < dimension; column++) {
-      eigenvectors->elements[((size_t)row * eigenvectors->row_stride) + column] = vectors[((size_t)row * dimension) + column];
+      eigenvectors->elements[((size_t)row * eigenvectors->row_stride) + column] = vectors[((size_t)column * dimension) + row];
     }
   }
   return BMS_SUCCESS;
@@ -1984,6 +2045,7 @@ BMathStatus blaze_matrixnd_eigen_symmetricf32(const BMatrixNdConstf32 *matrix, r
 BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolerance, uint32 maximum_sweeps, BMatrixNdf32 *left_vectors,
                                   real32 *singular_values, size_t singular_capacity, BMatrixNdf32 *right_transpose, real32 *workspace,
                                   size_t workspace_count, BMatrixSpectralResult *result) {
+  real32      squares[2];
   BMathStatus status;
   size_t      input_span;
   size_t      left_span;
@@ -2001,6 +2063,7 @@ BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolera
   uint32      selected;
   uint32      pass;
   uint32      sweeps;
+  boolean     rotated;
   real32     *working;
   real32     *vectors;
   real32     *norms;
@@ -2068,15 +2131,15 @@ BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolera
   norms   = vectors + ((size_t)columns * columns);
   for (row = 0; row < rows; row++) {
     for (column = 0; column < columns; column++) {
-      working[((size_t)row * columns) + column] = matrix->rows >= matrix->columns ? matrix->elements[((size_t)row * matrix->row_stride) + column]
-                                                                                  : matrix->elements[((size_t)column * matrix->row_stride) + row];
+      working[((size_t)column * rows) + row] = matrix->rows >= matrix->columns ? matrix->elements[((size_t)row * matrix->row_stride) + column]
+                                                                               : matrix->elements[((size_t)column * matrix->row_stride) + row];
     }
   }
   for (row = 0; row < columns; row++) {
     for (column = 0; column < columns; column++) {
       vectors[((size_t)row * columns) + column] = row == column ? 1 : 0;
     }
-    norms[row] = b_matrixnd_column_normf32(working, rows, columns, row);
+    norms[row] = b_matrixnd_normf32(working + ((size_t)row * rows), rows);
     if (!blaze_numerics_is_finitef32(norms[row])) {
       return BMS_NONFINITE;
     }
@@ -2084,24 +2147,29 @@ BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolera
   sweeps = 0;
   for (;;) {
     residual = 0;
+    rotated  = FALSE;
     for (first = 0; first < columns; first++) {
-      for (second = first + 1U; second < columns; second++) {
-        correlation = b_matrixnd_column_correlationf32(working, rows, columns, first, second, norms[first], norms[second]);
-        residual    = blaze_numerics_fmaxf32(residual, blaze_numerics_fabsf32(correlation));
+      if (sweeps < maximum_sweeps) {
+        /* The longest column left goes first, which saves sweeps (de Rijk's pivoting). */
+        selected = first;
+        for (second = first + 1U; second < columns; second++) {
+          if (norms[second] > norms[selected]) {
+            selected = second;
+          }
+        }
+        if (selected != first) {
+          value           = norms[selected];
+          norms[selected] = norms[first];
+          norms[first]    = value;
+          b_matrixnd_swapf32(working + ((size_t)selected * rows), working + ((size_t)first * rows), rows);
+          b_matrixnd_swapf32(vectors + ((size_t)selected * columns), vectors + ((size_t)first * columns), columns);
+        }
       }
-    }
-    result->sweeps   = sweeps;
-    result->residual = residual;
-    if (residual <= tolerance) {
-      break;
-    }
-    if (sweeps == maximum_sweeps) {
-      return BMS_LIMIT;
-    }
-    for (first = 0; first < columns; first++) {
       for (second = first + 1U; second < columns; second++) {
-        correlation = b_matrixnd_column_correlationf32(working, rows, columns, first, second, norms[first], norms[second]);
-        if (blaze_numerics_fabsf32(correlation) <= tolerance) {
+        correlation =
+            b_matrixnd_correlationf32(working + ((size_t)first * rows), working + ((size_t)second * rows), rows, norms[first], norms[second]);
+        residual = blaze_numerics_fmaxf32(residual, blaze_numerics_fabsf32(correlation));
+        if (blaze_numerics_fabsf32(correlation) <= tolerance || sweeps == maximum_sweeps) {
           continue;
         }
         scale   = blaze_numerics_fmaxf32(norms[first], norms[second]);
@@ -2110,15 +2178,20 @@ BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolera
         cross   = correlation * left * right;
         tangent = b_matrixnd_jacobi_tangentf32((right * right) - (left * left), cross);
         if (cross == 0 || tangent == 0) {
+          result->sweeps   = sweeps;
+          result->residual = residual;
           return BMS_ROUNDOFF;
         }
         cosine = 1 / blaze_numerics_hypotf32(1, tangent);
         sine   = tangent * cosine;
-        b_matrixnd_columns_rotatef32(working, rows, columns, first, second, cosine, sine);
-        b_matrixnd_columns_rotatef32(vectors, columns, columns, first, second, cosine, sine);
-        norms[first]  = b_matrixnd_column_normf32(working, rows, columns, first);
-        norms[second] = b_matrixnd_column_normf32(working, rows, columns, second);
+        (void)b_matrixnd_rotatef32(working + ((size_t)first * rows), working + ((size_t)second * rows), rows, cosine, sine, squares);
+        (void)b_matrixnd_rotatef32(vectors + ((size_t)first * columns), vectors + ((size_t)second * columns), columns, cosine, sine, NULL);
+        rotated       = TRUE;
+        norms[first]  = b_matrixnd_norm_fromf32(squares[0], working + ((size_t)first * rows), rows);
+        norms[second] = b_matrixnd_norm_fromf32(squares[1], working + ((size_t)second * rows), rows);
         if (!blaze_numerics_is_finitef32(norms[first]) || !blaze_numerics_is_finitef32(norms[second])) {
+          result->sweeps   = sweeps;
+          result->residual = residual;
           return BMS_NONFINITE;
         }
         /* Rotated subnormal columns have exhausted normal relative precision. */
@@ -2127,11 +2200,20 @@ BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolera
           if (norms[selected] != 0 && norms[selected] < REAL32_MIN_VAL) {
             norms[selected] = 0;
             for (row = 0; row < rows; row++) {
-              working[((size_t)row * columns) + selected] = 0;
+              working[((size_t)selected * rows) + row] = 0;
             }
           }
         }
       }
+    }
+    /* A pass that turned nothing measured the final state. */
+    result->sweeps   = sweeps;
+    result->residual = residual;
+    if (!rotated) {
+      if (residual <= tolerance) {
+        break;
+      }
+      return BMS_LIMIT;
     }
     sweeps++;
   }
@@ -2145,21 +2227,13 @@ BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolera
     value           = norms[selected];
     norms[selected] = norms[first];
     norms[first]    = value;
-    for (row = 0; row < rows; row++) {
-      value                                       = working[((size_t)row * columns) + selected];
-      working[((size_t)row * columns) + selected] = working[((size_t)row * columns) + first];
-      working[((size_t)row * columns) + first]    = value;
-    }
-    for (row = 0; row < columns; row++) {
-      value                                       = vectors[((size_t)row * columns) + selected];
-      vectors[((size_t)row * columns) + selected] = vectors[((size_t)row * columns) + first];
-      vectors[((size_t)row * columns) + first]    = value;
-    }
+    b_matrixnd_swapf32(working + ((size_t)selected * rows), working + ((size_t)first * rows), rows);
+    b_matrixnd_swapf32(vectors + ((size_t)selected * columns), vectors + ((size_t)first * columns), columns);
   }
   for (column = 0; column < columns; column++) {
     if (norms[column] > 0) {
       for (row = 0; row < rows; row++) {
-        working[((size_t)row * columns) + column] /= norms[column];
+        working[((size_t)column * rows) + row] /= norms[column];
       }
       continue;
     }
@@ -2168,7 +2242,7 @@ BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolera
     for (row = 0; row < rows; row++) {
       leverage = 0;
       for (previous = 0; previous < column; previous++) {
-        value    = working[((size_t)row * columns) + previous];
+        value    = working[((size_t)previous * rows) + row];
         leverage = blaze_numerics_fmaf32(value, value, leverage);
       }
       if (leverage < minimum) {
@@ -2177,39 +2251,39 @@ BMathStatus blaze_matrixnd_svdf32(const BMatrixNdConstf32 *matrix, real32 tolera
       }
     }
     for (row = 0; row < rows; row++) {
-      working[((size_t)row * columns) + column] = row == selected ? 1 : 0;
+      working[((size_t)column * rows) + row] = row == selected ? 1 : 0;
     }
     for (pass = 0; pass < 2U; pass++) {
       for (previous = 0; previous < column; previous++) {
         value = 0;
         for (row = 0; row < rows; row++) {
-          value = blaze_numerics_fmaf32(working[((size_t)row * columns) + previous], working[((size_t)row * columns) + column], value);
+          value = blaze_numerics_fmaf32(working[((size_t)previous * rows) + row], working[((size_t)column * rows) + row], value);
         }
         for (row = 0; row < rows; row++) {
-          working[((size_t)row * columns) + column] =
-              blaze_numerics_fmaf32(-value, working[((size_t)row * columns) + previous], working[((size_t)row * columns) + column]);
+          working[((size_t)column * rows) + row] =
+              blaze_numerics_fmaf32(-value, working[((size_t)previous * rows) + row], working[((size_t)column * rows) + row]);
         }
       }
     }
-    norm = b_matrixnd_column_normf32(working, rows, columns, column);
+    norm = b_matrixnd_normf32(working + ((size_t)column * rows), rows);
     if (norm == 0 || !blaze_numerics_is_finitef32(norm)) {
       return BMS_ROUNDOFF;
     }
     for (row = 0; row < rows; row++) {
-      working[((size_t)row * columns) + column] /= norm;
+      working[((size_t)column * rows) + row] /= norm;
     }
   }
   for (row = 0; row < matrix->rows; row++) {
     for (column = 0; column < columns; column++) {
       left_vectors->elements[((size_t)row * left_vectors->row_stride) + column] =
-          matrix->rows >= matrix->columns ? working[((size_t)row * columns) + column] : vectors[((size_t)row * columns) + column];
+          matrix->rows >= matrix->columns ? working[((size_t)column * rows) + row] : vectors[((size_t)column * columns) + row];
     }
   }
   for (row = 0; row < columns; row++) {
     singular_values[row] = norms[row];
     for (column = 0; column < matrix->columns; column++) {
       right_transpose->elements[((size_t)row * right_transpose->row_stride) + column] =
-          matrix->rows >= matrix->columns ? vectors[((size_t)column * columns) + row] : working[((size_t)column * columns) + row];
+          matrix->rows >= matrix->columns ? vectors[((size_t)row * columns) + column] : working[((size_t)row * rows) + column];
     }
   }
   return BMS_SUCCESS;
@@ -2240,6 +2314,7 @@ BMathStatus blaze_matrixnd_pseudoinversef32(const BMatrixNdConstf32 *matrix, rea
   real32       right;
   real32       singular;
   real32       term;
+  real32       product;
   real32       next;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL && workspace != NULL && result != NULL, "%s", "pseudoinverse storage must not be NULL");
@@ -2301,11 +2376,20 @@ BMathStatus blaze_matrixnd_pseudoinversef32(const BMatrixNdConstf32 *matrix, rea
         if (singular_values[index] == 0 || (relative_cutoff > 0 && singular_values[index] / singular_values[0] <= relative_cutoff)) {
           continue;
         }
-        left     = blaze_numerics_frexpf32(right_transpose.elements[((size_t)index * matrix->columns) + row], &left_exponent);
-        right    = blaze_numerics_frexpf32(left_vectors.elements[((size_t)column * singular_capacity) + index], &right_exponent);
-        singular = blaze_numerics_frexpf32(singular_values[index], &singular_exponent);
-        term     = blaze_numerics_ldexpf32((left * right) / singular, left_exponent + right_exponent - singular_exponent) - correction;
-        next     = sum + term;
+        left    = right_transpose.elements[((size_t)index * matrix->columns) + row];
+        right   = left_vectors.elements[((size_t)column * singular_capacity) + index];
+        product = left * right;
+        term    = product / singular_values[index];
+        /* In the normal range the plain quotient has the bits the split form would give. */
+        if (!(blaze_numerics_fabsf32(product) >= REAL32_MIN_VAL && blaze_numerics_fabsf32(term) >= REAL32_MIN_VAL &&
+              blaze_numerics_is_finitef32(term))) {
+          left     = blaze_numerics_frexpf32(left, &left_exponent);
+          right    = blaze_numerics_frexpf32(right, &right_exponent);
+          singular = blaze_numerics_frexpf32(singular_values[index], &singular_exponent);
+          term     = blaze_numerics_ldexpf32((left * right) / singular, left_exponent + right_exponent - singular_exponent);
+        }
+        term -= correction;
+        next = sum + term;
         if (!blaze_numerics_is_finitef32(next)) {
           return BMS_NONFINITE;
         }
@@ -2323,31 +2407,55 @@ BMathStatus blaze_matrixnd_pseudoinversef32(const BMatrixNdConstf32 *matrix, rea
   return BMS_SUCCESS;
 }
 
-/* Cyclic Jacobi kernels operate in the native scalar precision. */
-static real64 b_matrixnd_column_normf64(const real64 *matrix, uint32 rows, uint32 columns, uint32 column) {
-  uint32 row;
-  real64 norm;
-  norm = 0;
-  for (row = 0; row < rows; row++) {
-    norm = blaze_numerics_hypotf64(norm, matrix[((size_t)row * columns) + column]);
+/* Cyclic Jacobi kernels operate in the native scalar precision, on vectors stored contiguously. */
+
+/* A sum of squares inside these bounds neither overflowed nor lost anything that matters to underflow. */
+#define B_MATRIXND_SQUARES_LOW_F64  1.0e-280
+#define B_MATRIXND_SQUARES_HIGH_F64 1.0e280
+
+/* Norms inside these bounds keep the product of two columns' entries well inside the range. */
+#define B_MATRIXND_NORM_LOW_F64  1.0e-140
+#define B_MATRIXND_NORM_HIGH_F64 1.0e140
+
+/* The norm of a vector whose sum of squares is at hand. */
+static real64 b_matrixnd_norm_fromf64(real64 squares, const real64 *values, uint32 count) {
+  real64 norm = 0;
+  uint32 index;
+
+  if (squares >= B_MATRIXND_SQUARES_LOW_F64 && squares <= B_MATRIXND_SQUARES_HIGH_F64) {
+    return blaze_numerics_sqrtf64(squares);
+  }
+
+  for (index = 0; index < count; index++) {
+    norm = blaze_numerics_hypotf64(norm, values[index]);
   }
   return norm;
 }
 
-static real64 b_matrixnd_column_correlationf64(const real64 *matrix, uint32 rows, uint32 columns, uint32 first, uint32 second, real64 first_norm,
-                                               real64 second_norm) {
-  uint32 row;
+static real64 b_matrixnd_normf64(const real64 *values, uint32 count) {
+  return b_matrixnd_norm_fromf64(blaze_kernel_dot_fusedf64(values, values, count), values, count);
+}
+
+static real64 b_matrixnd_correlationf64(const real64 *first, const real64 *second, uint32 count, real64 first_norm, real64 second_norm) {
+  uint32 index;
   real64 sum;
   real64 correction;
   real64 term;
   real64 next;
-  sum        = 0;
-  correction = 0;
+
   if (first_norm == 0 || second_norm == 0) {
     return 0;
   }
-  for (row = 0; row < rows; row++) {
-    term       = ((matrix[((size_t)row * columns) + first] / first_norm) * (matrix[((size_t)row * columns) + second] / second_norm)) - correction;
+
+  if (first_norm >= B_MATRIXND_NORM_LOW_F64 && first_norm <= B_MATRIXND_NORM_HIGH_F64 && second_norm >= B_MATRIXND_NORM_LOW_F64 &&
+      second_norm <= B_MATRIXND_NORM_HIGH_F64) {
+    return (blaze_kernel_dot_fusedf64(first, second, count) / first_norm) / second_norm;
+  }
+
+  sum        = 0;
+  correction = 0;
+  for (index = 0; index < count; index++) {
+    term       = ((first[index] / first_norm) * (second[index] / second_norm)) - correction;
     next       = sum + term;
     correction = (next - sum) - term;
     sum        = next;
@@ -2355,15 +2463,54 @@ static real64 b_matrixnd_column_correlationf64(const real64 *matrix, uint32 rows
   return sum;
 }
 
-static void b_matrixnd_columns_rotatef64(real64 *matrix, uint32 rows, uint32 columns, uint32 first, uint32 second, real64 cosine, real64 sine) {
-  uint32 row;
-  real64 left;
-  real64 right;
-  for (row = 0; row < rows; row++) {
-    left                                     = matrix[((size_t)row * columns) + first];
-    right                                    = matrix[((size_t)row * columns) + second];
-    matrix[((size_t)row * columns) + first]  = blaze_numerics_fmaf64(-sine, right, cosine * left);
-    matrix[((size_t)row * columns) + second] = blaze_numerics_fmaf64(sine, left, cosine * right);
+/*
+Turns two vectors through a plane rotation. With 'squares', the sums of squares of the results come back
+there, and the return is FALSE when a result is not finite.
+*/
+static boolean b_matrixnd_rotatef64(real64 *first, real64 *second, uint32 count, real64 cosine, real64 sine, real64 *squares) {
+  uint32 index;
+
+  if (!b_kernel_platform_rotatef64(first, second, count, cosine, sine, squares)) {
+    real64 one = 0;
+    real64 two = 0;
+
+    for (index = 0; index < count; index++) {
+      real64 left  = first[index];
+      real64 right = second[index];
+
+      first[index]  = blaze_numerics_fmaf64(-sine, right, cosine * left);
+      second[index] = blaze_numerics_fmaf64(sine, left, cosine * right);
+      if (squares != NULL) {
+        one = blaze_numerics_fmaf64(first[index], first[index], one);
+        two = blaze_numerics_fmaf64(second[index], second[index], two);
+      }
+    }
+    if (squares != NULL) {
+      squares[0] = one;
+      squares[1] = two;
+    }
+  }
+
+  /* A finite sum proves finite parts; a sum can also overflow over finite ones. */
+  if (squares == NULL || (blaze_numerics_is_finitef64(squares[0]) && blaze_numerics_is_finitef64(squares[1]))) {
+    return TRUE;
+  }
+  for (index = 0; index < count; index++) {
+    if (!blaze_numerics_is_finitef64(first[index]) || !blaze_numerics_is_finitef64(second[index])) {
+      return FALSE;
+    }
+  }
+  return TRUE;
+}
+
+static void b_matrixnd_swapf64(real64 *first, real64 *second, uint32 count) {
+  uint32 index;
+
+  for (index = 0; index < count; index++) {
+    real64 value = first[index];
+
+    first[index]  = second[index];
+    second[index] = value;
   }
 }
 
@@ -2380,6 +2527,7 @@ static real64 b_matrixnd_jacobi_tangentf64(real64 difference, real64 cross) {
 BMathStatus blaze_matrixnd_eigen_symmetricf64(const BMatrixNdConstf64 *matrix, real64 symmetry_tolerance, real64 tolerance, uint32 maximum_sweeps,
                                               real64 *eigenvalues, size_t eigenvalue_capacity, BMatrixNdf64 *eigenvectors, real64 *workspace,
                                               size_t workspace_count, BMatrixSpectralResult *result) {
+  real64      squares[2];
   BMathStatus status;
   size_t      input_span;
   size_t      vector_span;
@@ -2506,27 +2654,27 @@ BMathStatus blaze_matrixnd_eigen_symmetricf64(const BMatrixNdConstf64 *matrix, r
         if (!blaze_numerics_is_finitef64(value) || !blaze_numerics_is_finitef64(right)) {
           return BMS_NONFINITE;
         }
+        /* The block is set afterwards, so it goes through the rotation as zeros. */
+        working[((size_t)first * dimension) + first]   = 0;
+        working[((size_t)second * dimension) + second] = 0;
+        working[((size_t)first * dimension) + second]  = 0;
+        working[((size_t)second * dimension) + first]  = 0;
+        /* In a symmetric matrix the two columns are the two rows. */
+        if (!b_matrixnd_rotatef64(working + ((size_t)first * dimension), working + ((size_t)second * dimension), dimension, cosine, sine, squares)) {
+          return BMS_NONFINITE;
+        }
         working[((size_t)first * dimension) + first]   = value;
         working[((size_t)second * dimension) + second] = right;
         working[((size_t)first * dimension) + second]  = 0;
         working[((size_t)second * dimension) + first]  = 0;
+        /* Row 'second' is mirrored at once; row 'first' is read only here until the loop over 'second' ends. */
         for (index = 0; index < dimension; index++) {
-          if (index == first || index == second) {
-            continue;
-          }
-          left  = working[((size_t)index * dimension) + first];
-          right = working[((size_t)index * dimension) + second];
-          value = blaze_numerics_fmaf64(-sine, right, cosine * left);
-          right = blaze_numerics_fmaf64(sine, left, cosine * right);
-          if (!blaze_numerics_is_finitef64(value) || !blaze_numerics_is_finitef64(right)) {
-            return BMS_NONFINITE;
-          }
-          working[((size_t)index * dimension) + first]  = value;
-          working[((size_t)first * dimension) + index]  = value;
-          working[((size_t)index * dimension) + second] = right;
-          working[((size_t)second * dimension) + index] = right;
+          working[((size_t)index * dimension) + second] = working[((size_t)second * dimension) + index];
         }
-        b_matrixnd_columns_rotatef64(vectors, dimension, dimension, first, second, cosine, sine);
+        (void)b_matrixnd_rotatef64(vectors + ((size_t)first * dimension), vectors + ((size_t)second * dimension), dimension, cosine, sine, NULL);
+      }
+      for (index = 0; index < dimension; index++) {
+        working[((size_t)index * dimension) + first] = working[((size_t)first * dimension) + index];
       }
     }
     sweeps++;
@@ -2541,16 +2689,12 @@ BMathStatus blaze_matrixnd_eigen_symmetricf64(const BMatrixNdConstf64 *matrix, r
     value                                              = working[((size_t)selected * dimension) + selected];
     working[((size_t)selected * dimension) + selected] = working[((size_t)first * dimension) + first];
     working[((size_t)first * dimension) + first]       = value;
-    for (row = 0; row < dimension; row++) {
-      value                                         = vectors[((size_t)row * dimension) + selected];
-      vectors[((size_t)row * dimension) + selected] = vectors[((size_t)row * dimension) + first];
-      vectors[((size_t)row * dimension) + first]    = value;
-    }
+    b_matrixnd_swapf64(vectors + ((size_t)selected * dimension), vectors + ((size_t)first * dimension), dimension);
   }
   for (row = 0; row < dimension; row++) {
     eigenvalues[row] = working[((size_t)row * dimension) + row];
     for (column = 0; column < dimension; column++) {
-      eigenvectors->elements[((size_t)row * eigenvectors->row_stride) + column] = vectors[((size_t)row * dimension) + column];
+      eigenvectors->elements[((size_t)row * eigenvectors->row_stride) + column] = vectors[((size_t)column * dimension) + row];
     }
   }
   return BMS_SUCCESS;
@@ -2559,6 +2703,7 @@ BMathStatus blaze_matrixnd_eigen_symmetricf64(const BMatrixNdConstf64 *matrix, r
 BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolerance, uint32 maximum_sweeps, BMatrixNdf64 *left_vectors,
                                   real64 *singular_values, size_t singular_capacity, BMatrixNdf64 *right_transpose, real64 *workspace,
                                   size_t workspace_count, BMatrixSpectralResult *result) {
+  real64      squares[2];
   BMathStatus status;
   size_t      input_span;
   size_t      left_span;
@@ -2576,6 +2721,7 @@ BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolera
   uint32      selected;
   uint32      pass;
   uint32      sweeps;
+  boolean     rotated;
   real64     *working;
   real64     *vectors;
   real64     *norms;
@@ -2643,15 +2789,15 @@ BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolera
   norms   = vectors + ((size_t)columns * columns);
   for (row = 0; row < rows; row++) {
     for (column = 0; column < columns; column++) {
-      working[((size_t)row * columns) + column] = matrix->rows >= matrix->columns ? matrix->elements[((size_t)row * matrix->row_stride) + column]
-                                                                                  : matrix->elements[((size_t)column * matrix->row_stride) + row];
+      working[((size_t)column * rows) + row] = matrix->rows >= matrix->columns ? matrix->elements[((size_t)row * matrix->row_stride) + column]
+                                                                               : matrix->elements[((size_t)column * matrix->row_stride) + row];
     }
   }
   for (row = 0; row < columns; row++) {
     for (column = 0; column < columns; column++) {
       vectors[((size_t)row * columns) + column] = row == column ? 1 : 0;
     }
-    norms[row] = b_matrixnd_column_normf64(working, rows, columns, row);
+    norms[row] = b_matrixnd_normf64(working + ((size_t)row * rows), rows);
     if (!blaze_numerics_is_finitef64(norms[row])) {
       return BMS_NONFINITE;
     }
@@ -2659,24 +2805,29 @@ BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolera
   sweeps = 0;
   for (;;) {
     residual = 0;
+    rotated  = FALSE;
     for (first = 0; first < columns; first++) {
-      for (second = first + 1U; second < columns; second++) {
-        correlation = b_matrixnd_column_correlationf64(working, rows, columns, first, second, norms[first], norms[second]);
-        residual    = blaze_numerics_fmaxf64(residual, blaze_numerics_fabsf64(correlation));
+      if (sweeps < maximum_sweeps) {
+        /* The longest column left goes first, which saves sweeps (de Rijk's pivoting). */
+        selected = first;
+        for (second = first + 1U; second < columns; second++) {
+          if (norms[second] > norms[selected]) {
+            selected = second;
+          }
+        }
+        if (selected != first) {
+          value           = norms[selected];
+          norms[selected] = norms[first];
+          norms[first]    = value;
+          b_matrixnd_swapf64(working + ((size_t)selected * rows), working + ((size_t)first * rows), rows);
+          b_matrixnd_swapf64(vectors + ((size_t)selected * columns), vectors + ((size_t)first * columns), columns);
+        }
       }
-    }
-    result->sweeps   = sweeps;
-    result->residual = residual;
-    if (residual <= tolerance) {
-      break;
-    }
-    if (sweeps == maximum_sweeps) {
-      return BMS_LIMIT;
-    }
-    for (first = 0; first < columns; first++) {
       for (second = first + 1U; second < columns; second++) {
-        correlation = b_matrixnd_column_correlationf64(working, rows, columns, first, second, norms[first], norms[second]);
-        if (blaze_numerics_fabsf64(correlation) <= tolerance) {
+        correlation =
+            b_matrixnd_correlationf64(working + ((size_t)first * rows), working + ((size_t)second * rows), rows, norms[first], norms[second]);
+        residual = blaze_numerics_fmaxf64(residual, blaze_numerics_fabsf64(correlation));
+        if (blaze_numerics_fabsf64(correlation) <= tolerance || sweeps == maximum_sweeps) {
           continue;
         }
         scale   = blaze_numerics_fmaxf64(norms[first], norms[second]);
@@ -2685,15 +2836,20 @@ BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolera
         cross   = correlation * left * right;
         tangent = b_matrixnd_jacobi_tangentf64((right * right) - (left * left), cross);
         if (cross == 0 || tangent == 0) {
+          result->sweeps   = sweeps;
+          result->residual = residual;
           return BMS_ROUNDOFF;
         }
         cosine = 1 / blaze_numerics_hypotf64(1, tangent);
         sine   = tangent * cosine;
-        b_matrixnd_columns_rotatef64(working, rows, columns, first, second, cosine, sine);
-        b_matrixnd_columns_rotatef64(vectors, columns, columns, first, second, cosine, sine);
-        norms[first]  = b_matrixnd_column_normf64(working, rows, columns, first);
-        norms[second] = b_matrixnd_column_normf64(working, rows, columns, second);
+        (void)b_matrixnd_rotatef64(working + ((size_t)first * rows), working + ((size_t)second * rows), rows, cosine, sine, squares);
+        (void)b_matrixnd_rotatef64(vectors + ((size_t)first * columns), vectors + ((size_t)second * columns), columns, cosine, sine, NULL);
+        rotated       = TRUE;
+        norms[first]  = b_matrixnd_norm_fromf64(squares[0], working + ((size_t)first * rows), rows);
+        norms[second] = b_matrixnd_norm_fromf64(squares[1], working + ((size_t)second * rows), rows);
         if (!blaze_numerics_is_finitef64(norms[first]) || !blaze_numerics_is_finitef64(norms[second])) {
+          result->sweeps   = sweeps;
+          result->residual = residual;
           return BMS_NONFINITE;
         }
         /* Rotated subnormal columns have exhausted normal relative precision. */
@@ -2702,11 +2858,20 @@ BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolera
           if (norms[selected] != 0 && norms[selected] < REAL64_MIN_VAL) {
             norms[selected] = 0;
             for (row = 0; row < rows; row++) {
-              working[((size_t)row * columns) + selected] = 0;
+              working[((size_t)selected * rows) + row] = 0;
             }
           }
         }
       }
+    }
+    /* A pass that turned nothing measured the final state. */
+    result->sweeps   = sweeps;
+    result->residual = residual;
+    if (!rotated) {
+      if (residual <= tolerance) {
+        break;
+      }
+      return BMS_LIMIT;
     }
     sweeps++;
   }
@@ -2720,21 +2885,13 @@ BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolera
     value           = norms[selected];
     norms[selected] = norms[first];
     norms[first]    = value;
-    for (row = 0; row < rows; row++) {
-      value                                       = working[((size_t)row * columns) + selected];
-      working[((size_t)row * columns) + selected] = working[((size_t)row * columns) + first];
-      working[((size_t)row * columns) + first]    = value;
-    }
-    for (row = 0; row < columns; row++) {
-      value                                       = vectors[((size_t)row * columns) + selected];
-      vectors[((size_t)row * columns) + selected] = vectors[((size_t)row * columns) + first];
-      vectors[((size_t)row * columns) + first]    = value;
-    }
+    b_matrixnd_swapf64(working + ((size_t)selected * rows), working + ((size_t)first * rows), rows);
+    b_matrixnd_swapf64(vectors + ((size_t)selected * columns), vectors + ((size_t)first * columns), columns);
   }
   for (column = 0; column < columns; column++) {
     if (norms[column] > 0) {
       for (row = 0; row < rows; row++) {
-        working[((size_t)row * columns) + column] /= norms[column];
+        working[((size_t)column * rows) + row] /= norms[column];
       }
       continue;
     }
@@ -2743,7 +2900,7 @@ BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolera
     for (row = 0; row < rows; row++) {
       leverage = 0;
       for (previous = 0; previous < column; previous++) {
-        value    = working[((size_t)row * columns) + previous];
+        value    = working[((size_t)previous * rows) + row];
         leverage = blaze_numerics_fmaf64(value, value, leverage);
       }
       if (leverage < minimum) {
@@ -2752,39 +2909,39 @@ BMathStatus blaze_matrixnd_svdf64(const BMatrixNdConstf64 *matrix, real64 tolera
       }
     }
     for (row = 0; row < rows; row++) {
-      working[((size_t)row * columns) + column] = row == selected ? 1 : 0;
+      working[((size_t)column * rows) + row] = row == selected ? 1 : 0;
     }
     for (pass = 0; pass < 2U; pass++) {
       for (previous = 0; previous < column; previous++) {
         value = 0;
         for (row = 0; row < rows; row++) {
-          value = blaze_numerics_fmaf64(working[((size_t)row * columns) + previous], working[((size_t)row * columns) + column], value);
+          value = blaze_numerics_fmaf64(working[((size_t)previous * rows) + row], working[((size_t)column * rows) + row], value);
         }
         for (row = 0; row < rows; row++) {
-          working[((size_t)row * columns) + column] =
-              blaze_numerics_fmaf64(-value, working[((size_t)row * columns) + previous], working[((size_t)row * columns) + column]);
+          working[((size_t)column * rows) + row] =
+              blaze_numerics_fmaf64(-value, working[((size_t)previous * rows) + row], working[((size_t)column * rows) + row]);
         }
       }
     }
-    norm = b_matrixnd_column_normf64(working, rows, columns, column);
+    norm = b_matrixnd_normf64(working + ((size_t)column * rows), rows);
     if (norm == 0 || !blaze_numerics_is_finitef64(norm)) {
       return BMS_ROUNDOFF;
     }
     for (row = 0; row < rows; row++) {
-      working[((size_t)row * columns) + column] /= norm;
+      working[((size_t)column * rows) + row] /= norm;
     }
   }
   for (row = 0; row < matrix->rows; row++) {
     for (column = 0; column < columns; column++) {
       left_vectors->elements[((size_t)row * left_vectors->row_stride) + column] =
-          matrix->rows >= matrix->columns ? working[((size_t)row * columns) + column] : vectors[((size_t)row * columns) + column];
+          matrix->rows >= matrix->columns ? working[((size_t)column * rows) + row] : vectors[((size_t)column * columns) + row];
     }
   }
   for (row = 0; row < columns; row++) {
     singular_values[row] = norms[row];
     for (column = 0; column < matrix->columns; column++) {
       right_transpose->elements[((size_t)row * right_transpose->row_stride) + column] =
-          matrix->rows >= matrix->columns ? vectors[((size_t)column * columns) + row] : working[((size_t)column * columns) + row];
+          matrix->rows >= matrix->columns ? vectors[((size_t)row * columns) + column] : working[((size_t)row * rows) + column];
     }
   }
   return BMS_SUCCESS;
@@ -2815,6 +2972,7 @@ BMathStatus blaze_matrixnd_pseudoinversef64(const BMatrixNdConstf64 *matrix, rea
   real64       right;
   real64       singular;
   real64       term;
+  real64       product;
   real64       next;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL && workspace != NULL && result != NULL, "%s", "pseudoinverse storage must not be NULL");
@@ -2876,11 +3034,20 @@ BMathStatus blaze_matrixnd_pseudoinversef64(const BMatrixNdConstf64 *matrix, rea
         if (singular_values[index] == 0 || (relative_cutoff > 0 && singular_values[index] / singular_values[0] <= relative_cutoff)) {
           continue;
         }
-        left     = blaze_numerics_frexpf64(right_transpose.elements[((size_t)index * matrix->columns) + row], &left_exponent);
-        right    = blaze_numerics_frexpf64(left_vectors.elements[((size_t)column * singular_capacity) + index], &right_exponent);
-        singular = blaze_numerics_frexpf64(singular_values[index], &singular_exponent);
-        term     = blaze_numerics_ldexpf64((left * right) / singular, left_exponent + right_exponent - singular_exponent) - correction;
-        next     = sum + term;
+        left    = right_transpose.elements[((size_t)index * matrix->columns) + row];
+        right   = left_vectors.elements[((size_t)column * singular_capacity) + index];
+        product = left * right;
+        term    = product / singular_values[index];
+        /* In the normal range the plain quotient has the bits the split form would give. */
+        if (!(blaze_numerics_fabsf64(product) >= REAL64_MIN_VAL && blaze_numerics_fabsf64(term) >= REAL64_MIN_VAL &&
+              blaze_numerics_is_finitef64(term))) {
+          left     = blaze_numerics_frexpf64(left, &left_exponent);
+          right    = blaze_numerics_frexpf64(right, &right_exponent);
+          singular = blaze_numerics_frexpf64(singular_values[index], &singular_exponent);
+          term     = blaze_numerics_ldexpf64((left * right) / singular, left_exponent + right_exponent - singular_exponent);
+        }
+        term -= correction;
+        next = sum + term;
         if (!blaze_numerics_is_finitef64(next)) {
           return BMS_NONFINITE;
         }

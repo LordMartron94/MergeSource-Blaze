@@ -9,6 +9,9 @@
 #define B_MATRIXND_SQUARES_LOW_F64  1.0e-280
 #define B_MATRIXND_SQUARES_HIGH_F64 1.0e280
 
+/* Partner rows whose mirror images are written together in the eigen iteration. */
+#define B_MATRIXND_MIRROR_BLOCK 8U
+
 /* Columns worked on side by side, few enough to keep their running values on the stack. */
 #define B_MATRIXND_COLUMN_BLOCK 32U
 
@@ -2152,6 +2155,8 @@ BMathStatus blaze_matrixnd_eigen_symmetricf32(const BMatrixNdConstf32 *matrix, r
   uint32      index;
   uint32      selected;
   uint32      sweeps;
+  uint32      block;
+  uint32      width;
   real32     *working;
   real32     *vectors;
   real32      scale;
@@ -2246,41 +2251,60 @@ BMathStatus blaze_matrixnd_eigen_symmetricf32(const BMatrixNdConstf32 *matrix, r
       return BMS_LIMIT;
     }
     for (first = 0; first < dimension; first++) {
-      for (second = first + 1U; second < dimension; second++) {
-        cross = working[((size_t)first * dimension) + second];
-        if (cross == 0) {
-          continue;
+      for (block = first + 1U; block < dimension; block += width) {
+        width = dimension - block < B_MATRIXND_MIRROR_BLOCK ? dimension - block : B_MATRIXND_MIRROR_BLOCK;
+        for (second = block; second < block + width; second++) {
+          cross = working[((size_t)first * dimension) + second];
+          if (cross == 0) {
+            continue;
+          }
+          left        = working[((size_t)first * dimension) + first];
+          right       = working[((size_t)second * dimension) + second];
+          local_scale = blaze_numerics_fmaxf32(blaze_numerics_fabsf32(cross),
+                                               blaze_numerics_fmaxf32(blaze_numerics_fabsf32(left), blaze_numerics_fabsf32(right)));
+          tangent     = b_matrixnd_jacobi_tangentf32((right / local_scale) - (left / local_scale), cross / local_scale);
+          cosine      = 1 / blaze_numerics_hypotf32(1, tangent);
+          sine        = tangent * cosine;
+          value       = blaze_numerics_fmaf32(-tangent, cross, left);
+          right       = blaze_numerics_fmaf32(tangent, cross, right);
+          if (!blaze_numerics_is_finitef32(value) || !blaze_numerics_is_finitef32(right)) {
+            return BMS_NONFINITE;
+          }
+          /* The block is set afterwards, so it goes through the rotation as zeros. */
+          working[((size_t)first * dimension) + first]   = 0;
+          working[((size_t)second * dimension) + second] = 0;
+          working[((size_t)first * dimension) + second]  = 0;
+          working[((size_t)second * dimension) + first]  = 0;
+          /* In a symmetric matrix the two columns are the two rows. */
+          if (!b_matrixnd_rotatef32(working + ((size_t)first * dimension), working + ((size_t)second * dimension), dimension, cosine, sine,
+                                    squares)) {
+            return BMS_NONFINITE;
+          }
+          working[((size_t)first * dimension) + first]   = value;
+          working[((size_t)second * dimension) + second] = right;
+          working[((size_t)first * dimension) + second]  = 0;
+          working[((size_t)second * dimension) + first]  = 0;
+          /* The rows of this block still to be turned read column 'second' next; the others can wait. */
+          for (index = second + 1U; index < block + width; index++) {
+            working[((size_t)index * dimension) + second] = working[((size_t)second * dimension) + index];
+          }
+          (void)b_matrixnd_rotatef32(vectors + ((size_t)first * dimension), vectors + ((size_t)second * dimension), dimension, cosine, sine, NULL);
         }
-        left        = working[((size_t)first * dimension) + first];
-        right       = working[((size_t)second * dimension) + second];
-        local_scale = blaze_numerics_fmaxf32(blaze_numerics_fabsf32(cross),
-                                             blaze_numerics_fmaxf32(blaze_numerics_fabsf32(left), blaze_numerics_fabsf32(right)));
-        tangent     = b_matrixnd_jacobi_tangentf32((right / local_scale) - (left / local_scale), cross / local_scale);
-        cosine      = 1 / blaze_numerics_hypotf32(1, tangent);
-        sine        = tangent * cosine;
-        value       = blaze_numerics_fmaf32(-tangent, cross, left);
-        right       = blaze_numerics_fmaf32(tangent, cross, right);
-        if (!blaze_numerics_is_finitef32(value) || !blaze_numerics_is_finitef32(right)) {
-          return BMS_NONFINITE;
-        }
-        /* The block is set afterwards, so it goes through the rotation as zeros. */
-        working[((size_t)first * dimension) + first]   = 0;
-        working[((size_t)second * dimension) + second] = 0;
-        working[((size_t)first * dimension) + second]  = 0;
-        working[((size_t)second * dimension) + first]  = 0;
-        /* In a symmetric matrix the two columns are the two rows. */
-        if (!b_matrixnd_rotatef32(working + ((size_t)first * dimension), working + ((size_t)second * dimension), dimension, cosine, sine, squares)) {
-          return BMS_NONFINITE;
-        }
-        working[((size_t)first * dimension) + first]   = value;
-        working[((size_t)second * dimension) + second] = right;
-        working[((size_t)first * dimension) + second]  = 0;
-        working[((size_t)second * dimension) + first]  = 0;
-        /* Row 'second' is mirrored at once; row 'first' is read only here until the loop over 'second' ends. */
+        /*
+        The block's columns, written along the rows. Row 'first' is newer than its mirror image and stays.
+        Inside the block the later row is the newer one; going down the rows copies it upwards first.
+        */
         for (index = 0; index < dimension; index++) {
-          working[((size_t)index * dimension) + second] = working[((size_t)second * dimension) + index];
+          real32 *line = working + ((size_t)index * dimension) + block;
+          uint32  column_of_block;
+
+          if (index == first) {
+            continue;
+          }
+          for (column_of_block = 0; column_of_block < width; column_of_block++) {
+            line[column_of_block] = working[((size_t)(block + column_of_block) * dimension) + index];
+          }
         }
-        (void)b_matrixnd_rotatef32(vectors + ((size_t)first * dimension), vectors + ((size_t)second * dimension), dimension, cosine, sine, NULL);
       }
       for (index = 0; index < dimension; index++) {
         working[((size_t)index * dimension) + first] = working[((size_t)first * dimension) + index];
@@ -2806,6 +2830,8 @@ BMathStatus blaze_matrixnd_eigen_symmetricf64(const BMatrixNdConstf64 *matrix, r
   uint32      index;
   uint32      selected;
   uint32      sweeps;
+  uint32      block;
+  uint32      width;
   real64     *working;
   real64     *vectors;
   real64      scale;
@@ -2900,41 +2926,60 @@ BMathStatus blaze_matrixnd_eigen_symmetricf64(const BMatrixNdConstf64 *matrix, r
       return BMS_LIMIT;
     }
     for (first = 0; first < dimension; first++) {
-      for (second = first + 1U; second < dimension; second++) {
-        cross = working[((size_t)first * dimension) + second];
-        if (cross == 0) {
-          continue;
+      for (block = first + 1U; block < dimension; block += width) {
+        width = dimension - block < B_MATRIXND_MIRROR_BLOCK ? dimension - block : B_MATRIXND_MIRROR_BLOCK;
+        for (second = block; second < block + width; second++) {
+          cross = working[((size_t)first * dimension) + second];
+          if (cross == 0) {
+            continue;
+          }
+          left        = working[((size_t)first * dimension) + first];
+          right       = working[((size_t)second * dimension) + second];
+          local_scale = blaze_numerics_fmaxf64(blaze_numerics_fabsf64(cross),
+                                               blaze_numerics_fmaxf64(blaze_numerics_fabsf64(left), blaze_numerics_fabsf64(right)));
+          tangent     = b_matrixnd_jacobi_tangentf64((right / local_scale) - (left / local_scale), cross / local_scale);
+          cosine      = 1 / blaze_numerics_hypotf64(1, tangent);
+          sine        = tangent * cosine;
+          value       = blaze_numerics_fmaf64(-tangent, cross, left);
+          right       = blaze_numerics_fmaf64(tangent, cross, right);
+          if (!blaze_numerics_is_finitef64(value) || !blaze_numerics_is_finitef64(right)) {
+            return BMS_NONFINITE;
+          }
+          /* The block is set afterwards, so it goes through the rotation as zeros. */
+          working[((size_t)first * dimension) + first]   = 0;
+          working[((size_t)second * dimension) + second] = 0;
+          working[((size_t)first * dimension) + second]  = 0;
+          working[((size_t)second * dimension) + first]  = 0;
+          /* In a symmetric matrix the two columns are the two rows. */
+          if (!b_matrixnd_rotatef64(working + ((size_t)first * dimension), working + ((size_t)second * dimension), dimension, cosine, sine,
+                                    squares)) {
+            return BMS_NONFINITE;
+          }
+          working[((size_t)first * dimension) + first]   = value;
+          working[((size_t)second * dimension) + second] = right;
+          working[((size_t)first * dimension) + second]  = 0;
+          working[((size_t)second * dimension) + first]  = 0;
+          /* The rows of this block still to be turned read column 'second' next; the others can wait. */
+          for (index = second + 1U; index < block + width; index++) {
+            working[((size_t)index * dimension) + second] = working[((size_t)second * dimension) + index];
+          }
+          (void)b_matrixnd_rotatef64(vectors + ((size_t)first * dimension), vectors + ((size_t)second * dimension), dimension, cosine, sine, NULL);
         }
-        left        = working[((size_t)first * dimension) + first];
-        right       = working[((size_t)second * dimension) + second];
-        local_scale = blaze_numerics_fmaxf64(blaze_numerics_fabsf64(cross),
-                                             blaze_numerics_fmaxf64(blaze_numerics_fabsf64(left), blaze_numerics_fabsf64(right)));
-        tangent     = b_matrixnd_jacobi_tangentf64((right / local_scale) - (left / local_scale), cross / local_scale);
-        cosine      = 1 / blaze_numerics_hypotf64(1, tangent);
-        sine        = tangent * cosine;
-        value       = blaze_numerics_fmaf64(-tangent, cross, left);
-        right       = blaze_numerics_fmaf64(tangent, cross, right);
-        if (!blaze_numerics_is_finitef64(value) || !blaze_numerics_is_finitef64(right)) {
-          return BMS_NONFINITE;
-        }
-        /* The block is set afterwards, so it goes through the rotation as zeros. */
-        working[((size_t)first * dimension) + first]   = 0;
-        working[((size_t)second * dimension) + second] = 0;
-        working[((size_t)first * dimension) + second]  = 0;
-        working[((size_t)second * dimension) + first]  = 0;
-        /* In a symmetric matrix the two columns are the two rows. */
-        if (!b_matrixnd_rotatef64(working + ((size_t)first * dimension), working + ((size_t)second * dimension), dimension, cosine, sine, squares)) {
-          return BMS_NONFINITE;
-        }
-        working[((size_t)first * dimension) + first]   = value;
-        working[((size_t)second * dimension) + second] = right;
-        working[((size_t)first * dimension) + second]  = 0;
-        working[((size_t)second * dimension) + first]  = 0;
-        /* Row 'second' is mirrored at once; row 'first' is read only here until the loop over 'second' ends. */
+        /*
+        The block's columns, written along the rows. Row 'first' is newer than its mirror image and stays.
+        Inside the block the later row is the newer one; going down the rows copies it upwards first.
+        */
         for (index = 0; index < dimension; index++) {
-          working[((size_t)index * dimension) + second] = working[((size_t)second * dimension) + index];
+          real64 *line = working + ((size_t)index * dimension) + block;
+          uint32  column_of_block;
+
+          if (index == first) {
+            continue;
+          }
+          for (column_of_block = 0; column_of_block < width; column_of_block++) {
+            line[column_of_block] = working[((size_t)(block + column_of_block) * dimension) + index];
+          }
         }
-        (void)b_matrixnd_rotatef64(vectors + ((size_t)first * dimension), vectors + ((size_t)second * dimension), dimension, cosine, sine, NULL);
       }
       for (index = 0; index < dimension; index++) {
         working[((size_t)index * dimension) + first] = working[((size_t)first * dimension) + index];

@@ -15,6 +15,10 @@
 /* Columns of an LU panel: wide enough to leave the product most of the work, narrow enough to stay cheap. */
 #define B_MATRIXND_LU_BLOCK 24U
 
+/* Columns of a Cholesky panel, and of each strip of the trailing matrix it updates. */
+#define B_MATRIXND_CHOLESKY_BLOCK 24U
+#define B_MATRIXND_CHOLESKY_STRIP 32U
+
 /* Columns worked on side by side, few enough to keep their running values on the stack. */
 #define B_MATRIXND_COLUMN_BLOCK 32U
 
@@ -568,11 +572,31 @@ BMathStatus blaze_matrixnd_lu_solvef32(const BMatrixNdConstf32 *factor, const ui
   return blaze_matrixnd_triangular_solvef32(factor, FALSE, FALSE, FALSE, right);
 }
 
+/* The largest magnitude among finite elements. */
+static real32 b_matrixnd_magnitudef32(const real32 *elements, uint32 rows, uint32 columns, size_t stride) {
+  real32 largest = 0;
+  uint32 row;
+  uint32 column;
+
+  for (row = 0; row < rows; row++) {
+    for (column = 0; column < columns; column++) {
+      real32 magnitude = blaze_numerics_fabsf32(elements[((size_t)row * stride) + column]);
+
+      largest = magnitude > largest ? magnitude : largest;
+    }
+  }
+
+  return largest;
+}
+
 BMathStatus blaze_matrixnd_cholesky_factorf32(BMatrixNdf32 *matrix, real32 relative_symmetry_tolerance) {
   BMathStatus status;
   size_t      span;
   uint32      row;
   uint32      column;
+  uint32      block;
+  uint32      end;
+  uint32      first;
   real32      scale;
   real32      value;
 
@@ -592,61 +616,105 @@ BMathStatus blaze_matrixnd_cholesky_factorf32(BMatrixNdf32 *matrix, real32 relat
     return BMS_SHAPE_MISMATCH;
   }
 
+  /*
+  Every pair of mirrored elements, a square tile at a time so that the transposed side stays in cache.
+  Equal elements need no arithmetic, and the largest magnitude is only wanted when a pair differs.
+  */
   scale = 0;
 
-  for (row = 0; row < matrix->rows; row++) {
-    for (column = 0; column < matrix->columns; column++) {
-      scale = blaze_numerics_fmaxf32(scale, blaze_numerics_fabsf32(matrix->elements[((size_t)row * matrix->row_stride) + column]));
+  for (block = 0; block < matrix->rows; block += B_MATRIXND_CHOLESKY_STRIP) {
+    end = matrix->rows - block > B_MATRIXND_CHOLESKY_STRIP ? block + B_MATRIXND_CHOLESKY_STRIP : matrix->rows;
+
+    for (first = 0; first <= block; first += B_MATRIXND_CHOLESKY_STRIP) {
+      for (row = block; row < end; row++) {
+        for (column = first; column < row && column < first + B_MATRIXND_CHOLESKY_STRIP; column++) {
+          real32 lower = matrix->elements[((size_t)row * matrix->row_stride) + column];
+          real32 upper = matrix->elements[((size_t)column * matrix->row_stride) + row];
+
+          if (lower == upper) {
+            continue;
+          }
+
+          if (relative_symmetry_tolerance == 0) {
+            return BMS_INVALID_ARGUMENT;
+          }
+
+          if (scale == 0) {
+            scale = b_matrixnd_magnitudef32(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride);
+          }
+
+          value = (lower / scale) - (upper / scale);
+
+          if (blaze_numerics_fabsf32(value) > relative_symmetry_tolerance) {
+            return BMS_INVALID_ARGUMENT;
+          }
+        }
+      }
     }
   }
 
-  if (scale == 0) {
-    return BMS_NOT_POSITIVE_DEFINITE;
-  }
+  /*
+  Panel by panel. A finished column is mirrored above the diagonal, where it lies along a row and serves
+  as the right factor of the updates; the upper triangle is cleared at the end. Each element loses its
+  terms in the order of the columns, every step a fused multiply-add.
+  */
+  for (block = 0; block < matrix->rows; block = end) {
+    end = matrix->rows - block > B_MATRIXND_CHOLESKY_BLOCK ? block + B_MATRIXND_CHOLESKY_BLOCK : matrix->rows;
 
-  for (row = 0; row < matrix->rows; row++) {
-    for (column = 0; column < row; column++) {
-      if (relative_symmetry_tolerance == 0 &&
-          matrix->elements[((size_t)row * matrix->row_stride) + column] != matrix->elements[((size_t)column * matrix->row_stride) + row]) {
-        return BMS_INVALID_ARGUMENT;
-      }
+    for (column = block; column < end; column++) {
+      real32 *pivot_row = matrix->elements + ((size_t)column * matrix->row_stride);
 
-      value = (matrix->elements[((size_t)row * matrix->row_stride) + column] / scale) -
-              (matrix->elements[((size_t)column * matrix->row_stride) + row] / scale);
-
-      if (blaze_numerics_fabsf32(value) > relative_symmetry_tolerance) {
-        return BMS_INVALID_ARGUMENT;
-      }
-    }
-  }
-
-  for (row = 0; row < matrix->rows; row++) {
-    for (column = 0; column <= row; column++) {
-      value = matrix->elements[((size_t)row * matrix->row_stride) + column] -
-              blaze_kernel_dot_fusedf32(matrix->elements + ((size_t)row * matrix->row_stride),
-                                        matrix->elements + ((size_t)column * matrix->row_stride), column);
+      value = pivot_row[column];
 
       if (!blaze_numerics_is_finitef32(value)) {
         return BMS_NONFINITE;
       }
 
-      if (row == column) {
-        if (!(value > 0)) {
-          return BMS_NOT_POSITIVE_DEFINITE;
+      if (!(value > 0)) {
+        return BMS_NOT_POSITIVE_DEFINITE;
+      }
+
+      value             = blaze_numerics_sqrtf32(value);
+      pivot_row[column] = value;
+
+      for (row = column + 1U; row < end; row++) {
+        pivot_row[row] = matrix->elements[((size_t)row * matrix->row_stride) + column] / value;
+      }
+
+      for (row = column + 1U; row < matrix->rows; row++) {
+        real32 *line  = matrix->elements + ((size_t)row * matrix->row_stride);
+        uint32  width = (row < end ? row + 1U : end) - (column + 1U);
+
+        line[column] /= value;
+
+        if (!blaze_numerics_is_finitef32(line[column])) {
+          return BMS_NONFINITE;
         }
 
-        value = blaze_numerics_sqrtf32(value);
-      } else {
-        value /= matrix->elements[((size_t)column * matrix->row_stride) + column];
+        blaze_kernel_add_scaled_fusedf32(-line[column], pivot_row + column + 1U, line + column + 1U, width);
       }
-
-      if (!blaze_numerics_is_finitef32(value)) {
-        return BMS_NONFINITE;
-      }
-
-      matrix->elements[((size_t)row * matrix->row_stride) + column] = value;
     }
 
+    if (end == matrix->rows) {
+      continue;
+    }
+
+    for (column = block; column < end; column++) {
+      for (row = end; row < matrix->rows; row++) {
+        matrix->elements[((size_t)column * matrix->row_stride) + row] = matrix->elements[((size_t)row * matrix->row_stride) + column];
+      }
+    }
+
+    for (column = end; column < matrix->rows; column += B_MATRIXND_CHOLESKY_STRIP) {
+      uint32 width = matrix->rows - column < B_MATRIXND_CHOLESKY_STRIP ? matrix->rows - column : B_MATRIXND_CHOLESKY_STRIP;
+
+      b_matrixnd_subtract_productf32(matrix->elements + ((size_t)column * matrix->row_stride) + block,
+                                     matrix->elements + ((size_t)block * matrix->row_stride) + column, matrix->row_stride,
+                                     matrix->elements + ((size_t)column * matrix->row_stride) + column, matrix->rows - column, end - block, width);
+    }
+  }
+
+  for (row = 0; row < matrix->rows; row++) {
     for (column = row + 1U; column < matrix->columns; column++) {
       matrix->elements[((size_t)row * matrix->row_stride) + column] = 0;
     }
@@ -1593,11 +1661,31 @@ BMathStatus blaze_matrixnd_lu_solvef64(const BMatrixNdConstf64 *factor, const ui
   return blaze_matrixnd_triangular_solvef64(factor, FALSE, FALSE, FALSE, right);
 }
 
+/* The largest magnitude among finite elements. */
+static real64 b_matrixnd_magnitudef64(const real64 *elements, uint32 rows, uint32 columns, size_t stride) {
+  real64 largest = 0;
+  uint32 row;
+  uint32 column;
+
+  for (row = 0; row < rows; row++) {
+    for (column = 0; column < columns; column++) {
+      real64 magnitude = blaze_numerics_fabsf64(elements[((size_t)row * stride) + column]);
+
+      largest = magnitude > largest ? magnitude : largest;
+    }
+  }
+
+  return largest;
+}
+
 BMathStatus blaze_matrixnd_cholesky_factorf64(BMatrixNdf64 *matrix, real64 relative_symmetry_tolerance) {
   BMathStatus status;
   size_t      span;
   uint32      row;
   uint32      column;
+  uint32      block;
+  uint32      end;
+  uint32      first;
   real64      scale;
   real64      value;
 
@@ -1617,61 +1705,105 @@ BMathStatus blaze_matrixnd_cholesky_factorf64(BMatrixNdf64 *matrix, real64 relat
     return BMS_SHAPE_MISMATCH;
   }
 
+  /*
+  Every pair of mirrored elements, a square tile at a time so that the transposed side stays in cache.
+  Equal elements need no arithmetic, and the largest magnitude is only wanted when a pair differs.
+  */
   scale = 0;
 
-  for (row = 0; row < matrix->rows; row++) {
-    for (column = 0; column < matrix->columns; column++) {
-      scale = blaze_numerics_fmaxf64(scale, blaze_numerics_fabsf64(matrix->elements[((size_t)row * matrix->row_stride) + column]));
+  for (block = 0; block < matrix->rows; block += B_MATRIXND_CHOLESKY_STRIP) {
+    end = matrix->rows - block > B_MATRIXND_CHOLESKY_STRIP ? block + B_MATRIXND_CHOLESKY_STRIP : matrix->rows;
+
+    for (first = 0; first <= block; first += B_MATRIXND_CHOLESKY_STRIP) {
+      for (row = block; row < end; row++) {
+        for (column = first; column < row && column < first + B_MATRIXND_CHOLESKY_STRIP; column++) {
+          real64 lower = matrix->elements[((size_t)row * matrix->row_stride) + column];
+          real64 upper = matrix->elements[((size_t)column * matrix->row_stride) + row];
+
+          if (lower == upper) {
+            continue;
+          }
+
+          if (relative_symmetry_tolerance == 0) {
+            return BMS_INVALID_ARGUMENT;
+          }
+
+          if (scale == 0) {
+            scale = b_matrixnd_magnitudef64(matrix->elements, matrix->rows, matrix->columns, matrix->row_stride);
+          }
+
+          value = (lower / scale) - (upper / scale);
+
+          if (blaze_numerics_fabsf64(value) > relative_symmetry_tolerance) {
+            return BMS_INVALID_ARGUMENT;
+          }
+        }
+      }
     }
   }
 
-  if (scale == 0) {
-    return BMS_NOT_POSITIVE_DEFINITE;
-  }
+  /*
+  Panel by panel. A finished column is mirrored above the diagonal, where it lies along a row and serves
+  as the right factor of the updates; the upper triangle is cleared at the end. Each element loses its
+  terms in the order of the columns, every step a fused multiply-add.
+  */
+  for (block = 0; block < matrix->rows; block = end) {
+    end = matrix->rows - block > B_MATRIXND_CHOLESKY_BLOCK ? block + B_MATRIXND_CHOLESKY_BLOCK : matrix->rows;
 
-  for (row = 0; row < matrix->rows; row++) {
-    for (column = 0; column < row; column++) {
-      if (relative_symmetry_tolerance == 0 &&
-          matrix->elements[((size_t)row * matrix->row_stride) + column] != matrix->elements[((size_t)column * matrix->row_stride) + row]) {
-        return BMS_INVALID_ARGUMENT;
-      }
+    for (column = block; column < end; column++) {
+      real64 *pivot_row = matrix->elements + ((size_t)column * matrix->row_stride);
 
-      value = (matrix->elements[((size_t)row * matrix->row_stride) + column] / scale) -
-              (matrix->elements[((size_t)column * matrix->row_stride) + row] / scale);
-
-      if (blaze_numerics_fabsf64(value) > relative_symmetry_tolerance) {
-        return BMS_INVALID_ARGUMENT;
-      }
-    }
-  }
-
-  for (row = 0; row < matrix->rows; row++) {
-    for (column = 0; column <= row; column++) {
-      value = matrix->elements[((size_t)row * matrix->row_stride) + column] -
-              blaze_kernel_dot_fusedf64(matrix->elements + ((size_t)row * matrix->row_stride),
-                                        matrix->elements + ((size_t)column * matrix->row_stride), column);
+      value = pivot_row[column];
 
       if (!blaze_numerics_is_finitef64(value)) {
         return BMS_NONFINITE;
       }
 
-      if (row == column) {
-        if (!(value > 0)) {
-          return BMS_NOT_POSITIVE_DEFINITE;
+      if (!(value > 0)) {
+        return BMS_NOT_POSITIVE_DEFINITE;
+      }
+
+      value             = blaze_numerics_sqrtf64(value);
+      pivot_row[column] = value;
+
+      for (row = column + 1U; row < end; row++) {
+        pivot_row[row] = matrix->elements[((size_t)row * matrix->row_stride) + column] / value;
+      }
+
+      for (row = column + 1U; row < matrix->rows; row++) {
+        real64 *line  = matrix->elements + ((size_t)row * matrix->row_stride);
+        uint32  width = (row < end ? row + 1U : end) - (column + 1U);
+
+        line[column] /= value;
+
+        if (!blaze_numerics_is_finitef64(line[column])) {
+          return BMS_NONFINITE;
         }
 
-        value = blaze_numerics_sqrtf64(value);
-      } else {
-        value /= matrix->elements[((size_t)column * matrix->row_stride) + column];
+        blaze_kernel_add_scaled_fusedf64(-line[column], pivot_row + column + 1U, line + column + 1U, width);
       }
-
-      if (!blaze_numerics_is_finitef64(value)) {
-        return BMS_NONFINITE;
-      }
-
-      matrix->elements[((size_t)row * matrix->row_stride) + column] = value;
     }
 
+    if (end == matrix->rows) {
+      continue;
+    }
+
+    for (column = block; column < end; column++) {
+      for (row = end; row < matrix->rows; row++) {
+        matrix->elements[((size_t)column * matrix->row_stride) + row] = matrix->elements[((size_t)row * matrix->row_stride) + column];
+      }
+    }
+
+    for (column = end; column < matrix->rows; column += B_MATRIXND_CHOLESKY_STRIP) {
+      uint32 width = matrix->rows - column < B_MATRIXND_CHOLESKY_STRIP ? matrix->rows - column : B_MATRIXND_CHOLESKY_STRIP;
+
+      b_matrixnd_subtract_productf64(matrix->elements + ((size_t)column * matrix->row_stride) + block,
+                                     matrix->elements + ((size_t)block * matrix->row_stride) + column, matrix->row_stride,
+                                     matrix->elements + ((size_t)column * matrix->row_stride) + column, matrix->rows - column, end - block, width);
+    }
+  }
+
+  for (row = 0; row < matrix->rows; row++) {
     for (column = row + 1U; column < matrix->columns; column++) {
       matrix->elements[((size_t)row * matrix->row_stride) + column] = 0;
     }

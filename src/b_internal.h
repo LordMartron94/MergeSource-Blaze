@@ -62,3 +62,13 @@ extern boolean b_kernel_platform_column_dotsf64(const real64 *vector, size_t vec
                                                 size_t width, real64 *sums);
 extern boolean b_kernel_platform_column_updatef64(const real64 *vector, size_t vector_stride, const real64 *scales, real64 *block,
                                                   size_t block_stride, size_t rows, size_t width, real64 *squares);
+
+/*
+Summary: out -= left * right over rows by columns, each element gaining its terms in the order of the
+  inner index, every step a fused multiply-add.
+Returns: FALSE, having done nothing, when this processor cannot run it.
+*/
+extern boolean b_kernel_platform_matrix_subtract_fusedf32(const real32 *left, size_t left_stride, const real32 *right, size_t right_stride,
+                                                          real32 *out, size_t out_stride, size_t rows, size_t inner, size_t columns);
+extern boolean b_kernel_platform_matrix_subtract_fusedf64(const real64 *left, size_t left_stride, const real64 *right, size_t right_stride,
+                                                          real64 *out, size_t out_stride, size_t rows, size_t inner, size_t columns);

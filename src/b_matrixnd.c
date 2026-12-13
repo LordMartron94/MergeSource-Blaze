@@ -12,6 +12,9 @@
 /* Partner rows whose mirror images are written together in the eigen iteration. */
 #define B_MATRIXND_MIRROR_BLOCK 8U
 
+/* Columns of an LU panel: wide enough to leave the product most of the work, narrow enough to stay cheap. */
+#define B_MATRIXND_LU_BLOCK 24U
+
 /* Columns worked on side by side, few enough to keep their running values on the stack. */
 #define B_MATRIXND_COLUMN_BLOCK 32U
 
@@ -356,16 +359,48 @@ BMathStatus blaze_matrixnd_triangular_solvef32(const BMatrixNdConstf32 *factor, 
   return BMS_SUCCESS;
 }
 
+static void b_matrixnd_swapf32(real32 *first, real32 *second, uint32 count) {
+  uint32 index;
+
+  for (index = 0; index < count; index++) {
+    real32 value = first[index];
+
+    first[index]  = second[index];
+    second[index] = value;
+  }
+}
+
+/*
+out -= left * right, each element gaining its terms in the order of the inner index. left and right
+share the matrix's row stride, as does out.
+*/
+static void b_matrixnd_subtract_productf32(const real32 *left, const real32 *right, size_t stride, real32 *out, uint32 rows, uint32 inner,
+                                           uint32 columns) {
+  uint32 row;
+  uint32 index;
+
+  if (b_kernel_platform_matrix_subtract_fusedf32(left, stride, right, stride, out, stride, rows, inner, columns)) {
+    return;
+  }
+
+  for (row = 0; row < rows; row++) {
+    for (index = 0; index < inner; index++) {
+      blaze_kernel_add_scaled_fusedf32(-left[((size_t)row * stride) + index], right + ((size_t)index * stride), out + ((size_t)row * stride),
+                                       columns);
+    }
+  }
+}
+
 BMathStatus blaze_matrixnd_lu_factorf32(BMatrixNdf32 *matrix, uint32 *pivots, size_t pivot_capacity) {
   BMathStatus status;
   size_t      matrix_span;
   size_t      pivot_span;
   uint32      count;
   uint32      column;
+  uint32      block;
+  uint32      end;
   uint32      row;
   uint32      pivot;
-  uint32      k;
-  real32      value;
   real32      multiplier;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && pivots != NULL, "%s", "LU matrix and pivots must not be NULL");
@@ -390,38 +425,69 @@ BMathStatus blaze_matrixnd_lu_factorf32(BMatrixNdf32 *matrix, uint32 *pivots, si
     return BMS_OVERLAP;
   }
 
-  for (column = 0; column < count; column++) {
-    pivot = column;
+  /*
+  Panel by panel: the panel's columns are factored one at a time, then the rows of U to its right are
+  solved and the rest is updated with one product. Every element meets the same operations in the same
+  order as when each column updates the whole matrix, so the factors are the same bit for bit.
+  */
+  for (block = 0; block < count; block = end) {
+    end = count - block > B_MATRIXND_LU_BLOCK ? block + B_MATRIXND_LU_BLOCK : count;
 
-    for (row = column + 1U; row < matrix->rows; row++) {
-      if (blaze_numerics_fabsf32(matrix->elements[((size_t)row * matrix->row_stride) + column]) >
-          blaze_numerics_fabsf32(matrix->elements[((size_t)pivot * matrix->row_stride) + column])) {
-        pivot = row;
+    for (column = block; column < end; column++) {
+      pivot = column;
+
+      for (row = column + 1U; row < matrix->rows; row++) {
+        if (blaze_numerics_fabsf32(matrix->elements[((size_t)row * matrix->row_stride) + column]) >
+            blaze_numerics_fabsf32(matrix->elements[((size_t)pivot * matrix->row_stride) + column])) {
+          pivot = row;
+        }
+      }
+
+      pivots[column] = pivot;
+
+      if (matrix->elements[((size_t)pivot * matrix->row_stride) + column] == 0) {
+        return BMS_SINGULAR;
+      }
+
+      if (pivot != column) {
+        b_matrixnd_swapf32(matrix->elements + ((size_t)column * matrix->row_stride), matrix->elements + ((size_t)pivot * matrix->row_stride),
+                           matrix->columns);
+      }
+
+      for (row = column + 1U; row < matrix->rows; row++) {
+        real32 *line = matrix->elements + ((size_t)row * matrix->row_stride);
+
+        multiplier   = line[column] / matrix->elements[((size_t)column * matrix->row_stride) + column];
+        line[column] = multiplier;
+
+        blaze_kernel_add_scaled_fusedf32(-multiplier, matrix->elements + ((size_t)column * matrix->row_stride) + column + 1U, line + column + 1U,
+                                         (size_t)end - column - 1U);
+
+        if (!b_matrixnd_run_is_finitef32(line + column + 1U, (size_t)end - column - 1U)) {
+          return BMS_NONFINITE;
+        }
       }
     }
 
-    pivots[column] = pivot;
-
-    if (matrix->elements[((size_t)pivot * matrix->row_stride) + column] == 0) {
-      return BMS_SINGULAR;
+    if (end >= matrix->columns) {
+      continue;
     }
 
-    if (pivot != column) {
-      for (k = 0; k < matrix->columns; k++) {
-        value                                                       = matrix->elements[((size_t)column * matrix->row_stride) + k];
-        matrix->elements[((size_t)column * matrix->row_stride) + k] = matrix->elements[((size_t)pivot * matrix->row_stride) + k];
-        matrix->elements[((size_t)pivot * matrix->row_stride) + k]  = value;
-      }
+    for (row = block + 1U; row < end; row++) {
+      real32 *line = matrix->elements + ((size_t)row * matrix->row_stride);
+
+      b_matrixnd_subtract_productf32(line + block, matrix->elements + ((size_t)block * matrix->row_stride) + end, matrix->row_stride, line + end, 1U,
+                                     row - block, matrix->columns - end);
     }
 
-    for (row = column + 1U; row < matrix->rows; row++) {
-      multiplier = matrix->elements[((size_t)row * matrix->row_stride) + column] / matrix->elements[((size_t)column * matrix->row_stride) + column];
-      matrix->elements[((size_t)row * matrix->row_stride) + column] = multiplier;
+    if (end < matrix->rows) {
+      b_matrixnd_subtract_productf32(
+          matrix->elements + ((size_t)end * matrix->row_stride) + block, matrix->elements + ((size_t)block * matrix->row_stride) + end,
+          matrix->row_stride, matrix->elements + ((size_t)end * matrix->row_stride) + end, matrix->rows - end, end - block, matrix->columns - end);
+    }
 
-      blaze_kernel_add_scaled_fusedf32(-multiplier, matrix->elements + ((size_t)column * matrix->row_stride) + column + 1U,
-                                       matrix->elements + ((size_t)row * matrix->row_stride) + column + 1U, (size_t)matrix->columns - column - 1U);
-
-      if (!b_matrixnd_run_is_finitef32(matrix->elements + ((size_t)row * matrix->row_stride) + column + 1U, (size_t)matrix->columns - column - 1U)) {
+    for (row = block + 1U; row < matrix->rows; row++) {
+      if (!b_matrixnd_run_is_finitef32(matrix->elements + ((size_t)row * matrix->row_stride) + end, (size_t)matrix->columns - end)) {
         return BMS_NONFINITE;
       }
     }
@@ -1318,16 +1384,48 @@ BMathStatus blaze_matrixnd_triangular_solvef64(const BMatrixNdConstf64 *factor, 
   return BMS_SUCCESS;
 }
 
+static void b_matrixnd_swapf64(real64 *first, real64 *second, uint32 count) {
+  uint32 index;
+
+  for (index = 0; index < count; index++) {
+    real64 value = first[index];
+
+    first[index]  = second[index];
+    second[index] = value;
+  }
+}
+
+/*
+out -= left * right, each element gaining its terms in the order of the inner index. left and right
+share the matrix's row stride, as does out.
+*/
+static void b_matrixnd_subtract_productf64(const real64 *left, const real64 *right, size_t stride, real64 *out, uint32 rows, uint32 inner,
+                                           uint32 columns) {
+  uint32 row;
+  uint32 index;
+
+  if (b_kernel_platform_matrix_subtract_fusedf64(left, stride, right, stride, out, stride, rows, inner, columns)) {
+    return;
+  }
+
+  for (row = 0; row < rows; row++) {
+    for (index = 0; index < inner; index++) {
+      blaze_kernel_add_scaled_fusedf64(-left[((size_t)row * stride) + index], right + ((size_t)index * stride), out + ((size_t)row * stride),
+                                       columns);
+    }
+  }
+}
+
 BMathStatus blaze_matrixnd_lu_factorf64(BMatrixNdf64 *matrix, uint32 *pivots, size_t pivot_capacity) {
   BMathStatus status;
   size_t      matrix_span;
   size_t      pivot_span;
   uint32      count;
   uint32      column;
+  uint32      block;
+  uint32      end;
   uint32      row;
   uint32      pivot;
-  uint32      k;
-  real64      value;
   real64      multiplier;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && pivots != NULL, "%s", "LU matrix and pivots must not be NULL");
@@ -1352,38 +1450,69 @@ BMathStatus blaze_matrixnd_lu_factorf64(BMatrixNdf64 *matrix, uint32 *pivots, si
     return BMS_OVERLAP;
   }
 
-  for (column = 0; column < count; column++) {
-    pivot = column;
+  /*
+  Panel by panel: the panel's columns are factored one at a time, then the rows of U to its right are
+  solved and the rest is updated with one product. Every element meets the same operations in the same
+  order as when each column updates the whole matrix, so the factors are the same bit for bit.
+  */
+  for (block = 0; block < count; block = end) {
+    end = count - block > B_MATRIXND_LU_BLOCK ? block + B_MATRIXND_LU_BLOCK : count;
 
-    for (row = column + 1U; row < matrix->rows; row++) {
-      if (blaze_numerics_fabsf64(matrix->elements[((size_t)row * matrix->row_stride) + column]) >
-          blaze_numerics_fabsf64(matrix->elements[((size_t)pivot * matrix->row_stride) + column])) {
-        pivot = row;
+    for (column = block; column < end; column++) {
+      pivot = column;
+
+      for (row = column + 1U; row < matrix->rows; row++) {
+        if (blaze_numerics_fabsf64(matrix->elements[((size_t)row * matrix->row_stride) + column]) >
+            blaze_numerics_fabsf64(matrix->elements[((size_t)pivot * matrix->row_stride) + column])) {
+          pivot = row;
+        }
+      }
+
+      pivots[column] = pivot;
+
+      if (matrix->elements[((size_t)pivot * matrix->row_stride) + column] == 0) {
+        return BMS_SINGULAR;
+      }
+
+      if (pivot != column) {
+        b_matrixnd_swapf64(matrix->elements + ((size_t)column * matrix->row_stride), matrix->elements + ((size_t)pivot * matrix->row_stride),
+                           matrix->columns);
+      }
+
+      for (row = column + 1U; row < matrix->rows; row++) {
+        real64 *line = matrix->elements + ((size_t)row * matrix->row_stride);
+
+        multiplier   = line[column] / matrix->elements[((size_t)column * matrix->row_stride) + column];
+        line[column] = multiplier;
+
+        blaze_kernel_add_scaled_fusedf64(-multiplier, matrix->elements + ((size_t)column * matrix->row_stride) + column + 1U, line + column + 1U,
+                                         (size_t)end - column - 1U);
+
+        if (!b_matrixnd_run_is_finitef64(line + column + 1U, (size_t)end - column - 1U)) {
+          return BMS_NONFINITE;
+        }
       }
     }
 
-    pivots[column] = pivot;
-
-    if (matrix->elements[((size_t)pivot * matrix->row_stride) + column] == 0) {
-      return BMS_SINGULAR;
+    if (end >= matrix->columns) {
+      continue;
     }
 
-    if (pivot != column) {
-      for (k = 0; k < matrix->columns; k++) {
-        value                                                       = matrix->elements[((size_t)column * matrix->row_stride) + k];
-        matrix->elements[((size_t)column * matrix->row_stride) + k] = matrix->elements[((size_t)pivot * matrix->row_stride) + k];
-        matrix->elements[((size_t)pivot * matrix->row_stride) + k]  = value;
-      }
+    for (row = block + 1U; row < end; row++) {
+      real64 *line = matrix->elements + ((size_t)row * matrix->row_stride);
+
+      b_matrixnd_subtract_productf64(line + block, matrix->elements + ((size_t)block * matrix->row_stride) + end, matrix->row_stride, line + end, 1U,
+                                     row - block, matrix->columns - end);
     }
 
-    for (row = column + 1U; row < matrix->rows; row++) {
-      multiplier = matrix->elements[((size_t)row * matrix->row_stride) + column] / matrix->elements[((size_t)column * matrix->row_stride) + column];
-      matrix->elements[((size_t)row * matrix->row_stride) + column] = multiplier;
+    if (end < matrix->rows) {
+      b_matrixnd_subtract_productf64(
+          matrix->elements + ((size_t)end * matrix->row_stride) + block, matrix->elements + ((size_t)block * matrix->row_stride) + end,
+          matrix->row_stride, matrix->elements + ((size_t)end * matrix->row_stride) + end, matrix->rows - end, end - block, matrix->columns - end);
+    }
 
-      blaze_kernel_add_scaled_fusedf64(-multiplier, matrix->elements + ((size_t)column * matrix->row_stride) + column + 1U,
-                                       matrix->elements + ((size_t)row * matrix->row_stride) + column + 1U, (size_t)matrix->columns - column - 1U);
-
-      if (!b_matrixnd_run_is_finitef64(matrix->elements + ((size_t)row * matrix->row_stride) + column + 1U, (size_t)matrix->columns - column - 1U)) {
+    for (row = block + 1U; row < matrix->rows; row++) {
+      if (!b_matrixnd_run_is_finitef64(matrix->elements + ((size_t)row * matrix->row_stride) + end, (size_t)matrix->columns - end)) {
         return BMS_NONFINITE;
       }
     }
@@ -2115,17 +2244,6 @@ static boolean b_matrixnd_rotatef32(real32 *first, real32 *second, uint32 count,
   return TRUE;
 }
 
-static void b_matrixnd_swapf32(real32 *first, real32 *second, uint32 count) {
-  uint32 index;
-
-  for (index = 0; index < count; index++) {
-    real32 value = first[index];
-
-    first[index]  = second[index];
-    second[index] = value;
-  }
-}
-
 /* Stable solution of the Jacobi angle, from scaled diagonal difference/cross. */
 static real32 b_matrixnd_jacobi_tangentf32(real32 difference, real32 cross) {
   real32 twice;
@@ -2788,17 +2906,6 @@ static boolean b_matrixnd_rotatef64(real64 *first, real64 *second, uint32 count,
     }
   }
   return TRUE;
-}
-
-static void b_matrixnd_swapf64(real64 *first, real64 *second, uint32 count) {
-  uint32 index;
-
-  for (index = 0; index < count; index++) {
-    real64 value = first[index];
-
-    first[index]  = second[index];
-    second[index] = value;
-  }
 }
 
 /* Stable solution of the Jacobi angle, from scaled diagonal difference/cross. */

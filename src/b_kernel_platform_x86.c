@@ -107,6 +107,8 @@ static B_KERNEL_AVX2 real64 b_kernel_fold_f64(__m256d first, __m256d second, __m
 
 #  define B_KERNEL_PLAIN_MADD(P, a, b, c) _mm256_add_##P(c, _mm256_mul_##P(a, b))
 #  define B_KERNEL_FUSED_MADD(P, a, b, c) _mm256_fmadd_##P(a, b, c)
+/* c - a * b, rounded once: a fused multiply-add by the negated factor. */
+#  define B_KERNEL_FUSED_NMADD(P, a, b, c) _mm256_fnmadd_##P(a, b, c)
 
 /*
 rows by two vectors of out, each element gaining its products in the order of the inner index. rows
@@ -148,7 +150,7 @@ The right-hand matrix is copied a few panels at a time, each two vectors wide, s
 contiguous whatever its stride. All rows of the result take from one copy before the next is made. A
 panel or tile that runs past the last column goes through a zero-padded copy.
 */
-#  define B_KERNEL_PRODUCT(NAME, TILE, TARGET, REAL, WIDTH)                                                                                          \
+#  define B_KERNEL_PRODUCT(NAME, TILE, TARGET, REAL, WIDTH, CLEAR)                                                                                   \
     static TARGET void NAME(const REAL *left, size_t left_stride, const REAL *right, size_t right_stride, REAL *out, size_t out_stride,              \
                             size_t row_begin, size_t row_end, size_t inner, size_t columns) {                                                        \
       const size_t panel = (size_t)2 * (WIDTH);                                                                                                      \
@@ -162,8 +164,10 @@ panel or tile that runs past the last column goes through a zero-padded copy.
       size_t       k;                                                                                                                                \
       size_t       i;                                                                                                                                \
                                                                                                                                                      \
-      for (row = row_begin; row < row_end; row++) {                                                                                                  \
-        nexus_memory_bytes_clear(out + (row * out_stride), columns * sizeof(REAL));                                                                  \
+      if (CLEAR) {                                                                                                                                   \
+        for (row = row_begin; row < row_end; row++) {                                                                                                \
+          nexus_memory_bytes_clear(out + (row * out_stride), columns * sizeof(REAL));                                                                \
+        }                                                                                                                                            \
       }                                                                                                                                              \
                                                                                                                                                      \
       for (first = 0; first < columns; first += strip) {                                                                                             \
@@ -292,8 +296,10 @@ panel or tile that runs past the last column goes through a zero-padded copy.
                                                                                                                                                      \
     B_KERNEL_TILE(b_kernel_avx2_tile_##S, B_KERNEL_AVX2, REAL, VEC, P, WIDTH, B_KERNEL_PLAIN_MADD)                                                   \
     B_KERNEL_TILE(b_kernel_fma_tile_##S, B_KERNEL_FMA, REAL, VEC, P, WIDTH, B_KERNEL_FUSED_MADD)                                                     \
-    B_KERNEL_PRODUCT(b_kernel_avx2_product_##S, b_kernel_avx2_tile_##S, B_KERNEL_AVX2, REAL, WIDTH)                                                  \
-    B_KERNEL_PRODUCT(b_kernel_fma_product_##S, b_kernel_fma_tile_##S, B_KERNEL_FMA, REAL, WIDTH)
+    B_KERNEL_PRODUCT(b_kernel_avx2_product_##S, b_kernel_avx2_tile_##S, B_KERNEL_AVX2, REAL, WIDTH, 1)                                               \
+    B_KERNEL_PRODUCT(b_kernel_fma_product_##S, b_kernel_fma_tile_##S, B_KERNEL_FMA, REAL, WIDTH, 1)                                                  \
+    B_KERNEL_TILE(b_kernel_fma_tile_down_##S, B_KERNEL_FMA, REAL, VEC, P, WIDTH, B_KERNEL_FUSED_NMADD)                                               \
+    B_KERNEL_PRODUCT(b_kernel_fma_product_down_##S, b_kernel_fma_tile_down_##S, B_KERNEL_FMA, REAL, WIDTH, 0)
 
 B_KERNEL_AVX2_DEFINE(real32, __m256, ps, f32, 8U, __builtin_fmaf)
 B_KERNEL_AVX2_DEFINE(real64, __m256d, pd, f64, 4U, __builtin_fma)
@@ -337,6 +343,14 @@ static boolean b_kernel_is_worth_packing(uint32 row_begin, uint32 row_end, uint3
         return FALSE;                                                                                                                                \
       }                                                                                                                                              \
       b_kernel_avx2_sum_##S(values, count, out);                                                                                                     \
+      return TRUE;                                                                                                                                   \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_matrix_subtract_fused##S(const REAL *left, size_t left_stride, const REAL *right, size_t right_stride, REAL *out,      \
+                                                       size_t out_stride, size_t rows, size_t inner, size_t columns) {                               \
+      if (!(b_kernel_has_fma())) {                                                                                                                   \
+        return FALSE;                                                                                                                                \
+      }                                                                                                                                              \
+      b_kernel_fma_product_down_##S(left, left_stride, right, right_stride, out, out_stride, 0, rows, inner, columns);                               \
       return TRUE;                                                                                                                                   \
     }                                                                                                                                                \
     boolean b_kernel_platform_add_scaled##S(REAL scale, const REAL *values, REAL *accumulator, size_t count) {                                       \
@@ -406,6 +420,19 @@ static boolean b_kernel_is_worth_packing(uint32 row_begin, uint32 row_end, uint3
       (void)values;                                                                                                                                  \
       (void)count;                                                                                                                                   \
       (void)out;                                                                                                                                     \
+      return FALSE;                                                                                                                                  \
+    }                                                                                                                                                \
+    boolean b_kernel_platform_matrix_subtract_fused##S(const REAL *left, size_t left_stride, const REAL *right, size_t right_stride, REAL *out,      \
+                                                       size_t out_stride, size_t rows, size_t inner, size_t columns) {                               \
+      (void)left;                                                                                                                                    \
+      (void)left_stride;                                                                                                                             \
+      (void)right;                                                                                                                                   \
+      (void)right_stride;                                                                                                                            \
+      (void)out;                                                                                                                                     \
+      (void)out_stride;                                                                                                                              \
+      (void)rows;                                                                                                                                    \
+      (void)inner;                                                                                                                                   \
+      (void)columns;                                                                                                                                 \
       return FALSE;                                                                                                                                  \
     }                                                                                                                                                \
     boolean b_kernel_platform_add_scaled##S(REAL scale, const REAL *values, REAL *accumulator, size_t count) {                                       \

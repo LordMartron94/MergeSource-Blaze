@@ -27,8 +27,8 @@ so the library still runs on processors without them; each entry point asks Nexu
 /* Inner indices per pass, so that one packed panel stays in the first-level cache. */
 #  define B_KERNEL_DEPTH 256U
 
-/* Rows per pass, so that the left-hand block stays in the second-level cache; a multiple of the tile. */
-#  define B_KERNEL_BLOCK_ROWS 480U
+/* Panels packed in one pass along the right-hand rows, so that each row's page is visited once for all of them. */
+#  define B_KERNEL_PANELS 4U
 
 /* Multiply-adds below which the plain loops are faster than packing. */
 #  define B_KERNEL_PACKING_MINIMUM 512.0
@@ -144,17 +144,18 @@ is a constant at every call, so the loops over it unroll and the sums stay in re
     }
 
 /*
-The right-hand matrix is copied a panel at a time, two vectors wide, so that its rows are contiguous
-whatever its stride. A panel or tile that runs past the last column goes through a zero-padded copy.
+The right-hand matrix is copied a few panels at a time, each two vectors wide, so that its rows are
+contiguous whatever its stride. All rows of the result take from one copy before the next is made. A
+panel or tile that runs past the last column goes through a zero-padded copy.
 */
 #  define B_KERNEL_PRODUCT(NAME, TILE, TARGET, REAL, WIDTH)                                                                                          \
     static TARGET void NAME(const REAL *left, size_t left_stride, const REAL *right, size_t right_stride, REAL *out, size_t out_stride,              \
                             size_t row_begin, size_t row_end, size_t inner, size_t columns) {                                                        \
       const size_t panel = (size_t)2 * (WIDTH);                                                                                                      \
-      REAL         packed[(size_t)B_KERNEL_DEPTH * 2U * (WIDTH)];                                                                                    \
+      const size_t strip = B_KERNEL_PANELS * panel;                                                                                                  \
+      REAL         packed[(size_t)B_KERNEL_PANELS * B_KERNEL_DEPTH * 2U * (WIDTH)];                                                                  \
       REAL         edge[(size_t)B_KERNEL_ROWS * 2U * (WIDTH)];                                                                                       \
-      size_t       block;                                                                                                                            \
-      size_t       block_end;                                                                                                                        \
+      size_t       first;                                                                                                                            \
       size_t       column;                                                                                                                           \
       size_t       start;                                                                                                                            \
       size_t       row;                                                                                                                              \
@@ -165,36 +166,41 @@ whatever its stride. A panel or tile that runs past the last column goes through
         nexus_memory_bytes_clear(out + (row * out_stride), columns * sizeof(REAL));                                                                  \
       }                                                                                                                                              \
                                                                                                                                                      \
-      for (block = row_begin; block < row_end; block = block_end) {                                                                                  \
-        block_end = row_end - block > B_KERNEL_BLOCK_ROWS ? block + B_KERNEL_BLOCK_ROWS : row_end;                                                   \
+      for (first = 0; first < columns; first += strip) {                                                                                             \
+        const size_t span = columns - first < strip ? columns - first : strip;                                                                       \
                                                                                                                                                      \
-        for (column = 0; column < columns; column += panel) {                                                                                        \
-          const size_t width = columns - column < panel ? columns - column : panel;                                                                  \
+        for (start = 0; start < inner; start += B_KERNEL_DEPTH) {                                                                                    \
+          const size_t depth = inner - start < B_KERNEL_DEPTH ? inner - start : B_KERNEL_DEPTH;                                                      \
+          uint32       rows;                                                                                                                         \
                                                                                                                                                      \
-          for (start = 0; start < inner; start += B_KERNEL_DEPTH) {                                                                                  \
-            const size_t depth = inner - start < B_KERNEL_DEPTH ? inner - start : B_KERNEL_DEPTH;                                                    \
-            uint32       rows;                                                                                                                       \
+          for (k = 0; k < depth; k++) {                                                                                                              \
+            const REAL *source = right + ((start + k) * right_stride) + first;                                                                       \
                                                                                                                                                      \
-            for (k = 0; k < depth; k++) {                                                                                                            \
-              const REAL *source = right + ((start + k) * right_stride) + column;                                                                    \
-              REAL       *into   = packed + (k * panel);                                                                                             \
+            for (column = 0; column < span; column += panel) {                                                                                       \
+              const size_t width = span - column < panel ? span - column : panel;                                                                    \
+              REAL        *into  = packed + (column * depth) + (k * panel);                                                                          \
                                                                                                                                                      \
               for (i = 0; i < width; i++) {                                                                                                          \
-                into[i] = source[i];                                                                                                                 \
+                into[i] = source[column + i];                                                                                                        \
               }                                                                                                                                      \
                                                                                                                                                      \
               for (; i < panel; i++) {                                                                                                               \
                 into[i] = 0;                                                                                                                         \
               }                                                                                                                                      \
             }                                                                                                                                        \
+          }                                                                                                                                          \
                                                                                                                                                      \
-            for (row = block; row < block_end; row += rows) {                                                                                        \
-              const REAL *factor      = left + (row * left_stride) + start;                                                                          \
-              REAL       *target      = out + (row * out_stride) + column;                                                                           \
-              REAL       *tile        = target;                                                                                                      \
-              size_t      tile_stride = out_stride;                                                                                                  \
+          for (row = row_begin; row < row_end; row += rows) {                                                                                        \
+            const REAL *factor = left + (row * left_stride) + start;                                                                                 \
                                                                                                                                                      \
-              rows = block_end - row < B_KERNEL_ROWS ? (uint32)(block_end - row) : B_KERNEL_ROWS;                                                    \
+            rows = row_end - row < B_KERNEL_ROWS ? (uint32)(row_end - row) : B_KERNEL_ROWS;                                                          \
+                                                                                                                                                     \
+            for (column = 0; column < span; column += panel) {                                                                                       \
+              const size_t width       = span - column < panel ? span - column : panel;                                                              \
+              const REAL  *stripe      = packed + (column * depth);                                                                                  \
+              REAL        *target      = out + (row * out_stride) + first + column;                                                                  \
+              REAL        *tile        = target;                                                                                                     \
+              size_t       tile_stride = out_stride;                                                                                                 \
                                                                                                                                                      \
               if (width < panel) {                                                                                                                   \
                 tile        = edge;                                                                                                                  \
@@ -207,22 +213,22 @@ whatever its stride. A panel or tile that runs past the last column goes through
                                                                                                                                                      \
               switch (rows) {                                                                                                                        \
               case 6U:                                                                                                                               \
-                TILE(6U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                TILE(6U, factor, left_stride, stripe, depth, tile, tile_stride);                                                                     \
                 break;                                                                                                                               \
               case 5U:                                                                                                                               \
-                TILE(5U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                TILE(5U, factor, left_stride, stripe, depth, tile, tile_stride);                                                                     \
                 break;                                                                                                                               \
               case 4U:                                                                                                                               \
-                TILE(4U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                TILE(4U, factor, left_stride, stripe, depth, tile, tile_stride);                                                                     \
                 break;                                                                                                                               \
               case 3U:                                                                                                                               \
-                TILE(3U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                TILE(3U, factor, left_stride, stripe, depth, tile, tile_stride);                                                                     \
                 break;                                                                                                                               \
               case 2U:                                                                                                                               \
-                TILE(2U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                TILE(2U, factor, left_stride, stripe, depth, tile, tile_stride);                                                                     \
                 break;                                                                                                                               \
               default:                                                                                                                               \
-                TILE(1U, factor, left_stride, packed, depth, tile, tile_stride);                                                                     \
+                TILE(1U, factor, left_stride, stripe, depth, tile, tile_stride);                                                                     \
                 break;                                                                                                                               \
               }                                                                                                                                      \
                                                                                                                                                      \

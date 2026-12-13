@@ -3,8 +3,8 @@
 Blaze provides domain-independent computational mathematics. It owns numerical
 operations, probability models, statistical estimators, optimization, and related
 algorithms. Applications own datasets, feature engineering, training pipelines,
-hyperparameter orchestration, deployment, and domain semantics. Symbolic algebra,
-SAT, SMT, and a Z3-like reasoning engine belong in a separate library.
+hyperparameter orchestration, deployment, and domain semantics. Graphs belong in
+Plexus; symbolic algebra, SAT, SMT and reasoning belong in Dianoia.
 
 This guide lists implemented algorithm families and explains when to choose them.
 Exact signatures, scalar variants, ownership, and error contracts live in
@@ -23,10 +23,13 @@ See [adr/0011](adr/0011-core-with-optional-domain-extensions.md).
 | `Blaze::Blaze` | `blaze.h` | Numerics, vectors, matrices, factorizations, spectral and sparse algebra, calculus, polynomials, geometry, sampling, special functions |
 | `Blaze::Color` | `extensions/color/blaze_color.h` | Colour spaces, conversion and difference |
 | `Blaze::Noise` | `extensions/noise/blaze_noise.h` | Noise fields and their composition |
-| `Blaze::Statistics` | `extensions/statistics/blaze_statistics.h` | Descriptive statistics, probability distributions, sample budgets, inference |
-| `Blaze::Processes` | `extensions/processes/blaze_processes.h` | Markov, hidden Markov and symbol sequence models, Kalman filtering, time series |
-| `Blaze::Optimization` | `extensions/optimization/blaze_optimization.h` | Update kernels, minimizers and least squares |
-| `Blaze::Learning` | `extensions/learning/blaze_learning.h` | Regression, principal components, clustering, mixtures |
+| `Blaze::Statistics` | `extensions/statistics/blaze_statistics.h` | Descriptive statistics, probability distributions, sample budgets, inference, information measures, Monte Carlo, metrics |
+| `Blaze::Processes` | `extensions/processes/blaze_processes.h` | Markov chains and their analysis, decision processes, semi-Markov and continuous time chains, hidden Markov and symbol sequence models, Kalman filtering, time series |
+| `Blaze::Optimization` | `extensions/optimization/blaze_optimization.h` | Update kernels, minimizers, least squares, linear programming, annealing |
+| `Blaze::Learning` | `extensions/learning/blaze_learning.h` | Regression, principal components, clustering, mixtures, neighbours, naive Bayes, trees and ensembles, support vector machines |
+| `Blaze::Signal` | `extensions/signal/blaze_signal.h` | Fourier transforms, convolution, windows, filters, power spectra |
+| `Blaze::Tensor` | `extensions/tensor/blaze_tensor.h` | Tensors, neural network kernels, reverse mode differentiation |
+| `Blaze::Exact` | `extensions/exact/blaze_exact.h` | Integers of any size, fractions, number theory |
 
 ## Choosing an existing operation
 
@@ -72,6 +75,15 @@ See [adr/0011](adr/0011-core-with-optional-domain-extensions.md).
 | Higher-order symbol sequences | `blaze_markov_sequence_*` | Fixed N-symbol contexts, variable-order supported suffixes, and backoff | Explicit training/compilation; fixed terminals stop symbol generation |
 | Independent-observation sample budgets | `blaze_probability_sample_count_estimate` | Fixed-sample Hoeffding bounds for one bounded mean/frequency | Independence required; does not establish a Markov mixing time |
 | Parameter updates from a gradient you already have | `blaze_optimization_gradient_step`, `blaze_optimization_adam_*` | Caller-driven training loops: plain/stochastic gradient descent and Adam | One step only; no convergence test, schedule or objective evaluation |
+| Local minimization and curve fitting | `blaze_optimization_minimize`, `blaze_optimization_least_squares_solve` | A function or residuals Blaze can call | Local minima only; explicit budgets |
+| Linear programs; heuristic search | `blaze_program_linear_solve`, `blaze_annealing_minimize` | Linear objective and constraints; any state with propose and apply callbacks | Dense simplex, no integer variables; annealing gives no optimality guarantee |
+| Fitted models | `blaze_regression_*`, `blaze_pca_*`, `blaze_cluster_*`, `blaze_mixture_*`, `blaze_neighbors_*`, `blaze_bayes_*`, `blaze_tree_*`, `blaze_svm_*` | Regression, dimension reduction, clustering and classification on arrays | Data preparation and model selection stay with the caller |
+| Tests, information, simulation, model quality | `blaze_inference_*`, `blaze_information_*`, `blaze_montecarlo_*`, `blaze_metrics_*` | Hypothesis tests, intervals, resampling, entropy, sampling, scores | Assumptions of each test are the caller's to check |
+| State estimation and time series | `blaze_hmm_*`, `blaze_kalman_*`, `blaze_series_*` | Hidden states, noisy linear systems, smoothing, autocorrelation | Models are given or fitted to local optima |
+| Chains and decision processes | `blaze_chain_*`, `blaze_mdp_*`, `blaze_semimarkov_*`, `blaze_ctmc_*` | Long-run behaviour, hitting times, optimal policies | Dense matrices for chain analysis |
+| Signals | `blaze_fourier_*`, `blaze_convolution_*`, `blaze_window_*`, `blaze_filter_*`, `blaze_spectrum_*` | Spectra, filtering, convolution | One dimension |
+| Tensors and differentiation | `blaze_tensor_*`, `blaze_network_*`, `blaze_tape_*` | Broadcasting operations, network kernels, gradients | `real64`, central processor only |
+| Exact integers and fractions | `blaze_integer_*`, `blaze_rational_*`, `blaze_fraction_*`, `blaze_number_*` | Results that must not round or overflow | Run time depends on the values, so unsuitable for secret data |
 
 ## Scalar and storage conventions
 
@@ -277,7 +289,8 @@ implemented by this operation.
 
 `blaze_matrixnd_svd*` returns thin U, descending nonnegative singular values, and
 V-transpose for any nonempty real rectangular matrix. It uses one-sided cyclic
-Jacobi rotations on a tall workspace copy, transposing wide inputs internally.
+Jacobi rotations on a tall workspace copy, transposing wide inputs internally,
+and each sweep takes the longest remaining column first.
 It does not form A-transpose*A. The stopping residual is maximum absolute
 normalized column correlation. Caller tolerance and maximum sweeps are explicit;
 zero/orthogonal inputs can succeed with zero sweeps. Exactly zero columns receive
@@ -1066,9 +1079,10 @@ Every operation has a `_gradient_compute` that adds into the caller's buffers.
 A pool never changes a result: work is split into parts that write to different
 memory, and each part adds in the same order as one core does.
 
-Known gaps against PyTorch on one core: matrix products and convolution take
-about twice as long (no packed micro-kernel for this shape yet), softmax about
-1.5 times (the exponential is scalar).
+Known gaps against PyTorch on one core, not re-measured since the extension
+landed: matrix products and convolution take about twice as long, softmax about
+1.5 times (the exponential is scalar). The tensor product uses the unfused
+kernel, which spends two instructions on each term.
 
 Validation: `tensor_reference.py`, which compares values and gradients with
 PyTorch.
@@ -1090,8 +1104,9 @@ In `Blaze::Signal`, on `real64` and `BComplexf64`.
 A plan is computed once per length in caller memory and may be shared between
 threads, each with its own scratch.
 
-Against SciPy 1.18 on one core, complex transforms take from 0.4 to 1.0 times as
-long, and large prime lengths 1.15 times.
+Against SciPy 1.18 on one core, complex transforms of power of two lengths from
+1024 to 1048576 take 0.44 to 0.61 times as long and real ones 0.37 to 0.88;
+length 10000 takes about 1.2 times and the prime 10007 about 1.1 times.
 
 Validation: `signal_reference.py`, which compares with NumPy and SciPy.
 
@@ -1170,7 +1185,10 @@ Validation: `exact_reference.py` against Python's integers and fractions.
 order in which each one adds, and the portable and AVX2 paths both follow it, so a
 result does not depend on the processor. The `_fused` variants use FMA where it
 exists and may differ in the last bits
-([ADR 0012](adr/0012-array-kernels-with-fixed-order-and-fused-mode.md)).
+([ADR 0012](adr/0012-array-kernels-with-fixed-order-and-fused-mode.md)). The
+factorizations, spectral routines and covariance run on fused code, so their last
+bits can differ between processors with and without FMA. The `matrixnd` and
+tensor products use the unfused kernel and do not.
 
 The matrix product copies the right-hand matrix four panels at a time, each two
 vectors wide, with 256 inner indices per pass, and computes tiles of six rows by
@@ -1200,26 +1218,35 @@ OpenBLAS on one thread:
 
 The table was measured before the product copied several panels at once, which
 made large products 8 to 17% faster.
-Single runs vary by up to 2x on this virtual machine. OpenBLAS stays 13 to 28%
-ahead of the fused kernel at 1024; it also blocks and copies the left-hand matrix.
-The unfused product is slower because each term costs two instructions.
+Single runs vary by up to 2x on this virtual machine. Against OpenBLAS through
+FlexiBLAS, interleaved in one process on one core (f64, 2026-12-13), the fused
+kernel takes 1.05 times as long at 1024 and 1.21 times at 2048, the unfused one
+1.9 and 2.0 times. OpenBLAS also blocks and copies the left-hand matrix, and the
+unfused product is slower because each term costs two instructions.
 
-## Further computational batches — not implemented yet
+## Not implemented yet
 
 Update this section as batches land; do not describe planned APIs as available.
-The dependency order is:
+In the suggested order:
 
-1. General numerical optimization and least-squares machinery; PCA and regression;
-   K-means/K-means++; Gaussian mixtures with regularized EM and explicit convergence.
-2. Inference and information measures: confidence intervals, tests, resampling,
-   KDE, Bayesian calculations, Monte Carlo/MCMC, HMMs, Kalman filtering, and
-   numerical time-series operations.
-3. Further independent computational estimators and optimization: density and
-   hierarchical clustering, nearest neighbours, Naive Bayes, trees/ensembles,
-   SVMs, constrained/global solvers, loss and evaluation functions.
-4. FFT/IFFT, convolution, and FIR/IIR signal filtering.
-5. Tensor operations and automatic differentiation; mathematical neural-network
-   and optimization kernels that do not manage datasets or deployment.
+1. Ordinary differential equations: explicit embedded Runge-Kutta pairs with
+   dense output and events, then stiff solvers.
+2. Splines and approximation: cubic, PCHIP and Akima, barycentric and Chebyshev.
+3. Elementary functions over arrays with a stated error bound.
+4. A tridiagonal symmetric eigensolver beside Jacobi (changes result bits and
+   workspace size).
+5. LDLT, tridiagonal and banded solvers, condition estimates.
+6. Nonsymmetric and complex eigenproblems, polynomial roots, matrix functions.
+7. Infinite and multidimensional quadrature, Gauss nodes, systems of nonlinear
+   equations.
+8. Further special functions: digamma, zeta, Bessel J, Y and K, Airy, elliptic,
+   Lambert W, orthogonal polynomials, inverse error function.
+9. Sparse preconditioners, GMRES, Lanczos and direct factorizations.
+10. Quadratic programming, constrained nonlinear and global optimization.
+11. Quasi-random sequences here; a counter-based generator in Nexus, which owns
+    random numbers.
+12. Cosine and sine transforms, multidimensional transforms, wavelets.
+13. Compensated and reproducible reductions.
 
 Every nontrivial addition needs a mathematical definition and authoritative
 references, assumptions, time/workspace complexity, numerical/convergence failure

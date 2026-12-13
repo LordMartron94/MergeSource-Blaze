@@ -1,6 +1,22 @@
+# The backend behind the matrix product, the factorisations and the fast spectral routines. The API is the
+# same in both; OpenBLAS builds are faster and give results that differ from native ones in their last bits.
+set(BLAZE_BACKEND "native" CACHE STRING "Blaze backend: native or openblas")
+set_property(CACHE BLAZE_BACKEND PROPERTY STRINGS native openblas)
+set(BLAZE_OPENBLAS_SOURCE_DIR "${PROJECT_SOURCE_DIR}/external/OpenBLAS" CACHE PATH "OpenBLAS source to build for the openblas backend")
+set(BLAZE_OPENBLAS_OPTIONS "" CACHE STRING "Extra CMake arguments for that OpenBLAS build, such as -DDYNAMIC_ARCH=1")
+set(BLAZE_OPENBLAS_LIBRARIES "" CACHE STRING "Installed CBLAS and LAPACKE libraries to link instead of building OpenBLAS")
+set(BLAZE_OPENBLAS_INCLUDE_DIRS "" CACHE STRING "Where their cblas.h and lapacke.h are")
+
 file(GLOB_RECURSE blaze_sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
 )
+
+if(NOT BLAZE_BACKEND STREQUAL "openblas")
+    if(NOT BLAZE_BACKEND STREQUAL "native")
+        message(FATAL_ERROR "BLAZE_BACKEND must be native or openblas, not ${BLAZE_BACKEND}")
+    endif()
+    list(FILTER blaze_sources EXCLUDE REGEX "/b_backend_openblas\\.c$")
+endif()
 
 if(blaze_sources)
     add_library(blaze SHARED ${blaze_sources})
@@ -12,6 +28,47 @@ if(blaze_sources)
 
     if(UNIX)
         target_link_libraries(blaze PUBLIC m)
+    endif()
+
+    if(BLAZE_BACKEND STREQUAL "openblas")
+        target_compile_definitions(blaze PRIVATE BLAZE_BACKEND_OPENBLAS=1)
+
+        if(BLAZE_OPENBLAS_LIBRARIES)
+            target_include_directories(blaze SYSTEM PRIVATE ${BLAZE_OPENBLAS_INCLUDE_DIRS})
+            target_link_libraries(blaze PRIVATE ${BLAZE_OPENBLAS_LIBRARIES})
+        else()
+            if(NOT EXISTS "${BLAZE_OPENBLAS_SOURCE_DIR}/CMakeLists.txt")
+                message(FATAL_ERROR "No OpenBLAS source at ${BLAZE_OPENBLAS_SOURCE_DIR}: initialise the submodule, or set BLAZE_OPENBLAS_SOURCE_DIR or BLAZE_OPENBLAS_LIBRARIES")
+            endif()
+
+            # Built apart, so its flags and Blaze's never mix. One thread, safe to call from several.
+            include(ExternalProject)
+            set(blaze_openblas_prefix "${CMAKE_CURRENT_BINARY_DIR}/openblas/install")
+            set(blaze_openblas_library "${blaze_openblas_prefix}/lib/libopenblas.a")
+            ExternalProject_Add(blaze_openblas
+                SOURCE_DIR "${BLAZE_OPENBLAS_SOURCE_DIR}"
+                BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/openblas/build"
+                CMAKE_ARGS
+                    -DCMAKE_BUILD_TYPE=Release
+                    -DCMAKE_C_COMPILER=${CMAKE_C_COMPILER}
+                    -DCMAKE_INSTALL_PREFIX=${blaze_openblas_prefix}
+                    -DCMAKE_INSTALL_LIBDIR=lib
+                    -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+                    -DBUILD_SHARED_LIBS=OFF
+                    -DBUILD_STATIC_LIBS=ON
+                    -DBUILD_TESTING=OFF
+                    -DNOFORTRAN=1
+                    -DUSE_THREAD=0
+                    -DUSE_LOCKING=1
+                    ${BLAZE_OPENBLAS_OPTIONS}
+                BUILD_BYPRODUCTS "${blaze_openblas_library}"
+            )
+            add_dependencies(blaze blaze_openblas)
+            target_include_directories(blaze SYSTEM PRIVATE "${blaze_openblas_prefix}/include/openblas")
+            target_link_libraries(blaze PRIVATE "${blaze_openblas_library}")
+            # Its symbols stay inside libblaze, so another BLAS in the same process is not disturbed.
+            target_link_options(blaze PRIVATE "LINKER:--exclude-libs,libopenblas.a")
+        endif()
     endif()
 else()
     add_library(blaze INTERFACE)
@@ -72,6 +129,18 @@ if(BUILD_TESTING)
             target_compile_definitions(${special_test_target} PRIVATE NEXUS_FLOAT_DOUBLE_PRECISION=0)
         endif()
         add_test(NAME ${special_test_target} COMMAND ${special_test_target})
+    endforeach()
+
+    foreach(dense_precision IN ITEMS 32 64)
+        set(dense_test_target "blaze_matrixnd_dense_f${dense_precision}_tests")
+        add_executable(${dense_test_target} tests/b_matrixnd_dense_tests.c)
+        target_link_libraries(${dense_test_target} PRIVATE MergeSource::Options Blaze::Blaze)
+        if(dense_precision EQUAL 64)
+            target_compile_definitions(${dense_test_target} PRIVATE NEXUS_FLOAT_DOUBLE_PRECISION=1)
+        else()
+            target_compile_definitions(${dense_test_target} PRIVATE NEXUS_FLOAT_DOUBLE_PRECISION=0)
+        endif()
+        add_test(NAME ${dense_test_target} COMMAND ${dense_test_target})
     endforeach()
 
     add_executable(blaze_kernel_tests tests/b_kernel_tests.c)

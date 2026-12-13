@@ -72,3 +72,47 @@ extern boolean b_kernel_platform_matrix_subtract_fusedf32(const real32 *left, si
                                                           real32 *out, size_t out_stride, size_t rows, size_t inner, size_t columns);
 extern boolean b_kernel_platform_matrix_subtract_fusedf64(const real64 *left, size_t left_stride, const real64 *right, size_t right_stride,
                                                           real64 *out, size_t out_stride, size_t rows, size_t inner, size_t columns);
+
+/* The backend that BLAZE_BACKEND selects; native unless the build says otherwise. */
+#ifndef BLAZE_BACKEND_OPENBLAS
+#  define BLAZE_BACKEND_OPENBLAS 0
+#endif
+
+#if BLAZE_BACKEND_OPENBLAS
+#  include "../blaze.h"
+
+/*
+Each does one operation through OpenBLAS and returns FALSE, having done nothing, when it cannot; the caller
+then runs Blaze's own code. The callers have validated every argument, and none of these allocates.
+*/
+extern boolean b_backend_openblas_multiplyf32(const real32 *left, size_t left_stride, const real32 *right, size_t right_stride, real32 *out,
+                                              size_t out_stride, uint32 rows, uint32 inner, uint32 columns);
+extern boolean b_backend_openblas_multiplyf64(const real64 *left, size_t left_stride, const real64 *right, size_t right_stride, real64 *out,
+                                              size_t out_stride, uint32 rows, uint32 inner, uint32 columns);
+extern boolean b_backend_openblas_triangular_solvef32(const real32 *factor, size_t factor_stride, uint32 dimension, boolean lower, boolean transpose,
+                                                      boolean unit_diagonal, real32 *right, size_t right_stride, uint32 columns);
+extern boolean b_backend_openblas_triangular_solvef64(const real64 *factor, size_t factor_stride, uint32 dimension, boolean lower, boolean transpose,
+                                                      boolean unit_diagonal, real64 *right, size_t right_stride, uint32 columns);
+/* The lower triangle becomes the factor; the strict upper one is left as it was. */
+extern boolean b_backend_openblas_cholesky_factorf32(real32 *matrix, size_t stride, uint32 dimension, BMathStatus *out_status);
+extern boolean b_backend_openblas_cholesky_factorf64(real64 *matrix, size_t stride, uint32 dimension, BMathStatus *out_status);
+/* Square matrices; factors and pivots as blaze_matrixnd_lu_factor leaves them. */
+extern boolean b_backend_openblas_lu_factorf32(real32 *matrix, size_t stride, uint32 dimension, uint32 *pivots, BMathStatus *out_status);
+extern boolean b_backend_openblas_lu_factorf64(real64 *matrix, size_t stride, uint32 dimension, uint32 *pivots, BMathStatus *out_status);
+/*
+matrix is symmetric, packed and N by N; it comes back holding the eigenvectors as its rows, values ascending.
+workspace holds what the count query gave.
+*/
+extern boolean b_backend_openblas_eigen_workspace_count_get(uint32 dimension, size_t *out_count);
+extern boolean b_backend_openblas_eigen_symmetricf32(real32 *matrix, uint32 dimension, real32 *values, real32 *workspace, BMathStatus *out_status);
+extern boolean b_backend_openblas_eigen_symmetricf64(real64 *matrix, uint32 dimension, real64 *values, real64 *workspace, BMathStatus *out_status);
+/*
+matrix is packed, rows by columns, and is destroyed. left is rows by K and right K by columns, packed, K the
+smaller dimension; values descend. workspace holds workspace_count elements, the count query's or more.
+*/
+extern boolean b_backend_openblas_svd_workspace_count_get(uint32 rows, uint32 columns, size_t *out_count);
+extern boolean b_backend_openblas_svdf32(real32 *matrix, uint32 rows, uint32 columns, real32 *values, real32 *left, real32 *right, real32 *workspace,
+                                         size_t workspace_count, BMathStatus *out_status);
+extern boolean b_backend_openblas_svdf64(real64 *matrix, uint32 rows, uint32 columns, real64 *values, real64 *left, real64 *right, real64 *workspace,
+                                         size_t workspace_count, BMathStatus *out_status);
+#endif

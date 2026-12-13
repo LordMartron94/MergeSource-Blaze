@@ -1,6 +1,7 @@
 #include <nexus.h>
 
 #include "../blaze.h"
+#include "./b_internal.h" /* IWYU pragma: keep */
 
 /*
 Summary: eliminate one matrix and up to 2 right-hand sides in bounded storage.
@@ -1128,12 +1129,11 @@ BMathStatus blaze_matrixndf32_multiply_scalar(const BMatrixNdConstf32 *a, real32
   return BMS_SUCCESS;
 }
 
-BMathStatus blaze_matrixndf32_multiply(const BMatrixNdConstf32 *a, const BMatrixNdConstf32 *b, BMatrixNdf32 *out) {
+/* The shape, layout and overlap rules both products share. */
+static BMathStatus b_matrices_product_validatef32(const BMatrixNdConstf32 *a, const BMatrixNdConstf32 *b, const BMatrixNdf32 *out) {
   size_t a_span;
   size_t b_span;
   size_t out_span;
-
-  NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
   if (!blaze_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real32), &a_span) ||
       !blaze_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real32), &b_span) ||
@@ -1150,9 +1150,55 @@ BMathStatus blaze_matrixndf32_multiply(const BMatrixNdConstf32 *a, const BMatrix
     return BMS_OVERLAP;
   }
 
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_matrixndf32_multiply(const BMatrixNdConstf32 *a, const BMatrixNdConstf32 *b, BMatrixNdf32 *out) {
+  BMathStatus status;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
+
+  status = b_matrices_product_validatef32(a, b, out);
+
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+
+#if BLAZE_BACKEND_OPENBLAS
+  if (b_backend_openblas_multiplyf32(a->elements, a->row_stride, b->elements, b->row_stride, out->elements, out->row_stride, out->rows, a->columns,
+                                     out->columns)) {
+    return BMS_SUCCESS;
+  }
+#endif
+
   /* The kernel adds each element's products in the order of the inner index, on one thread. */
   blaze_kernel_matrix_multiplyf32(a->elements, a->row_stride, b->elements, b->row_stride, out->elements, out->row_stride, out->rows, a->columns,
                                   out->columns, NULL);
+
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_matrixndf32_multiply_fused(const BMatrixNdConstf32 *a, const BMatrixNdConstf32 *b, BMatrixNdf32 *out) {
+  BMathStatus status;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
+
+  status = b_matrices_product_validatef32(a, b, out);
+
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+
+#if BLAZE_BACKEND_OPENBLAS
+  if (b_backend_openblas_multiplyf32(a->elements, a->row_stride, b->elements, b->row_stride, out->elements, out->row_stride, out->rows, a->columns,
+                                     out->columns)) {
+    return BMS_SUCCESS;
+  }
+#endif
+
+  /* The same order of the inner index as the unfused product, one rounding per term instead of two. */
+  blaze_kernel_matrix_multiply_fusedf32(a->elements, a->row_stride, b->elements, b->row_stride, out->elements, out->row_stride, out->rows, a->columns,
+                                        out->columns, NULL);
 
   return BMS_SUCCESS;
 }
@@ -1487,12 +1533,11 @@ BMathStatus blaze_matrixndf64_multiply_scalar(const BMatrixNdConstf64 *a, real64
   return BMS_SUCCESS;
 }
 
-BMathStatus blaze_matrixndf64_multiply(const BMatrixNdConstf64 *a, const BMatrixNdConstf64 *b, BMatrixNdf64 *out) {
+/* The shape, layout and overlap rules both products share. */
+static BMathStatus b_matrices_product_validatef64(const BMatrixNdConstf64 *a, const BMatrixNdConstf64 *b, const BMatrixNdf64 *out) {
   size_t a_span;
   size_t b_span;
   size_t out_span;
-
-  NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
 
   if (!blaze_matrixnd_layout_validate(a->elements, a->rows, a->columns, a->row_stride, a->capacity, sizeof(real64), &a_span) ||
       !blaze_matrixnd_layout_validate(b->elements, b->rows, b->columns, b->row_stride, b->capacity, sizeof(real64), &b_span) ||
@@ -1509,9 +1554,55 @@ BMathStatus blaze_matrixndf64_multiply(const BMatrixNdConstf64 *a, const BMatrix
     return BMS_OVERLAP;
   }
 
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_matrixndf64_multiply(const BMatrixNdConstf64 *a, const BMatrixNdConstf64 *b, BMatrixNdf64 *out) {
+  BMathStatus status;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
+
+  status = b_matrices_product_validatef64(a, b, out);
+
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+
+#if BLAZE_BACKEND_OPENBLAS
+  if (b_backend_openblas_multiplyf64(a->elements, a->row_stride, b->elements, b->row_stride, out->elements, out->row_stride, out->rows, a->columns,
+                                     out->columns)) {
+    return BMS_SUCCESS;
+  }
+#endif
+
   /* The kernel adds each element's products in the order of the inner index, on one thread. */
   blaze_kernel_matrix_multiplyf64(a->elements, a->row_stride, b->elements, b->row_stride, out->elements, out->row_stride, out->rows, a->columns,
                                   out->columns, NULL);
+
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_matrixndf64_multiply_fused(const BMatrixNdConstf64 *a, const BMatrixNdConstf64 *b, BMatrixNdf64 *out) {
+  BMathStatus status;
+
+  NEXUS_PROGRAM_PRECONDITION(a != NULL && b != NULL && out != NULL, "Matrix descriptors/output must not be NULL");
+
+  status = b_matrices_product_validatef64(a, b, out);
+
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+
+#if BLAZE_BACKEND_OPENBLAS
+  if (b_backend_openblas_multiplyf64(a->elements, a->row_stride, b->elements, b->row_stride, out->elements, out->row_stride, out->rows, a->columns,
+                                     out->columns)) {
+    return BMS_SUCCESS;
+  }
+#endif
+
+  /* The same order of the inner index as the unfused product, one rounding per term instead of two. */
+  blaze_kernel_matrix_multiply_fusedf64(a->elements, a->row_stride, b->elements, b->row_stride, out->elements, out->row_stride, out->rows, a->columns,
+                                        out->columns, NULL);
 
   return BMS_SUCCESS;
 }

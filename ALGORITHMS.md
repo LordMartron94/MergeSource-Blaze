@@ -98,6 +98,39 @@ row strides, and accessible capacity. Mathematical algorithms take caller-owned
 workspace where a bounded scratch size is practical. Repeated evaluation and
 sampling avoid allocations inside their numerical loops.
 
+## Floating-point environment
+
+Blaze never changes the calling thread's floating-point environment. Its error
+bounds and failure statuses assume IEEE 754 round-to-nearest with gradual
+underflow, and it is not built with `-ffast-math`.
+
+Flushing subnormals to zero is the caller's choice, made per thread through Nexus:
+
+```c
+uint32 previous = nexus_platform_denormal_policy_push(NDP_FLUSH);
+/* the loop whose values decay */
+nexus_platform_denormal_policy_pop(previous);
+```
+
+`NDP_GRADUAL` turns gradual underflow back on inside such a region and
+`NDP_PRESERVE` changes nothing. Work that Blaze hands to a Nexus thread pool
+runs under the submitter's setting. Flushing changes results: two different
+normal numbers can subtract to zero, and a subnormal intermediate is lost even
+when the final result would be normal.
+
+It matters for speed only where values decay into the subnormal range. Measured
+on an i7-12650H (Xen), one core, 2026-12-13:
+
+| Work | Gradual underflow | Flush to zero |
+|---|---|---|
+| Fourth order Butterworth over 10^6 samples that fall silent | 1.8 s | 10 ms |
+| f32 Jacobi eigensystem, 100 by 100, full rank | 90 ms | 9.7 ms |
+| f64 Jacobi eigensystem; the Householder routines | no difference | no difference |
+
+For a filter, set the policy around the loop over blocks rather than around each
+sample: setting and restoring it costs about 16 ns. See
+[ADR 0017](adr/0017-callers-own-the-floating-point-environment.md).
+
 ## Linear algebra, polynomials, and calculus
 
 For a square system A*x=b, choose `_solve`; explicitly forming an inverse adds
@@ -327,6 +360,31 @@ Moore–Penrose identities, repeated/rank-deficient/zero matrices, padded views,
 wide exponent ranges, aliasing, and failure-output invariants. Python libraries
 remain test dependencies only.
 
+### Householder routines
+
+`blaze_matrixnd_eigen_symmetric_tridiagonal*` (tridiagonal reduction and
+implicit QL), `blaze_matrixnd_svd_bidiagonal*` (bidiagonal reduction and
+implicit QR, after a QR factorization when one side is at least twice the other)
+and `blaze_matrixnd_pseudoinverse_bidiagonal*` are several times faster than the
+Jacobi routines and take no tolerance or sweep count.
+
+The trade-off is accuracy. Their errors are small relative to the largest
+eigenvalue or singular value, about the precision's epsilon times it, so values
+far below it keep few digits. Jacobi usually keeps more on graded matrices.
+Choose Jacobi when small values matter, these when speed does. Both have their
+own workspace count queries.
+
+Milliseconds, f64, i7-12650H (Xen), one core, clang `-O3`, 2026-12-13:
+
+| Problem | Jacobi | Householder, native | Householder, OpenBLAS build |
+|---|---|---|---|
+| Eigensystem, 100 | 12 | 2.0 | 1.7 |
+| Eigensystem, 300 | 337 | 37 | 17 |
+| SVD, 200 by 200 | 58 | 18 | 12 |
+| SVD, 1000 by 100 | 40 | 14 | 11 |
+
+Validation: `b_matrixnd_dense_tests.c` in both precisions.
+
 ## Sparse linear algebra
 
 `BSparseCsrConstf32/f64` and writable `BSparseCsrf32/f64` borrow compressed
@@ -384,6 +442,11 @@ all requested moments are finite and even central sums remain nonnegative.
 Order selection matters: a fourth central sum can overflow while variance is
 still representable. Count overflow returns a limit without changing state;
 integer counts remain exact, while real64 denominators round above 2^53.
+
+`blaze_statistics_moments_add_many` appends an array at once, about six times
+faster than adding one value at a time (10^7 values to order 4: 34 ms against
+200 ms). It takes the array's own central sums by a corrected two-pass method
+and merges them, so the last bits differ from one-by-one addition.
 
 The snapshot contains count, extrema, mean, and unnormalized central sums.
 It is detached and cannot mutate the accumulator. Mean-only updates/merges can
@@ -1169,6 +1232,7 @@ Validation: `continuous_reference.py`.
 | `blaze_integer_quotient_compute` | Knuth's algorithm D; by halves (Burnikel and Ziegler) when divisor and quotient have 64 limbs | O(n^2), then O(M(n) log n) |
 | `blaze_integer_text_format` | Split by powers of 10^19 from 24 limbs, chunks below | O(M(n) log n) |
 | `blaze_integer_text_parse` | Base 10^19 chunks | O(n^2) |
+| `blaze_integer_text_parse_large` | Blocks of chunks joined by squared powers, in caller scratch; from 609 decimal digits | O(M(n) log n) |
 | `blaze_number_divisor_compute` / `_bezout_compute` / `_modular_inverse_compute` | Lehmer | O(n^2) |
 | `blaze_number_modular_power_compute` | Montgomery with sliding windows (odd moduli) | O(bits n^1.58) |
 | `blaze_number_power_compute` / `_root_compute` | Binary powering; Newton | |
@@ -1185,10 +1249,12 @@ Validation: `exact_reference.py` against Python's integers and fractions.
 order in which each one adds, and the portable and AVX2 paths both follow it, so a
 result does not depend on the processor. The `_fused` variants use FMA where it
 exists and may differ in the last bits
-([ADR 0012](adr/0012-array-kernels-with-fixed-order-and-fused-mode.md)). The
+([ADR 0012](adr/0012-array-kernels-with-fixed-order-and-fused-mode.md)).
+`blaze_matrixnd*_multiply_fused` is the matrix product in that mode, about 1.7
+times as fast as `_multiply` at 500 to 1000. The
 factorizations, spectral routines and covariance run on fused code, so their last
 bits can differ between processors with and without FMA. The `matrixnd` and
-tensor products use the unfused kernel and do not.
+tensor products use the unfused kernel and do not (in a native build).
 
 The matrix product copies the right-hand matrix four panels at a time, each two
 vectors wide, with 256 inner indices per pass, and computes tiles of six rows by
@@ -1224,6 +1290,34 @@ kernel takes 1.05 times as long at 1024 and 1.21 times at 2048, the unfused one
 1.9 and 2.0 times. OpenBLAS also blocks and copies the left-hand matrix, and the
 unfused product is slower because each term costs two instructions.
 
+## Backends
+
+`BLAZE_BACKEND` is chosen when Blaze is built. `native`, the default, needs
+nothing else. `openblas` keeps the same API and hands these to OpenBLAS and
+LAPACK:
+
+- matrix products, `_multiply` and `_multiply_fused`, above 5 in some dimension;
+- LU of square matrices and Cholesky factorization from 32, and triangular
+  solves with several right-hand sides;
+- the Householder eigen, SVD and pseudoinverse routines.
+
+Everything else is native in both: QR, the Jacobi routines, the array kernels and
+the tensor operations. A matrix the backend cannot take falls back to Blaze's
+own code. Results differ from a native build in their last bits, and `_multiply`
+no longer promises the kernel's order of addition.
+
+| f64, one core | Native | OpenBLAS build |
+|---|---|---|
+| Product, 500 | 28 ms (fused 16) | 15 ms |
+| Product, 1000 | 235 ms (fused 141) | 129 ms |
+| LU, 500 | 11.7 ms | 7.3 ms |
+| Cholesky, 500 | 5.8 ms | 3.5 ms |
+
+OpenBLAS is built with one thread. Threading it is open work: either bridge it
+to the Nexus thread pool or expose its thread count through Blaze. Licences are
+in `THIRD_PARTY_NOTICES.md`; the decision is
+[ADR 0016](adr/0016-optional-openblas-backend.md).
+
 ## Not implemented yet
 
 Update this section as batches land; do not describe planned APIs as available.
@@ -1233,11 +1327,9 @@ In the suggested order:
    dense output and events, then stiff solvers.
 2. Splines and approximation: cubic, PCHIP and Akima, barycentric and Chebyshev.
 3. Elementary functions over arrays with a stated error bound.
-4. A tridiagonal symmetric eigensolver beside Jacobi (changes result bits and
-   workspace size).
-5. LDLT, tridiagonal and banded solvers, condition estimates.
-6. Nonsymmetric and complex eigenproblems, polynomial roots, matrix functions.
-7. Infinite and multidimensional quadrature, Gauss nodes, systems of nonlinear
+4. LDLT, tridiagonal and banded solvers, condition estimates.
+5. Nonsymmetric and complex eigenproblems, polynomial roots, matrix functions.
+6. Infinite and multidimensional quadrature, Gauss nodes, systems of nonlinear
    equations.
 8. Further special functions: digamma, zeta, Bessel J, Y and K, Airy, elliptic,
    Lambert W, orthogonal polynomials, inverse error function.

@@ -4,6 +4,8 @@
 
 #include "../blaze_statistics.h"
 
+#define CHECK_STATUS(call, expected) NEXUS_PROGRAM_ASSERT_ALWAYS((call) == (expected), "%s", #call)
+
 int main(void) {
   BStatisticsMoments          *moments;
   BStatisticsMoments          *other;
@@ -68,6 +70,48 @@ int main(void) {
   value  = -77;
   status = blaze_statistics_moments_kurtosis_get(moments, FALSE, TRUE, &value);
   NEXUS_PROGRAM_ASSERT_ALWAYS(status == BMS_ROUNDOFF && value == -77, "%s", "underflowed fourth moment reported invalid kurtosis");
+  /* A whole array gives what adding one by one does, in every order and across block boundaries. */
+  {
+    static real64                many[1000];
+    BStatisticsMomentsDescriptor one_by_one;
+    BStatisticsMomentsDescriptor at_once;
+    BStatisticsMoments          *whole;
+    uint32                       order;
+    uint32                       index_many;
+
+    for (index_many = 0; index_many < 1000U; index_many++) {
+      many[index_many] = 1.0e6 + (real64)((index_many * 7919U) % 997U) - 498.0;
+    }
+
+    for (order = 1U; order <= 4U; order++) {
+      blaze_statistics_moments_destroy(other);
+      other = blaze_statistics_moments_create(order);
+      whole = blaze_statistics_moments_create(order);
+
+      for (index_many = 0; index_many < 1000U; index_many++) {
+        CHECK_STATUS(blaze_statistics_moments_add(other, many[index_many]), BMS_SUCCESS);
+      }
+
+      CHECK_STATUS(blaze_statistics_moments_add_many(whole, many, 3U), BMS_SUCCESS);
+      CHECK_STATUS(blaze_statistics_moments_add_many(whole, many + 3, 997U), BMS_SUCCESS);
+      CHECK_STATUS(blaze_statistics_moments_add_many(whole, NULL, 0), BMS_SUCCESS);
+      blaze_statistics_moments_state_get(other, &one_by_one);
+      blaze_statistics_moments_state_get(whole, &at_once);
+      NEXUS_PROGRAM_ASSERT_ALWAYS(at_once.count == 1000U && at_once.minimum == one_by_one.minimum && at_once.maximum == one_by_one.maximum &&
+                                      blaze_numerics_fabsf64(at_once.mean - one_by_one.mean) < 1.0e-6 &&
+                                      blaze_numerics_fabsf64(at_once.second - one_by_one.second) <= 1.0e-9 * one_by_one.second &&
+                                      blaze_numerics_fabsf64(at_once.third - one_by_one.third) <= 1.0e-6 * one_by_one.second * 500 &&
+                                      blaze_numerics_fabsf64(at_once.fourth - one_by_one.fourth) <= 1.0e-9 * one_by_one.fourth,
+                                  "%s", "bulk moments differ from one by one");
+      many[500] = blaze_numerics_ldexpf64(1.0, 1023) * 4.0;
+      CHECK_STATUS(blaze_statistics_moments_add_many(whole, many, 1000U), BMS_NONFINITE);
+      blaze_statistics_moments_state_get(whole, &at_once);
+      NEXUS_PROGRAM_ASSERT_ALWAYS(at_once.count == 1000U, "%s", "a rejected array changed the moments");
+      many[500] = 1.0e6;
+      blaze_statistics_moments_destroy(whole);
+    }
+  }
+
   blaze_statistics_moments_destroy(other);
   blaze_statistics_moments_destroy(moments);
   return 0;

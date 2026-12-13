@@ -62,6 +62,20 @@ Ownership: owned internals; no allocation. Thread-safety: synchronize mutations.
 Complexity: O(1) time/scratch.
 */
 extern NEXUS_NODISCARD BMathStatus blaze_statistics_moments_add(BStatisticsMoments *moments, real64 value);
+
+/*
+Summary: append a whole array of observations at once.
+Description: all of them or none. Several times faster than one
+  blaze_statistics_moments_add per value; it computes the array's own central
+  sums with a corrected two-pass method and merges them, so its last bits
+  differ from adding one by one.
+Params:  values  count finite observations; may be NULL when count is 0
+Returns: BMS_SUCCESS; NONFINITE for a non-finite value or an overflowing sum;
+  LIMIT for uint64 count overflow. NULL pointers assert.
+Ownership: nothing is allocated or kept. Thread-safety: synchronize mutations.
+Complexity: O(count) time, a fixed 4 KiB of stack.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_statistics_moments_add_many(BStatisticsMoments *moments, const real64 *values, size_t count);
 extern NEXUS_NODISCARD BMathStatus blaze_statistics_moments_merge(BStatisticsMoments *moments, const BStatisticsMoments *other);
 
 /*

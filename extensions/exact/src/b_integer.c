@@ -14,6 +14,9 @@
 /* Limbs below which a number is turned into decimal by repeated division by 10^19 (measured). */
 #define B_INTEGER_SPLIT_THRESHOLD 24U
 
+/* Chunks of 19 digits read by Horner's rule before the halves are joined by products; a power of two. */
+#define B_INTEGER_PARSE_BLOCK 32U
+
 /* The powers 10^(19 * 2^level) a number is split by. */
 typedef struct BIntegerPowers {
   const uint64 *limbs[58];
@@ -513,13 +516,11 @@ static uint32 b_integer_digit_get(char letter) {
   return 16U;
 }
 
-BMathStatus blaze_integer_text_parse(const char *text, size_t length, uint32 base, BInteger *out) {
+/* Checks a signed number in base 10 or 16 and finds where its significant digits start. */
+static BMathStatus b_integer_text_scan(const char *text, size_t length, uint32 base, size_t *out_first, boolean *out_negative) {
   boolean negative = FALSE;
   size_t  first    = 0;
-  size_t  count    = 0;
   size_t  index;
-
-  NEXUS_PROGRAM_PRECONDITION(text != NULL && out != NULL, "%s", "integer arguments must not be NULL");
 
   if (base != 10U && base != 16U) {
     return BMS_INVALID_ARGUMENT;
@@ -542,6 +543,26 @@ BMathStatus blaze_integer_text_parse(const char *text, size_t length, uint32 bas
 
   while (first < length && text[first] == '0') {
     first++;
+  }
+
+  *out_first    = first;
+  *out_negative = negative;
+  return BMS_SUCCESS;
+}
+
+BMathStatus blaze_integer_text_parse(const char *text, size_t length, uint32 base, BInteger *out) {
+  boolean     negative;
+  BMathStatus status;
+  size_t      first;
+  size_t      count = 0;
+  size_t      index;
+
+  NEXUS_PROGRAM_PRECONDITION(text != NULL && out != NULL, "%s", "integer arguments must not be NULL");
+
+  status = b_integer_text_scan(text, length, base, &first, &negative);
+
+  if (status != BMS_SUCCESS) {
+    return status;
   }
 
   out->count    = 0;
@@ -600,6 +621,159 @@ BMathStatus blaze_integer_text_parse(const char *text, size_t length, uint32 bas
     }
   }
 
+  out->count    = count;
+  out->negative = (boolean)(count > 0 && negative);
+
+  return BMS_SUCCESS;
+}
+
+/*
+The number as chunks of 19 digits: short blocks by Horner's rule, then pairs of neighbours joined as
+high * 10^(19 * width) + low, the width doubling, so the long products do most of the work. A number of n
+chunks fits n limbs, so each slot keeps its place while it grows.
+*/
+BMathStatus blaze_integer_text_parse_large(const char *text, size_t length, uint32 base, BInteger *out, uint64 *workspace, size_t workspace_count) {
+  boolean     negative;
+  BMathStatus status;
+  size_t      first;
+  size_t      chunks;
+  size_t      width;
+  size_t      start;
+  size_t      power_count;
+  size_t      count;
+  uint64     *joined;
+  uint64     *next;
+  uint64     *power;
+  uint64     *squared;
+  uint64     *scratch;
+
+  NEXUS_PROGRAM_PRECONDITION(text != NULL && out != NULL && workspace != NULL, "%s", "integer arguments must not be NULL");
+
+  status = b_integer_text_scan(text, length, base, &first, &negative);
+
+  if (status != BMS_SUCCESS) {
+    return status;
+  }
+
+  /* Base 16 is read in one pass, and a short number is quickest the plain way. */
+  if (base == 16U || length - first <= (size_t)B_INTEGER_PARSE_BLOCK * B_INTEGER_DECIMAL_DIGITS) {
+    return blaze_integer_text_parse(text, length, base, out);
+  }
+
+  if (!blaze_exact_workspace_validate(out->capacity, workspace_count)) {
+    return BMS_WORKSPACE_TOO_SMALL;
+  }
+
+  out->count    = 0;
+  out->negative = FALSE;
+  chunks        = (length - first + B_INTEGER_DECIMAL_DIGITS - 1U) / B_INTEGER_DECIMAL_DIGITS;
+
+  /* 10^19 exceeds 2^63: more chunks than this cannot fit. */
+  if (chunks - 1U > out->capacity + (out->capacity / 63U)) {
+    return BMS_LIMIT;
+  }
+
+  joined  = workspace;
+  next    = joined + chunks;
+  power   = next + chunks;
+  squared = power + chunks;
+  scratch = squared + chunks;
+
+  for (start = 0; start < chunks; start += B_INTEGER_PARSE_BLOCK) {
+    size_t  size  = chunks - start < B_INTEGER_PARSE_BLOCK ? chunks - start : B_INTEGER_PARSE_BLOCK;
+    uint64 *value = joined + start;
+    size_t  chunk = start + size;
+
+    count = 0;
+
+    /* The most significant chunk of the block first. */
+    while (chunk-- > start) {
+      size_t end    = length - (chunk * B_INTEGER_DECIMAL_DIGITS);
+      size_t begin  = end - first > B_INTEGER_DECIMAL_DIGITS ? end - B_INTEGER_DECIMAL_DIGITS : first;
+      uint64 digits = 0;
+      uint64 carry;
+      size_t at;
+
+      for (at = begin; at < end; at++) {
+        digits = (digits * 10U) + b_integer_digit_get(text[at]);
+      }
+
+      if (count == 0) {
+        carry = digits;
+      } else {
+        carry = blaze_limbs_word_multiply(value, count, B_INTEGER_DECIMAL_CHUNK, value);
+        carry += blaze_limbs_sum_compute(value, count, &digits, 1U, value);
+      }
+
+      if (carry != 0) {
+        value[count] = carry;
+        count++;
+      }
+    }
+
+    if (count < size) {
+      nexus_memory_bytes_clear(value + count, (size - count) * NEXUS_SIZEOF(uint64));
+    }
+  }
+
+  /* 10^(19 * block), by squaring. */
+  power[0]    = B_INTEGER_DECIMAL_CHUNK;
+  power_count = 1U;
+
+  for (width = 1U; width < B_INTEGER_PARSE_BLOCK; width *= 2U) {
+    uint64 *swap = power;
+
+    blaze_limbs_product_compute(power, power_count, power, power_count, squared, scratch);
+    power_count = blaze_limbs_count_normalize(squared, 2U * power_count);
+    power       = squared;
+    squared     = swap;
+  }
+
+  for (width = B_INTEGER_PARSE_BLOCK; width < chunks; width *= 2U) {
+    uint64 *swap;
+
+    for (start = 0; start < chunks; start += 2U * width) {
+      size_t size = chunks - start < 2U * width ? chunks - start : 2U * width;
+      size_t high = 0;
+
+      if (size > width) {
+        high = blaze_limbs_count_normalize(joined + start + width, size - width);
+      }
+
+      if (high == 0) {
+        nexus_memory_bytes_copy(joined + start, next + start, size * NEXUS_SIZEOF(uint64));
+        continue;
+      }
+
+      blaze_limbs_product_compute(joined + start + width, high, power, power_count, next + start, scratch);
+
+      if (high + power_count < size) {
+        nexus_memory_bytes_clear(next + start + high + power_count, (size - high - power_count) * NEXUS_SIZEOF(uint64));
+      }
+
+      (void)blaze_limbs_sum_compute(next + start, size, joined + start, width, next + start);
+    }
+
+    swap   = joined;
+    joined = next;
+    next   = swap;
+
+    if (2U * width < chunks) {
+      swap = power;
+      blaze_limbs_product_compute(power, power_count, power, power_count, squared, scratch);
+      power_count = blaze_limbs_count_normalize(squared, 2U * power_count);
+      power       = squared;
+      squared     = swap;
+    }
+  }
+
+  count = blaze_limbs_count_normalize(joined, chunks);
+
+  if (count > out->capacity) {
+    return BMS_LIMIT;
+  }
+
+  nexus_memory_bytes_copy(joined, out->limbs, count * NEXUS_SIZEOF(uint64));
   out->count    = count;
   out->negative = (boolean)(count > 0 && negative);
 

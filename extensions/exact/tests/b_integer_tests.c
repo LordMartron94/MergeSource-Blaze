@@ -33,6 +33,56 @@ static boolean b_test_reads(const BInteger *value, const char *expected) {
   return TRUE;
 }
 
+#define B_TEST_LONG_DIGITS 40000U
+#define B_TEST_LONG_LIMBS  2200U
+
+/* The long parser against the plain one, over lengths either side of where it starts splitting. */
+static void b_test_long_parse(void) {
+  static const size_t lengths[] = {1U, 19U, 607U, 608U, 609U, 610U, 1216U, 1217U, 2000U, 4864U, 4865U, 10000U, 39999U};
+  static char         digits[B_TEST_LONG_DIGITS + 2U];
+  static uint64       plain_limbs[B_TEST_LONG_LIMBS];
+  static uint64       long_limbs[B_TEST_LONG_LIMBS];
+  static uint64       workspace[(48U * B_TEST_LONG_LIMBS) + 512U];
+  uint64              state = 12345U;
+  BInteger            plain;
+  BInteger            quick;
+  size_t              needed;
+  size_t              round;
+  size_t              index;
+
+  blaze_integer_view_make(plain_limbs, B_TEST_LONG_LIMBS, &plain);
+  blaze_integer_view_make(long_limbs, B_TEST_LONG_LIMBS, &quick);
+  CHECK(blaze_exact_workspace_count_get(B_TEST_LONG_LIMBS, &needed) == BMS_SUCCESS && needed <= (48U * B_TEST_LONG_LIMBS) + 512U);
+
+  for (round = 0; round < NEXUS_ARRAY_SIZE_ELEMENTS(lengths) * 3U; round++) {
+    size_t length = lengths[round % NEXUS_ARRAY_SIZE_ELEMENTS(lengths)];
+    size_t shape  = round / NEXUS_ARRAY_SIZE_ELEMENTS(lengths);
+
+    digits[0] = '-';
+    for (index = 0; index < length; index++) {
+      state              = (state * 6364136223846793005ULL) + 1442695040888963407ULL;
+      digits[index + 1U] = (char)('0' + (char)((state >> 33) % 10U));
+      /* All nines, then long runs of zeros, which leave whole halves empty. */
+      if (shape == 1U) {
+        digits[index + 1U] = '9';
+      } else if (shape == 2U && index % 1500U > 2U) {
+        digits[index + 1U] = '0';
+      }
+    }
+
+    CHECK(blaze_integer_text_parse(digits, length + 1U, 10U, &plain) == BMS_SUCCESS);
+    CHECK(blaze_integer_text_parse_large(digits, length + 1U, 10U, &quick, workspace, needed) == BMS_SUCCESS);
+    CHECK(quick.count == plain.count && quick.negative == plain.negative && blaze_integer_value_compare(&quick, &plain) == 0);
+  }
+
+  blaze_integer_view_make(long_limbs, 40U, &quick);
+  CHECK(blaze_integer_text_parse_large(digits, 5000U, 10U, &quick, workspace, needed) == BMS_LIMIT && quick.count == 0);
+  blaze_integer_view_make(long_limbs, B_TEST_LONG_LIMBS, &quick);
+  CHECK(blaze_integer_text_parse_large(digits, 5000U, 10U, &quick, workspace, 4U) == BMS_WORKSPACE_TOO_SMALL);
+  CHECK(blaze_integer_text_parse_large("ff", 2U, 16U, &quick, workspace, needed) == BMS_SUCCESS && quick.count == 1U && long_limbs[0] == 255U);
+  CHECK(blaze_integer_text_parse_large("1x", 2U, 10U, &quick, workspace, needed) == BMS_INVALID_ARGUMENT);
+}
+
 int main(void) {
   uint64   first_limbs[B_TEST_LIMBS];
   uint64   second_limbs[B_TEST_LIMBS];
@@ -83,6 +133,8 @@ int main(void) {
   CHECK(blaze_integer_real64_set(0.5, &first) == BMS_INVALID_ARGUMENT);
   CHECK(blaze_integer_text_parse("12x", 3U, 10U, &first) == BMS_INVALID_ARGUMENT);
   CHECK(blaze_integer_product_compute(&third, &third, &first, b_test_workspace, 4U) == BMS_WORKSPACE_TOO_SMALL);
+
+  b_test_long_parse();
 
   return 0;
 }

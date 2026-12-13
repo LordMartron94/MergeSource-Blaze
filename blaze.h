@@ -22145,6 +22145,19 @@ Complexity: multiplication O(rows * inner * columns); other operations
 extern BMathStatus blaze_matrixndf32_multiply(const BMatrixNdConstf32 *a, const BMatrixNdConstf32 *b, BMatrixNdf32 *out);
 
 /*
+Summary: multiply runtime-sized real32 matrices with fused multiply-add.
+Description: as blaze_matrixndf32_multiply, rounding once per term instead of
+  twice. It is close to twice as fast on processors with FMA; its last bits can
+  differ from a processor without one, which the unfused product never does.
+  In an OpenBLAS build both products are the backend's.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: O(rows * inner * columns), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf32_multiply_fused(const BMatrixNdConstf32 *a, const BMatrixNdConstf32 *b, BMatrixNdf32 *out);
+
+/*
 Summary: transpose runtime-sized real32 matrices.
 Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
 Ownership: pointers are borrowed; overlap rules are in the view contract.
@@ -22255,6 +22268,19 @@ Complexity: multiplication O(rows * inner * columns); other operations
   O(logical elements) or O(diagonal length), constant additional storage.
 */
 extern BMathStatus blaze_matrixndf64_multiply(const BMatrixNdConstf64 *a, const BMatrixNdConstf64 *b, BMatrixNdf64 *out);
+
+/*
+Summary: multiply runtime-sized real64 matrices with fused multiply-add.
+Description: as blaze_matrixndf64_multiply, rounding once per term instead of
+  twice. It is close to twice as fast on processors with FMA; its last bits can
+  differ from a processor without one, which the unfused product never does.
+  In an OpenBLAS build both products are the backend's.
+Returns: BMS_SUCCESS, INVALID_ARGUMENT, SHAPE_MISMATCH, or OVERLAP.
+Ownership: pointers are borrowed; overlap rules are in the view contract.
+Errors: NULL descriptor/output pointers assert.
+Complexity: O(rows * inner * columns), constant additional storage.
+*/
+extern BMathStatus blaze_matrixndf64_multiply_fused(const BMatrixNdConstf64 *a, const BMatrixNdConstf64 *b, BMatrixNdf64 *out);
 
 /*
 Summary: transpose runtime-sized real64 matrices.
@@ -23410,6 +23436,15 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_multiply(const BMatrixNdCo
 #endif
 }
 
+/* Summary: dispatch blaze_matrixndf_multiply_fused in the configured floating precision. */
+static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_multiply_fused(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixndf64_multiply_fused(a, b, out);
+#else
+  return blaze_matrixndf32_multiply_fused(a, b, out);
+#endif
+}
+
 /*
 Summary: dispatch blaze_matrixndf_transpose in the configured floating precision.
 Returns: the fixed-width operation status; see the nD view contract.
@@ -24166,6 +24201,8 @@ Description:
   and controls the working off-diagonal residual. Small eigenvalues need not
   have small relative error. Repeated eigenvalues permit arbitrary bases.
   Zero/diagonal inputs may converge with zero sweeps.
+  The converging off-diagonals pass through subnormal numbers, which on x86 can cost this f32 solver an
+  order of magnitude. The caller's floating-point setting is kept; see nexus_platform_denormal_policy_push.
 Complexity: O(maximum_sweeps*N^3) time plus O(N^2) validation/output; O(N^2) scratch.
 
 Params: matrix is a borrowed finite strided input; outputs/scratch are caller-owned.
@@ -24339,6 +24376,129 @@ Ownership: no allocation or retained pointers. Thread-safety: reentrant with ind
 extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinversef64(const BMatrixNdConstf64 *matrix, real64 relative_cutoff, real64 tolerance,
                                                                    uint32 maximum_sweeps, BMatrixNdf64 *out, real64 *workspace,
                                                                    size_t workspace_count, BMatrixSpectralResult *result);
+
+/*
+Summary: workspace, in scalar elements, of the fast spectral routines.
+Description: a native build needs about 2*N*N for the eigen routine and, with
+  K=min(M,N) and X=max(M,N), about K*X+K*K for the SVD, or twice K*X+K*K when
+  X >= 2*K. An OpenBLAS build needs more; ask, never compute it. The
+  pseudoinverse adds M*K+K*N+K to the SVD's.
+Returns: BMS_SUCCESS, or BMS_INVALID_ARGUMENT for zero sizes/count overflow.
+  out_count is assigned only on success. NULL output asserts.
+Ownership: output is caller-owned. Thread-safety: reentrant. Complexity: O(1).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetric_tridiagonal_workspace_count_get(uint32 dimension, size_t *out_count);
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_svd_bidiagonal_workspace_count_get(uint32 rows, uint32 columns, size_t *out_count);
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinverse_bidiagonal_workspace_count_get(uint32 rows, uint32 columns, size_t *out_count);
+
+/*
+Summary: the fast real symmetric eigendecomposition, by tridiagonalisation.
+Description:
+  The same result as blaze_matrixnd_eigen_symmetricf64 (ascending eigenvalues,
+  eigenvectors as columns, lower triangle authoritative after validation), by
+  Householder tridiagonalisation and implicit QL, many times faster from a few
+  dozen rows. Choose it unless small eigenvalues matter: its errors are small
+  against the largest eigenvalue, so an eigenvalue 1e-12 times the largest may
+  keep only a few digits, where the Jacobi routine usually keeps more on graded
+  matrices. In an OpenBLAS build LAPACK's divide and conquer computes it.
+Params: matrix is a borrowed finite strided input; outputs/scratch are
+  caller-owned, capacities in scalar elements, padding preserved. Outputs may
+  alias input and must be mutually disjoint; workspace must be disjoint from
+all. Returns: BMS_SUCCESS; BMS_INVALID_ARGUMENT, BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL, BMS_OVERLAP or BMS_NONFINITE; BMS_LIMIT when the
+  iteration does not converge. Outputs are untouched on failure.
+Ownership: no allocation or retained pointers. Thread-safety: reentrant with
+  independent writable buffers.
+Complexity: O(N^3) time, O(N^2) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetric_tridiagonalf32(const BMatrixNdConstf32 *matrix, real32 symmetry_tolerance,
+                                                                                 real32 *eigenvalues, size_t eigenvalue_capacity,
+                                                                                 BMatrixNdf32 *eigenvectors, real32 *workspace,
+                                                                                 size_t workspace_count);
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetric_tridiagonalf64(const BMatrixNdConstf64 *matrix, real64 symmetry_tolerance,
+                                                                                 real64 *eigenvalues, size_t eigenvalue_capacity,
+                                                                                 BMatrixNdf64 *eigenvectors, real64 *workspace,
+                                                                                 size_t workspace_count);
+
+/*
+Summary: the fast thin singular value decomposition, by bidiagonalisation.
+Description:
+  The same result as blaze_matrixnd_svdf64 (A = U*diag(s)*V^T, K=min(M,N),
+  left_vectors M-by-K, right_transpose K-by-N, values descending, orthonormal
+  even for zero values), by Householder bidiagonalisation and implicit-shift QR,
+  with a QR factorisation first when one side is twice the other. Choose it
+  unless tiny singular values matter: its errors are small against the largest,
+  where the Jacobi routine keeps more digits of small ones. It scales its input,
+  so no finite range fails. In an OpenBLAS build LAPACK's gesdd computes it.
+Params: as blaze_matrixnd_svdf64, without tolerance or sweep limit.
+Returns: BMS_SUCCESS; BMS_INVALID_ARGUMENT, BMS_SHAPE_MISMATCH,
+  BMS_WORKSPACE_TOO_SMALL, BMS_OVERLAP or BMS_NONFINITE; BMS_LIMIT when the
+  iteration does not converge. Outputs are untouched on failure.
+Ownership: no allocation or retained pointers. Thread-safety: reentrant with
+  independent writable buffers.
+Complexity: O(M*N*K) time, O(M*N+K^2) scratch.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_svd_bidiagonalf32(const BMatrixNdConstf32 *matrix, BMatrixNdf32 *left_vectors,
+                                                                    real32 *singular_values, size_t singular_capacity, BMatrixNdf32 *right_transpose,
+                                                                    real32 *workspace, size_t workspace_count);
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_svd_bidiagonalf64(const BMatrixNdConstf64 *matrix, BMatrixNdf64 *left_vectors,
+                                                                    real64 *singular_values, size_t singular_capacity, BMatrixNdf64 *right_transpose,
+                                                                    real64 *workspace, size_t workspace_count);
+
+/*
+Summary: the pseudoinverse through blaze_matrixnd_svd_bidiagonal.
+Description: as blaze_matrixnd_pseudoinversef64, with the accuracy trade-off of
+  the fast SVD: keep relative_cutoff above the accuracy the small singular
+values have, about 1e-13 in real64 and 1e-5 in real32. Returns: as
+blaze_matrixnd_svd_bidiagonalf64. out is untouched on failure. Ownership: no
+allocation or retained pointers. Thread-safety: reentrant with independent
+writable buffers. Complexity: that of the SVD plus O(M*N*K).
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinverse_bidiagonalf32(const BMatrixNdConstf32 *matrix, real32 relative_cutoff,
+                                                                              BMatrixNdf32 *out, real32 *workspace, size_t workspace_count);
+extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinverse_bidiagonalf64(const BMatrixNdConstf64 *matrix, real64 relative_cutoff,
+                                                                              BMatrixNdf64 *out, real64 *workspace, size_t workspace_count);
+
+/* Summary: dispatches blaze_matrixnd_eigen_symmetric_tridiagonal in the
+ * caller's floating precision. */
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetric_tridiagonalf(const BMatrixNdConstf *matrix,
+                                                                                                  f_real symmetry_tolerance, f_real *eigenvalues,
+                                                                                                  size_t      eigenvalue_capacity,
+                                                                                                  BMatrixNdf *eigenvectors, f_real *workspace,
+                                                                                                  size_t workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_eigen_symmetric_tridiagonalf64(matrix, symmetry_tolerance, eigenvalues, eigenvalue_capacity, eigenvectors, workspace,
+                                                       workspace_count);
+#else
+  return blaze_matrixnd_eigen_symmetric_tridiagonalf32(matrix, symmetry_tolerance, eigenvalues, eigenvalue_capacity, eigenvectors, workspace,
+                                                       workspace_count);
+#endif
+}
+
+/* Summary: dispatches blaze_matrixnd_svd_bidiagonal in the caller's floating
+ * precision. */
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_svd_bidiagonalf(const BMatrixNdConstf *matrix, BMatrixNdf *left_vectors,
+                                                                                     f_real *singular_values, size_t singular_capacity,
+                                                                                     BMatrixNdf *right_transpose, f_real *workspace,
+                                                                                     size_t workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_svd_bidiagonalf64(matrix, left_vectors, singular_values, singular_capacity, right_transpose, workspace, workspace_count);
+#else
+  return blaze_matrixnd_svd_bidiagonalf32(matrix, left_vectors, singular_values, singular_capacity, right_transpose, workspace, workspace_count);
+#endif
+}
+
+/* Summary: dispatches blaze_matrixnd_pseudoinverse_bidiagonal in the caller's
+ * floating precision. */
+static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinverse_bidiagonalf(const BMatrixNdConstf *matrix, f_real relative_cutoff,
+                                                                                               BMatrixNdf *out, f_real *workspace,
+                                                                                               size_t workspace_count) {
+#if NEXUS_FLOAT_DOUBLE_PRECISION
+  return blaze_matrixnd_pseudoinverse_bidiagonalf64(matrix, relative_cutoff, out, workspace, workspace_count);
+#else
+  return blaze_matrixnd_pseudoinverse_bidiagonalf32(matrix, relative_cutoff, out, workspace, workspace_count);
+#endif
+}
 
 static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetricf(const BMatrixNdConstf *matrix, f_real symmetry_tolerance,
                                                                                       f_real tolerance, uint32 maximum_sweeps, f_real *eigenvalues,

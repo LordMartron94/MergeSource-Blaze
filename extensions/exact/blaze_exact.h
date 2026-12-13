@@ -149,6 +149,19 @@ Complexity: O(n^2), O(n) in base 16.
 extern NEXUS_NODISCARD BMathStatus blaze_integer_text_parse(const char *text, size_t length, uint32 base, BInteger *out);
 
 /*
+Summary: as blaze_integer_text_parse, for long decimals: the halves of the
+  number are read apart and joined by products. Faster above a few hundred
+  digits, several times so at a hundred thousand.
+Params:  workspace  blaze_exact_workspace_count_get of out->capacity, apart from
+  text and out
+Returns: as blaze_integer_text_parse, and BMS_WORKSPACE_TOO_SMALL.
+Complexity: O(M(n) log n) in base 10, M(n) the cost of a product of n limbs;
+  O(n) in base 16.
+*/
+extern NEXUS_NODISCARD BMathStatus blaze_integer_text_parse_large(const char *text, size_t length, uint32 base, BInteger *out, uint64 *workspace,
+                                                                  size_t workspace_count);
+
+/*
 Summary: write the digits, lower case, with a leading minus when negative, and a
   terminating zero byte.
 Params:  length  characters written, without the zero byte

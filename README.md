@@ -209,7 +209,7 @@ Rows can contain padding; operations preserve it. There is no implicit
 allocation, resize, or storage ownership transfer.
 
 The runtime families provide `fill`, `identity_set`, `add`, `subtract`,
-`multiply_scalar`, `multiply`, `transpose`, and `trace_get`. Multiplication
+`multiply_scalar`, `multiply`, `multiply_fused`, `transpose`, and `trace_get`. Multiplication
 checks the M×K / K×N / M×N shapes and walks rows with a reused left coefficient.
 Out-of-place transpose uses 32×32 tiles. Exact in-place square transpose is
 supported. Elementwise output may exactly alias an input; partial overlaps
@@ -273,6 +273,21 @@ real32 similarity = blaze_kernel_dotf32(first, second, count);
 
 blaze_kernel_matrix_multiplyf32(left, left_stride, right, right_stride, out, out_stride, rows, inner, columns, NULL);
 ```
+
+### Backends
+
+The default build is Blaze's own code. `-DBLAZE_BACKEND=openblas` sends matrix
+products, the LU and Cholesky factorizations, triangular solves and the
+Householder spectral routines to OpenBLAS and LAPACK behind the same API.
+
+| CMake setting | Meaning |
+|---|---|
+| `BLAZE_OPENBLAS_SOURCE_DIR` | OpenBLAS source to build and link statically; by default the `external/OpenBLAS` submodule |
+| `BLAZE_OPENBLAS_OPTIONS` | Extra arguments for that build, such as `-DDYNAMIC_ARCH=1` |
+| `BLAZE_OPENBLAS_LIBRARIES`, `BLAZE_OPENBLAS_INCLUDE_DIRS` | Link an installed CBLAS and LAPACKE instead |
+
+See [Backends in ALGORITHMS.md](ALGORITHMS.md#backends) for what is delegated and
+`THIRD_PARTY_NOTICES.md` for the licences.
 
 ## Polynomials and calculus
 

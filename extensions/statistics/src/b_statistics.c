@@ -4,6 +4,9 @@
 
 #include "../blaze_statistics.h"
 
+/* Observations the bulk moment update reads at a time. */
+#define B_STATISTICS_MOMENTS_BLOCK 256U
+
 struct BStatisticsMoments {
   BStatisticsMomentsDescriptor state;
 };
@@ -105,6 +108,132 @@ void blaze_statistics_moments_state_get(const BStatisticsMoments *moments, BStat
 BMathStatus blaze_statistics_moments_add(BStatisticsMoments *moments, real64 value) {
   NEXUS_PROGRAM_PRECONDITION(moments != NULL, "%s", "moment accumulator must not be NULL");
   return b_statistics_moments_append(&moments->state, value);
+}
+
+/*
+A batch's mean from its sum, then its central sums a block at a time, corrected for what rounding left in
+that mean; the batch is then merged, which commits it whole. A sum that is not finite goes one at a time,
+which tells a bad value from an overflow.
+*/
+BMathStatus blaze_statistics_moments_add_many(BStatisticsMoments *moments, const real64 *values, size_t count) {
+  BStatisticsMoments batch;
+  real64             deviations[B_STATISTICS_MOMENTS_BLOCK];
+  real64             squares[B_STATISTICS_MOMENTS_BLOCK];
+  real64             sums[4] = {0, 0, 0, 0};
+  real64             lowest[4];
+  real64             highest[4];
+  real64             mean;
+  real64             error;
+  size_t             start;
+  uint32             order;
+  uint32             lane;
+  BMathStatus        status;
+
+  NEXUS_PROGRAM_PRECONDITION(moments != NULL && (values != NULL || count == 0), "%s", "moment accumulator and values must not be NULL");
+
+  if (count == 0) {
+    return BMS_SUCCESS;
+  }
+
+  if (count > UINT64_MAX_VAL - moments->state.count) {
+    return BMS_LIMIT;
+  }
+
+  order = moments->state.maximum_order;
+  mean  = blaze_kernel_sumf64(values, count) / (real64)count;
+
+  if (!blaze_numerics_is_finitef64(mean)) {
+    batch = *moments;
+
+    for (start = 0; start < count; start++) {
+      status = b_statistics_moments_append(&batch.state, values[start]);
+
+      if (status != BMS_SUCCESS) {
+        return status;
+      }
+    }
+
+    *moments = batch;
+    return BMS_SUCCESS;
+  }
+
+  for (lane = 0; lane < 4U; lane++) {
+    lowest[lane]  = values[0];
+    highest[lane] = values[0];
+  }
+
+  error = 0;
+
+  for (start = 0; start < count; start += B_STATISTICS_MOMENTS_BLOCK) {
+    size_t        length = count - start < B_STATISTICS_MOMENTS_BLOCK ? count - start : B_STATISTICS_MOMENTS_BLOCK;
+    const real64 *run    = values + start;
+    size_t        index;
+
+    for (index = 0; index < length; index++) {
+      deviations[index] = run[index] - mean;
+    }
+
+    /* Four lanes, which the compiler turns into vector minima and maxima. */
+    for (index = 0; index + 4U <= length; index += 4U) {
+      for (lane = 0; lane < 4U; lane++) {
+        lowest[lane]  = run[index + lane] < lowest[lane] ? run[index + lane] : lowest[lane];
+        highest[lane] = run[index + lane] > highest[lane] ? run[index + lane] : highest[lane];
+      }
+    }
+
+    for (; index < length; index++) {
+      lowest[0]  = run[index] < lowest[0] ? run[index] : lowest[0];
+      highest[0] = run[index] > highest[0] ? run[index] : highest[0];
+    }
+
+    error += blaze_kernel_sumf64(deviations, length);
+
+    if (order >= 2U) {
+      sums[1] += blaze_kernel_dotf64(deviations, deviations, length);
+    }
+
+    if (order >= 3U) {
+      for (index = 0; index < length; index++) {
+        squares[index] = deviations[index] * deviations[index];
+      }
+
+      sums[2] += blaze_kernel_dotf64(squares, deviations, length);
+
+      if (order >= 4U) {
+        sums[3] += blaze_kernel_dotf64(squares, squares, length);
+      }
+    }
+  }
+
+  error /= (real64)count;
+  batch.state         = moments->state;
+  batch.state.count   = count;
+  batch.state.mean    = mean + error;
+  batch.state.minimum = blaze_numerics_fminf64(blaze_numerics_fminf64(lowest[0], lowest[1]), blaze_numerics_fminf64(lowest[2], lowest[3]));
+  batch.state.maximum = blaze_numerics_fmaxf64(blaze_numerics_fmaxf64(highest[0], highest[1]), blaze_numerics_fmaxf64(highest[2], highest[3]));
+  batch.state.second  = 0;
+  batch.state.third   = 0;
+  batch.state.fourth  = 0;
+
+  if (order >= 2U) {
+    batch.state.second = blaze_numerics_fmaxf64(0, sums[1] - ((real64)count * error * error));
+  }
+
+  if (order >= 3U) {
+    batch.state.third = sums[2] - (3 * error * sums[1]) + (2 * (real64)count * error * error * error);
+  }
+
+  if (order >= 4U) {
+    batch.state.fourth = blaze_numerics_fmaxf64(0, sums[3] - (4 * error * sums[2]) + (6 * error * error * sums[1]) -
+                                                       (3 * (real64)count * error * error * error * error));
+  }
+
+  if (!blaze_numerics_is_finitef64(batch.state.mean) || !blaze_numerics_is_finitef64(batch.state.second) ||
+      !blaze_numerics_is_finitef64(batch.state.third) || !blaze_numerics_is_finitef64(batch.state.fourth)) {
+    return BMS_NONFINITE;
+  }
+
+  return blaze_statistics_moments_merge(moments, &batch);
 }
 
 BMathStatus blaze_statistics_moments_merge(BStatisticsMoments *moments, const BStatisticsMoments *other) {

@@ -200,6 +200,10 @@ extern NEXUS_NODISCARD BMathStatus blaze_filter_fir_apply(const real64 *taps, si
 
 /*
 Summary: run a cascade of second order sections (SciPy's sosfilt).
+Description: a state that decays while the input is silent passes into
+  subnormal numbers, which on x86 cost about 170 times as much. Blaze keeps the
+  caller's floating-point setting; where time matters, flush around the block
+  loop with nexus_platform_denormal_policy_push(NDP_FLUSH).
 Params:
   state  2 * section_count values, zeros to start from rest; updated
   out    count values; may be in

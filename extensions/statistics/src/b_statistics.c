@@ -292,6 +292,125 @@ static int32 b_statistics_scalar_compare(const void *left, const void *right, vo
   return first > second ? 1 : 0;
 }
 
+/* Columns of one covariance run, few enough to keep centred values on the stack. */
+#define B_STATISTICS_CHUNK 128U
+/* Up to this many quantiles are selected one by one; beyond it, sorting once is cheaper. */
+#define B_STATISTICS_SELECTIONS 16U
+/* Runs this short are sorted outright. */
+#define B_STATISTICS_SHORT_RUN 16U
+
+static void b_statistics_sort(real64 *values, size_t count) {
+  NexusDataArray array = nexus_data_array_view_create(values, NEXUS_SIZEOF(real64), count);
+
+  nexus_data_array_sort(&array, b_statistics_scalar_compare, NULL);
+}
+
+static void b_statistics_swap(real64 *values, size_t first, size_t second) {
+  real64 value = values[first];
+
+  values[first]  = values[second];
+  values[second] = value;
+}
+
+static real64 b_statistics_median_of_three(real64 first, real64 second, real64 third) {
+  if (first < second) {
+    return second < third ? second : blaze_numerics_fmaxf64(first, third);
+  }
+  return first < third ? first : blaze_numerics_fmaxf64(second, third);
+}
+
+/*
+Rearranges values[low, high) so that values[rank] is what sorting would put there,
+with nothing larger before it and nothing smaller after. Splitting three ways keeps
+a run of equal values from costing a pass each, and after twice the expected number
+of passes what is left is sorted instead.
+*/
+static void b_statistics_select(real64 *values, size_t low, size_t high, size_t rank) {
+  uint32 budget = 0;
+  size_t length;
+
+  for (length = high - low; length > 1U; length /= 2U) {
+    budget += 2U;
+  }
+
+  while (high - low > B_STATISTICS_SHORT_RUN && budget > 0U) {
+    size_t step   = (high - low) / 8U;
+    size_t middle = low + ((high - low) / 2U);
+    real64 pivot =
+        b_statistics_median_of_three(b_statistics_median_of_three(values[low], values[low + step], values[low + (2U * step)]),
+                                     b_statistics_median_of_three(values[middle - step], values[middle], values[middle + step]),
+                                     b_statistics_median_of_three(values[high - 1U - (2U * step)], values[high - 1U - step], values[high - 1U]));
+    size_t below = low;
+    size_t index = low;
+    size_t above = high;
+
+    while (index < above) {
+      real64 value = values[index];
+
+      if (value < pivot) {
+        values[index] = values[below];
+        values[below] = value;
+        below++;
+        index++;
+      } else if (value > pivot) {
+        above--;
+        values[index] = values[above];
+        values[above] = value;
+      } else {
+        index++;
+      }
+    }
+
+    if (rank < below) {
+      high = below;
+    } else if (rank >= above) {
+      low = above;
+    } else {
+      return;
+    }
+    budget--;
+  }
+
+  b_statistics_sort(values + low, high - low);
+}
+
+/* Puts the value of one rank in its place, searching only between the places already settled. */
+static void b_statistics_place(real64 *values, size_t count, size_t rank, size_t *placed, uint32 *placed_count) {
+  size_t low  = 0;
+  size_t high = count;
+  size_t best;
+  size_t index;
+  uint32 entry;
+
+  for (entry = 0; entry < *placed_count; entry++) {
+    if (placed[entry] == rank) {
+      return;
+    }
+    if (placed[entry] < rank && placed[entry] >= low) {
+      low = placed[entry] + 1U;
+    }
+    if (placed[entry] > rank && placed[entry] < high) {
+      high = placed[entry];
+    }
+  }
+
+  if (rank == low) {
+    /* The neighbour of a settled place is the smallest of what follows it. */
+    best = low;
+    for (index = low + 1U; index < high; index++) {
+      if (values[index] < values[best]) {
+        best = index;
+      }
+    }
+    b_statistics_swap(values, low, best);
+  } else {
+    b_statistics_select(values, low, high, rank);
+  }
+
+  placed[*placed_count] = rank;
+  (*placed_count)++;
+}
+
 BMathStatus blaze_statistics_meanf32(const real32 *values, size_t count, real64 *out) {
   BStatisticsMomentsDescriptor state;
   BMathStatus                  status;
@@ -319,8 +438,7 @@ BMathStatus blaze_statistics_meanf32(const real32 *values, size_t count, real64 
 /* Shared typed preparation: finite input is copied into real64 sorting scratch. */
 static BMathStatus b_statistics_order_preparef32(const real32 *values, size_t count, real64 *workspace, size_t workspace_count, size_t *input_span,
                                                  size_t *work_span) {
-  size_t         index;
-  NexusDataArray array;
+  size_t index;
   if (count == 0 || !nexus_memory_span_validate(values, count, NEXUS_SIZEOF(real32), input_span) ||
       !nexus_memory_span_validate(workspace, count, NEXUS_SIZEOF(real64), work_span)) {
     return BMS_INVALID_ARGUMENT;
@@ -339,8 +457,6 @@ static BMathStatus b_statistics_order_preparef32(const real32 *values, size_t co
   for (index = 0; index < count; index++) {
     workspace[index] = values[index];
   }
-  array = nexus_data_array_view_create(workspace, NEXUS_SIZEOF(real64), count);
-  nexus_data_array_sort(&array, b_statistics_scalar_compare, NULL);
   return BMS_SUCCESS;
 }
 
@@ -354,6 +470,8 @@ BMathStatus blaze_statistics_quantilesf32(const real32 *values, size_t count, co
   size_t      lower;
   real64      position;
   real64      fraction;
+  size_t      placed[2U * B_STATISTICS_SELECTIONS];
+  uint32      placed_count = 0;
   NEXUS_PROGRAM_PRECONDITION(values != NULL && quantiles != NULL && out != NULL && workspace != NULL, "%s", "quantile storage must not be NULL");
   if (count == 0 || (real64)count > 1 / REAL64_EPSILON || quantile_count == 0 ||
       !nexus_memory_span_validate(values, count, NEXUS_SIZEOF(real32), &input_span) ||
@@ -381,11 +499,23 @@ BMathStatus blaze_statistics_quantilesf32(const real32 *values, size_t count, co
   if (status != BMS_SUCCESS) {
     return status;
   }
+  if (quantile_count > B_STATISTICS_SELECTIONS) {
+    b_statistics_sort(workspace, count);
+  }
   for (index = 0; index < quantile_count; index++) {
-    position   = (real64)(count - 1U) * quantiles[index];
-    lower      = (size_t)position;
-    fraction   = position - (real64)lower;
-    out[index] = lower == count - 1U || fraction == 0 ? workspace[lower] : blaze_numerics_lerpf64(workspace[lower], workspace[lower + 1U], fraction);
+    boolean between;
+
+    position = (real64)(count - 1U) * quantiles[index];
+    lower    = (size_t)position;
+    fraction = position - (real64)lower;
+    between  = (boolean)(lower != count - 1U && fraction != 0);
+    if (quantile_count <= B_STATISTICS_SELECTIONS) {
+      b_statistics_place(workspace, count, lower, placed, &placed_count);
+      if (between) {
+        b_statistics_place(workspace, count, lower + 1U, placed, &placed_count);
+      }
+    }
+    out[index] = between ? blaze_numerics_lerpf64(workspace[lower], workspace[lower + 1U], fraction) : workspace[lower];
   }
   return BMS_SUCCESS;
 }
@@ -425,6 +555,7 @@ BMathStatus blaze_statistics_modef32(const real32 *values, size_t count, real64 
   if (status != BMS_SUCCESS) {
     return status;
   }
+  b_statistics_sort(workspace, count);
   best  = 1U;
   run   = 1U;
   value = workspace[0];
@@ -503,26 +634,38 @@ BMathStatus blaze_statistics_covariancef32(const BMatrixNdConstf32 *observations
     workspace[offset] = 0;
   }
   for (row = 0; row < observations->rows; row++) {
+    const real32 *line = observations->elements + ((size_t)row * observations->row_stride);
+    real64        centred[B_STATISTICS_CHUNK];
+    uint32        begin;
+    uint32        width;
+
     count = (real64)row + 1;
     for (first = 0; first < dimension; first++) {
-      value        = observations->elements[((size_t)row * observations->row_stride) + first];
-      delta[first] = value - means[first];
+      delta[first] = (real64)line[first] - means[first];
       means[first] += delta[first] / count;
-      if (!blaze_numerics_is_finitef64(delta[first]) || !blaze_numerics_is_finitef64(means[first])) {
-        return BMS_NONFINITE;
+    }
+    /* A chunk of columns at a time, each row of the triangle takes its products in one fused run. */
+    for (begin = 0; begin < dimension; begin += width) {
+      width = dimension - begin < B_STATISTICS_CHUNK ? dimension - begin : B_STATISTICS_CHUNK;
+      for (second = 0; second < width; second++) {
+        centred[second] = (real64)line[begin + second] - means[begin + second];
+      }
+      offset = ((size_t)begin * ((size_t)begin + 1U)) / 2U;
+      for (first = begin; first < dimension; first++) {
+        blaze_kernel_add_scaled_fusedf64(delta[first], centred, workspace + offset + begin, first - begin < width ? first - begin + 1U : width);
+        offset += (size_t)first + 1U;
       }
     }
-    offset = 0;
-    for (first = 0; first < dimension; first++) {
-      for (second = 0; second <= first; second++) {
-        value = (real64)observations->elements[((size_t)row * observations->row_stride) + second] - means[second];
-        value = blaze_numerics_fmaf64(delta[first], value, workspace[offset + second]);
-        if (!blaze_numerics_is_finitef64(value)) {
-          return BMS_NONFINITE;
-        }
-        workspace[offset + second] = value;
-      }
-      offset += (size_t)first + 1U;
+  }
+  /* An overflow along the way leaves its trace in the sums or the means. */
+  for (offset = 0; offset < packed; offset++) {
+    if (!blaze_numerics_is_finitef64(workspace[offset])) {
+      return BMS_NONFINITE;
+    }
+  }
+  for (first = 0; first < dimension; first++) {
+    if (!blaze_numerics_is_finitef64(means[first])) {
+      return BMS_NONFINITE;
     }
   }
   offset = 0;
@@ -592,8 +735,7 @@ BMathStatus blaze_statistics_meanf64(const real64 *values, size_t count, real64 
 /* Shared typed preparation: finite input is copied into real64 sorting scratch. */
 static BMathStatus b_statistics_order_preparef64(const real64 *values, size_t count, real64 *workspace, size_t workspace_count, size_t *input_span,
                                                  size_t *work_span) {
-  size_t         index;
-  NexusDataArray array;
+  size_t index;
   if (count == 0 || !nexus_memory_span_validate(values, count, NEXUS_SIZEOF(real64), input_span) ||
       !nexus_memory_span_validate(workspace, count, NEXUS_SIZEOF(real64), work_span)) {
     return BMS_INVALID_ARGUMENT;
@@ -612,8 +754,6 @@ static BMathStatus b_statistics_order_preparef64(const real64 *values, size_t co
   for (index = 0; index < count; index++) {
     workspace[index] = values[index];
   }
-  array = nexus_data_array_view_create(workspace, NEXUS_SIZEOF(real64), count);
-  nexus_data_array_sort(&array, b_statistics_scalar_compare, NULL);
   return BMS_SUCCESS;
 }
 
@@ -627,6 +767,8 @@ BMathStatus blaze_statistics_quantilesf64(const real64 *values, size_t count, co
   size_t      lower;
   real64      position;
   real64      fraction;
+  size_t      placed[2U * B_STATISTICS_SELECTIONS];
+  uint32      placed_count = 0;
   NEXUS_PROGRAM_PRECONDITION(values != NULL && quantiles != NULL && out != NULL && workspace != NULL, "%s", "quantile storage must not be NULL");
   if (count == 0 || (real64)count > 1 / REAL64_EPSILON || quantile_count == 0 ||
       !nexus_memory_span_validate(values, count, NEXUS_SIZEOF(real64), &input_span) ||
@@ -654,11 +796,23 @@ BMathStatus blaze_statistics_quantilesf64(const real64 *values, size_t count, co
   if (status != BMS_SUCCESS) {
     return status;
   }
+  if (quantile_count > B_STATISTICS_SELECTIONS) {
+    b_statistics_sort(workspace, count);
+  }
   for (index = 0; index < quantile_count; index++) {
-    position   = (real64)(count - 1U) * quantiles[index];
-    lower      = (size_t)position;
-    fraction   = position - (real64)lower;
-    out[index] = lower == count - 1U || fraction == 0 ? workspace[lower] : blaze_numerics_lerpf64(workspace[lower], workspace[lower + 1U], fraction);
+    boolean between;
+
+    position = (real64)(count - 1U) * quantiles[index];
+    lower    = (size_t)position;
+    fraction = position - (real64)lower;
+    between  = (boolean)(lower != count - 1U && fraction != 0);
+    if (quantile_count <= B_STATISTICS_SELECTIONS) {
+      b_statistics_place(workspace, count, lower, placed, &placed_count);
+      if (between) {
+        b_statistics_place(workspace, count, lower + 1U, placed, &placed_count);
+      }
+    }
+    out[index] = between ? blaze_numerics_lerpf64(workspace[lower], workspace[lower + 1U], fraction) : workspace[lower];
   }
   return BMS_SUCCESS;
 }
@@ -698,6 +852,7 @@ BMathStatus blaze_statistics_modef64(const real64 *values, size_t count, real64 
   if (status != BMS_SUCCESS) {
     return status;
   }
+  b_statistics_sort(workspace, count);
   best  = 1U;
   run   = 1U;
   value = workspace[0];
@@ -776,26 +931,38 @@ BMathStatus blaze_statistics_covariancef64(const BMatrixNdConstf64 *observations
     workspace[offset] = 0;
   }
   for (row = 0; row < observations->rows; row++) {
+    const real64 *line = observations->elements + ((size_t)row * observations->row_stride);
+    real64        centred[B_STATISTICS_CHUNK];
+    uint32        begin;
+    uint32        width;
+
     count = (real64)row + 1;
     for (first = 0; first < dimension; first++) {
-      value        = observations->elements[((size_t)row * observations->row_stride) + first];
-      delta[first] = value - means[first];
+      delta[first] = (real64)line[first] - means[first];
       means[first] += delta[first] / count;
-      if (!blaze_numerics_is_finitef64(delta[first]) || !blaze_numerics_is_finitef64(means[first])) {
-        return BMS_NONFINITE;
+    }
+    /* A chunk of columns at a time, each row of the triangle takes its products in one fused run. */
+    for (begin = 0; begin < dimension; begin += width) {
+      width = dimension - begin < B_STATISTICS_CHUNK ? dimension - begin : B_STATISTICS_CHUNK;
+      for (second = 0; second < width; second++) {
+        centred[second] = (real64)line[begin + second] - means[begin + second];
+      }
+      offset = ((size_t)begin * ((size_t)begin + 1U)) / 2U;
+      for (first = begin; first < dimension; first++) {
+        blaze_kernel_add_scaled_fusedf64(delta[first], centred, workspace + offset + begin, first - begin < width ? first - begin + 1U : width);
+        offset += (size_t)first + 1U;
       }
     }
-    offset = 0;
-    for (first = 0; first < dimension; first++) {
-      for (second = 0; second <= first; second++) {
-        value = (real64)observations->elements[((size_t)row * observations->row_stride) + second] - means[second];
-        value = blaze_numerics_fmaf64(delta[first], value, workspace[offset + second]);
-        if (!blaze_numerics_is_finitef64(value)) {
-          return BMS_NONFINITE;
-        }
-        workspace[offset + second] = value;
-      }
-      offset += (size_t)first + 1U;
+  }
+  /* An overflow along the way leaves its trace in the sums or the means. */
+  for (offset = 0; offset < packed; offset++) {
+    if (!blaze_numerics_is_finitef64(workspace[offset])) {
+      return BMS_NONFINITE;
+    }
+  }
+  for (first = 0; first < dimension; first++) {
+    if (!blaze_numerics_is_finitef64(means[first])) {
+      return BMS_NONFINITE;
     }
   }
   offset = 0;

@@ -1,3 +1,33 @@
+cmake_minimum_required(VERSION 3.20)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(Blaze LANGUAGES C)
+    if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
+        message(FATAL_ERROR "Use an out-of-source build: cmake -S . -B build")
+    endif()
+    if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+        set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build configuration" FORCE)
+    endif()
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+    set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    include(CTest)
+endif()
+
+set(CMAKE_C_STANDARD 90)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+# MergeSource discovers Blaze before Nexus and supplies that target later.
+if(NOT TARGET Nexus::Nexus AND NOT TARGET MergeSource::Options)
+    set(BLAZE_NEXUS_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../nexus" CACHE PATH "Nexus source directory")
+    if(NOT EXISTS "${BLAZE_NEXUS_SOURCE_DIR}/CMakeLists.txt")
+        message(FATAL_ERROR "Nexus is required: clone it beside Blaze as nexus, or set BLAZE_NEXUS_SOURCE_DIR")
+    endif()
+    add_subdirectory("${BLAZE_NEXUS_SOURCE_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/nexus")
+endif()
+
 # The backend behind the matrix product, the factorisations and the fast spectral routines. The API is the
 # same in both; OpenBLAS builds are faster and give results that differ from native ones in their last bits.
 set(BLAZE_BACKEND "native" CACHE STRING "Blaze backend: native or openblas")

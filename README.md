@@ -9,6 +9,47 @@ optimization and learning are optional extensions, each with its own header and 
 See [ALGORITHMS.md](ALGORITHMS.md) for implemented algorithm families,
 use cases, numerical limits, validation references, and the computational roadmap.
 
+## Building outside MergeSource
+
+Requires CMake 3.20 or newer, Git, and a C compiler. Clone Nexus and Blaze
+side by side, then build Blaze and its extensions:
+
+```sh
+git clone --branch public https://github.com/LordMartron94/MergeSource-Nexus.git nexus
+git clone --branch public https://github.com/LordMartron94/MergeSource-Blaze.git blaze
+cmake -S blaze -B blaze/build -DCMAKE_BUILD_TYPE=Release
+cmake --build blaze/build --parallel 2
+ctest --test-dir blaze/build --output-on-failure --parallel 2
+```
+
+Blaze builds Nexus from the sibling `nexus` directory unless a parent already
+provides `Nexus::Nexus`. Set `BLAZE_NEXUS_SOURCE_DIR` to use another location.
+Nexus downloads pinned stb and xxHash sources at configure time; its README
+documents the offline `FETCHCONTENT_SOURCE_DIR_NEXUS_STB` and
+`FETCHCONTENT_SOURCE_DIR_NEXUS_XXHASH` overrides. The default native backend
+needs no OpenBLAS download or installation. Set `BUILD_TESTING=OFF` to omit
+tests. Linux is the validated platform.
+
+For an existing OpenBLAS source checkout, select the optional backend with:
+
+```sh
+cmake -S blaze -B blaze/build-openblas -DCMAKE_BUILD_TYPE=Release \
+  -DBLAZE_BACKEND=openblas -DBLAZE_OPENBLAS_SOURCE_DIR=/path/to/OpenBLAS
+cmake --build blaze/build-openblas --parallel 2
+ctest --test-dir blaze/build-openblas --output-on-failure --parallel 2
+```
+
+An installed CBLAS/LAPACKE build can instead be selected with
+`BLAZE_OPENBLAS_LIBRARIES` and `BLAZE_OPENBLAS_INCLUDE_DIRS`. See
+[the backend decision](adr/0016-optional-openblas-backend.md) and
+[third-party notices](THIRD_PARTY_NOTICES.md) for its constraints and licences.
+
+An embedding CMake project can add Nexus and Blaze with `add_subdirectory`,
+then link `Blaze::Blaze` and whichever extension targets it uses, such as
+`Blaze::Statistics` or `Blaze::Exact`. No private MergeSource files are
+required. This is a source build; installed `find_package` packages are not
+provided.
+
 ## Numerics
 
 Absolute value, square root, rounding, sign copying, fused multiply-add,

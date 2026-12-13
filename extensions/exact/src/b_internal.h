@@ -16,6 +16,9 @@ Description:
 #define B_LIMBS_KARATSUBA_THRESHOLD 32U
 #define B_LIMBS_SQUARE_THRESHOLD    48U
 
+/* Quotient and divisor limbs from which division by halves is faster than long division (measured). */
+#define B_LIMBS_DIVIDE_THRESHOLD 64U
+
 /* count without the leading zero limbs */
 extern size_t blaze_limbs_count_normalize(const uint64 *limbs, size_t count);
 
@@ -60,6 +63,13 @@ NULL. workspace: dividend_count + divisor_count + 1 limbs.
 */
 extern void blaze_limbs_quotient_compute(const uint64 *dividend, size_t dividend_count, const uint64 *divisor, size_t divisor_count, uint64 *quotient,
                                          uint64 *remainder, uint64 *workspace);
+
+/*
+As blaze_limbs_quotient_compute, in the time of a few products where the schoolbook method is
+quadratic. quotient must not be NULL. workspace: dividend_count + 10 divisor_count + 129 limbs.
+*/
+extern void blaze_limbs_quotient_large(const uint64 *dividend, size_t dividend_count, const uint64 *divisor, size_t divisor_count, uint64 *quotient,
+                                       uint64 *remainder, uint64 *workspace);
 
 /* TRUE when workspace_count words are enough for numbers of at most this many limbs. */
 extern boolean blaze_exact_workspace_validate(size_t limbs, size_t workspace_count);

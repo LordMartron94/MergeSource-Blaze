@@ -11,6 +11,15 @@
 #define B_INTEGER_DECIMAL_CHUNK  10000000000000000000ULL
 #define B_INTEGER_DECIMAL_DIGITS 19U
 
+/* Limbs below which a number is turned into decimal by repeated division by 10^19 (measured). */
+#define B_INTEGER_SPLIT_THRESHOLD 24U
+
+/* The powers 10^(19 * 2^level) a number is split by. */
+typedef struct BIntegerPowers {
+  const uint64 *limbs[58];
+  size_t        counts[58];
+} BIntegerPowers;
+
 /* Limbs of the largest finite real64. */
 #define B_INTEGER_REAL64_LIMBS 18U
 
@@ -376,7 +385,7 @@ BMathStatus blaze_integer_quotient_compute(const BInteger *dividend, const BInte
   remainder_negative = dividend->negative;
   digits             = workspace;
   rest               = digits + (length - width + 1U);
-  blaze_limbs_quotient_compute(dividend->limbs, length, divisor->limbs, width, digits, rest, rest + width);
+  blaze_limbs_quotient_large(dividend->limbs, length, divisor->limbs, width, digits, rest, rest + width);
   digit_count = blaze_limbs_count_normalize(digits, length - width + 1U);
   rest_count  = blaze_limbs_count_normalize(rest, width);
 
@@ -597,14 +606,33 @@ BMathStatus blaze_integer_text_parse(const char *text, size_t length, uint32 bas
   return BMS_SUCCESS;
 }
 
-/* Write count hexadecimal or decimal digits of word so that the last is at end - 1. */
+/* Writes the low count digits of word in base 10 or 16 so that the last is at end - 1. */
 static void b_integer_word_write(uint64 word, uint32 base, size_t count, char *end) {
+  static const char pairs[]   = "00010203040506070809101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354"
+                                "555657585960616263646566676869707172737475767778798081828384858687888990919293949596979899";
   static const char symbols[] = "0123456789abcdef";
 
-  for (; count > 0; count--) {
-    end--;
-    *end = symbols[word % base];
-    word /= base;
+  if (base == 16U) {
+    for (; count > 0; count--) {
+      *--end = symbols[word & 15U];
+      word >>= 4U;
+    }
+
+    return;
+  }
+
+  /* Constant divisors and two digits at a time: no hardware division. */
+  for (; count >= 2U; count -= 2U) {
+    size_t pair = (size_t)(word % 100U) * 2U;
+
+    word /= 100U;
+    end -= 2;
+    end[0] = pairs[pair];
+    end[1] = pairs[pair + 1U];
+  }
+
+  if (count > 0) {
+    end[-1] = symbols[word % 10U];
   }
 }
 
@@ -616,6 +644,103 @@ static size_t b_integer_word_digits_count(uint64 word, uint32 base) {
   }
 
   return count;
+}
+
+/*
+Writes value, which is below 10^(19 * 2^level), as exactly 2^level digits of base 10^19, the least
+significant first. The number is split at the middle digit and each half converted by itself, so
+that the fast division does most of the work. workspace: 14 * 2^level + 16 * level + 256 limbs.
+*/
+static void b_integer_chunks_write(const uint64 *value, size_t count, uint32 level, const BIntegerPowers *powers, uint64 *chunks, uint64 *workspace) {
+  const uint64 *power;
+  uint64       *quotient;
+  uint64       *remainder;
+  size_t        total = (size_t)1 << level;
+  size_t        width;
+  size_t        index;
+  uint32        half;
+
+  if (level == 0 || count < B_INTEGER_SPLIT_THRESHOLD) {
+    if (count > 0) {
+      nexus_memory_bytes_copy(value, workspace, count * NEXUS_SIZEOF(uint64));
+    }
+
+    for (index = 0; count > 0; index++) {
+      chunks[index] = blaze_limbs_word_divide(workspace, count, B_INTEGER_DECIMAL_CHUNK, workspace);
+      count         = blaze_limbs_count_normalize(workspace, count);
+    }
+
+    for (; index < total; index++) {
+      chunks[index] = 0;
+    }
+
+    return;
+  }
+
+  half  = level - 1U;
+  power = powers->limbs[half];
+  width = powers->counts[half];
+
+  if (blaze_limbs_magnitude_compare(value, count, power, width) < 0) {
+    b_integer_chunks_write(value, count, half, powers, chunks, workspace);
+
+    for (index = total / 2U; index < total; index++) {
+      chunks[index] = 0;
+    }
+
+    return;
+  }
+
+  quotient  = workspace;
+  remainder = quotient + (count - width + 1U);
+  workspace = remainder + width;
+  blaze_limbs_quotient_large(value, count, power, width, quotient, remainder, workspace);
+  b_integer_chunks_write(remainder, blaze_limbs_count_normalize(remainder, width), half, powers, chunks, workspace);
+  b_integer_chunks_write(quotient, blaze_limbs_count_normalize(quotient, count - width + 1U), half, powers, chunks + (total / 2U), workspace);
+}
+
+/*
+The digits of value in base 10^19 at the start of the workspace; returns how many there are. value
+has at least one limb. The powers, the digits and the recursion take 22 limbs for each limb of value
+and a fixed 512, within what blaze_exact_workspace_count_get gives.
+*/
+static size_t b_integer_decimal_split(const BInteger *value, uint64 *workspace) {
+  BIntegerPowers powers;
+  uint64        *chunks;
+  uint64        *next;
+  size_t         bits  = blaze_integer_bits_count(value);
+  size_t         total = 1U;
+  uint32         level = 0;
+  uint32         index;
+
+  /* 10^19 exceeds 2^63, so 10^(19 * 2^level) exceeds any number of at most 63 * 2^level bits. */
+  while (total * 63U < bits) {
+    total *= 2U;
+    level++;
+  }
+
+  chunks = workspace;
+  next   = chunks + total;
+
+  if (level > 0) {
+    next[0]          = B_INTEGER_DECIMAL_CHUNK;
+    powers.limbs[0]  = next;
+    powers.counts[0] = 1U;
+    next++;
+  }
+
+  for (index = 1U; index < level; index++) {
+    size_t count = powers.counts[index - 1U];
+
+    blaze_limbs_product_compute(powers.limbs[index - 1U], count, powers.limbs[index - 1U], count, next, next + (2U * count));
+    powers.limbs[index]  = next;
+    powers.counts[index] = blaze_limbs_count_normalize(next, 2U * count);
+    next += powers.counts[index];
+  }
+
+  b_integer_chunks_write(value->limbs, value->count, level, &powers, chunks, next);
+
+  return blaze_limbs_count_normalize(chunks, total);
 }
 
 BMathStatus blaze_integer_text_format(const BInteger *value, uint32 base, char *text, size_t capacity, size_t *length, uint64 *workspace,
@@ -642,19 +767,9 @@ BMathStatus blaze_integer_text_format(const BInteger *value, uint32 base, char *
   chunk_count = value->count;
 
   if (base == 10U && value->count > 0) {
-    uint64 *work  = workspace;
-    uint64 *found = workspace + value->count;
-    size_t  rest  = value->count;
-
-    nexus_memory_bytes_copy(value->limbs, work, rest * NEXUS_SIZEOF(uint64));
-
-    for (chunk_count = 0; rest > 0; chunk_count++) {
-      found[chunk_count] = blaze_limbs_word_divide(work, rest, B_INTEGER_DECIMAL_CHUNK, work);
-      rest               = blaze_limbs_count_normalize(work, rest);
-    }
-
-    chunks    = found;
-    per_chunk = B_INTEGER_DECIMAL_DIGITS;
+    chunk_count = b_integer_decimal_split(value, workspace);
+    chunks      = workspace;
+    per_chunk   = B_INTEGER_DECIMAL_DIGITS;
   }
 
   digits = chunk_count == 0 ? 1U : ((chunk_count - 1U) * per_chunk) + b_integer_word_digits_count(chunks[chunk_count - 1U], base);

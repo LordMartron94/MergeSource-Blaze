@@ -126,7 +126,8 @@ Summary: divide, rounding toward zero as C does: the remainder has the sign of
 Params:  quotient, remainder  either may be NULL; they must differ
 Returns: BMS_SUCCESS; BMS_INVALID_ARGUMENT for a zero divisor; BMS_LIMIT; or
   BMS_WORKSPACE_TOO_SMALL.
-Complexity: O(quotient limbs * divisor limbs).
+Complexity: O(quotient limbs * divisor limbs); when both are long, that of a few
+  products of their size.
 */
 extern NEXUS_NODISCARD BMathStatus blaze_integer_quotient_compute(const BInteger *dividend, const BInteger *divisor, BInteger *quotient,
                                                                   BInteger *remainder, uint64 *workspace, size_t workspace_count);
@@ -153,7 +154,8 @@ Summary: write the digits, lower case, with a leading minus when negative, and a
 Params:  length  characters written, without the zero byte
 Returns: BMS_SUCCESS; BMS_INVALID_ARGUMENT for another base; BMS_LIMIT when
   capacity is too small; or BMS_WORKSPACE_TOO_SMALL.
-Complexity: O(n^2).
+Complexity: O(M(n) log n) in base 10, M(n) the cost of a product of n limbs;
+  O(n) in base 16.
 */
 extern NEXUS_NODISCARD BMathStatus blaze_integer_text_format(const BInteger *value, uint32 base, char *text, size_t capacity, size_t *length,
                                                              uint64 *workspace, size_t workspace_count);

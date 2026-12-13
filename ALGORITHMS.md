@@ -194,7 +194,9 @@ failure can leave partial buffers; discard them. Argument-validation failures
 leave numerical outputs unchanged. Existing one-shot solves retain their prior
 transactional output behavior. Factors can be shared read-only with separate RHS
 and scratch storage. Factor construction is O(M*N*min(M,N)) for LU/QR and O(N^3)
-for Cholesky; repeated square solves cost O(N^2*R).
+for Cholesky; repeated square solves cost O(N^2*R). LU and Cholesky work in panels
+of 24 columns and update the rest with the fused kernel product, which needs about
+65 KiB of stack; LU factors are bit for bit those of the column-by-column method.
 
 Tests: `tests/b_matrixnd_factor_tests.c` in both caller-precision settings and
 `tests/factor_reference.py`. Checks include reconstruction, orthogonality,
@@ -389,10 +391,10 @@ undefined constant-sample skewness/kurtosis return explicit errors.
 Buffer `mean`, `quantiles`, `median`, and `mode` accept contiguous f32/f64 input
 and produce real64 outputs. Type-7 quantiles use h=(n-1)*q and convex interpolation
 between adjacent sorted observations; endpoints select extrema and q=0.5 gives
-the usual median. Batched quantiles sort once with Nexus introsort. The exact
-numeric mode breaks ties by smallest value; this is distinct from estimating
-a continuous density's mode. Sorting takes O(n log n) time and n real64 caller
-scratch entries. Buffer means use O(n) time and O(1) scratch. Nonfinite values
+the usual median. Up to 16 quantiles select only the ranks they need, in expected
+O(n) time; more than that, and the mode, sort with Nexus introsort in O(n log n).
+The exact numeric mode breaks ties by smallest value; this is distinct from
+estimating a continuous density's mode. All use n real64 caller scratch entries. Buffer means use O(n) time and O(1) scratch. Nonfinite values
 are rejected; there is no missing-value/data-cleaning policy in Blaze.
 
 `covariance` accepts a strided matrix of observations, computes real64 column
@@ -1149,8 +1151,9 @@ Validation: `continuous_reference.py`.
 |---|---|---|
 | `blaze_integer_sum_compute` / `_difference_compute` / shifts | Carry chains | O(n) |
 | `blaze_integer_product_compute` | Schoolbook, Karatsuba from 32 limbs (48 for squares) | O(n^1.58) |
-| `blaze_integer_quotient_compute` | Knuth's algorithm D | O(n^2) |
-| `blaze_integer_text_parse` / `_format` | Base 10^19 chunks, reciprocal division | O(n^2) |
+| `blaze_integer_quotient_compute` | Knuth's algorithm D; by halves (Burnikel and Ziegler) when divisor and quotient have 64 limbs | O(n^2), then O(M(n) log n) |
+| `blaze_integer_text_format` | Split by powers of 10^19 from 24 limbs, chunks below | O(M(n) log n) |
+| `blaze_integer_text_parse` | Base 10^19 chunks | O(n^2) |
 | `blaze_number_divisor_compute` / `_bezout_compute` / `_modular_inverse_compute` | Lehmer | O(n^2) |
 | `blaze_number_modular_power_compute` | Montgomery with sliding windows (odd moduli) | O(bits n^1.58) |
 | `blaze_number_power_compute` / `_root_compute` | Binary powering; Newton | |
@@ -1169,12 +1172,12 @@ result does not depend on the processor. The `_fused` variants use FMA where it
 exists and may differ in the last bits
 ([ADR 0012](adr/0012-array-kernels-with-fixed-order-and-fused-mode.md)).
 
-The matrix product copies the right-hand matrix in panels two vectors wide and
-computes tiles of six rows by one panel, with 256 inner indices and 480 rows per
-pass. Edge rows use smaller tiles and a partial last panel goes through a
+The matrix product copies the right-hand matrix four panels at a time, each two
+vectors wide, with 256 inner indices per pass, and computes tiles of six rows by
+one panel. Edge rows use smaller tiles and a partial last panel goes through a
 zero-padded copy. Products narrower than one panel, or below 512 multiply-adds,
 use the plain loops. A pool is used from two million multiply-adds, splitting rows.
-Complexity is O(rows x inner x columns) with about 17 KiB of stack and no
+Complexity is O(rows x inner x columns) with about 65 KiB of stack and no
 allocation.
 
 `tests/b_kernel_tests.c` compares every unfused result bit for bit with the stated
@@ -1195,6 +1198,8 @@ OpenBLAS on one thread:
 | f64 product, 256 | 5.1 ms | 3.4 ms | 2.0 ms | 2.1 ms | 1.9 ms |
 | f64 product, 1024 | 416 ms | 259 ms | 159 ms | 50 ms | 124 ms |
 
+The table was measured before the product copied several panels at once, which
+made large products 8 to 17% faster.
 Single runs vary by up to 2x on this virtual machine. OpenBLAS stays 13 to 28%
 ahead of the fused kernel at 1024; it also blocks and copies the left-hand matrix.
 The unfused product is slower because each term costs two instructions.

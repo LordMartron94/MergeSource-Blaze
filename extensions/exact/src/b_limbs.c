@@ -396,37 +396,21 @@ void blaze_limbs_product_compute(const uint64 *left, size_t left_count, const ui
   (void)blaze_limbs_sum_compute(out + half, left_count + right_count - half, middle, (size_t)carry, out + half);
 }
 
-void blaze_limbs_quotient_compute(const uint64 *dividend, size_t dividend_count, const uint64 *divisor, size_t divisor_count, uint64 *quotient,
-                                  uint64 *remainder, uint64 *workspace) {
-  uint64 *rest   = workspace;
-  uint64 *scaled = workspace + dividend_count + 1U;
-  uint64  top;
-  uint64  second;
-  uint32  shift;
-  size_t  step;
+/*
+Knuth's algorithm D. window has count + digits limbs and its limbs above the lowest digits are below
+the divisor, whose top bit is set; count is at least 2. Writes digits quotient limbs, unless quotient
+is NULL, and leaves the remainder in the lowest count limbs of window.
+*/
+static void b_limbs_schoolbook_divide(uint64 *window, const uint64 *divisor, size_t count, uint64 *quotient, size_t digits) {
+  uint64 top    = divisor[count - 1U];
+  uint64 second = divisor[count - 2U];
+  size_t step;
 
-  if (divisor_count == 1U) {
-    uint64 left = blaze_limbs_word_divide(dividend, dividend_count, divisor[0], quotient);
-
-    if (remainder != NULL) {
-      remainder[0] = left;
-    }
-
-    return;
-  }
-
-  /* Knuth's algorithm D: with the divisor's top bit set each estimated digit is at most 2 too large. */
-  shift = nexus_bits_uint64_leading_zeros(divisor[divisor_count - 1U]);
-  (void)blaze_limbs_bits_shift_left(divisor, divisor_count, shift, scaled);
-  rest[dividend_count] = blaze_limbs_bits_shift_left(dividend, dividend_count, shift, rest);
-  top                  = scaled[divisor_count - 1U];
-  second               = scaled[divisor_count - 2U];
-
-  for (step = dividend_count - divisor_count + 1U; step > 0; step--) {
+  for (step = digits; step > 0; step--) {
     size_t  at    = step - 1U;
-    uint64 *part  = rest + at;
-    uint64  upper = part[divisor_count];
-    uint64  next  = part[divisor_count - 1U];
+    uint64 *part  = window + at;
+    uint64  upper = part[count];
+    uint64  next  = part[count - 1U];
     uint64  digit;
     uint64  over;
     uint64  borrow;
@@ -444,7 +428,7 @@ void blaze_limbs_quotient_compute(const uint64 *dividend, size_t dividend_count,
       uint64 high;
       uint64 low = nexus_uint128_word_multiply(digit, second, &high);
 
-      if (high < over || (high == over && low <= part[divisor_count - 2U])) {
+      if (high < over || (high == over && low <= part[count - 2U])) {
         break;
       }
 
@@ -453,22 +437,130 @@ void blaze_limbs_quotient_compute(const uint64 *dividend, size_t dividend_count,
       refine = (boolean)(over >= top);
     }
 
-    borrow = blaze_limbs_word_subtract_multiply(scaled, divisor_count, digit, part);
+    borrow = blaze_limbs_word_subtract_multiply(divisor, count, digit, part);
 
-    if (part[divisor_count] < borrow) {
-      part[divisor_count] -= borrow;
+    if (part[count] < borrow) {
+      part[count] -= borrow;
       digit--;
-      part[divisor_count] += blaze_limbs_sum_compute(part, divisor_count, scaled, divisor_count, part);
+      part[count] += blaze_limbs_sum_compute(part, count, divisor, count, part);
     } else {
-      part[divisor_count] -= borrow;
+      part[count] -= borrow;
     }
 
     if (quotient != NULL) {
       quotient[at] = digit;
     }
   }
+}
+
+static void b_limbs_block_divide(uint64 *window, const uint64 *divisor, size_t count, uint64 *quotient, size_t digits, uint64 *workspace);
+
+/*
+b_limbs_block_divide for digits < count: the top 2 digits limbs are divided by the top digits limbs of
+the divisor, and what the rest of the divisor owes is subtracted afterwards. The estimate is at most 2
+too large. workspace: 9 count + 128 limbs.
+*/
+static void b_limbs_estimate_divide(uint64 *window, const uint64 *divisor, size_t count, uint64 *quotient, size_t digits, uint64 *workspace) {
+  size_t        low   = count - digits;
+  const uint64 *upper = divisor + low;
+  uint64       *owed  = workspace;
+  int32         top   = 0;
+  size_t        index;
+
+  if (blaze_limbs_magnitude_compare(window + count, digits, upper, digits) < 0) {
+    b_limbs_block_divide(window + low, upper, digits, quotient, digits, workspace);
+  } else {
+    /* The top limbs equal the divisor's, so the quotient saturates. */
+    for (index = 0; index < digits; index++) {
+      quotient[index] = ~(uint64)0;
+    }
+
+    top = (int32)blaze_limbs_sum_compute(window + low, digits, upper, digits, window + low);
+    nexus_memory_bytes_clear(window + count, digits * NEXUS_SIZEOF(uint64));
+  }
+
+  blaze_limbs_product_compute(quotient, digits, divisor, low, owed, workspace + count);
+  top -= (int32)blaze_limbs_difference_compute(window, count, owed, count, window);
+
+  while (top < 0) {
+    for (index = 0; index < digits && quotient[index]-- == 0; index++) {
+    }
+
+    top += (int32)blaze_limbs_sum_compute(window, count, divisor, count, window);
+  }
+
+  window[count] = 0;
+}
+
+/*
+As b_limbs_schoolbook_divide, for digits <= count and with a quotient, by halves where that lets the
+fast product do the work (Burnikel and Ziegler). The limbs of window above count are left undefined.
+workspace: 9 count + 128 limbs.
+*/
+static void b_limbs_block_divide(uint64 *window, const uint64 *divisor, size_t count, uint64 *quotient, size_t digits, uint64 *workspace) {
+  if (digits < B_LIMBS_DIVIDE_THRESHOLD) {
+    b_limbs_schoolbook_divide(window, divisor, count, quotient, digits);
+  } else if (digits < count) {
+    b_limbs_estimate_divide(window, divisor, count, quotient, digits, workspace);
+  } else {
+    size_t half = digits / 2U;
+
+    b_limbs_block_divide(window + half, divisor, count, quotient + half, digits - half, workspace);
+    b_limbs_block_divide(window, divisor, count, quotient, half, workspace);
+  }
+}
+
+/*
+The shared body of the quotient functions: the divisor is shifted until its top bit is set, the
+dividend with it, and the quotient is found over blocks of as many limbs as the divisor has.
+*/
+static void b_limbs_normalized_divide(const uint64 *dividend, size_t dividend_count, const uint64 *divisor, size_t divisor_count, uint64 *quotient,
+                                      uint64 *remainder, uint64 *workspace, boolean recursive) {
+  uint64 *rest   = workspace;
+  uint64 *scaled = workspace + dividend_count + 1U;
+  size_t  digits = dividend_count - divisor_count + 1U;
+  uint32  shift;
+
+  if (divisor_count == 1U) {
+    uint64 left = blaze_limbs_word_divide(dividend, dividend_count, divisor[0], quotient);
+
+    if (remainder != NULL) {
+      remainder[0] = left;
+    }
+
+    return;
+  }
+
+  /* With the divisor's top bit set each estimated digit is at most 2 too large. */
+  shift = nexus_bits_uint64_leading_zeros(divisor[divisor_count - 1U]);
+  (void)blaze_limbs_bits_shift_left(divisor, divisor_count, shift, scaled);
+  rest[dividend_count] = blaze_limbs_bits_shift_left(dividend, dividend_count, shift, rest);
+
+  if (recursive && divisor_count >= B_LIMBS_DIVIDE_THRESHOLD && digits >= B_LIMBS_DIVIDE_THRESHOLD) {
+    /* The top block takes what does not fill a whole one. */
+    size_t block = digits % divisor_count == 0 ? divisor_count : digits % divisor_count;
+    size_t at    = digits;
+
+    while (at > 0) {
+      at -= block;
+      b_limbs_block_divide(rest + at, scaled, divisor_count, quotient + at, block, scaled + divisor_count);
+      block = divisor_count;
+    }
+  } else {
+    b_limbs_schoolbook_divide(rest, scaled, divisor_count, quotient, digits);
+  }
 
   if (remainder != NULL) {
     blaze_limbs_bits_shift_right(rest, divisor_count, shift, remainder);
   }
+}
+
+void blaze_limbs_quotient_compute(const uint64 *dividend, size_t dividend_count, const uint64 *divisor, size_t divisor_count, uint64 *quotient,
+                                  uint64 *remainder, uint64 *workspace) {
+  b_limbs_normalized_divide(dividend, dividend_count, divisor, divisor_count, quotient, remainder, workspace, FALSE);
+}
+
+void blaze_limbs_quotient_large(const uint64 *dividend, size_t dividend_count, const uint64 *divisor, size_t divisor_count, uint64 *quotient,
+                                uint64 *remainder, uint64 *workspace) {
+  b_limbs_normalized_divide(dividend, dividend_count, divisor, divisor_count, quotient, remainder, workspace, TRUE);
 }

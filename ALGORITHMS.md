@@ -16,7 +16,7 @@ validation references. Planned work is listed separately at the end.
 The core holds general mathematics and depends only on Nexus. Each domain is an
 extension with its own header and target; link only what you use. The core never
 depends on an extension.
-See [adr/0011](adr/0011-core-with-optional-domain-extensions.md).
+See [adr/0011](docs/adr/0011-core-with-optional-domain-extensions.md).
 
 | Target | Header | Holds |
 |---|---|---|
@@ -129,7 +129,7 @@ on an i7-12650H (Xen), one core, 2026-12-13:
 
 For a filter, set the policy around the loop over blocks rather than around each
 sample: setting and restoring it costs about 16 ns. See
-[ADR 0017](adr/0017-callers-own-the-floating-point-environment.md).
+[ADR 0017](docs/adr/0017-callers-own-the-floating-point-environment.md).
 
 ## Linear algebra, polynomials, and calculus
 
@@ -202,7 +202,7 @@ absorbing classes need not mix.
 
 Definitions: [Cornell Markov-chain notes](https://www.cs.cornell.edu/courses/cs4850/2022sp/lectures/handouts/markov.pdf),
 [Gaubert and Qu's contraction coefficients](https://www.cmap.polytechnique.fr/~gaubert/PAPERS/GaubertQuIEOTD14QuFinal.pdf).
-Implementation decisions: [0002-owned-weighted-markov-model](adr/0002-owned-weighted-markov-model.md).
+Implementation decisions: [0002-owned-weighted-markov-model](docs/adr/0002-owned-weighted-markov-model.md).
 
 ## Reusable dense factors
 
@@ -248,7 +248,7 @@ Tests: `tests/b_matrixnd_factor_tests.c` in both caller-precision settings and
 permutations, least-squares normal residuals, SPD factors/log determinants,
 multiple RHS, padding, extreme scales, rank deficiency, invalid metadata, and
 non-finite inputs, compared with NumPy and SciPy/LAPACK.
-See [0004-reusable-dense-factorizations](adr/0004-reusable-dense-factorizations.md),
+See [0004-reusable-dense-factorizations](docs/adr/0004-reusable-dense-factorizations.md),
 [LAPACK LU](https://www.netlib.org/lapack/explore-html/db/d04/group__getrf.html),
 [Householder QR](https://www.netlib.org/lapack/explore-html/d0/da1/group__geqrf_gade26961283814bb4e62183d9133d8bf5.html),
 and [Cholesky](https://www.netlib.org/lapack/explore-html/d2/d09/group__potrf_ga84e90859b02139934b166e579dd211d4.html).
@@ -284,7 +284,7 @@ outside indexed training and sampling. No smoothing or interpolation is inferred
 from hard support-threshold backoff.
 
 Definitions: [Hoffmeister and Zeugmann's variable-memory model](https://www-alg.ist.hokudai.ac.jp/~thomas/publications/fow06hz.pdf).
-Decision: [0003-sparse-markov-context-automaton](adr/0003-sparse-markov-context-automaton.md).
+Decision: [0003-sparse-markov-context-automaton](docs/adr/0003-sparse-markov-context-automaton.md).
 
 ## Independent empirical sample budgets
 
@@ -352,7 +352,7 @@ O(M*N*min(M,N)) for SVD. Scratch is O(N^2) and O(M*N+min(M,N)^2), respectively.
 
 Definitions and background: [LAPACK Jacobi SVD](https://www.netlib.org/lapack/explore-html/d9/deb/group__gesvj.html),
 [Jacobi eigenvalue algorithm](https://www.cs.cornell.edu/courses/cs6210/2025fa/lec/2025-11-05.html).
-Decision: [0005-native-jacobi-spectral-kernels](adr/0005-native-jacobi-spectral-kernels.md).
+Decision: [0005-native-jacobi-spectral-kernels](docs/adr/0005-native-jacobi-spectral-kernels.md).
 Validation: `b_matrixnd_spectral_tests.c` builds in both configurable precisions;
 `tests/spectral_reference.py` compares actual exported f32/f64 kernels with
 NumPy/SciPy, using reconstruction, orthogonality, singular/eigenvalue comparisons,
@@ -420,7 +420,7 @@ failure. No conditioning guarantee or implicit preconditioning is provided.
 
 True-residual replacement adds matvec work compared with recursive-only
 stopping. This is a deliberate correctness/throughput tradeoff for the initial
-baseline, recorded in [0006-borrowed-csr-and-verified-iterates](adr/0006-borrowed-csr-and-verified-iterates.md).
+baseline, recorded in [0006-borrowed-csr-and-verified-iterates](docs/adr/0006-borrowed-csr-and-verified-iterates.md).
 Per-iteration work is O(rows+entries), scratch O(rows), and there is no allocation
 inside multiplication, accumulation, sorting, or solver loops.
 
@@ -483,7 +483,7 @@ O(D^2). Matrix/mean outputs commit together only on success; padding is preserve
 
 No numerical loop allocates. Streaming objects allocate once at creation;
 buffer operations borrow caller storage. API design:
-[0007-owned-moments-and-real64-statistics](adr/0007-owned-moments-and-real64-statistics.md).
+[0007-owned-moments-and-real64-statistics](docs/adr/0007-owned-moments-and-real64-statistics.md).
 Definitions: [Pébay's Sandia moment/merge report](https://www.sandia.gov/research/publications/details/formulas-for-robust-one-pass-parallel-computation-of-covariances-and-arbitr-2008-09-01/),
 [SciPy skewness](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.skew.html),
 [SciPy kurtosis](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.kurtosis.html).
@@ -564,7 +564,7 @@ for the model lifecycle. Setters validate a replacement before committing; the
 getter returns a detached configuration. Shared const models can serve independent
 simulations with separately supplied Nexus generators. There is no stored RNG,
 spare normal variate, or allocation on the successful evaluation/sampling path.
-See decision [0008-owned-scalar-probability-models](adr/0008-owned-scalar-probability-models.md).
+See decision [0008-owned-scalar-probability-models](docs/adr/0008-owned-scalar-probability-models.md).
 
 | Kind | Parameters and support | Typical numerical use |
 |---|---|---|
@@ -749,9 +749,9 @@ Shared const models can serve independent generators; synchronize edits.
 Construction/setters use O(K) time to rebuild cumulative bands, with O(K) owned
 storage. Getters cost O(1); sampling uses O(log(K+1)) comparisons and O(1) scratch.
 No successful setter, getter, or sample allocates. The owned numerical-model
-boundary follows [0008-owned-scalar-probability-models](adr/0008-owned-scalar-probability-models.md);
+boundary follows [0008-owned-scalar-probability-models](docs/adr/0008-owned-scalar-probability-models.md);
 relative-weight conversion follows the same contract as
-[0002-owned-weighted-markov-model](adr/0002-owned-weighted-markov-model.md).
+[0002-owned-weighted-markov-model](docs/adr/0002-owned-weighted-markov-model.md).
 
 Validation: both C probability precision targets cover copied ownership,
 unsigned overflow, failed-mutation rollback, upper-index rejection, source
@@ -815,7 +815,7 @@ singular Gaussian distributions are not part of this initial model.
 References: [Stan's multivariate normal Cholesky parameterization](https://mc-stan.org/docs/functions-reference/multivariate-normal-distribution.html),
 [SciPy multivariate normal](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.multivariate_normal.html),
 and [LAPACK Cholesky](https://www.netlib.org/lapack/explore-html/d2/d09/group__potrf_ga84e90859b02139934b166e579dd211d4.html).
-Decision: [0009-cached-gaussians-with-caller-update-workspace](adr/0009-cached-gaussians-with-caller-update-workspace.md).
+Decision: [0009-cached-gaussians-with-caller-update-workspace](docs/adr/0009-cached-gaussians-with-caller-update-workspace.md).
 Validation: the two C probability targets cover analytical density/factor
 identities, copied inputs, failed-update rollback, alias/capacity errors, and
 RNG exhaustion. `extensions/statistics/tests/probability_multivariate_normal_reference.py` checks
@@ -846,7 +846,7 @@ says nothing about descent or convergence. Scratch must not overlap the
 parameters or the gradient.
 
 References: [Kingma and Ba, Adam](https://arxiv.org/abs/1412.6980).
-Decision: [0010-caller-staged-updates-and-root-space-adam](adr/0010-caller-staged-updates-and-root-space-adam.md).
+Decision: [0010-caller-staged-updates-and-root-space-adam](docs/adr/0010-caller-staged-updates-and-root-space-adam.md).
 Validation: `extensions/optimization/tests/b_optimization_tests.c` covers the analytic steps and rejection
 paths; `extensions/optimization/tests/optimization_reference.py` compares 500-step trajectories and
 moments with independent NumPy recurrences and scikit-learn's Adam, plus alias,
@@ -932,7 +932,7 @@ columns instead of choosing one of the many fits. Polynomial coefficients belong
 to the moved variable, returned as centre and half-width, because the powers of
 an unmoved x lose precision quickly.
 
-Decision: [0013-learning-extension](adr/0013-learning-extension-for-fitted-models.md).
+Decision: [0013-learning-extension](docs/adr/0013-learning-extension-for-fitted-models.md).
 Validation: `extensions/learning/tests/`; `learning_reference.py` compares
 random problems with scikit-learn and NumPy.
 
@@ -1249,7 +1249,7 @@ Validation: `exact_reference.py` against Python's integers and fractions.
 order in which each one adds, and the portable and AVX2 paths both follow it, so a
 result does not depend on the processor. The `_fused` variants use FMA where it
 exists and may differ in the last bits
-([ADR 0012](adr/0012-array-kernels-with-fixed-order-and-fused-mode.md)).
+([ADR 0012](docs/adr/0012-array-kernels-with-fixed-order-and-fused-mode.md)).
 `blaze_matrixnd*_multiply_fused` is the matrix product in that mode, about 1.7
 times as fast as `_multiply` at 500 to 1000. The
 factorizations, spectral routines and covariance run on fused code, so their last
@@ -1316,7 +1316,7 @@ no longer promises the kernel's order of addition.
 OpenBLAS is built with one thread. Threading it is open work: either bridge it
 to the Nexus thread pool or expose its thread count through Blaze. Licences are
 in `THIRD_PARTY_NOTICES.md`; the decision is
-[ADR 0016](adr/0016-optional-openblas-backend.md).
+[ADR 0016](docs/adr/0016-optional-openblas-backend.md).
 
 ## Not implemented yet
 

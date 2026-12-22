@@ -1,5 +1,7 @@
 # Blaze
 
+[Architecture decision index](docs/ADR-INDEX.md)
+
 Numerical primitives, batched projections, complex numbers, fixed-size vectors,
 and geometry, including rectangles and 2D affine transforms (every signed
 primitive), in `blaze.h`. Colour, noise, statistics, Markov processes,
@@ -41,7 +43,7 @@ ctest --test-dir blaze/build-openblas --output-on-failure --parallel 2
 
 An installed CBLAS/LAPACKE build can instead be selected with
 `BLAZE_OPENBLAS_LIBRARIES` and `BLAZE_OPENBLAS_INCLUDE_DIRS`. See
-[the backend decision](adr/0016-optional-openblas-backend.md) and
+[the backend decision in ADR 0016](docs/adr/0016-optional-openblas-backend.md) and
 [third-party notices](THIRD_PARTY_NOTICES.md) for its constraints and licences.
 
 The OpenBLAS source file is excluded from native builds. To edit that file
@@ -473,7 +475,7 @@ translucent backgrounds. The existing packed sRGB metrics remain available.
 Raw Lab CIEDE2000 accepts three-component arrays under the same white.
 
 This replaces `BColorSrgb`, `BColorLab`, `BColorOklab` and the pairwise
-conversion entry points. See [0001-unified-color-value](adr/0001-unified-color-value.md)
+conversion entry points. See [0001-unified-color-value](docs/adr/0001-unified-color-value.md)
 for the storage choice and migration rationale. Conversion mechanics follow
 [CSS Color 4](https://www.w3.org/TR/css-color-4/#color-conversion-code).
 
@@ -827,8 +829,7 @@ composition fusion.
 `BNoiseSource` has grown, so rebuild consumers. Custom code that assigned only
 `sample` and `context` into uninitialized storage must switch to
 `blaze_noise_source_make`; all four fields must be initialized before copying
-a source into a layer. See the proposed decision record
-[0001. Noise batch and grid sampling](adr/0001-noise-batch-and-grid-sampling.md).
+a source into a layer.
 
 ### Adaptive diagrams from explicit sites
 
@@ -857,8 +858,7 @@ site wins at `(4,3)`. This API therefore exposes Euclidean labels only.
 
 The opt-in `blaze_voronoi_diagram_benchmark` target compares adaptive and
 exhaustive rasterization of identical sites, including output equality checks.
-See [benchmark instructions and measurements](benchmarks/README.md) and the
-proposed decision [0002. Adaptive Voronoi diagrams](adr/0002-adaptive-voronoi-diagrams.md).
+See [benchmark instructions and measurements](benchmarks/README.md).
 
 ### Native 1D, 2D and runtime N-dimensional noise
 
@@ -926,8 +926,7 @@ and conservative-bound callbacks support any runtime dimension. Native 1D/2D
 functions use the existing feature type with unused displacement axes zero.
 
 `BNoiseGenerator` retains one additional private seed word for dimensional
-gradients; consumers must rebuild. See the proposed decision
-[0003. Runtime-dimensional noise sampling](adr/0003-runtime-dimensional-noise-sampling.md).
+gradients, so consumers must rebuild.
 
 
 ## Markov trajectories
@@ -953,7 +952,7 @@ counts remain exact, while their probabilities have the precision and resolution
 of the `real64` RNG. Sampling generates one possible trajectory. Deterministic distribution analysis
 and training use separate operations below.
 The original history-buffer `predict` API and mutable descriptors are replaced.
-See [0002-owned-weighted-markov-model](adr/0002-owned-weighted-markov-model.md).
+See [0002-owned-weighted-markov-model](docs/adr/0002-owned-weighted-markov-model.md).
 
 
 ### Training and convergence
@@ -1051,7 +1050,7 @@ stable. Sampling never silently recompiles.
 Compilation can duplicate broad fallback rows and pays the existing row setter's
 sum-of-squared-degrees construction cost. That cost is outside indexed training
 and allocation-free generation. See
-[0003-sparse-markov-context-automaton](adr/0003-sparse-markov-context-automaton.md)
+[0003-sparse-markov-context-automaton](docs/adr/0003-sparse-markov-context-automaton.md)
 and [Hoffmeister and Zeugmann's variable-memory context model](https://www-alg.ist.hokudai.ac.jp/~thomas/publications/fow06hz.pdf).
 
 

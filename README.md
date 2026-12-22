@@ -11,10 +11,12 @@ optimization and learning are optional extensions, each with its own header and 
 See [ALGORITHMS.md](ALGORITHMS.md) for implemented algorithm families,
 use cases, numerical limits, validation references, and the computational roadmap.
 
-## Building outside MergeSource
+## Dependencies and build
 
-Requires CMake 3.20 or newer, Git, and a C compiler. Clone Nexus and Blaze
-side by side, then build Blaze and its extensions:
+On Debian 12, install the build tools and OpenSSL 3 development files with
+`sudo apt install build-essential cmake git libssl-dev`. Other Linux systems
+need C and C++ compilers, Git, CMake 3.20+ and OpenSSL 3 development files.
+Clone Nexus and Blaze side by side, then build Blaze and its extensions.
 
 ```sh
 git clone --branch public https://github.com/LordMartron94/MergeSource-Nexus.git nexus
@@ -26,9 +28,8 @@ ctest --test-dir blaze/build --output-on-failure --parallel 2
 
 Blaze builds Nexus from the sibling `nexus` directory unless a parent already
 provides `Nexus::Nexus`. Set `BLAZE_NEXUS_SOURCE_DIR` to use another location.
-Nexus downloads pinned stb and xxHash sources at configure time; its README
-documents the offline `FETCHCONTENT_SOURCE_DIR_NEXUS_STB` and
-`FETCHCONTENT_SOURCE_DIR_NEXUS_XXHASH` overrides. The default native backend
+Nexus downloads pinned stb, xxHash, BLAKE3 and Argon2 sources at configure time.
+See the Nexus README for offline source overrides. The default native backend
 needs no OpenBLAS download or installation. Set `BUILD_TESTING=OFF` to omit
 tests. Linux is the validated platform.
 
@@ -57,8 +58,7 @@ already has the file open, restart its clangd session after setup.
 
 An embedding CMake project can add Nexus and Blaze with `add_subdirectory`,
 then link `Blaze::Blaze` and whichever extension targets it uses, such as
-`Blaze::Statistics` or `Blaze::Exact`. No private MergeSource files are
-required. This is a source build; installed `find_package` packages are not
+`Blaze::Statistics` or `Blaze::Exact`. This is a source build; installed `find_package` packages are not
 provided.
 
 ## Numerics
@@ -429,12 +429,12 @@ Runtime checks include padded rectangular matrices, tile boundaries,
 in-place transposes, multiple-RHS solves, runtime inverses/determinants,
 scaled determinant products, descriptor overflow, and transactional failures.
 
-From the consuming CMake project root, with NumPy, SciPy, and mpmath installed in the
+From the Blaze source directory after the build above, with NumPy, SciPy, and mpmath installed in the
 chosen Python environment:
 
 ```sh
-cmake --build build/Debug --parallel 2 --target blaze_math_reference_bridge
-python3 libs/blaze/tests/math_reference.py build/Debug/lib/libblaze_math_reference_bridge.so
+cmake --build build --parallel 2 --target blaze_math_reference_bridge
+python3 tests/math_reference.py build/lib/libblaze_math_reference_bridge.so
 ```
 
 `blaze_math_benchmark` compares the expanded 4×4 floating multiply with a
@@ -1057,10 +1057,10 @@ and [Hoffmeister and Zeugmann's variable-memory context model](https://www-alg.i
 Probability differential checks (NumPy is test-only):
 
 ```sh
-python3 libs/blaze/extensions/processes/tests/markov_reference.py build/debug/libs/blaze/extensions/processes/libblaze_processes.so
+python3 extensions/processes/tests/markov_reference.py build/lib/libblaze_processes.so
 ```
 
-Run from the Lab root with the chosen Python reference environment. The script
+Run from the Blaze source directory with the chosen Python reference environment. The script
 checks actual Blaze propagation, stationary candidates, and mixing bounds against
 NumPy/LAPACK, including sparse and absorbing models.
 

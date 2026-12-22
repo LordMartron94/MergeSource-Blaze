@@ -1,6 +1,6 @@
 # Voronoi diagram benchmark
 
-Build and run the opt-in target from the consuming CMake project:
+Build and run the opt-in target from the Blaze source directory after following the [dependency instructions](../README.md#dependencies-and-build):
 
 ```sh
 cmake -S . -B build/Release -DCMAKE_BUILD_TYPE=Release

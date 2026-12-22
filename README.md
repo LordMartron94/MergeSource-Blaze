@@ -242,7 +242,8 @@ There is no arbitrary epsilon cutoff that rejects every sufficiently small
 matrix. A successful solve is not a condition-number guarantee; check the
 residual and conditioning when the application needs that assurance. Prefer
 `solve` to constructing an inverse merely to solve one system.
-The matrix implementations share `src/b_matrices.c`; types and fixed-size
+Each matrix family's implementations live in `src/b_matrix<N><suffix>.c`
+(runtime-sized ones in `src/b_matrixnd<suffix>.c`); types and fixed-size
 header operations retain their typed API names.
 
 ### Runtime-sized matrices

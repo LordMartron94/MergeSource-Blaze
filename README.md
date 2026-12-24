@@ -190,6 +190,12 @@ velocity = blaze_vector3f_make(3, 4, 0);
 displacement = blaze_vector3f_multiply_scalar(velocity, 0.5);
 ```
 
+Integer vectors also provide `add_checked`, for sums that the caller cannot
+bound: `blaze_vector2i32_add_checked(a, b, &sum)` writes the sum and returns
+`TRUE` when every component's fits, and otherwise returns `FALSE` and leaves
+`sum` as it was. The scalar forms are `blaze_numerics_add_checkedi32` and its
+siblings for every integer component type.
+
 Signed integer addition, subtraction, and multiplication require representable
 results. Signed integer dot products require representable products and partial
 sums. Unsigned operations wrap modulo the component width. Integer division

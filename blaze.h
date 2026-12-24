@@ -1384,6 +1384,174 @@ static NEXUS_MAYBE_UNUSED uint128 blaze_numerics_clampu128(uint128 value, uint12
   return value;
 }
 
+/* --- Checked addition --- */
+
+/*
+Summary: blaze_numerics_add_checkedi8 adds two int8 values when the sum is a int8.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when the sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi8(int8 left, int8 right, int8 *out_sum) {
+  const boolean above = right > 0 && left > INT8_MAX_VAL - right ? TRUE : FALSE;
+  const boolean below = right < 0 && left < INT8_MIN_VAL - right ? TRUE : FALSE;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  if (above || below) {
+    return FALSE;
+  }
+
+  *out_sum = (int8)(left + right);
+
+  return TRUE;
+}
+
+/*
+Summary: blaze_numerics_add_checkedi16 adds two int16 values when the sum is a int16.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when the sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi16(int16 left, int16 right, int16 *out_sum) {
+  const boolean above = right > 0 && left > INT16_MAX_VAL - right ? TRUE : FALSE;
+  const boolean below = right < 0 && left < INT16_MIN_VAL - right ? TRUE : FALSE;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  if (above || below) {
+    return FALSE;
+  }
+
+  *out_sum = (int16)(left + right);
+
+  return TRUE;
+}
+
+/*
+Summary: blaze_numerics_add_checkedi32 adds two int32 values when the sum is a int32.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when the sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi32(int32 left, int32 right, int32 *out_sum) {
+  const boolean above = right > 0 && left > INT32_MAX_VAL - right ? TRUE : FALSE;
+  const boolean below = right < 0 && left < INT32_MIN_VAL - right ? TRUE : FALSE;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  if (above || below) {
+    return FALSE;
+  }
+
+  *out_sum = left + right;
+
+  return TRUE;
+}
+
+/*
+Summary: blaze_numerics_add_checkedi64 adds two int64 values when the sum is a int64.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when the sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi64(int64 left, int64 right, int64 *out_sum) {
+  const int64   largest  = (int64)(~(uint64)0U >> 1U);
+  const int64   smallest = -largest - 1;
+  const boolean above    = right > 0 && left > largest - right ? TRUE : FALSE;
+  const boolean below    = right < 0 && left < smallest - right ? TRUE : FALSE;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  if (above || below) {
+    return FALSE;
+  }
+
+  *out_sum = left + right;
+
+  return TRUE;
+}
+
+/*
+Summary: blaze_numerics_add_checkedu8 adds two uint8 values when the sum is a uint8.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when the sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu8(uint8 left, uint8 right, uint8 *out_sum) {
+  const boolean above = left > (uint8)~0U - right ? TRUE : FALSE;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  if (above) {
+    return FALSE;
+  }
+
+  *out_sum = (uint8)(left + right);
+
+  return TRUE;
+}
+
+/*
+Summary: blaze_numerics_add_checkedu16 adds two uint16 values when the sum is a uint16.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when the sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu16(uint16 left, uint16 right, uint16 *out_sum) {
+  const boolean above = left > (uint16)~0U - right ? TRUE : FALSE;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  if (above) {
+    return FALSE;
+  }
+
+  *out_sum = (uint16)(left + right);
+
+  return TRUE;
+}
+
+/*
+Summary: blaze_numerics_add_checkedu32 adds two uint32 values when the sum is a uint32.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when the sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu32(uint32 left, uint32 right, uint32 *out_sum) {
+  const boolean above = left > ~(uint32)0U - right ? TRUE : FALSE;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  if (above) {
+    return FALSE;
+  }
+
+  *out_sum = left + right;
+
+  return TRUE;
+}
+
+/*
+Summary: blaze_numerics_add_checkedu64 adds two uint64 values when the sum is a uint64.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when the sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu64(uint64 left, uint64 right, uint64 *out_sum) {
+  const boolean above = left > ~(uint64)0U - right ? TRUE : FALSE;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  if (above) {
+    return FALSE;
+  }
+
+  *out_sum = left + right;
+
+  return TRUE;
+}
+
 /* --- Linear interpolation --- */
 
 /*
@@ -2712,6 +2880,31 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_add(BVector2i8 a, BVector2i
 }
 
 /*
+Summary: add two BVector2i8 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2i8_add_checked(BVector2i8 a, BVector2i8 b, BVector2i8 *out_sum) {
+  BVector2i8 sum;
+  boolean    x_fits;
+  boolean    y_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi8(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi8(a.y, b.y, &sum.y);
+
+  if (!x_fits || !y_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: subtract two vectors componentwise.
 */
 static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_subtract(BVector2i8 a, BVector2i8 b) {
@@ -2842,6 +3035,31 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_add(BVector2i16 a, BVecto
   result.y = (int16)((int32)a.y + (int32)b.y);
 
   return result;
+}
+
+/*
+Summary: add two BVector2i16 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2i16_add_checked(BVector2i16 a, BVector2i16 b, BVector2i16 *out_sum) {
+  BVector2i16 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi16(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi16(a.y, b.y, &sum.y);
+
+  if (!x_fits || !y_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
 }
 
 /*
@@ -2978,6 +3196,31 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_add(BVector2i32 a, BVecto
 }
 
 /*
+Summary: add two BVector2i32 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2i32_add_checked(BVector2i32 a, BVector2i32 b, BVector2i32 *out_sum) {
+  BVector2i32 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi32(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi32(a.y, b.y, &sum.y);
+
+  if (!x_fits || !y_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: subtract two vectors componentwise.
 */
 static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_subtract(BVector2i32 a, BVector2i32 b) {
@@ -3108,6 +3351,31 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_add(BVector2i64 a, BVecto
   result.y = a.y + b.y;
 
   return result;
+}
+
+/*
+Summary: add two BVector2i64 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2i64_add_checked(BVector2i64 a, BVector2i64 b, BVector2i64 *out_sum) {
+  BVector2i64 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi64(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi64(a.y, b.y, &sum.y);
+
+  if (!x_fits || !y_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
 }
 
 /*
@@ -3244,6 +3512,31 @@ static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_add(BVector2u8 a, BVector2u
 }
 
 /*
+Summary: add two BVector2u8 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u8_add_checked(BVector2u8 a, BVector2u8 b, BVector2u8 *out_sum) {
+  BVector2u8 sum;
+  boolean    x_fits;
+  boolean    y_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu8(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu8(a.y, b.y, &sum.y);
+
+  if (!x_fits || !y_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: subtract two vectors componentwise.
 */
 static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_subtract(BVector2u8 a, BVector2u8 b) {
@@ -3369,6 +3662,31 @@ static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_add(BVector2u16 a, BVecto
   result.y = (uint16)((uint32)a.y + (uint32)b.y);
 
   return result;
+}
+
+/*
+Summary: add two BVector2u16 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u16_add_checked(BVector2u16 a, BVector2u16 b, BVector2u16 *out_sum) {
+  BVector2u16 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu16(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu16(a.y, b.y, &sum.y);
+
+  if (!x_fits || !y_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
 }
 
 /*
@@ -3500,6 +3818,31 @@ static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_add(BVector2u32 a, BVecto
 }
 
 /*
+Summary: add two BVector2u32 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u32_add_checked(BVector2u32 a, BVector2u32 b, BVector2u32 *out_sum) {
+  BVector2u32 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu32(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu32(a.y, b.y, &sum.y);
+
+  if (!x_fits || !y_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: subtract two vectors componentwise.
 */
 static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_subtract(BVector2u32 a, BVector2u32 b) {
@@ -3625,6 +3968,31 @@ static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_add(BVector2u64 a, BVecto
   result.y = a.y + b.y;
 
   return result;
+}
+
+/*
+Summary: add two BVector2u64 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u64_add_checked(BVector2u64 a, BVector2u64 b, BVector2u64 *out_sum) {
+  BVector2u64 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu64(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu64(a.y, b.y, &sum.y);
+
+  if (!x_fits || !y_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
 }
 
 /*
@@ -4198,6 +4566,33 @@ static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_add(BVector3i8 a, BVector3i
 }
 
 /*
+Summary: add two BVector3i8 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3i8_add_checked(BVector3i8 a, BVector3i8 b, BVector3i8 *out_sum) {
+  BVector3i8 sum;
+  boolean    x_fits;
+  boolean    y_fits;
+  boolean    z_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi8(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi8(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedi8(a.z, b.z, &sum.z);
+
+  if (!x_fits || !y_fits || !z_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: subtract two vectors componentwise.
 */
 static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_subtract(BVector3i8 a, BVector3i8 b) {
@@ -4339,6 +4734,33 @@ static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_add(BVector3i16 a, BVecto
   result.z = (int16)((int32)a.z + (int32)b.z);
 
   return result;
+}
+
+/*
+Summary: add two BVector3i16 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3i16_add_checked(BVector3i16 a, BVector3i16 b, BVector3i16 *out_sum) {
+  BVector3i16 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi16(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi16(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedi16(a.z, b.z, &sum.z);
+
+  if (!x_fits || !y_fits || !z_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
 }
 
 /*
@@ -4486,6 +4908,33 @@ static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_add(BVector3i32 a, BVecto
 }
 
 /*
+Summary: add two BVector3i32 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3i32_add_checked(BVector3i32 a, BVector3i32 b, BVector3i32 *out_sum) {
+  BVector3i32 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi32(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi32(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedi32(a.z, b.z, &sum.z);
+
+  if (!x_fits || !y_fits || !z_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: subtract two vectors componentwise.
 */
 static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_subtract(BVector3i32 a, BVector3i32 b) {
@@ -4627,6 +5076,33 @@ static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_add(BVector3i64 a, BVecto
   result.z = a.z + b.z;
 
   return result;
+}
+
+/*
+Summary: add two BVector3i64 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3i64_add_checked(BVector3i64 a, BVector3i64 b, BVector3i64 *out_sum) {
+  BVector3i64 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi64(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi64(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedi64(a.z, b.z, &sum.z);
+
+  if (!x_fits || !y_fits || !z_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
 }
 
 /*
@@ -4774,6 +5250,33 @@ static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_add(BVector3u8 a, BVector3u
 }
 
 /*
+Summary: add two BVector3u8 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u8_add_checked(BVector3u8 a, BVector3u8 b, BVector3u8 *out_sum) {
+  BVector3u8 sum;
+  boolean    x_fits;
+  boolean    y_fits;
+  boolean    z_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu8(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu8(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedu8(a.z, b.z, &sum.z);
+
+  if (!x_fits || !y_fits || !z_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: subtract two vectors componentwise.
 */
 static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_subtract(BVector3u8 a, BVector3u8 b) {
@@ -4908,6 +5411,33 @@ static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_add(BVector3u16 a, BVecto
   result.z = (uint16)((uint32)a.z + (uint32)b.z);
 
   return result;
+}
+
+/*
+Summary: add two BVector3u16 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u16_add_checked(BVector3u16 a, BVector3u16 b, BVector3u16 *out_sum) {
+  BVector3u16 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu16(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu16(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedu16(a.z, b.z, &sum.z);
+
+  if (!x_fits || !y_fits || !z_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
 }
 
 /*
@@ -5048,6 +5578,33 @@ static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_add(BVector3u32 a, BVecto
 }
 
 /*
+Summary: add two BVector3u32 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u32_add_checked(BVector3u32 a, BVector3u32 b, BVector3u32 *out_sum) {
+  BVector3u32 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu32(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu32(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedu32(a.z, b.z, &sum.z);
+
+  if (!x_fits || !y_fits || !z_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: subtract two vectors componentwise.
 */
 static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_subtract(BVector3u32 a, BVector3u32 b) {
@@ -5182,6 +5739,33 @@ static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_add(BVector3u64 a, BVecto
   result.z = a.z + b.z;
 
   return result;
+}
+
+/*
+Summary: add two BVector3u64 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u64_add_checked(BVector3u64 a, BVector3u64 b, BVector3u64 *out_sum) {
+  BVector3u64 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu64(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu64(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedu64(a.z, b.z, &sum.z);
+
+  if (!x_fits || !y_fits || !z_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
 }
 
 /*
@@ -7388,6 +7972,35 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_add(BVector4i8 a, BVector4i
 }
 
 /*
+Summary: add two BVector4i8 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4i8_add_checked(BVector4i8 a, BVector4i8 b, BVector4i8 *out_sum) {
+  BVector4i8 sum;
+  boolean    x_fits;
+  boolean    y_fits;
+  boolean    z_fits;
+  boolean    w_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi8(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi8(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedi8(a.z, b.z, &sum.z);
+  w_fits = blaze_numerics_add_checkedi8(a.w, b.w, &sum.w);
+
+  if (!x_fits || !y_fits || !z_fits || !w_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: add BVector4i8 components by a scalar.
 */
 static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_add_scalar(BVector4i8 a, int8 b) {
@@ -7511,6 +8124,35 @@ Summary: add BVector4i16 components.
 static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_add(BVector4i16 a, BVector4i16 b) {
   return blaze_vector4i16_make((int16)((int64)a.x + (int64)b.x), (int16)((int64)a.y + (int64)b.y), (int16)((int64)a.z + (int64)b.z),
                                (int16)((int64)a.w + (int64)b.w));
+}
+
+/*
+Summary: add two BVector4i16 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4i16_add_checked(BVector4i16 a, BVector4i16 b, BVector4i16 *out_sum) {
+  BVector4i16 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+  boolean     w_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi16(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi16(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedi16(a.z, b.z, &sum.z);
+  w_fits = blaze_numerics_add_checkedi16(a.w, b.w, &sum.w);
+
+  if (!x_fits || !y_fits || !z_fits || !w_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
 }
 
 /*
@@ -7640,6 +8282,35 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_add(BVector4i32 a, BVecto
 }
 
 /*
+Summary: add two BVector4i32 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4i32_add_checked(BVector4i32 a, BVector4i32 b, BVector4i32 *out_sum) {
+  BVector4i32 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+  boolean     w_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi32(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi32(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedi32(a.z, b.z, &sum.z);
+  w_fits = blaze_numerics_add_checkedi32(a.w, b.w, &sum.w);
+
+  if (!x_fits || !y_fits || !z_fits || !w_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: add BVector4i32 components by a scalar.
 */
 static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_add_scalar(BVector4i32 a, int32 b) {
@@ -7765,6 +8436,35 @@ static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_add(BVector4i64 a, BVecto
 }
 
 /*
+Summary: add two BVector4i64 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4i64_add_checked(BVector4i64 a, BVector4i64 b, BVector4i64 *out_sum) {
+  BVector4i64 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+  boolean     w_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedi64(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedi64(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedi64(a.z, b.z, &sum.z);
+  w_fits = blaze_numerics_add_checkedi64(a.w, b.w, &sum.w);
+
+  if (!x_fits || !y_fits || !z_fits || !w_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: add BVector4i64 components by a scalar.
 */
 static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_add_scalar(BVector4i64 a, int64 b) {
@@ -7881,6 +8581,35 @@ Summary: add BVector4u8 components.
 static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_add(BVector4u8 a, BVector4u8 b) {
   return blaze_vector4u8_make((uint8)((uint64)a.x + (uint64)b.x), (uint8)((uint64)a.y + (uint64)b.y), (uint8)((uint64)a.z + (uint64)b.z),
                               (uint8)((uint64)a.w + (uint64)b.w));
+}
+
+/*
+Summary: add two BVector4u8 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u8_add_checked(BVector4u8 a, BVector4u8 b, BVector4u8 *out_sum) {
+  BVector4u8 sum;
+  boolean    x_fits;
+  boolean    y_fits;
+  boolean    z_fits;
+  boolean    w_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu8(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu8(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedu8(a.z, b.z, &sum.z);
+  w_fits = blaze_numerics_add_checkedu8(a.w, b.w, &sum.w);
+
+  if (!x_fits || !y_fits || !z_fits || !w_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
 }
 
 /*
@@ -8002,6 +8731,35 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_add(BVector4u16 a, BVecto
 }
 
 /*
+Summary: add two BVector4u16 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u16_add_checked(BVector4u16 a, BVector4u16 b, BVector4u16 *out_sum) {
+  BVector4u16 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+  boolean     w_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu16(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu16(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedu16(a.z, b.z, &sum.z);
+  w_fits = blaze_numerics_add_checkedu16(a.w, b.w, &sum.w);
+
+  if (!x_fits || !y_fits || !z_fits || !w_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: add BVector4u16 components by a scalar.
 */
 static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_add_scalar(BVector4u16 a, uint16 b) {
@@ -8120,6 +8878,35 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_add(BVector4u32 a, BVecto
 }
 
 /*
+Summary: add two BVector4u32 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u32_add_checked(BVector4u32 a, BVector4u32 b, BVector4u32 *out_sum) {
+  BVector4u32 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+  boolean     w_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu32(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu32(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedu32(a.z, b.z, &sum.z);
+  w_fits = blaze_numerics_add_checkedu32(a.w, b.w, &sum.w);
+
+  if (!x_fits || !y_fits || !z_fits || !w_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
+}
+
+/*
 Summary: add BVector4u32 components by a scalar.
 */
 static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_add_scalar(BVector4u32 a, uint32 b) {
@@ -8234,6 +9021,35 @@ Summary: add BVector4u64 components.
 */
 static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_add(BVector4u64 a, BVector4u64 b) {
   return blaze_vector4u64_make((a.x + b.x), (a.y + b.y), (a.z + b.z), (a.w + b.w));
+}
+
+/*
+Summary: add two BVector4u64 values when every component's sum fits.
+Params: out_sum  out; written only on TRUE
+Returns: FALSE when a component's sum does not fit.
+Errors: a NULL out_sum is a programmer error (asserts).
+*/
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u64_add_checked(BVector4u64 a, BVector4u64 b, BVector4u64 *out_sum) {
+  BVector4u64 sum;
+  boolean     x_fits;
+  boolean     y_fits;
+  boolean     z_fits;
+  boolean     w_fits;
+
+  NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
+
+  x_fits = blaze_numerics_add_checkedu64(a.x, b.x, &sum.x);
+  y_fits = blaze_numerics_add_checkedu64(a.y, b.y, &sum.y);
+  z_fits = blaze_numerics_add_checkedu64(a.z, b.z, &sum.z);
+  w_fits = blaze_numerics_add_checkedu64(a.w, b.w, &sum.w);
+
+  if (!x_fits || !y_fits || !z_fits || !w_fits) {
+    return FALSE;
+  }
+
+  *out_sum = sum;
+
+  return TRUE;
 }
 
 /*

@@ -1328,6 +1328,134 @@ blaze_numerics_clampu128 bounds an unsigned 128-bit integer inclusively.
 
 **Errors:** minimum greater than maximum is a programmer error (asserts).
 
+### `blaze_numerics_add_checkedi8`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi8(int8 left, int8 right, int8 *out_sum);
+```
+
+blaze_numerics_add_checkedi8 adds two int8 values when the sum is a int8.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_numerics_add_checkedi16`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi16(int16 left, int16 right, int16 *out_sum);
+```
+
+blaze_numerics_add_checkedi16 adds two int16 values when the sum is a int16.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_numerics_add_checkedi32`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi32(int32 left, int32 right, int32 *out_sum);
+```
+
+blaze_numerics_add_checkedi32 adds two int32 values when the sum is a int32.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_numerics_add_checkedi64`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi64(int64 left, int64 right, int64 *out_sum);
+```
+
+blaze_numerics_add_checkedi64 adds two int64 values when the sum is a int64.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_numerics_add_checkedu8`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu8(uint8 left, uint8 right, uint8 *out_sum);
+```
+
+blaze_numerics_add_checkedu8 adds two uint8 values when the sum is a uint8.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_numerics_add_checkedu16`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu16(uint16 left, uint16 right, uint16 *out_sum);
+```
+
+blaze_numerics_add_checkedu16 adds two uint16 values when the sum is a uint16.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_numerics_add_checkedu32`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu32(uint32 left, uint32 right, uint32 *out_sum);
+```
+
+blaze_numerics_add_checkedu32 adds two uint32 values when the sum is a uint32.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_numerics_add_checkedu64`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu64(uint64 left, uint64 right, uint64 *out_sum);
+```
+
+blaze_numerics_add_checkedu64 adds two uint64 values when the sum is a uint64.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_numerics_lerp`
 
 ```c
@@ -2592,6 +2720,22 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_add(BVector2i8 a, BVector2i
 
 add two vectors componentwise.
 
+### `blaze_vector2i8_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2i8_add_checked(BVector2i8 a, BVector2i8 b, BVector2i8 *out_sum);
+```
+
+add two BVector2i8 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector2i8_subtract`
 
 ```c
@@ -2689,6 +2833,22 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_add(BVector2i16 a, BVecto
 ```
 
 add two vectors componentwise.
+
+### `blaze_vector2i16_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2i16_add_checked(BVector2i16 a, BVector2i16 b, BVector2i16 *out_sum);
+```
+
+add two BVector2i16 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector2i16_subtract`
 
@@ -2788,6 +2948,22 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_add(BVector2i32 a, BVecto
 
 add two vectors componentwise.
 
+### `blaze_vector2i32_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2i32_add_checked(BVector2i32 a, BVector2i32 b, BVector2i32 *out_sum);
+```
+
+add two BVector2i32 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector2i32_subtract`
 
 ```c
@@ -2885,6 +3061,22 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_add(BVector2i64 a, BVecto
 ```
 
 add two vectors componentwise.
+
+### `blaze_vector2i64_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2i64_add_checked(BVector2i64 a, BVector2i64 b, BVector2i64 *out_sum);
+```
+
+add two BVector2i64 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector2i64_subtract`
 
@@ -2984,6 +3176,22 @@ static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_add(BVector2u8 a, BVector2u
 
 add two vectors componentwise.
 
+### `blaze_vector2u8_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u8_add_checked(BVector2u8 a, BVector2u8 b, BVector2u8 *out_sum);
+```
+
+add two BVector2u8 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector2u8_subtract`
 
 ```c
@@ -3075,6 +3283,22 @@ static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_add(BVector2u16 a, BVecto
 ```
 
 add two vectors componentwise.
+
+### `blaze_vector2u16_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u16_add_checked(BVector2u16 a, BVector2u16 b, BVector2u16 *out_sum);
+```
+
+add two BVector2u16 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector2u16_subtract`
 
@@ -3168,6 +3392,22 @@ static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_add(BVector2u32 a, BVecto
 
 add two vectors componentwise.
 
+### `blaze_vector2u32_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u32_add_checked(BVector2u32 a, BVector2u32 b, BVector2u32 *out_sum);
+```
+
+add two BVector2u32 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector2u32_subtract`
 
 ```c
@@ -3259,6 +3499,22 @@ static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_add(BVector2u64 a, BVecto
 ```
 
 add two vectors componentwise.
+
+### `blaze_vector2u64_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u64_add_checked(BVector2u64 a, BVector2u64 b, BVector2u64 *out_sum);
+```
+
+add two BVector2u64 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector2u64_subtract`
 
@@ -3636,6 +3892,22 @@ static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_add(BVector3i8 a, BVector3i
 
 add two vectors componentwise.
 
+### `blaze_vector3i8_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3i8_add_checked(BVector3i8 a, BVector3i8 b, BVector3i8 *out_sum);
+```
+
+add two BVector3i8 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector3i8_subtract`
 
 ```c
@@ -3733,6 +4005,22 @@ static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_add(BVector3i16 a, BVecto
 ```
 
 add two vectors componentwise.
+
+### `blaze_vector3i16_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3i16_add_checked(BVector3i16 a, BVector3i16 b, BVector3i16 *out_sum);
+```
+
+add two BVector3i16 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector3i16_subtract`
 
@@ -3832,6 +4120,22 @@ static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_add(BVector3i32 a, BVecto
 
 add two vectors componentwise.
 
+### `blaze_vector3i32_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3i32_add_checked(BVector3i32 a, BVector3i32 b, BVector3i32 *out_sum);
+```
+
+add two BVector3i32 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector3i32_subtract`
 
 ```c
@@ -3929,6 +4233,22 @@ static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_add(BVector3i64 a, BVecto
 ```
 
 add two vectors componentwise.
+
+### `blaze_vector3i64_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3i64_add_checked(BVector3i64 a, BVector3i64 b, BVector3i64 *out_sum);
+```
+
+add two BVector3i64 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector3i64_subtract`
 
@@ -4028,6 +4348,22 @@ static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_add(BVector3u8 a, BVector3u
 
 add two vectors componentwise.
 
+### `blaze_vector3u8_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u8_add_checked(BVector3u8 a, BVector3u8 b, BVector3u8 *out_sum);
+```
+
+add two BVector3u8 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector3u8_subtract`
 
 ```c
@@ -4119,6 +4455,22 @@ static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_add(BVector3u16 a, BVecto
 ```
 
 add two vectors componentwise.
+
+### `blaze_vector3u16_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u16_add_checked(BVector3u16 a, BVector3u16 b, BVector3u16 *out_sum);
+```
+
+add two BVector3u16 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector3u16_subtract`
 
@@ -4212,6 +4564,22 @@ static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_add(BVector3u32 a, BVecto
 
 add two vectors componentwise.
 
+### `blaze_vector3u32_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u32_add_checked(BVector3u32 a, BVector3u32 b, BVector3u32 *out_sum);
+```
+
+add two BVector3u32 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector3u32_subtract`
 
 ```c
@@ -4303,6 +4671,22 @@ static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_add(BVector3u64 a, BVecto
 ```
 
 add two vectors componentwise.
+
+### `blaze_vector3u64_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u64_add_checked(BVector3u64 a, BVector3u64 b, BVector3u64 *out_sum);
+```
+
+add two BVector3u64 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector3u64_subtract`
 
@@ -6047,6 +6431,22 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_add(BVector4i8 a, BVector4i
 
 add BVector4i8 components.
 
+### `blaze_vector4i8_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4i8_add_checked(BVector4i8 a, BVector4i8 b, BVector4i8 *out_sum);
+```
+
+add two BVector4i8 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector4i8_add_scalar`
 
 ```c
@@ -6154,6 +6554,22 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_add(BVector4i16 a, BVecto
 ```
 
 add BVector4i16 components.
+
+### `blaze_vector4i16_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4i16_add_checked(BVector4i16 a, BVector4i16 b, BVector4i16 *out_sum);
+```
+
+add two BVector4i16 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector4i16_add_scalar`
 
@@ -6263,6 +6679,22 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_add(BVector4i32 a, BVecto
 
 add BVector4i32 components.
 
+### `blaze_vector4i32_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4i32_add_checked(BVector4i32 a, BVector4i32 b, BVector4i32 *out_sum);
+```
+
+add two BVector4i32 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector4i32_add_scalar`
 
 ```c
@@ -6370,6 +6802,22 @@ static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_add(BVector4i64 a, BVecto
 ```
 
 add BVector4i64 components.
+
+### `blaze_vector4i64_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4i64_add_checked(BVector4i64 a, BVector4i64 b, BVector4i64 *out_sum);
+```
+
+add two BVector4i64 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector4i64_add_scalar`
 
@@ -6479,6 +6927,22 @@ static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_add(BVector4u8 a, BVector4u
 
 add BVector4u8 components.
 
+### `blaze_vector4u8_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u8_add_checked(BVector4u8 a, BVector4u8 b, BVector4u8 *out_sum);
+```
+
+add two BVector4u8 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector4u8_add_scalar`
 
 ```c
@@ -6586,6 +7050,22 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_add(BVector4u16 a, BVecto
 ```
 
 add BVector4u16 components.
+
+### `blaze_vector4u16_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u16_add_checked(BVector4u16 a, BVector4u16 b, BVector4u16 *out_sum);
+```
+
+add two BVector4u16 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector4u16_add_scalar`
 
@@ -6695,6 +7175,22 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_add(BVector4u32 a, BVecto
 
 add BVector4u32 components.
 
+### `blaze_vector4u32_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u32_add_checked(BVector4u32 a, BVector4u32 b, BVector4u32 *out_sum);
+```
+
+add two BVector4u32 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector4u32_add_scalar`
 
 ```c
@@ -6802,6 +7298,22 @@ static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_add(BVector4u64 a, BVecto
 ```
 
 add BVector4u64 components.
+
+### `blaze_vector4u64_add_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u64_add_checked(BVector4u64 a, BVector4u64 b, BVector4u64 *out_sum);
+```
+
+add two BVector4u64 values when every component's sum fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
 
 ### `blaze_vector4u64_add_scalar`
 

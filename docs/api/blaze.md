@@ -1334,7 +1334,7 @@ blaze_numerics_clampu128 bounds an unsigned 128-bit integer inclusively.
 static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi8(int8 left, int8 right, int8 *out_sum);
 ```
 
-blaze_numerics_add_checkedi8 adds two int8 values when the sum is a int8.
+blaze_numerics_add_checkedi8 adds two int8 values when the sum is an int8.
 
 **Params:**
 
@@ -1350,7 +1350,7 @@ blaze_numerics_add_checkedi8 adds two int8 values when the sum is a int8.
 static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi16(int16 left, int16 right, int16 *out_sum);
 ```
 
-blaze_numerics_add_checkedi16 adds two int16 values when the sum is a int16.
+blaze_numerics_add_checkedi16 adds two int16 values when the sum is an int16.
 
 **Params:**
 
@@ -1366,7 +1366,7 @@ blaze_numerics_add_checkedi16 adds two int16 values when the sum is a int16.
 static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi32(int32 left, int32 right, int32 *out_sum);
 ```
 
-blaze_numerics_add_checkedi32 adds two int32 values when the sum is a int32.
+blaze_numerics_add_checkedi32 adds two int32 values when the sum is an int32.
 
 **Params:**
 
@@ -1382,7 +1382,7 @@ blaze_numerics_add_checkedi32 adds two int32 values when the sum is a int32.
 static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi64(int64 left, int64 right, int64 *out_sum);
 ```
 
-blaze_numerics_add_checkedi64 adds two int64 values when the sum is a int64.
+blaze_numerics_add_checkedi64 adds two int64 values when the sum is an int64.
 
 **Params:**
 

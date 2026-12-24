@@ -1387,7 +1387,7 @@ static NEXUS_MAYBE_UNUSED uint128 blaze_numerics_clampu128(uint128 value, uint12
 /* --- Checked addition --- */
 
 /*
-Summary: blaze_numerics_add_checkedi8 adds two int8 values when the sum is a int8.
+Summary: blaze_numerics_add_checkedi8 adds two int8 values when the sum is an int8.
 Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
@@ -1408,7 +1408,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi8(int8 left, int8 r
 }
 
 /*
-Summary: blaze_numerics_add_checkedi16 adds two int16 values when the sum is a int16.
+Summary: blaze_numerics_add_checkedi16 adds two int16 values when the sum is an int16.
 Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
@@ -1429,7 +1429,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi16(int16 left, int1
 }
 
 /*
-Summary: blaze_numerics_add_checkedi32 adds two int32 values when the sum is a int32.
+Summary: blaze_numerics_add_checkedi32 adds two int32 values when the sum is an int32.
 Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
@@ -1450,7 +1450,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi32(int32 left, int3
 }
 
 /*
-Summary: blaze_numerics_add_checkedi64 adds two int64 values when the sum is a int64.
+Summary: blaze_numerics_add_checkedi64 adds two int64 values when the sum is an int64.
 Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).

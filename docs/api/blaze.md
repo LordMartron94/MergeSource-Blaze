@@ -1456,6 +1456,70 @@ blaze_numerics_add_checkedu64 adds two uint64 values when the sum is a uint64.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
+### `blaze_numerics_add_signed_checkedu8`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu8(uint8 value, int8 offset, uint8 *out_sum);
+```
+
+blaze_numerics_add_signed_checkedu8 adds an int8 offset to a uint8 value when the result is a uint8.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the result would be below 0 or above the largest uint8.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_numerics_add_signed_checkedu16`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu16(uint16 value, int16 offset, uint16 *out_sum);
+```
+
+blaze_numerics_add_signed_checkedu16 adds an int16 offset to a uint16 value when the result is a uint16.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the result would be below 0 or above the largest uint16.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_numerics_add_signed_checkedu32`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu32(uint32 value, int32 offset, uint32 *out_sum);
+```
+
+blaze_numerics_add_signed_checkedu32 adds an int32 offset to a uint32 value when the result is a uint32.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the result would be below 0 or above the largest uint32.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_numerics_add_signed_checkedu64`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu64(uint64 value, int64 offset, uint64 *out_sum);
+```
+
+blaze_numerics_add_signed_checkedu64 adds an int64 offset to a uint64 value when the result is a uint64.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when the result would be below 0 or above the largest uint64.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_numerics_lerp`
 
 ```c
@@ -3192,6 +3256,22 @@ add two BVector2u8 values when every component's sum fits.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
+### `blaze_vector2u8_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u8_add_signed_checked(BVector2u8 value, BVector2i8 offset, BVector2u8 *out_sum);
+```
+
+add a BVector2i8 offset to a BVector2u8 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint8.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector2u8_subtract`
 
 ```c
@@ -3297,6 +3377,22 @@ add two BVector2u16 values when every component's sum fits.
 - `out_sum` out; written only on TRUE
 
 **Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_vector2u16_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u16_add_signed_checked(BVector2u16 value, BVector2i16 offset, BVector2u16 *out_sum);
+```
+
+add a BVector2i16 offset to a BVector2u16 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint16.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
@@ -3408,6 +3504,22 @@ add two BVector2u32 values when every component's sum fits.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
+### `blaze_vector2u32_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u32_add_signed_checked(BVector2u32 value, BVector2i32 offset, BVector2u32 *out_sum);
+```
+
+add a BVector2i32 offset to a BVector2u32 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint32.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector2u32_subtract`
 
 ```c
@@ -3513,6 +3625,22 @@ add two BVector2u64 values when every component's sum fits.
 - `out_sum` out; written only on TRUE
 
 **Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_vector2u64_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector2u64_add_signed_checked(BVector2u64 value, BVector2i64 offset, BVector2u64 *out_sum);
+```
+
+add a BVector2i64 offset to a BVector2u64 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint64.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
@@ -4364,6 +4492,22 @@ add two BVector3u8 values when every component's sum fits.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
+### `blaze_vector3u8_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u8_add_signed_checked(BVector3u8 value, BVector3i8 offset, BVector3u8 *out_sum);
+```
+
+add a BVector3i8 offset to a BVector3u8 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint8.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector3u8_subtract`
 
 ```c
@@ -4469,6 +4613,22 @@ add two BVector3u16 values when every component's sum fits.
 - `out_sum` out; written only on TRUE
 
 **Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_vector3u16_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u16_add_signed_checked(BVector3u16 value, BVector3i16 offset, BVector3u16 *out_sum);
+```
+
+add a BVector3i16 offset to a BVector3u16 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint16.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
@@ -4580,6 +4740,22 @@ add two BVector3u32 values when every component's sum fits.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
+### `blaze_vector3u32_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u32_add_signed_checked(BVector3u32 value, BVector3i32 offset, BVector3u32 *out_sum);
+```
+
+add a BVector3i32 offset to a BVector3u32 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint32.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector3u32_subtract`
 
 ```c
@@ -4685,6 +4861,22 @@ add two BVector3u64 values when every component's sum fits.
 - `out_sum` out; written only on TRUE
 
 **Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_vector3u64_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector3u64_add_signed_checked(BVector3u64 value, BVector3i64 offset, BVector3u64 *out_sum);
+```
+
+add a BVector3i64 offset to a BVector3u64 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint64.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
@@ -6943,6 +7135,22 @@ add two BVector4u8 values when every component's sum fits.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
+### `blaze_vector4u8_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u8_add_signed_checked(BVector4u8 value, BVector4i8 offset, BVector4u8 *out_sum);
+```
+
+add a BVector4i8 offset to a BVector4u8 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint8.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector4u8_add_scalar`
 
 ```c
@@ -7064,6 +7272,22 @@ add two BVector4u16 values when every component's sum fits.
 - `out_sum` out; written only on TRUE
 
 **Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_vector4u16_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u16_add_signed_checked(BVector4u16 value, BVector4i16 offset, BVector4u16 *out_sum);
+```
+
+add a BVector4i16 offset to a BVector4u16 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint16.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
@@ -7191,6 +7415,22 @@ add two BVector4u32 values when every component's sum fits.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 
+### `blaze_vector4u32_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u32_add_signed_checked(BVector4u32 value, BVector4i32 offset, BVector4u32 *out_sum);
+```
+
+add a BVector4i32 offset to a BVector4u32 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint32.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
 ### `blaze_vector4u32_add_scalar`
 
 ```c
@@ -7312,6 +7552,22 @@ add two BVector4u64 values when every component's sum fits.
 - `out_sum` out; written only on TRUE
 
 **Returns:** FALSE when a component's sum does not fit.
+
+**Errors:** a NULL out_sum is a programmer error (asserts).
+
+### `blaze_vector4u64_add_signed_checked`
+
+```c
+static NEXUS_MAYBE_UNUSED boolean blaze_vector4u64_add_signed_checked(BVector4u64 value, BVector4i64 offset, BVector4u64 *out_sum);
+```
+
+add a BVector4i64 offset to a BVector4u64 value when every component's result fits.
+
+**Params:**
+
+- `out_sum` out; written only on TRUE
+
+**Returns:** FALSE when a component's result would be below 0 or above the largest uint64.
 
 **Errors:** a NULL out_sum is a programmer error (asserts).
 

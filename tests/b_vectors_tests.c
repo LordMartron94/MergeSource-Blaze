@@ -132,6 +132,25 @@ static int blaze_test_add_checked_8(void) {
   return 0;
 }
 
+/* Every 8-bit value and signed step against arithmetic wide enough to hold any of their sums. */
+static int blaze_test_add_signed_checked_8(void) {
+  int32 value;
+  int32 offset;
+
+  for (value = 0; value <= UINT8_MAX_VAL; value++) {
+    for (offset = INT8_MIN_VAL; offset <= INT8_MAX_VAL; offset++) {
+      const int32   wide = value + offset;
+      const boolean fits = wide >= 0 && wide <= UINT8_MAX_VAL ? TRUE : FALSE;
+      uint8         sum  = 0U;
+
+      BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu8((uint8)value, (int8)offset, &sum) == fits);
+      BLAZE_TEST_REQUIRE(sum == (fits ? wide : 0));
+    }
+  }
+
+  return 0;
+}
+
 static int blaze_test_add_checked_2(void) {
   {
     BVector2i8 sum = blaze_vector2i8_make(7, 7);
@@ -468,6 +487,248 @@ static int blaze_test_add_checked_4(void) {
   return 0;
 }
 
+static int blaze_test_add_signed_checked_wide(void) {
+  {
+    uint16 sum = 7U;
+
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu16(0U, -1, &sum));
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu16(UINT16_MAX_VAL, 1, &sum));
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu16((uint16)INT16_MAX_VAL, INT16_MIN_VAL, &sum));
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu16((uint16)((uint16)INT16_MAX_VAL + 1U + 1U), INT16_MAX_VAL, &sum));
+    BLAZE_TEST_REQUIRE(sum == 7U);
+
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu16(1U, -1, &sum) && sum == 0U);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu16((uint16)(UINT16_MAX_VAL - 1U), 1, &sum) && sum == UINT16_MAX_VAL);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu16((uint16)((uint16)INT16_MAX_VAL + 1U), INT16_MIN_VAL, &sum) && sum == 0U);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu16((uint16)((uint16)INT16_MAX_VAL + 1U), INT16_MAX_VAL, &sum) && sum == UINT16_MAX_VAL);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu16(UINT16_MAX_VAL, 0, &sum) && sum == UINT16_MAX_VAL);
+  }
+
+  {
+    uint32 sum = 7U;
+
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu32(0U, -1, &sum));
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu32(UINT32_MAX_VAL, 1, &sum));
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu32((uint32)INT32_MAX_VAL, INT32_MIN_VAL, &sum));
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu32((uint32)((uint32)INT32_MAX_VAL + 1U + 1U), INT32_MAX_VAL, &sum));
+    BLAZE_TEST_REQUIRE(sum == 7U);
+
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu32(1U, -1, &sum) && sum == 0U);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu32((uint32)(UINT32_MAX_VAL - 1U), 1, &sum) && sum == UINT32_MAX_VAL);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu32((uint32)((uint32)INT32_MAX_VAL + 1U), INT32_MIN_VAL, &sum) && sum == 0U);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu32((uint32)((uint32)INT32_MAX_VAL + 1U), INT32_MAX_VAL, &sum) && sum == UINT32_MAX_VAL);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu32(UINT32_MAX_VAL, 0, &sum) && sum == UINT32_MAX_VAL);
+  }
+
+  {
+    uint64 sum = 7U;
+
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu64(0U, -1, &sum));
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu64(B_TEST_UINT64_MAX, 1, &sum));
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu64((uint64)B_TEST_INT64_MAX, B_TEST_INT64_MIN, &sum));
+    BLAZE_TEST_REQUIRE(!blaze_numerics_add_signed_checkedu64((uint64)((uint64)B_TEST_INT64_MAX + 1U + 1U), B_TEST_INT64_MAX, &sum));
+    BLAZE_TEST_REQUIRE(sum == 7U);
+
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu64(1U, -1, &sum) && sum == 0U);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu64((uint64)(B_TEST_UINT64_MAX - 1U), 1, &sum) && sum == B_TEST_UINT64_MAX);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu64((uint64)((uint64)B_TEST_INT64_MAX + 1U), B_TEST_INT64_MIN, &sum) && sum == 0U);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu64((uint64)((uint64)B_TEST_INT64_MAX + 1U), B_TEST_INT64_MAX, &sum) &&
+                       sum == B_TEST_UINT64_MAX);
+    BLAZE_TEST_REQUIRE(blaze_numerics_add_signed_checkedu64(B_TEST_UINT64_MAX, 0, &sum) && sum == B_TEST_UINT64_MAX);
+  }
+
+  return 0;
+}
+
+static int blaze_test_add_signed_checked_2(void) {
+  {
+    BVector2u8 sum = blaze_vector2u8_make(7, 7);
+
+    BLAZE_TEST_REQUIRE(blaze_vector2u8_add_signed_checked(blaze_vector2u8_make(1, UINT8_MAX_VAL - 1), blaze_vector2i8_make(-1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT8_MAX_VAL);
+    BLAZE_TEST_REQUIRE(!blaze_vector2u8_add_signed_checked(blaze_vector2u8_make(0, 1), blaze_vector2i8_make(-1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u8_add_signed_checked(blaze_vector2u8_make(UINT8_MAX_VAL, 1), blaze_vector2i8_make(1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u8_add_signed_checked(blaze_vector2u8_make(1, 0), blaze_vector2i8_make(1, -1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u8_add_signed_checked(blaze_vector2u8_make(1, UINT8_MAX_VAL), blaze_vector2i8_make(1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT8_MAX_VAL);
+  }
+
+  {
+    BVector2u16 sum = blaze_vector2u16_make(7, 7);
+
+    BLAZE_TEST_REQUIRE(blaze_vector2u16_add_signed_checked(blaze_vector2u16_make(1, UINT16_MAX_VAL - 1), blaze_vector2i16_make(-1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT16_MAX_VAL);
+    BLAZE_TEST_REQUIRE(!blaze_vector2u16_add_signed_checked(blaze_vector2u16_make(0, 1), blaze_vector2i16_make(-1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u16_add_signed_checked(blaze_vector2u16_make(UINT16_MAX_VAL, 1), blaze_vector2i16_make(1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u16_add_signed_checked(blaze_vector2u16_make(1, 0), blaze_vector2i16_make(1, -1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u16_add_signed_checked(blaze_vector2u16_make(1, UINT16_MAX_VAL), blaze_vector2i16_make(1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT16_MAX_VAL);
+  }
+
+  {
+    BVector2u32 sum = blaze_vector2u32_make(7, 7);
+
+    BLAZE_TEST_REQUIRE(blaze_vector2u32_add_signed_checked(blaze_vector2u32_make(1, UINT32_MAX_VAL - 1), blaze_vector2i32_make(-1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT32_MAX_VAL);
+    BLAZE_TEST_REQUIRE(!blaze_vector2u32_add_signed_checked(blaze_vector2u32_make(0, 1), blaze_vector2i32_make(-1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u32_add_signed_checked(blaze_vector2u32_make(UINT32_MAX_VAL, 1), blaze_vector2i32_make(1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u32_add_signed_checked(blaze_vector2u32_make(1, 0), blaze_vector2i32_make(1, -1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u32_add_signed_checked(blaze_vector2u32_make(1, UINT32_MAX_VAL), blaze_vector2i32_make(1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT32_MAX_VAL);
+  }
+
+  {
+    BVector2u64 sum = blaze_vector2u64_make(7, 7);
+
+    BLAZE_TEST_REQUIRE(blaze_vector2u64_add_signed_checked(blaze_vector2u64_make(1, B_TEST_UINT64_MAX - 1), blaze_vector2i64_make(-1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == B_TEST_UINT64_MAX);
+    BLAZE_TEST_REQUIRE(!blaze_vector2u64_add_signed_checked(blaze_vector2u64_make(0, 1), blaze_vector2i64_make(-1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u64_add_signed_checked(blaze_vector2u64_make(B_TEST_UINT64_MAX, 1), blaze_vector2i64_make(1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u64_add_signed_checked(blaze_vector2u64_make(1, 0), blaze_vector2i64_make(1, -1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector2u64_add_signed_checked(blaze_vector2u64_make(1, B_TEST_UINT64_MAX), blaze_vector2i64_make(1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == B_TEST_UINT64_MAX);
+  }
+
+  return 0;
+}
+
+static int blaze_test_add_signed_checked_3(void) {
+  {
+    BVector3u8 sum = blaze_vector3u8_make(7, 7, 7);
+
+    BLAZE_TEST_REQUIRE(blaze_vector3u8_add_signed_checked(blaze_vector3u8_make(1, UINT8_MAX_VAL - 1, 5), blaze_vector3i8_make(-1, 1, -5), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT8_MAX_VAL && sum.z == 0);
+    BLAZE_TEST_REQUIRE(!blaze_vector3u8_add_signed_checked(blaze_vector3u8_make(0, 1, 1), blaze_vector3i8_make(-1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u8_add_signed_checked(blaze_vector3u8_make(UINT8_MAX_VAL, 1, 1), blaze_vector3i8_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u8_add_signed_checked(blaze_vector3u8_make(1, 0, 1), blaze_vector3i8_make(1, -1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u8_add_signed_checked(blaze_vector3u8_make(1, UINT8_MAX_VAL, 1), blaze_vector3i8_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u8_add_signed_checked(blaze_vector3u8_make(1, 1, 0), blaze_vector3i8_make(1, 1, -1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u8_add_signed_checked(blaze_vector3u8_make(1, 1, UINT8_MAX_VAL), blaze_vector3i8_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT8_MAX_VAL && sum.z == 0);
+  }
+
+  {
+    BVector3u16 sum = blaze_vector3u16_make(7, 7, 7);
+
+    BLAZE_TEST_REQUIRE(blaze_vector3u16_add_signed_checked(blaze_vector3u16_make(1, UINT16_MAX_VAL - 1, 5), blaze_vector3i16_make(-1, 1, -5), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT16_MAX_VAL && sum.z == 0);
+    BLAZE_TEST_REQUIRE(!blaze_vector3u16_add_signed_checked(blaze_vector3u16_make(0, 1, 1), blaze_vector3i16_make(-1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u16_add_signed_checked(blaze_vector3u16_make(UINT16_MAX_VAL, 1, 1), blaze_vector3i16_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u16_add_signed_checked(blaze_vector3u16_make(1, 0, 1), blaze_vector3i16_make(1, -1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u16_add_signed_checked(blaze_vector3u16_make(1, UINT16_MAX_VAL, 1), blaze_vector3i16_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u16_add_signed_checked(blaze_vector3u16_make(1, 1, 0), blaze_vector3i16_make(1, 1, -1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u16_add_signed_checked(blaze_vector3u16_make(1, 1, UINT16_MAX_VAL), blaze_vector3i16_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT16_MAX_VAL && sum.z == 0);
+  }
+
+  {
+    BVector3u32 sum = blaze_vector3u32_make(7, 7, 7);
+
+    BLAZE_TEST_REQUIRE(blaze_vector3u32_add_signed_checked(blaze_vector3u32_make(1, UINT32_MAX_VAL - 1, 5), blaze_vector3i32_make(-1, 1, -5), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT32_MAX_VAL && sum.z == 0);
+    BLAZE_TEST_REQUIRE(!blaze_vector3u32_add_signed_checked(blaze_vector3u32_make(0, 1, 1), blaze_vector3i32_make(-1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u32_add_signed_checked(blaze_vector3u32_make(UINT32_MAX_VAL, 1, 1), blaze_vector3i32_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u32_add_signed_checked(blaze_vector3u32_make(1, 0, 1), blaze_vector3i32_make(1, -1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u32_add_signed_checked(blaze_vector3u32_make(1, UINT32_MAX_VAL, 1), blaze_vector3i32_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u32_add_signed_checked(blaze_vector3u32_make(1, 1, 0), blaze_vector3i32_make(1, 1, -1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u32_add_signed_checked(blaze_vector3u32_make(1, 1, UINT32_MAX_VAL), blaze_vector3i32_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT32_MAX_VAL && sum.z == 0);
+  }
+
+  {
+    BVector3u64 sum = blaze_vector3u64_make(7, 7, 7);
+
+    BLAZE_TEST_REQUIRE(
+        blaze_vector3u64_add_signed_checked(blaze_vector3u64_make(1, B_TEST_UINT64_MAX - 1, 5), blaze_vector3i64_make(-1, 1, -5), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == B_TEST_UINT64_MAX && sum.z == 0);
+    BLAZE_TEST_REQUIRE(!blaze_vector3u64_add_signed_checked(blaze_vector3u64_make(0, 1, 1), blaze_vector3i64_make(-1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u64_add_signed_checked(blaze_vector3u64_make(B_TEST_UINT64_MAX, 1, 1), blaze_vector3i64_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u64_add_signed_checked(blaze_vector3u64_make(1, 0, 1), blaze_vector3i64_make(1, -1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u64_add_signed_checked(blaze_vector3u64_make(1, B_TEST_UINT64_MAX, 1), blaze_vector3i64_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u64_add_signed_checked(blaze_vector3u64_make(1, 1, 0), blaze_vector3i64_make(1, 1, -1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector3u64_add_signed_checked(blaze_vector3u64_make(1, 1, B_TEST_UINT64_MAX), blaze_vector3i64_make(1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == B_TEST_UINT64_MAX && sum.z == 0);
+  }
+
+  return 0;
+}
+
+static int blaze_test_add_signed_checked_4(void) {
+  {
+    BVector4u8 sum = blaze_vector4u8_make(7, 7, 7, 7);
+
+    BLAZE_TEST_REQUIRE(
+        blaze_vector4u8_add_signed_checked(blaze_vector4u8_make(1, UINT8_MAX_VAL - 1, 5, 9), blaze_vector4i8_make(-1, 1, -5, 0), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT8_MAX_VAL && sum.z == 0 && sum.w == 9);
+    BLAZE_TEST_REQUIRE(!blaze_vector4u8_add_signed_checked(blaze_vector4u8_make(0, 1, 1, 1), blaze_vector4i8_make(-1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u8_add_signed_checked(blaze_vector4u8_make(UINT8_MAX_VAL, 1, 1, 1), blaze_vector4i8_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u8_add_signed_checked(blaze_vector4u8_make(1, 0, 1, 1), blaze_vector4i8_make(1, -1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u8_add_signed_checked(blaze_vector4u8_make(1, UINT8_MAX_VAL, 1, 1), blaze_vector4i8_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u8_add_signed_checked(blaze_vector4u8_make(1, 1, 0, 1), blaze_vector4i8_make(1, 1, -1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u8_add_signed_checked(blaze_vector4u8_make(1, 1, UINT8_MAX_VAL, 1), blaze_vector4i8_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u8_add_signed_checked(blaze_vector4u8_make(1, 1, 1, 0), blaze_vector4i8_make(1, 1, 1, -1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u8_add_signed_checked(blaze_vector4u8_make(1, 1, 1, UINT8_MAX_VAL), blaze_vector4i8_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT8_MAX_VAL && sum.z == 0 && sum.w == 9);
+  }
+
+  {
+    BVector4u16 sum = blaze_vector4u16_make(7, 7, 7, 7);
+
+    BLAZE_TEST_REQUIRE(
+        blaze_vector4u16_add_signed_checked(blaze_vector4u16_make(1, UINT16_MAX_VAL - 1, 5, 9), blaze_vector4i16_make(-1, 1, -5, 0), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT16_MAX_VAL && sum.z == 0 && sum.w == 9);
+    BLAZE_TEST_REQUIRE(!blaze_vector4u16_add_signed_checked(blaze_vector4u16_make(0, 1, 1, 1), blaze_vector4i16_make(-1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u16_add_signed_checked(blaze_vector4u16_make(UINT16_MAX_VAL, 1, 1, 1), blaze_vector4i16_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u16_add_signed_checked(blaze_vector4u16_make(1, 0, 1, 1), blaze_vector4i16_make(1, -1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u16_add_signed_checked(blaze_vector4u16_make(1, UINT16_MAX_VAL, 1, 1), blaze_vector4i16_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u16_add_signed_checked(blaze_vector4u16_make(1, 1, 0, 1), blaze_vector4i16_make(1, 1, -1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u16_add_signed_checked(blaze_vector4u16_make(1, 1, UINT16_MAX_VAL, 1), blaze_vector4i16_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u16_add_signed_checked(blaze_vector4u16_make(1, 1, 1, 0), blaze_vector4i16_make(1, 1, 1, -1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u16_add_signed_checked(blaze_vector4u16_make(1, 1, 1, UINT16_MAX_VAL), blaze_vector4i16_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT16_MAX_VAL && sum.z == 0 && sum.w == 9);
+  }
+
+  {
+    BVector4u32 sum = blaze_vector4u32_make(7, 7, 7, 7);
+
+    BLAZE_TEST_REQUIRE(
+        blaze_vector4u32_add_signed_checked(blaze_vector4u32_make(1, UINT32_MAX_VAL - 1, 5, 9), blaze_vector4i32_make(-1, 1, -5, 0), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT32_MAX_VAL && sum.z == 0 && sum.w == 9);
+    BLAZE_TEST_REQUIRE(!blaze_vector4u32_add_signed_checked(blaze_vector4u32_make(0, 1, 1, 1), blaze_vector4i32_make(-1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u32_add_signed_checked(blaze_vector4u32_make(UINT32_MAX_VAL, 1, 1, 1), blaze_vector4i32_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u32_add_signed_checked(blaze_vector4u32_make(1, 0, 1, 1), blaze_vector4i32_make(1, -1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u32_add_signed_checked(blaze_vector4u32_make(1, UINT32_MAX_VAL, 1, 1), blaze_vector4i32_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u32_add_signed_checked(blaze_vector4u32_make(1, 1, 0, 1), blaze_vector4i32_make(1, 1, -1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u32_add_signed_checked(blaze_vector4u32_make(1, 1, UINT32_MAX_VAL, 1), blaze_vector4i32_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u32_add_signed_checked(blaze_vector4u32_make(1, 1, 1, 0), blaze_vector4i32_make(1, 1, 1, -1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u32_add_signed_checked(blaze_vector4u32_make(1, 1, 1, UINT32_MAX_VAL), blaze_vector4i32_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == UINT32_MAX_VAL && sum.z == 0 && sum.w == 9);
+  }
+
+  {
+    BVector4u64 sum = blaze_vector4u64_make(7, 7, 7, 7);
+
+    BLAZE_TEST_REQUIRE(
+        blaze_vector4u64_add_signed_checked(blaze_vector4u64_make(1, B_TEST_UINT64_MAX - 1, 5, 9), blaze_vector4i64_make(-1, 1, -5, 0), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == B_TEST_UINT64_MAX && sum.z == 0 && sum.w == 9);
+    BLAZE_TEST_REQUIRE(!blaze_vector4u64_add_signed_checked(blaze_vector4u64_make(0, 1, 1, 1), blaze_vector4i64_make(-1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(
+        !blaze_vector4u64_add_signed_checked(blaze_vector4u64_make(B_TEST_UINT64_MAX, 1, 1, 1), blaze_vector4i64_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u64_add_signed_checked(blaze_vector4u64_make(1, 0, 1, 1), blaze_vector4i64_make(1, -1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(
+        !blaze_vector4u64_add_signed_checked(blaze_vector4u64_make(1, B_TEST_UINT64_MAX, 1, 1), blaze_vector4i64_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u64_add_signed_checked(blaze_vector4u64_make(1, 1, 0, 1), blaze_vector4i64_make(1, 1, -1, 1), &sum));
+    BLAZE_TEST_REQUIRE(
+        !blaze_vector4u64_add_signed_checked(blaze_vector4u64_make(1, 1, B_TEST_UINT64_MAX, 1), blaze_vector4i64_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(!blaze_vector4u64_add_signed_checked(blaze_vector4u64_make(1, 1, 1, 0), blaze_vector4i64_make(1, 1, 1, -1), &sum));
+    BLAZE_TEST_REQUIRE(
+        !blaze_vector4u64_add_signed_checked(blaze_vector4u64_make(1, 1, 1, B_TEST_UINT64_MAX), blaze_vector4i64_make(1, 1, 1, 1), &sum));
+    BLAZE_TEST_REQUIRE(sum.x == 0 && sum.y == B_TEST_UINT64_MAX && sum.z == 0 && sum.w == 9);
+  }
+
+  return 0;
+}
+
 int main(void) {
   BVector2i8  signed2_8;
   BVector2i16 signed2_16;
@@ -697,9 +958,14 @@ int main(void) {
 #endif
 
   BLAZE_TEST_REQUIRE(blaze_test_add_checked_8() == 0);
+  BLAZE_TEST_REQUIRE(blaze_test_add_signed_checked_8() == 0);
   BLAZE_TEST_REQUIRE(blaze_test_add_checked_2() == 0);
   BLAZE_TEST_REQUIRE(blaze_test_add_checked_3() == 0);
   BLAZE_TEST_REQUIRE(blaze_test_add_checked_4() == 0);
+  BLAZE_TEST_REQUIRE(blaze_test_add_signed_checked_4() == 0);
+  BLAZE_TEST_REQUIRE(blaze_test_add_signed_checked_3() == 0);
+  BLAZE_TEST_REQUIRE(blaze_test_add_signed_checked_2() == 0);
+  BLAZE_TEST_REQUIRE(blaze_test_add_signed_checked_wide() == 0);
 
   (void)puts("Blaze vector tests passed.");
   return 0;

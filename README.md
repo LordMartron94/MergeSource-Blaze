@@ -196,6 +196,17 @@ bound: `blaze_vector2i32_add_checked(a, b, &sum)` writes the sum and returns
 `sum` as it was. The scalar forms are `blaze_numerics_add_checkedi32` and its
 siblings for every integer component type.
 
+An unsigned value that moves by a signed amount, such as a position and a step,
+uses `add_signed_checked`: `blaze_numerics_add_signed_checkedu32(position, step,
+&moved)` takes a `uint32` and an `int32`, and returns `FALSE` when the result
+would be below 0 or above the largest `uint32`. The vector forms take an offset
+of the signed type of the same width, for example
+`blaze_vector2u32_add_signed_checked(position, offset, &moved)` with a
+`BVector2i32` offset.
+The check covers the type's range only, not a bound of your own such as a grid's
+width. The offset has the value's width, so range-check a wider step before
+converting it.
+
 Signed integer addition, subtraction, and multiplication require representable
 results. Signed integer dot products require representable products and partial
 sums. Unsigned operations wrap modulo the component width. Integer division

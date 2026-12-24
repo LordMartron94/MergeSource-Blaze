@@ -1115,3 +1115,12 @@ factor for repeated joint likelihoods and correlated sampling. Parameter updates
 use caller workspace and commit only after successful factorization. See
 [cached multivariate normals](ALGORITHMS.md#cached-multivariate-normal-distributions)
 for workspace sizes, ownership, estimation composition, and numerical limits.
+
+## API reference
+
+The [API reference](docs/api/README.md) is generated from the public headers. To read it in a browser, run
+this from the Blaze directory and open the address it prints. It needs Python 3.9 or later and no packages.
+
+```sh
+python3 docs/api/serve.py
+```

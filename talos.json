@@ -5,7 +5,7 @@
     "test": {"command": ["python3", "-B", "../../../scripts/run_tests.py", "--component", "blaze", "--all"]},
     "test-affected": {"tests": {"list": ["python3", "-B", "../../../scripts/run_tests.py", "--component", "blaze", "--list"],
                                 "run": ["python3", "-B", "../../../scripts/run_tests.py", "--component", "blaze", "run"]}},
-    "check": {"command": ["make", "-C", "../../..", "check", "CHECK_REPOSITORIES=blaze"]},
+    "check": {"command": ["make", "-C", "../../..", "check", "CHECK_REPOSITORIES=blaze ergon"]},
     "test-sanitize": {"tests": {"list": ["python3", "-B", "../../../scripts/run_tests.py", "--component", "blaze", "--sanitize", "--list"],
                                 "run": ["python3", "-B", "../../../scripts/run_tests.py", "--component", "blaze", "--sanitize", "run"]}}
   }

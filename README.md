@@ -497,6 +497,12 @@ conversion entry points. See [0001-unified-color-value](docs/adr/0001-unified-co
 for the storage choice and migration rationale. Conversion mechanics follow
 [CSS Color 4](https://www.w3.org/TR/css-color-4/#color-conversion-code).
 
+`blaze_color_contrast_tool` checks colour pairs from a shell, one per line of
+stdin: `foreground background[,background...] [large|ui] [label]`, colours as
+`RRGGBB` or `RRGGBBAA`, the last background opaque. It reports WCAG 2.2 AA as
+pass or fail with the APCA figure beside it, and exits 0, 1 on a failing pair or
+2 on a malformed line.
+
 `blaze_color_tests` retains all 34 [published CIEDE2000 reference pairs](https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/dataNprograms/ciede2000testdata.txt)
 and covers all representation round trips, alpha, byte packing, both whites,
 out-of-gamut preservation, contrast and compositing. No allocations or I/O

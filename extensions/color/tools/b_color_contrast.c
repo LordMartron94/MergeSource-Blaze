@@ -24,24 +24,12 @@ Description:
 #define B_CONTRAST_EXIT_FAIL      1
 #define B_CONTRAST_EXIT_MALFORMED 2
 
-static boolean contrast_is_separator(char character) {
-  return character == ' ' || character == '\t' || character == '\r';
-}
-
 /* Cuts the next word out of *cursor, or returns NULL when none is left. */
 static char *contrast_word_next(char **cursor) {
   char *word;
   char *end;
 
-  word = *cursor;
-
-  for (;;) {
-    if (!contrast_is_separator(*word)) {
-      break;
-    }
-
-    ++word;
-  }
+  word = *cursor + (nexus_strings_string_whitespace_skip(*cursor) - *cursor);
 
   if (*word == '\0') {
     return NULL;
@@ -50,7 +38,7 @@ static char *contrast_word_next(char **cursor) {
   end = word;
 
   for (;;) {
-    if (*end == '\0' || contrast_is_separator(*end)) {
+    if (*end == '\0' || nexus_strings_string_whitespace_skip(end) != end) {
       break;
     }
 

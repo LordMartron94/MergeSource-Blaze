@@ -980,7 +980,7 @@ typedef struct BNoiseSource {
 } BNoiseSource;
 
 /* Summary: binds a scalar callback/context and explicitly disables bulk kernels. */
-static NEXUS_MAYBE_UNUSED BNoiseSource blaze_noise_source_make(BNoiseSampleFunction *sample, const void *context) {
+static NEXUS_INLINE BNoiseSource blaze_noise_source_make(BNoiseSampleFunction *sample, const void *context) {
   BNoiseSource source;
 
   NEXUS_PROGRAM_PRECONDITION(sample != NULL, "Noise source must have a sample function");
@@ -994,8 +994,7 @@ static NEXUS_MAYBE_UNUSED BNoiseSource blaze_noise_source_make(BNoiseSampleFunct
 }
 
 /* Summary: samples a composed noise field; see BNoiseSampleFunction for errors. */
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD NexusError *blaze_noise_source_generate(BNoiseSource source, real64 x, real64 y, real64 z,
-                                                                                  real64 *out_value) {
+static NEXUS_INLINE NEXUS_NODISCARD NexusError *blaze_noise_source_generate(BNoiseSource source, real64 x, real64 y, real64 z, real64 *out_value) {
   NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Noise source must have a sample function");
   NEXUS_PROGRAM_PRECONDITION(out_value != NULL, "Noise output must not be NULL");
 
@@ -1157,7 +1156,7 @@ typedef struct BNoiseVoronoiSource {
 } BNoiseVoronoiSource;
 
 /* Summary: fills a Voronoi source with Euclidean F1 defaults. */
-static NEXUS_MAYBE_UNUSED void blaze_noise_voronoi_source_initialize(BNoiseVoronoiSource *voronoi_source, const BNoiseGenerator *generator) {
+static NEXUS_INLINE void blaze_noise_voronoi_source_initialize(BNoiseVoronoiSource *voronoi_source, const BNoiseGenerator *generator) {
   NEXUS_PROGRAM_PRECONDITION(voronoi_source != NULL, "Voronoi source settings must not be NULL");
   NEXUS_PROGRAM_PRECONDITION(generator != NULL, "Voronoi source generator must not be NULL");
 
@@ -1215,7 +1214,7 @@ typedef struct BNoiseTransform {
 } BNoiseTransform;
 
 /* Summary: fills a transform that leaves source unchanged. */
-static NEXUS_MAYBE_UNUSED void blaze_noise_transform_initialize(BNoiseTransform *transform, BNoiseSource source) {
+static NEXUS_INLINE void blaze_noise_transform_initialize(BNoiseTransform *transform, BNoiseSource source) {
   NEXUS_PROGRAM_PRECONDITION(transform != NULL, "Noise transform must not be NULL");
   NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Noise transform needs a source");
 
@@ -1285,7 +1284,7 @@ Description: parameters and weighting are exactly those of BNoiseFbm.
 typedef BNoiseFbm BNoiseTurbulence;
 
 /* Summary: fills a single-octave fBm over source with lacunarity 2, persistence 0.5. */
-static NEXUS_MAYBE_UNUSED void blaze_noise_fbm_initialize(BNoiseFbm *fbm, BNoiseSource source) {
+static NEXUS_INLINE void blaze_noise_fbm_initialize(BNoiseFbm *fbm, BNoiseSource source) {
   NEXUS_PROGRAM_PRECONDITION(fbm != NULL, "Noise fBm must not be NULL");
   NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Noise fBm needs a source");
 
@@ -1299,7 +1298,7 @@ static NEXUS_MAYBE_UNUSED void blaze_noise_fbm_initialize(BNoiseFbm *fbm, BNoise
 }
 
 /* Summary: fills turbulence with the defaults of blaze_noise_fbm_initialize. */
-static NEXUS_MAYBE_UNUSED void blaze_noise_turbulence_initialize(BNoiseTurbulence *turbulence, BNoiseSource source) {
+static NEXUS_INLINE void blaze_noise_turbulence_initialize(BNoiseTurbulence *turbulence, BNoiseSource source) {
   blaze_noise_fbm_initialize(turbulence, source);
 }
 
@@ -1368,7 +1367,7 @@ typedef struct BNoiseRidged {
 } BNoiseRidged;
 
 /* Summary: fills a single-octave ridged multifractal with offset 1 and gain 2. */
-static NEXUS_MAYBE_UNUSED void blaze_noise_ridged_initialize(BNoiseRidged *ridged, BNoiseSource source) {
+static NEXUS_INLINE void blaze_noise_ridged_initialize(BNoiseRidged *ridged, BNoiseSource source) {
   NEXUS_PROGRAM_PRECONDITION(ridged != NULL, "Ridged noise must not be NULL");
   NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Ridged noise needs a source");
 
@@ -1422,7 +1421,7 @@ typedef struct BNoiseDomainWarp {
 } BNoiseDomainWarp;
 
 /* Summary: fills a zero-strength self-warp of source with decorrelating offsets. */
-static NEXUS_MAYBE_UNUSED void blaze_noise_warp_initialize(BNoiseDomainWarp *warp, BNoiseSource source) {
+static NEXUS_INLINE void blaze_noise_warp_initialize(BNoiseDomainWarp *warp, BNoiseSource source) {
   NEXUS_PROGRAM_PRECONDITION(warp != NULL, "Noise warp must not be NULL");
   NEXUS_PROGRAM_PRECONDITION(source.sample != NULL, "Noise warp needs a source");
 

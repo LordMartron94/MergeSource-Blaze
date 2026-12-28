@@ -193,781 +193,781 @@ names would call libm in C89 mode.
 ### `blaze_numerics_fabs`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fabs(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_fabs(f_real value);
 ```
 
 ### `blaze_numerics_fabsf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fabsf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_fabsf32(real32 value);
 ```
 
 ### `blaze_numerics_fabsf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fabsf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_fabsf64(real64 value);
 ```
 
 ### `blaze_numerics_sqrt`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sqrt(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_sqrt(f_real value);
 ```
 
 ### `blaze_numerics_sqrtf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_sqrtf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_sqrtf32(real32 value);
 ```
 
 ### `blaze_numerics_sqrtf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_sqrtf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_sqrtf64(real64 value);
 ```
 
 ### `blaze_numerics_cbrt`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_cbrt(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_cbrt(f_real value);
 ```
 
 ### `blaze_numerics_cbrtf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_cbrtf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_cbrtf32(real32 value);
 ```
 
 ### `blaze_numerics_cbrtf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_cbrtf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_cbrtf64(real64 value);
 ```
 
 ### `blaze_numerics_ceil`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_ceil(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_ceil(f_real value);
 ```
 
 ### `blaze_numerics_ceilf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_ceilf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_ceilf32(real32 value);
 ```
 
 ### `blaze_numerics_ceilf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_ceilf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_ceilf64(real64 value);
 ```
 
 ### `blaze_numerics_floor`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_floor(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_floor(f_real value);
 ```
 
 ### `blaze_numerics_floorf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_floorf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_floorf32(real32 value);
 ```
 
 ### `blaze_numerics_floorf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_floorf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_floorf64(real64 value);
 ```
 
 ### `blaze_numerics_trunc`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_trunc(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_trunc(f_real value);
 ```
 
 ### `blaze_numerics_truncf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_truncf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_truncf32(real32 value);
 ```
 
 ### `blaze_numerics_truncf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_truncf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_truncf64(real64 value);
 ```
 
 ### `blaze_numerics_roundf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_roundf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_roundf32(real32 value);
 ```
 
 ### `blaze_numerics_roundf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_roundf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_roundf64(real64 value);
 ```
 
 ### `blaze_numerics_round`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_round(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_round(f_real value);
 ```
 
 ### `blaze_numerics_nearbyint`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_nearbyint(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_nearbyint(f_real value);
 ```
 
 ### `blaze_numerics_nearbyintf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_nearbyintf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_nearbyintf32(real32 value);
 ```
 
 ### `blaze_numerics_nearbyintf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_nearbyintf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_nearbyintf64(real64 value);
 ```
 
 ### `blaze_numerics_rint`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_rint(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_rint(f_real value);
 ```
 
 ### `blaze_numerics_rintf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_rintf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_rintf32(real32 value);
 ```
 
 ### `blaze_numerics_rintf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_rintf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_rintf64(real64 value);
 ```
 
 ### `blaze_numerics_exp`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_exp(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_exp(f_real value);
 ```
 
 ### `blaze_numerics_expf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_expf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_expf32(real32 value);
 ```
 
 ### `blaze_numerics_expf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_expf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_expf64(real64 value);
 ```
 
 ### `blaze_numerics_exp2`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_exp2(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_exp2(f_real value);
 ```
 
 ### `blaze_numerics_exp2f32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_exp2f32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_exp2f32(real32 value);
 ```
 
 ### `blaze_numerics_exp2f64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_exp2f64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_exp2f64(real64 value);
 ```
 
 ### `blaze_numerics_expm1`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_expm1(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_expm1(f_real value);
 ```
 
 ### `blaze_numerics_expm1f32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_expm1f32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_expm1f32(real32 value);
 ```
 
 ### `blaze_numerics_expm1f64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_expm1f64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_expm1f64(real64 value);
 ```
 
 ### `blaze_numerics_log`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_log(f_real value);
 ```
 
 ### `blaze_numerics_logf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_logf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_logf32(real32 value);
 ```
 
 ### `blaze_numerics_logf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_logf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_logf64(real64 value);
 ```
 
 ### `blaze_numerics_log2`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log2(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_log2(f_real value);
 ```
 
 ### `blaze_numerics_log2f32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_log2f32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_log2f32(real32 value);
 ```
 
 ### `blaze_numerics_log2f64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_log2f64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_log2f64(real64 value);
 ```
 
 ### `blaze_numerics_log10`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log10(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_log10(f_real value);
 ```
 
 ### `blaze_numerics_log10f32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_log10f32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_log10f32(real32 value);
 ```
 
 ### `blaze_numerics_log10f64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_log10f64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_log10f64(real64 value);
 ```
 
 ### `blaze_numerics_log1p`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log1p(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_log1p(f_real value);
 ```
 
 ### `blaze_numerics_log1pf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_log1pf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_log1pf32(real32 value);
 ```
 
 ### `blaze_numerics_log1pf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_log1pf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_log1pf64(real64 value);
 ```
 
 ### `blaze_numerics_sin`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sin(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_sin(f_real value);
 ```
 
 ### `blaze_numerics_sinf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_sinf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_sinf32(real32 value);
 ```
 
 ### `blaze_numerics_sinf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_sinf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_sinf64(real64 value);
 ```
 
 ### `blaze_numerics_cos`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_cos(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_cos(f_real value);
 ```
 
 ### `blaze_numerics_cosf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_cosf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_cosf32(real32 value);
 ```
 
 ### `blaze_numerics_cosf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_cosf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_cosf64(real64 value);
 ```
 
 ### `blaze_numerics_tan`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_tan(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_tan(f_real value);
 ```
 
 ### `blaze_numerics_tanf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_tanf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_tanf32(real32 value);
 ```
 
 ### `blaze_numerics_tanf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_tanf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_tanf64(real64 value);
 ```
 
 ### `blaze_numerics_asin`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_asin(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_asin(f_real value);
 ```
 
 ### `blaze_numerics_asinf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_asinf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_asinf32(real32 value);
 ```
 
 ### `blaze_numerics_asinf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_asinf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_asinf64(real64 value);
 ```
 
 ### `blaze_numerics_acos`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_acos(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_acos(f_real value);
 ```
 
 ### `blaze_numerics_acosf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_acosf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_acosf32(real32 value);
 ```
 
 ### `blaze_numerics_acosf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_acosf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_acosf64(real64 value);
 ```
 
 ### `blaze_numerics_atan`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_atan(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_atan(f_real value);
 ```
 
 ### `blaze_numerics_atanf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_atanf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_atanf32(real32 value);
 ```
 
 ### `blaze_numerics_atanf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_atanf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_atanf64(real64 value);
 ```
 
 ### `blaze_numerics_sinh`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sinh(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_sinh(f_real value);
 ```
 
 ### `blaze_numerics_sinhf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_sinhf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_sinhf32(real32 value);
 ```
 
 ### `blaze_numerics_sinhf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_sinhf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_sinhf64(real64 value);
 ```
 
 ### `blaze_numerics_cosh`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_cosh(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_cosh(f_real value);
 ```
 
 ### `blaze_numerics_coshf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_coshf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_coshf32(real32 value);
 ```
 
 ### `blaze_numerics_coshf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_coshf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_coshf64(real64 value);
 ```
 
 ### `blaze_numerics_tanh`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_tanh(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_tanh(f_real value);
 ```
 
 ### `blaze_numerics_tanhf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_tanhf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_tanhf32(real32 value);
 ```
 
 ### `blaze_numerics_tanhf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_tanhf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_tanhf64(real64 value);
 ```
 
 ### `blaze_numerics_asinh`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_asinh(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_asinh(f_real value);
 ```
 
 ### `blaze_numerics_asinhf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_asinhf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_asinhf32(real32 value);
 ```
 
 ### `blaze_numerics_asinhf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_asinhf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_asinhf64(real64 value);
 ```
 
 ### `blaze_numerics_acosh`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_acosh(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_acosh(f_real value);
 ```
 
 ### `blaze_numerics_acoshf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_acoshf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_acoshf32(real32 value);
 ```
 
 ### `blaze_numerics_acoshf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_acoshf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_acoshf64(real64 value);
 ```
 
 ### `blaze_numerics_atanh`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_atanh(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_atanh(f_real value);
 ```
 
 ### `blaze_numerics_atanhf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_atanhf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_atanhf32(real32 value);
 ```
 
 ### `blaze_numerics_atanhf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_atanhf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_atanhf64(real64 value);
 ```
 
 ### `blaze_numerics_erf`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_erf(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_erf(f_real value);
 ```
 
 ### `blaze_numerics_erff32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_erff32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_erff32(real32 value);
 ```
 
 ### `blaze_numerics_erff64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_erff64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_erff64(real64 value);
 ```
 
 ### `blaze_numerics_erfc`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_erfc(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_erfc(f_real value);
 ```
 
 ### `blaze_numerics_erfcf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_erfcf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_erfcf32(real32 value);
 ```
 
 ### `blaze_numerics_erfcf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_erfcf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_erfcf64(real64 value);
 ```
 
 ### `blaze_numerics_tgamma`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_tgamma(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_tgamma(f_real value);
 ```
 
 ### `blaze_numerics_tgammaf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_tgammaf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_tgammaf32(real32 value);
 ```
 
 ### `blaze_numerics_tgammaf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_tgammaf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_tgammaf64(real64 value);
 ```
 
 ### `blaze_numerics_lgamma`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_lgamma(f_real value);
+static NEXUS_INLINE f_real blaze_numerics_lgamma(f_real value);
 ```
 
 ### `blaze_numerics_lgammaf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_lgammaf32(real32 value);
+static NEXUS_INLINE real32 blaze_numerics_lgammaf32(real32 value);
 ```
 
 ### `blaze_numerics_lgammaf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lgammaf64(real64 value);
+static NEXUS_INLINE real64 blaze_numerics_lgammaf64(real64 value);
 ```
 
 ### `blaze_numerics_atan2`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_atan2(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_atan2(f_real left, f_real right);
 ```
 
 ### `blaze_numerics_atan2f32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_atan2f32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_atan2f32(real32 left, real32 right);
 ```
 
 ### `blaze_numerics_atan2f64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_atan2f64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_atan2f64(real64 left, real64 right);
 ```
 
 ### `blaze_numerics_pow`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_pow(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_pow(f_real left, f_real right);
 ```
 
 ### `blaze_numerics_powf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_powf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_powf32(real32 left, real32 right);
 ```
 
 ### `blaze_numerics_powf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_powf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_powf64(real64 left, real64 right);
 ```
 
 ### `blaze_numerics_hypot`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_hypot(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_hypot(f_real left, f_real right);
 ```
 
 ### `blaze_numerics_hypotf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_hypotf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_hypotf32(real32 left, real32 right);
 ```
 
 ### `blaze_numerics_hypotf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_hypotf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_hypotf64(real64 left, real64 right);
 ```
 
 ### `blaze_numerics_fmod`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmod(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_fmod(f_real left, f_real right);
 ```
 
 ### `blaze_numerics_fmodf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fmodf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_fmodf32(real32 left, real32 right);
 ```
 
 ### `blaze_numerics_fmodf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fmodf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_fmodf64(real64 left, real64 right);
 ```
 
 ### `blaze_numerics_remainder`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_remainder(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_remainder(f_real left, f_real right);
 ```
 
 ### `blaze_numerics_remainderf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_remainderf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_remainderf32(real32 left, real32 right);
 ```
 
 ### `blaze_numerics_remainderf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_remainderf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_remainderf64(real64 left, real64 right);
 ```
 
 ### `blaze_numerics_fminf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fminf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_fminf32(real32 left, real32 right);
 ```
 
 ### `blaze_numerics_fminf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fminf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_fminf64(real64 left, real64 right);
 ```
 
 ### `blaze_numerics_fmin`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmin(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_fmin(f_real left, f_real right);
 ```
 
 ### `blaze_numerics_fmaxf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fmaxf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_fmaxf32(real32 left, real32 right);
 ```
 
 ### `blaze_numerics_fmaxf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fmaxf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_fmaxf64(real64 left, real64 right);
 ```
 
 ### `blaze_numerics_fmax`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmax(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_fmax(f_real left, f_real right);
 ```
 
 ### `blaze_numerics_fdim`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fdim(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_fdim(f_real left, f_real right);
 ```
 
 ### `blaze_numerics_fdimf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fdimf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_fdimf32(real32 left, real32 right);
 ```
 
 ### `blaze_numerics_fdimf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fdimf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_fdimf64(real64 left, real64 right);
 ```
 
 ### `blaze_numerics_copysign`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_copysign(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_copysign(f_real left, f_real right);
 ```
 
 ### `blaze_numerics_copysignf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_copysignf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_copysignf32(real32 left, real32 right);
 ```
 
 ### `blaze_numerics_copysignf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_copysignf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_copysignf64(real64 left, real64 right);
 ```
 
 ### `blaze_numerics_nextafter`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_nextafter(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_nextafter(f_real left, f_real right);
 ```
 
 ### `blaze_numerics_nextafterf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_nextafterf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_nextafterf32(real32 left, real32 right);
 ```
 
 ### `blaze_numerics_nextafterf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_nextafterf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_nextafterf64(real64 left, real64 right);
 ```
 
 ### `blaze_numerics_fma`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fma(f_real a, f_real b, f_real c);
+static NEXUS_INLINE f_real blaze_numerics_fma(f_real a, f_real b, f_real c);
 ```
 
 ### `blaze_numerics_fmaf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fmaf32(real32 a, real32 b, real32 c);
+static NEXUS_INLINE real32 blaze_numerics_fmaf32(real32 a, real32 b, real32 c);
 ```
 
 ### `blaze_numerics_fmaf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fmaf64(real64 a, real64 b, real64 c);
+static NEXUS_INLINE real64 blaze_numerics_fmaf64(real64 a, real64 b, real64 c);
 ```
 
 ### `blaze_numerics_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_min(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_min(f_real left, f_real right);
 ```
 
 blaze_numerics_min returns the floating minimum with fmin semantics.
@@ -975,7 +975,7 @@ blaze_numerics_min returns the floating minimum with fmin semantics.
 ### `blaze_numerics_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_max(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_max(f_real left, f_real right);
 ```
 
 blaze_numerics_max returns the floating maximum with fmax semantics.
@@ -983,7 +983,7 @@ blaze_numerics_max returns the floating maximum with fmax semantics.
 ### `blaze_numerics_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_clamp(f_real value, f_real minimum, f_real maximum);
+static NEXUS_INLINE f_real blaze_numerics_clamp(f_real value, f_real minimum, f_real maximum);
 ```
 
 blaze_numerics_clamp bounds a value inclusively, preserving NaN and signed zero.
@@ -993,7 +993,7 @@ blaze_numerics_clamp bounds a value inclusively, preserving NaN and signed zero.
 ### `blaze_numerics_minf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_minf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_minf32(real32 left, real32 right);
 ```
 
 blaze_numerics_minf32 returns the floating minimum with fmin semantics.
@@ -1001,7 +1001,7 @@ blaze_numerics_minf32 returns the floating minimum with fmin semantics.
 ### `blaze_numerics_maxf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_maxf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_maxf32(real32 left, real32 right);
 ```
 
 blaze_numerics_maxf32 returns the floating maximum with fmax semantics.
@@ -1009,7 +1009,7 @@ blaze_numerics_maxf32 returns the floating maximum with fmax semantics.
 ### `blaze_numerics_clampf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_clampf32(real32 value, real32 minimum, real32 maximum);
+static NEXUS_INLINE real32 blaze_numerics_clampf32(real32 value, real32 minimum, real32 maximum);
 ```
 
 blaze_numerics_clampf32 bounds a value inclusively, preserving NaN and signed zero.
@@ -1019,7 +1019,7 @@ blaze_numerics_clampf32 bounds a value inclusively, preserving NaN and signed ze
 ### `blaze_numerics_minf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_minf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_minf64(real64 left, real64 right);
 ```
 
 blaze_numerics_minf64 returns the floating minimum with fmin semantics.
@@ -1027,7 +1027,7 @@ blaze_numerics_minf64 returns the floating minimum with fmin semantics.
 ### `blaze_numerics_maxf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_maxf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_maxf64(real64 left, real64 right);
 ```
 
 blaze_numerics_maxf64 returns the floating maximum with fmax semantics.
@@ -1035,7 +1035,7 @@ blaze_numerics_maxf64 returns the floating maximum with fmax semantics.
 ### `blaze_numerics_clampf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_clampf64(real64 value, real64 minimum, real64 maximum);
+static NEXUS_INLINE real64 blaze_numerics_clampf64(real64 value, real64 minimum, real64 maximum);
 ```
 
 blaze_numerics_clampf64 bounds a value inclusively, preserving NaN and signed zero.
@@ -1045,7 +1045,7 @@ blaze_numerics_clampf64 bounds a value inclusively, preserving NaN and signed ze
 ### `blaze_numerics_mini8`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_numerics_mini8(int8 left, int8 right);
+static NEXUS_INLINE int8 blaze_numerics_mini8(int8 left, int8 right);
 ```
 
 blaze_numerics_mini8 returns the smaller integer without conversion.
@@ -1053,7 +1053,7 @@ blaze_numerics_mini8 returns the smaller integer without conversion.
 ### `blaze_numerics_maxi8`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_numerics_maxi8(int8 left, int8 right);
+static NEXUS_INLINE int8 blaze_numerics_maxi8(int8 left, int8 right);
 ```
 
 blaze_numerics_maxi8 returns the larger integer without conversion.
@@ -1061,7 +1061,7 @@ blaze_numerics_maxi8 returns the larger integer without conversion.
 ### `blaze_numerics_clampi8`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_numerics_clampi8(int8 value, int8 minimum, int8 maximum);
+static NEXUS_INLINE int8 blaze_numerics_clampi8(int8 value, int8 minimum, int8 maximum);
 ```
 
 blaze_numerics_clampi8 bounds an integer inclusively.
@@ -1071,7 +1071,7 @@ blaze_numerics_clampi8 bounds an integer inclusively.
 ### `blaze_numerics_mini16`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_numerics_mini16(int16 left, int16 right);
+static NEXUS_INLINE int16 blaze_numerics_mini16(int16 left, int16 right);
 ```
 
 blaze_numerics_mini16 returns the smaller integer without conversion.
@@ -1079,7 +1079,7 @@ blaze_numerics_mini16 returns the smaller integer without conversion.
 ### `blaze_numerics_maxi16`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_numerics_maxi16(int16 left, int16 right);
+static NEXUS_INLINE int16 blaze_numerics_maxi16(int16 left, int16 right);
 ```
 
 blaze_numerics_maxi16 returns the larger integer without conversion.
@@ -1087,7 +1087,7 @@ blaze_numerics_maxi16 returns the larger integer without conversion.
 ### `blaze_numerics_clampi16`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_numerics_clampi16(int16 value, int16 minimum, int16 maximum);
+static NEXUS_INLINE int16 blaze_numerics_clampi16(int16 value, int16 minimum, int16 maximum);
 ```
 
 blaze_numerics_clampi16 bounds an integer inclusively.
@@ -1097,7 +1097,7 @@ blaze_numerics_clampi16 bounds an integer inclusively.
 ### `blaze_numerics_mini32`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_numerics_mini32(int32 left, int32 right);
+static NEXUS_INLINE int32 blaze_numerics_mini32(int32 left, int32 right);
 ```
 
 blaze_numerics_mini32 returns the smaller integer without conversion.
@@ -1105,7 +1105,7 @@ blaze_numerics_mini32 returns the smaller integer without conversion.
 ### `blaze_numerics_maxi32`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_numerics_maxi32(int32 left, int32 right);
+static NEXUS_INLINE int32 blaze_numerics_maxi32(int32 left, int32 right);
 ```
 
 blaze_numerics_maxi32 returns the larger integer without conversion.
@@ -1113,7 +1113,7 @@ blaze_numerics_maxi32 returns the larger integer without conversion.
 ### `blaze_numerics_clampi32`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_numerics_clampi32(int32 value, int32 minimum, int32 maximum);
+static NEXUS_INLINE int32 blaze_numerics_clampi32(int32 value, int32 minimum, int32 maximum);
 ```
 
 blaze_numerics_clampi32 bounds an integer inclusively.
@@ -1123,7 +1123,7 @@ blaze_numerics_clampi32 bounds an integer inclusively.
 ### `blaze_numerics_mini64`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_numerics_mini64(int64 left, int64 right);
+static NEXUS_INLINE int64 blaze_numerics_mini64(int64 left, int64 right);
 ```
 
 blaze_numerics_mini64 returns the smaller integer without conversion.
@@ -1131,7 +1131,7 @@ blaze_numerics_mini64 returns the smaller integer without conversion.
 ### `blaze_numerics_maxi64`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_numerics_maxi64(int64 left, int64 right);
+static NEXUS_INLINE int64 blaze_numerics_maxi64(int64 left, int64 right);
 ```
 
 blaze_numerics_maxi64 returns the larger integer without conversion.
@@ -1139,7 +1139,7 @@ blaze_numerics_maxi64 returns the larger integer without conversion.
 ### `blaze_numerics_clampi64`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_numerics_clampi64(int64 value, int64 minimum, int64 maximum);
+static NEXUS_INLINE int64 blaze_numerics_clampi64(int64 value, int64 minimum, int64 maximum);
 ```
 
 blaze_numerics_clampi64 bounds an integer inclusively.
@@ -1149,7 +1149,7 @@ blaze_numerics_clampi64 bounds an integer inclusively.
 ### `blaze_numerics_minu8`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_numerics_minu8(uint8 left, uint8 right);
+static NEXUS_INLINE uint8 blaze_numerics_minu8(uint8 left, uint8 right);
 ```
 
 blaze_numerics_minu8 returns the smaller integer without conversion.
@@ -1157,7 +1157,7 @@ blaze_numerics_minu8 returns the smaller integer without conversion.
 ### `blaze_numerics_maxu8`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_numerics_maxu8(uint8 left, uint8 right);
+static NEXUS_INLINE uint8 blaze_numerics_maxu8(uint8 left, uint8 right);
 ```
 
 blaze_numerics_maxu8 returns the larger integer without conversion.
@@ -1165,7 +1165,7 @@ blaze_numerics_maxu8 returns the larger integer without conversion.
 ### `blaze_numerics_clampu8`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_numerics_clampu8(uint8 value, uint8 minimum, uint8 maximum);
+static NEXUS_INLINE uint8 blaze_numerics_clampu8(uint8 value, uint8 minimum, uint8 maximum);
 ```
 
 blaze_numerics_clampu8 bounds an integer inclusively.
@@ -1175,7 +1175,7 @@ blaze_numerics_clampu8 bounds an integer inclusively.
 ### `blaze_numerics_minu16`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_numerics_minu16(uint16 left, uint16 right);
+static NEXUS_INLINE uint16 blaze_numerics_minu16(uint16 left, uint16 right);
 ```
 
 blaze_numerics_minu16 returns the smaller integer without conversion.
@@ -1183,7 +1183,7 @@ blaze_numerics_minu16 returns the smaller integer without conversion.
 ### `blaze_numerics_maxu16`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_numerics_maxu16(uint16 left, uint16 right);
+static NEXUS_INLINE uint16 blaze_numerics_maxu16(uint16 left, uint16 right);
 ```
 
 blaze_numerics_maxu16 returns the larger integer without conversion.
@@ -1191,7 +1191,7 @@ blaze_numerics_maxu16 returns the larger integer without conversion.
 ### `blaze_numerics_clampu16`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_numerics_clampu16(uint16 value, uint16 minimum, uint16 maximum);
+static NEXUS_INLINE uint16 blaze_numerics_clampu16(uint16 value, uint16 minimum, uint16 maximum);
 ```
 
 blaze_numerics_clampu16 bounds an integer inclusively.
@@ -1201,7 +1201,7 @@ blaze_numerics_clampu16 bounds an integer inclusively.
 ### `blaze_numerics_minu32`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_numerics_minu32(uint32 left, uint32 right);
+static NEXUS_INLINE uint32 blaze_numerics_minu32(uint32 left, uint32 right);
 ```
 
 blaze_numerics_minu32 returns the smaller integer without conversion.
@@ -1209,7 +1209,7 @@ blaze_numerics_minu32 returns the smaller integer without conversion.
 ### `blaze_numerics_maxu32`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_numerics_maxu32(uint32 left, uint32 right);
+static NEXUS_INLINE uint32 blaze_numerics_maxu32(uint32 left, uint32 right);
 ```
 
 blaze_numerics_maxu32 returns the larger integer without conversion.
@@ -1217,7 +1217,7 @@ blaze_numerics_maxu32 returns the larger integer without conversion.
 ### `blaze_numerics_clampu32`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_numerics_clampu32(uint32 value, uint32 minimum, uint32 maximum);
+static NEXUS_INLINE uint32 blaze_numerics_clampu32(uint32 value, uint32 minimum, uint32 maximum);
 ```
 
 blaze_numerics_clampu32 bounds an integer inclusively.
@@ -1227,7 +1227,7 @@ blaze_numerics_clampu32 bounds an integer inclusively.
 ### `blaze_numerics_minu64`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_numerics_minu64(uint64 left, uint64 right);
+static NEXUS_INLINE uint64 blaze_numerics_minu64(uint64 left, uint64 right);
 ```
 
 blaze_numerics_minu64 returns the smaller integer without conversion.
@@ -1235,7 +1235,7 @@ blaze_numerics_minu64 returns the smaller integer without conversion.
 ### `blaze_numerics_maxu64`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_numerics_maxu64(uint64 left, uint64 right);
+static NEXUS_INLINE uint64 blaze_numerics_maxu64(uint64 left, uint64 right);
 ```
 
 blaze_numerics_maxu64 returns the larger integer without conversion.
@@ -1243,7 +1243,7 @@ blaze_numerics_maxu64 returns the larger integer without conversion.
 ### `blaze_numerics_clampu64`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_numerics_clampu64(uint64 value, uint64 minimum, uint64 maximum);
+static NEXUS_INLINE uint64 blaze_numerics_clampu64(uint64 value, uint64 minimum, uint64 maximum);
 ```
 
 blaze_numerics_clampu64 bounds an integer inclusively.
@@ -1253,7 +1253,7 @@ blaze_numerics_clampu64 bounds an integer inclusively.
 ### `blaze_numerics_minilarge`
 
 ```c
-static NEXUS_MAYBE_UNUSED int_large blaze_numerics_minilarge(int_large left, int_large right);
+static NEXUS_INLINE int_large blaze_numerics_minilarge(int_large left, int_large right);
 ```
 
 blaze_numerics_minilarge returns the smaller integer without conversion.
@@ -1261,7 +1261,7 @@ blaze_numerics_minilarge returns the smaller integer without conversion.
 ### `blaze_numerics_maxilarge`
 
 ```c
-static NEXUS_MAYBE_UNUSED int_large blaze_numerics_maxilarge(int_large left, int_large right);
+static NEXUS_INLINE int_large blaze_numerics_maxilarge(int_large left, int_large right);
 ```
 
 blaze_numerics_maxilarge returns the larger integer without conversion.
@@ -1269,7 +1269,7 @@ blaze_numerics_maxilarge returns the larger integer without conversion.
 ### `blaze_numerics_clampilarge`
 
 ```c
-static NEXUS_MAYBE_UNUSED int_large blaze_numerics_clampilarge(int_large value, int_large minimum, int_large maximum);
+static NEXUS_INLINE int_large blaze_numerics_clampilarge(int_large value, int_large minimum, int_large maximum);
 ```
 
 blaze_numerics_clampilarge bounds an integer inclusively.
@@ -1279,7 +1279,7 @@ blaze_numerics_clampilarge bounds an integer inclusively.
 ### `blaze_numerics_minularge`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint_large blaze_numerics_minularge(uint_large left, uint_large right);
+static NEXUS_INLINE uint_large blaze_numerics_minularge(uint_large left, uint_large right);
 ```
 
 blaze_numerics_minularge returns the smaller integer without conversion.
@@ -1287,7 +1287,7 @@ blaze_numerics_minularge returns the smaller integer without conversion.
 ### `blaze_numerics_maxularge`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint_large blaze_numerics_maxularge(uint_large left, uint_large right);
+static NEXUS_INLINE uint_large blaze_numerics_maxularge(uint_large left, uint_large right);
 ```
 
 blaze_numerics_maxularge returns the larger integer without conversion.
@@ -1295,7 +1295,7 @@ blaze_numerics_maxularge returns the larger integer without conversion.
 ### `blaze_numerics_clampularge`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint_large blaze_numerics_clampularge(uint_large value, uint_large minimum, uint_large maximum);
+static NEXUS_INLINE uint_large blaze_numerics_clampularge(uint_large value, uint_large minimum, uint_large maximum);
 ```
 
 blaze_numerics_clampularge bounds an integer inclusively.
@@ -1305,7 +1305,7 @@ blaze_numerics_clampularge bounds an integer inclusively.
 ### `blaze_numerics_minu128`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint128 blaze_numerics_minu128(uint128 left, uint128 right);
+static NEXUS_INLINE uint128 blaze_numerics_minu128(uint128 left, uint128 right);
 ```
 
 blaze_numerics_minu128 returns the smaller unsigned 128-bit integer.
@@ -1313,7 +1313,7 @@ blaze_numerics_minu128 returns the smaller unsigned 128-bit integer.
 ### `blaze_numerics_maxu128`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint128 blaze_numerics_maxu128(uint128 left, uint128 right);
+static NEXUS_INLINE uint128 blaze_numerics_maxu128(uint128 left, uint128 right);
 ```
 
 blaze_numerics_maxu128 returns the larger unsigned 128-bit integer.
@@ -1321,7 +1321,7 @@ blaze_numerics_maxu128 returns the larger unsigned 128-bit integer.
 ### `blaze_numerics_clampu128`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint128 blaze_numerics_clampu128(uint128 value, uint128 minimum, uint128 maximum);
+static NEXUS_INLINE uint128 blaze_numerics_clampu128(uint128 value, uint128 minimum, uint128 maximum);
 ```
 
 blaze_numerics_clampu128 bounds an unsigned 128-bit integer inclusively.
@@ -1331,7 +1331,7 @@ blaze_numerics_clampu128 bounds an unsigned 128-bit integer inclusively.
 ### `blaze_numerics_add_checkedi8`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi8(int8 left, int8 right, int8 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_checkedi8(int8 left, int8 right, int8 *out_sum);
 ```
 
 blaze_numerics_add_checkedi8 adds two int8 values when the sum is an int8.
@@ -1347,7 +1347,7 @@ blaze_numerics_add_checkedi8 adds two int8 values when the sum is an int8.
 ### `blaze_numerics_add_checkedi16`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi16(int16 left, int16 right, int16 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_checkedi16(int16 left, int16 right, int16 *out_sum);
 ```
 
 blaze_numerics_add_checkedi16 adds two int16 values when the sum is an int16.
@@ -1363,7 +1363,7 @@ blaze_numerics_add_checkedi16 adds two int16 values when the sum is an int16.
 ### `blaze_numerics_add_checkedi32`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi32(int32 left, int32 right, int32 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_checkedi32(int32 left, int32 right, int32 *out_sum);
 ```
 
 blaze_numerics_add_checkedi32 adds two int32 values when the sum is an int32.
@@ -1379,7 +1379,7 @@ blaze_numerics_add_checkedi32 adds two int32 values when the sum is an int32.
 ### `blaze_numerics_add_checkedi64`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi64(int64 left, int64 right, int64 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_checkedi64(int64 left, int64 right, int64 *out_sum);
 ```
 
 blaze_numerics_add_checkedi64 adds two int64 values when the sum is an int64.
@@ -1395,7 +1395,7 @@ blaze_numerics_add_checkedi64 adds two int64 values when the sum is an int64.
 ### `blaze_numerics_add_checkedu8`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu8(uint8 left, uint8 right, uint8 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_checkedu8(uint8 left, uint8 right, uint8 *out_sum);
 ```
 
 blaze_numerics_add_checkedu8 adds two uint8 values when the sum is a uint8.
@@ -1411,7 +1411,7 @@ blaze_numerics_add_checkedu8 adds two uint8 values when the sum is a uint8.
 ### `blaze_numerics_add_checkedu16`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu16(uint16 left, uint16 right, uint16 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_checkedu16(uint16 left, uint16 right, uint16 *out_sum);
 ```
 
 blaze_numerics_add_checkedu16 adds two uint16 values when the sum is a uint16.
@@ -1427,7 +1427,7 @@ blaze_numerics_add_checkedu16 adds two uint16 values when the sum is a uint16.
 ### `blaze_numerics_add_checkedu32`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu32(uint32 left, uint32 right, uint32 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_checkedu32(uint32 left, uint32 right, uint32 *out_sum);
 ```
 
 blaze_numerics_add_checkedu32 adds two uint32 values when the sum is a uint32.
@@ -1443,7 +1443,7 @@ blaze_numerics_add_checkedu32 adds two uint32 values when the sum is a uint32.
 ### `blaze_numerics_add_checkedu64`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu64(uint64 left, uint64 right, uint64 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_checkedu64(uint64 left, uint64 right, uint64 *out_sum);
 ```
 
 blaze_numerics_add_checkedu64 adds two uint64 values when the sum is a uint64.
@@ -1459,7 +1459,7 @@ blaze_numerics_add_checkedu64 adds two uint64 values when the sum is a uint64.
 ### `blaze_numerics_add_signed_checkedu8`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu8(uint8 value, int8 offset, uint8 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_signed_checkedu8(uint8 value, int8 offset, uint8 *out_sum);
 ```
 
 blaze_numerics_add_signed_checkedu8 adds an int8 offset to a uint8 value when the result is a uint8.
@@ -1475,7 +1475,7 @@ blaze_numerics_add_signed_checkedu8 adds an int8 offset to a uint8 value when th
 ### `blaze_numerics_add_signed_checkedu16`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu16(uint16 value, int16 offset, uint16 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_signed_checkedu16(uint16 value, int16 offset, uint16 *out_sum);
 ```
 
 blaze_numerics_add_signed_checkedu16 adds an int16 offset to a uint16 value when the result is a uint16.
@@ -1491,7 +1491,7 @@ blaze_numerics_add_signed_checkedu16 adds an int16 offset to a uint16 value when
 ### `blaze_numerics_add_signed_checkedu32`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu32(uint32 value, int32 offset, uint32 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_signed_checkedu32(uint32 value, int32 offset, uint32 *out_sum);
 ```
 
 blaze_numerics_add_signed_checkedu32 adds an int32 offset to a uint32 value when the result is a uint32.
@@ -1507,7 +1507,7 @@ blaze_numerics_add_signed_checkedu32 adds an int32 offset to a uint32 value when
 ### `blaze_numerics_add_signed_checkedu64`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu64(uint64 value, int64 offset, uint64 *out_sum);
+static NEXUS_INLINE boolean blaze_numerics_add_signed_checkedu64(uint64 value, int64 offset, uint64 *out_sum);
 ```
 
 blaze_numerics_add_signed_checkedu64 adds an int64 offset to a uint64 value when the result is a uint64.
@@ -1523,7 +1523,7 @@ blaze_numerics_add_signed_checkedu64 adds an int64 offset to a uint64 value when
 ### `blaze_numerics_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_lerp(f_real left, f_real right, f_real weight);
+static NEXUS_INLINE f_real blaze_numerics_lerp(f_real left, f_real right, f_real weight);
 ```
 
 blaze_numerics_lerp linearly interpolates finite real endpoints.
@@ -1542,7 +1542,7 @@ produce plateaus. Extrapolation may overflow to infinity.
 ### `blaze_numerics_lerpf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_lerpf32(real32 left, real32 right, real32 weight);
+static NEXUS_INLINE real32 blaze_numerics_lerpf32(real32 left, real32 right, real32 weight);
 ```
 
 blaze_numerics_lerpf32 linearly interpolates finite real endpoints.
@@ -1561,7 +1561,7 @@ produce plateaus. Extrapolation may overflow to infinity.
 ### `blaze_numerics_lerpf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpf64(real64 left, real64 right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpf64(real64 left, real64 right, real64 weight);
 ```
 
 blaze_numerics_lerpf64 linearly interpolates finite real endpoints.
@@ -1580,7 +1580,7 @@ produce plateaus. Extrapolation may overflow to infinity.
 ### `blaze_numerics_lerpi8`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi8(int8 left, int8 right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpi8(int8 left, int8 right, real64 weight);
 ```
 
 blaze_numerics_lerpi8 interpolates int8 endpoints as real64.
@@ -1595,7 +1595,7 @@ Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
 ### `blaze_numerics_lerpi16`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi16(int16 left, int16 right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpi16(int16 left, int16 right, real64 weight);
 ```
 
 blaze_numerics_lerpi16 interpolates int16 endpoints as real64.
@@ -1610,7 +1610,7 @@ Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
 ### `blaze_numerics_lerpi32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi32(int32 left, int32 right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpi32(int32 left, int32 right, real64 weight);
 ```
 
 blaze_numerics_lerpi32 interpolates int32 endpoints as real64.
@@ -1625,7 +1625,7 @@ Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
 ### `blaze_numerics_lerpi64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi64(int64 left, int64 right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpi64(int64 left, int64 right, real64 weight);
 ```
 
 blaze_numerics_lerpi64 interpolates int64 endpoints as real64.
@@ -1642,7 +1642,7 @@ Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
 ### `blaze_numerics_lerpu8`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu8(uint8 left, uint8 right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpu8(uint8 left, uint8 right, real64 weight);
 ```
 
 blaze_numerics_lerpu8 interpolates uint8 endpoints as real64.
@@ -1657,7 +1657,7 @@ Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
 ### `blaze_numerics_lerpu16`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu16(uint16 left, uint16 right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpu16(uint16 left, uint16 right, real64 weight);
 ```
 
 blaze_numerics_lerpu16 interpolates uint16 endpoints as real64.
@@ -1672,7 +1672,7 @@ Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
 ### `blaze_numerics_lerpu32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu32(uint32 left, uint32 right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpu32(uint32 left, uint32 right, real64 weight);
 ```
 
 blaze_numerics_lerpu32 interpolates uint32 endpoints as real64.
@@ -1687,7 +1687,7 @@ Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
 ### `blaze_numerics_lerpu64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu64(uint64 left, uint64 right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpu64(uint64 left, uint64 right, real64 weight);
 ```
 
 blaze_numerics_lerpu64 interpolates uint64 endpoints as real64.
@@ -1704,7 +1704,7 @@ Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
 ### `blaze_numerics_lerpilarge`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpilarge(int_large left, int_large right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpilarge(int_large left, int_large right, real64 weight);
 ```
 
 blaze_numerics_lerpilarge interpolates int_large endpoints as real64.
@@ -1721,7 +1721,7 @@ Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
 ### `blaze_numerics_lerpularge`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpularge(uint_large left, uint_large right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpularge(uint_large left, uint_large right, real64 weight);
 ```
 
 blaze_numerics_lerpularge interpolates uint_large endpoints as real64.
@@ -1738,7 +1738,7 @@ Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
 ### `blaze_numerics_lerpu128`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu128(uint128 left, uint128 right, real64 weight);
+static NEXUS_INLINE real64 blaze_numerics_lerpu128(uint128 left, uint128 right, real64 weight);
 ```
 
 blaze_numerics_lerpu128 interpolates uint128 endpoints as real64.
@@ -1755,91 +1755,91 @@ Weight semantics and finite-weight checks follow blaze_numerics_lerpf64.
 ### `blaze_numerics_ldexp`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_ldexp(f_real value, int32 exponent);
+static NEXUS_INLINE f_real blaze_numerics_ldexp(f_real value, int32 exponent);
 ```
 
 ### `blaze_numerics_ldexpf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_ldexpf32(real32 value, int32 exponent);
+static NEXUS_INLINE real32 blaze_numerics_ldexpf32(real32 value, int32 exponent);
 ```
 
 ### `blaze_numerics_ldexpf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_ldexpf64(real64 value, int32 exponent);
+static NEXUS_INLINE real64 blaze_numerics_ldexpf64(real64 value, int32 exponent);
 ```
 
 ### `blaze_numerics_scalbn`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_scalbn(f_real value, int32 exponent);
+static NEXUS_INLINE f_real blaze_numerics_scalbn(f_real value, int32 exponent);
 ```
 
 ### `blaze_numerics_scalbnf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_scalbnf32(real32 value, int32 exponent);
+static NEXUS_INLINE real32 blaze_numerics_scalbnf32(real32 value, int32 exponent);
 ```
 
 ### `blaze_numerics_scalbnf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_scalbnf64(real64 value, int32 exponent);
+static NEXUS_INLINE real64 blaze_numerics_scalbnf64(real64 value, int32 exponent);
 ```
 
 ### `blaze_numerics_scalbln`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_scalbln(f_real value, long exponent);
+static NEXUS_INLINE f_real blaze_numerics_scalbln(f_real value, long exponent);
 ```
 
 ### `blaze_numerics_scalblnf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_scalblnf32(real32 value, long exponent);
+static NEXUS_INLINE real32 blaze_numerics_scalblnf32(real32 value, long exponent);
 ```
 
 ### `blaze_numerics_scalblnf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_scalblnf64(real64 value, long exponent);
+static NEXUS_INLINE real64 blaze_numerics_scalblnf64(real64 value, long exponent);
 ```
 
 ### `blaze_numerics_frexp`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_frexp(f_real value, int32 *exponent);
+static NEXUS_INLINE f_real blaze_numerics_frexp(f_real value, int32 *exponent);
 ```
 
 ### `blaze_numerics_frexpf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_frexpf32(real32 value, int32 *exponent);
+static NEXUS_INLINE real32 blaze_numerics_frexpf32(real32 value, int32 *exponent);
 ```
 
 ### `blaze_numerics_frexpf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_frexpf64(real64 value, int32 *exponent);
+static NEXUS_INLINE real64 blaze_numerics_frexpf64(real64 value, int32 *exponent);
 ```
 
 ### `blaze_numerics_modf`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_modf(f_real value, f_real *integer_part);
+static NEXUS_INLINE f_real blaze_numerics_modf(f_real value, f_real *integer_part);
 ```
 
 ### `blaze_numerics_modff32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_modff32(real32 value, real32 *integer_part);
+static NEXUS_INLINE real32 blaze_numerics_modff32(real32 value, real32 *integer_part);
 ```
 
 ### `blaze_numerics_modff64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_modff64(real64 value, real64 *integer_part);
+static NEXUS_INLINE real64 blaze_numerics_modff64(real64 value, real64 *integer_part);
 ```
 
 ## PROJECTION
@@ -2273,7 +2273,7 @@ extrapolates native-width unsigned integer series without narrowing.
 ### `blaze_numerics_midpoint`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_midpoint(f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_numerics_midpoint(f_real left, f_real right);
 ```
 
 average two finite f_real values without premature overflow or underflow.
@@ -2285,7 +2285,7 @@ average two finite f_real values without premature overflow or underflow.
 ### `blaze_numerics_midpointf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_midpointf32(real32 left, real32 right);
+static NEXUS_INLINE real32 blaze_numerics_midpointf32(real32 left, real32 right);
 ```
 
 average two finite real32 values without premature overflow or underflow.
@@ -2297,7 +2297,7 @@ average two finite real32 values without premature overflow or underflow.
 ### `blaze_numerics_midpointf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_midpointf64(real64 left, real64 right);
+static NEXUS_INLINE real64 blaze_numerics_midpointf64(real64 left, real64 right);
 ```
 
 average two finite real64 values without premature overflow or underflow.
@@ -2329,157 +2329,157 @@ typedef struct BComplex64 {
 ### `blaze_complex32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_make(real32 real, real32 imaginary);
+static NEXUS_INLINE BComplex32 blaze_complex32_make(real32 real, real32 imaginary);
 ```
 
 ### `blaze_complex32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_add(BComplex32 a, BComplex32 b);
+static NEXUS_INLINE BComplex32 blaze_complex32_add(BComplex32 a, BComplex32 b);
 ```
 
 ### `blaze_complex32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_subtract(BComplex32 a, BComplex32 b);
+static NEXUS_INLINE BComplex32 blaze_complex32_subtract(BComplex32 a, BComplex32 b);
 ```
 
 ### `blaze_complex32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_multiply(BComplex32 a, BComplex32 b);
+static NEXUS_INLINE BComplex32 blaze_complex32_multiply(BComplex32 a, BComplex32 b);
 ```
 
 ### `blaze_complex32_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_divide(BComplex32 a, BComplex32 b);
+static NEXUS_INLINE BComplex32 blaze_complex32_divide(BComplex32 a, BComplex32 b);
 ```
 
 ### `blaze_complex32_scale`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_scale(BComplex32 value, real32 scalar);
+static NEXUS_INLINE BComplex32 blaze_complex32_scale(BComplex32 value, real32 scalar);
 ```
 
 ### `blaze_complex32_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_negate(BComplex32 value);
+static NEXUS_INLINE BComplex32 blaze_complex32_negate(BComplex32 value);
 ```
 
 ### `blaze_complex32_conjugate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_conjugate(BComplex32 value);
+static NEXUS_INLINE BComplex32 blaze_complex32_conjugate(BComplex32 value);
 ```
 
 ### `blaze_complex32_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_complex32_magnitude_squared(BComplex32 value);
+static NEXUS_INLINE real32 blaze_complex32_magnitude_squared(BComplex32 value);
 ```
 
 ### `blaze_complex32_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_complex32_magnitude(BComplex32 value);
+static NEXUS_INLINE real32 blaze_complex32_magnitude(BComplex32 value);
 ```
 
 ### `blaze_complex32_phase`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_complex32_phase(BComplex32 value);
+static NEXUS_INLINE real32 blaze_complex32_phase(BComplex32 value);
 ```
 
 ### `blaze_complex32_from_polar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_from_polar(real32 magnitude, real32 angle);
+static NEXUS_INLINE BComplex32 blaze_complex32_from_polar(real32 magnitude, real32 angle);
 ```
 
 ### `blaze_complex32_from_angle`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_from_angle(real32 angle);
+static NEXUS_INLINE BComplex32 blaze_complex32_from_angle(real32 angle);
 ```
 
 ### `blaze_complex64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_make(real64 real, real64 imaginary);
+static NEXUS_INLINE BComplex64 blaze_complex64_make(real64 real, real64 imaginary);
 ```
 
 ### `blaze_complex64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_add(BComplex64 a, BComplex64 b);
+static NEXUS_INLINE BComplex64 blaze_complex64_add(BComplex64 a, BComplex64 b);
 ```
 
 ### `blaze_complex64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_subtract(BComplex64 a, BComplex64 b);
+static NEXUS_INLINE BComplex64 blaze_complex64_subtract(BComplex64 a, BComplex64 b);
 ```
 
 ### `blaze_complex64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_multiply(BComplex64 a, BComplex64 b);
+static NEXUS_INLINE BComplex64 blaze_complex64_multiply(BComplex64 a, BComplex64 b);
 ```
 
 ### `blaze_complex64_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_divide(BComplex64 a, BComplex64 b);
+static NEXUS_INLINE BComplex64 blaze_complex64_divide(BComplex64 a, BComplex64 b);
 ```
 
 ### `blaze_complex64_scale`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_scale(BComplex64 value, real64 scalar);
+static NEXUS_INLINE BComplex64 blaze_complex64_scale(BComplex64 value, real64 scalar);
 ```
 
 ### `blaze_complex64_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_negate(BComplex64 value);
+static NEXUS_INLINE BComplex64 blaze_complex64_negate(BComplex64 value);
 ```
 
 ### `blaze_complex64_conjugate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_conjugate(BComplex64 value);
+static NEXUS_INLINE BComplex64 blaze_complex64_conjugate(BComplex64 value);
 ```
 
 ### `blaze_complex64_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_complex64_magnitude_squared(BComplex64 value);
+static NEXUS_INLINE real64 blaze_complex64_magnitude_squared(BComplex64 value);
 ```
 
 ### `blaze_complex64_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_complex64_magnitude(BComplex64 value);
+static NEXUS_INLINE real64 blaze_complex64_magnitude(BComplex64 value);
 ```
 
 ### `blaze_complex64_phase`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_complex64_phase(BComplex64 value);
+static NEXUS_INLINE real64 blaze_complex64_phase(BComplex64 value);
 ```
 
 ### `blaze_complex64_from_polar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_from_polar(real64 magnitude, real64 angle);
+static NEXUS_INLINE BComplex64 blaze_complex64_from_polar(real64 magnitude, real64 angle);
 ```
 
 ### `blaze_complex64_from_angle`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_from_angle(real64 angle);
+static NEXUS_INLINE BComplex64 blaze_complex64_from_angle(real64 angle);
 ```
 
 ## VECTORS
@@ -2495,7 +2495,7 @@ a 2D vector with the selected component type.
 ### `blaze_vector2f_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_make(f_real x_value, f_real y_value);
+static NEXUS_INLINE BVector2f blaze_vector2f_make(f_real x_value, f_real y_value);
 ```
 
 construct a BVector2f from its components.
@@ -2503,7 +2503,7 @@ construct a BVector2f from its components.
 ### `blaze_vector2f_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_add(BVector2f a, BVector2f b);
+static NEXUS_INLINE BVector2f blaze_vector2f_add(BVector2f a, BVector2f b);
 ```
 
 add two vectors componentwise.
@@ -2511,7 +2511,7 @@ add two vectors componentwise.
 ### `blaze_vector2f_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_subtract(BVector2f a, BVector2f b);
+static NEXUS_INLINE BVector2f blaze_vector2f_subtract(BVector2f a, BVector2f b);
 ```
 
 subtract two vectors componentwise.
@@ -2519,7 +2519,7 @@ subtract two vectors componentwise.
 ### `blaze_vector2f_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_multiply(BVector2f a, BVector2f b);
+static NEXUS_INLINE BVector2f blaze_vector2f_multiply(BVector2f a, BVector2f b);
 ```
 
 multiply two vectors componentwise.
@@ -2527,7 +2527,7 @@ multiply two vectors componentwise.
 ### `blaze_vector2f_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_divide(BVector2f a, BVector2f b);
+static NEXUS_INLINE BVector2f blaze_vector2f_divide(BVector2f a, BVector2f b);
 ```
 
 divide two vectors componentwise.
@@ -2537,7 +2537,7 @@ divide two vectors componentwise.
 ### `blaze_vector2f_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_add_scalar(BVector2f vector, f_real scalar);
+static NEXUS_INLINE BVector2f blaze_vector2f_add_scalar(BVector2f vector, f_real scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -2545,7 +2545,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector2f_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_subtract_scalar(BVector2f vector, f_real scalar);
+static NEXUS_INLINE BVector2f blaze_vector2f_subtract_scalar(BVector2f vector, f_real scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -2553,7 +2553,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector2f_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_multiply_scalar(BVector2f vector, f_real scalar);
+static NEXUS_INLINE BVector2f blaze_vector2f_multiply_scalar(BVector2f vector, f_real scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -2561,7 +2561,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector2f_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_divide_scalar(BVector2f vector, f_real scalar);
+static NEXUS_INLINE BVector2f blaze_vector2f_divide_scalar(BVector2f vector, f_real scalar);
 ```
 
 divide every vector component by a scalar.
@@ -2571,7 +2571,7 @@ divide every vector component by a scalar.
 ### `blaze_vector2f_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_dot(BVector2f a, BVector2f b);
+static NEXUS_INLINE f_real blaze_vector2f_dot(BVector2f a, BVector2f b);
 ```
 
 compute the scalar dot product of two BVector2f values.
@@ -2579,7 +2579,7 @@ compute the scalar dot product of two BVector2f values.
 ### `blaze_vector2f_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_magnitude(BVector2f vector);
+static NEXUS_INLINE f_real blaze_vector2f_magnitude(BVector2f vector);
 ```
 
 compute the Euclidean length of a BVector2f.
@@ -2587,7 +2587,7 @@ compute the Euclidean length of a BVector2f.
 ### `blaze_vector2f32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_make(real32 x_value, real32 y_value);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_make(real32 x_value, real32 y_value);
 ```
 
 construct a BVector2f32 from its components.
@@ -2595,7 +2595,7 @@ construct a BVector2f32 from its components.
 ### `blaze_vector2f32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_add(BVector2f32 a, BVector2f32 b);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_add(BVector2f32 a, BVector2f32 b);
 ```
 
 add two vectors componentwise.
@@ -2603,7 +2603,7 @@ add two vectors componentwise.
 ### `blaze_vector2f32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_subtract(BVector2f32 a, BVector2f32 b);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_subtract(BVector2f32 a, BVector2f32 b);
 ```
 
 subtract two vectors componentwise.
@@ -2611,7 +2611,7 @@ subtract two vectors componentwise.
 ### `blaze_vector2f32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_multiply(BVector2f32 a, BVector2f32 b);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_multiply(BVector2f32 a, BVector2f32 b);
 ```
 
 multiply two vectors componentwise.
@@ -2619,7 +2619,7 @@ multiply two vectors componentwise.
 ### `blaze_vector2f32_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_divide(BVector2f32 a, BVector2f32 b);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_divide(BVector2f32 a, BVector2f32 b);
 ```
 
 divide two vectors componentwise.
@@ -2629,7 +2629,7 @@ divide two vectors componentwise.
 ### `blaze_vector2f32_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_add_scalar(BVector2f32 vector, real32 scalar);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_add_scalar(BVector2f32 vector, real32 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -2637,7 +2637,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector2f32_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_subtract_scalar(BVector2f32 vector, real32 scalar);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_subtract_scalar(BVector2f32 vector, real32 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -2645,7 +2645,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector2f32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_multiply_scalar(BVector2f32 vector, real32 scalar);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_multiply_scalar(BVector2f32 vector, real32 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -2653,7 +2653,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector2f32_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_divide_scalar(BVector2f32 vector, real32 scalar);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_divide_scalar(BVector2f32 vector, real32 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -2663,7 +2663,7 @@ divide every vector component by a scalar.
 ### `blaze_vector2f32_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_dot(BVector2f32 a, BVector2f32 b);
+static NEXUS_INLINE real32 blaze_vector2f32_dot(BVector2f32 a, BVector2f32 b);
 ```
 
 compute the scalar dot product of two BVector2f32 values.
@@ -2671,7 +2671,7 @@ compute the scalar dot product of two BVector2f32 values.
 ### `blaze_vector2f32_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_magnitude(BVector2f32 vector);
+static NEXUS_INLINE real32 blaze_vector2f32_magnitude(BVector2f32 vector);
 ```
 
 compute the Euclidean length of a BVector2f32.
@@ -2679,7 +2679,7 @@ compute the Euclidean length of a BVector2f32.
 ### `blaze_vector2f64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_make(real64 x_value, real64 y_value);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_make(real64 x_value, real64 y_value);
 ```
 
 construct a BVector2f64 from its components.
@@ -2687,7 +2687,7 @@ construct a BVector2f64 from its components.
 ### `blaze_vector2f64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_add(BVector2f64 a, BVector2f64 b);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_add(BVector2f64 a, BVector2f64 b);
 ```
 
 add two vectors componentwise.
@@ -2695,7 +2695,7 @@ add two vectors componentwise.
 ### `blaze_vector2f64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_subtract(BVector2f64 a, BVector2f64 b);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_subtract(BVector2f64 a, BVector2f64 b);
 ```
 
 subtract two vectors componentwise.
@@ -2703,7 +2703,7 @@ subtract two vectors componentwise.
 ### `blaze_vector2f64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_multiply(BVector2f64 a, BVector2f64 b);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_multiply(BVector2f64 a, BVector2f64 b);
 ```
 
 multiply two vectors componentwise.
@@ -2711,7 +2711,7 @@ multiply two vectors componentwise.
 ### `blaze_vector2f64_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_divide(BVector2f64 a, BVector2f64 b);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_divide(BVector2f64 a, BVector2f64 b);
 ```
 
 divide two vectors componentwise.
@@ -2721,7 +2721,7 @@ divide two vectors componentwise.
 ### `blaze_vector2f64_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_add_scalar(BVector2f64 vector, real64 scalar);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_add_scalar(BVector2f64 vector, real64 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -2729,7 +2729,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector2f64_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_subtract_scalar(BVector2f64 vector, real64 scalar);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_subtract_scalar(BVector2f64 vector, real64 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -2737,7 +2737,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector2f64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_multiply_scalar(BVector2f64 vector, real64 scalar);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_multiply_scalar(BVector2f64 vector, real64 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -2745,7 +2745,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector2f64_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_divide_scalar(BVector2f64 vector, real64 scalar);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_divide_scalar(BVector2f64 vector, real64 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -2755,7 +2755,7 @@ divide every vector component by a scalar.
 ### `blaze_vector2f64_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_dot(BVector2f64 a, BVector2f64 b);
+static NEXUS_INLINE real64 blaze_vector2f64_dot(BVector2f64 a, BVector2f64 b);
 ```
 
 compute the scalar dot product of two BVector2f64 values.
@@ -2763,7 +2763,7 @@ compute the scalar dot product of two BVector2f64 values.
 ### `blaze_vector2f64_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_magnitude(BVector2f64 vector);
+static NEXUS_INLINE real64 blaze_vector2f64_magnitude(BVector2f64 vector);
 ```
 
 compute the Euclidean length of a BVector2f64.
@@ -2771,7 +2771,7 @@ compute the Euclidean length of a BVector2f64.
 ### `blaze_vector2i8_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_make(int8 x_value, int8 y_value);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_make(int8 x_value, int8 y_value);
 ```
 
 construct a BVector2i8 from its components.
@@ -2779,7 +2779,7 @@ construct a BVector2i8 from its components.
 ### `blaze_vector2i8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_add(BVector2i8 a, BVector2i8 b);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_add(BVector2i8 a, BVector2i8 b);
 ```
 
 add two vectors componentwise.
@@ -2787,7 +2787,7 @@ add two vectors componentwise.
 ### `blaze_vector2i8_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2i8_add_checked(BVector2i8 a, BVector2i8 b, BVector2i8 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2i8_add_checked(BVector2i8 a, BVector2i8 b, BVector2i8 *out_sum);
 ```
 
 add two BVector2i8 values when every component's sum fits.
@@ -2803,7 +2803,7 @@ add two BVector2i8 values when every component's sum fits.
 ### `blaze_vector2i8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_subtract(BVector2i8 a, BVector2i8 b);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_subtract(BVector2i8 a, BVector2i8 b);
 ```
 
 subtract two vectors componentwise.
@@ -2811,7 +2811,7 @@ subtract two vectors componentwise.
 ### `blaze_vector2i8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_multiply(BVector2i8 a, BVector2i8 b);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_multiply(BVector2i8 a, BVector2i8 b);
 ```
 
 multiply two vectors componentwise.
@@ -2819,7 +2819,7 @@ multiply two vectors componentwise.
 ### `blaze_vector2i8_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_divide(BVector2i8 a, BVector2i8 b);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_divide(BVector2i8 a, BVector2i8 b);
 ```
 
 divide two vectors componentwise.
@@ -2832,7 +2832,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector2i8_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_add_scalar(BVector2i8 vector, int8 scalar);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_add_scalar(BVector2i8 vector, int8 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -2840,7 +2840,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector2i8_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_subtract_scalar(BVector2i8 vector, int8 scalar);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_subtract_scalar(BVector2i8 vector, int8 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -2848,7 +2848,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector2i8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_multiply_scalar(BVector2i8 vector, int8 scalar);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_multiply_scalar(BVector2i8 vector, int8 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -2856,7 +2856,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector2i8_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_divide_scalar(BVector2i8 vector, int8 scalar);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_divide_scalar(BVector2i8 vector, int8 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -2869,7 +2869,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector2i8_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_vector2i8_dot(BVector2i8 a, BVector2i8 b);
+static NEXUS_INLINE int8 blaze_vector2i8_dot(BVector2i8 a, BVector2i8 b);
 ```
 
 compute the scalar dot product of two BVector2i8 values.
@@ -2877,7 +2877,7 @@ compute the scalar dot product of two BVector2i8 values.
 ### `blaze_vector2i8_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i8_magnitude(BVector2i8 vector);
+static NEXUS_INLINE real64 blaze_vector2i8_magnitude(BVector2i8 vector);
 ```
 
 compute the Euclidean length of a BVector2i8.
@@ -2885,7 +2885,7 @@ compute the Euclidean length of a BVector2i8.
 ### `blaze_vector2i16_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_make(int16 x_value, int16 y_value);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_make(int16 x_value, int16 y_value);
 ```
 
 construct a BVector2i16 from its components.
@@ -2893,7 +2893,7 @@ construct a BVector2i16 from its components.
 ### `blaze_vector2i16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_add(BVector2i16 a, BVector2i16 b);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_add(BVector2i16 a, BVector2i16 b);
 ```
 
 add two vectors componentwise.
@@ -2901,7 +2901,7 @@ add two vectors componentwise.
 ### `blaze_vector2i16_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2i16_add_checked(BVector2i16 a, BVector2i16 b, BVector2i16 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2i16_add_checked(BVector2i16 a, BVector2i16 b, BVector2i16 *out_sum);
 ```
 
 add two BVector2i16 values when every component's sum fits.
@@ -2917,7 +2917,7 @@ add two BVector2i16 values when every component's sum fits.
 ### `blaze_vector2i16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_subtract(BVector2i16 a, BVector2i16 b);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_subtract(BVector2i16 a, BVector2i16 b);
 ```
 
 subtract two vectors componentwise.
@@ -2925,7 +2925,7 @@ subtract two vectors componentwise.
 ### `blaze_vector2i16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_multiply(BVector2i16 a, BVector2i16 b);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_multiply(BVector2i16 a, BVector2i16 b);
 ```
 
 multiply two vectors componentwise.
@@ -2933,7 +2933,7 @@ multiply two vectors componentwise.
 ### `blaze_vector2i16_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_divide(BVector2i16 a, BVector2i16 b);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_divide(BVector2i16 a, BVector2i16 b);
 ```
 
 divide two vectors componentwise.
@@ -2946,7 +2946,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector2i16_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_add_scalar(BVector2i16 vector, int16 scalar);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_add_scalar(BVector2i16 vector, int16 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -2954,7 +2954,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector2i16_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_subtract_scalar(BVector2i16 vector, int16 scalar);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_subtract_scalar(BVector2i16 vector, int16 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -2962,7 +2962,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector2i16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_multiply_scalar(BVector2i16 vector, int16 scalar);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_multiply_scalar(BVector2i16 vector, int16 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -2970,7 +2970,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector2i16_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_divide_scalar(BVector2i16 vector, int16 scalar);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_divide_scalar(BVector2i16 vector, int16 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -2983,7 +2983,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector2i16_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_vector2i16_dot(BVector2i16 a, BVector2i16 b);
+static NEXUS_INLINE int16 blaze_vector2i16_dot(BVector2i16 a, BVector2i16 b);
 ```
 
 compute the scalar dot product of two BVector2i16 values.
@@ -2991,7 +2991,7 @@ compute the scalar dot product of two BVector2i16 values.
 ### `blaze_vector2i16_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i16_magnitude(BVector2i16 vector);
+static NEXUS_INLINE real64 blaze_vector2i16_magnitude(BVector2i16 vector);
 ```
 
 compute the Euclidean length of a BVector2i16.
@@ -2999,7 +2999,7 @@ compute the Euclidean length of a BVector2i16.
 ### `blaze_vector2i32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_make(int32 x_value, int32 y_value);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_make(int32 x_value, int32 y_value);
 ```
 
 construct a BVector2i32 from its components.
@@ -3007,7 +3007,7 @@ construct a BVector2i32 from its components.
 ### `blaze_vector2i32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_add(BVector2i32 a, BVector2i32 b);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_add(BVector2i32 a, BVector2i32 b);
 ```
 
 add two vectors componentwise.
@@ -3015,7 +3015,7 @@ add two vectors componentwise.
 ### `blaze_vector2i32_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2i32_add_checked(BVector2i32 a, BVector2i32 b, BVector2i32 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2i32_add_checked(BVector2i32 a, BVector2i32 b, BVector2i32 *out_sum);
 ```
 
 add two BVector2i32 values when every component's sum fits.
@@ -3031,7 +3031,7 @@ add two BVector2i32 values when every component's sum fits.
 ### `blaze_vector2i32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_subtract(BVector2i32 a, BVector2i32 b);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_subtract(BVector2i32 a, BVector2i32 b);
 ```
 
 subtract two vectors componentwise.
@@ -3039,7 +3039,7 @@ subtract two vectors componentwise.
 ### `blaze_vector2i32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_multiply(BVector2i32 a, BVector2i32 b);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_multiply(BVector2i32 a, BVector2i32 b);
 ```
 
 multiply two vectors componentwise.
@@ -3047,7 +3047,7 @@ multiply two vectors componentwise.
 ### `blaze_vector2i32_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_divide(BVector2i32 a, BVector2i32 b);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_divide(BVector2i32 a, BVector2i32 b);
 ```
 
 divide two vectors componentwise.
@@ -3060,7 +3060,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector2i32_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_add_scalar(BVector2i32 vector, int32 scalar);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_add_scalar(BVector2i32 vector, int32 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -3068,7 +3068,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector2i32_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_subtract_scalar(BVector2i32 vector, int32 scalar);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_subtract_scalar(BVector2i32 vector, int32 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -3076,7 +3076,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector2i32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_multiply_scalar(BVector2i32 vector, int32 scalar);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_multiply_scalar(BVector2i32 vector, int32 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -3084,7 +3084,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector2i32_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_divide_scalar(BVector2i32 vector, int32 scalar);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_divide_scalar(BVector2i32 vector, int32 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -3097,7 +3097,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector2i32_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_vector2i32_dot(BVector2i32 a, BVector2i32 b);
+static NEXUS_INLINE int32 blaze_vector2i32_dot(BVector2i32 a, BVector2i32 b);
 ```
 
 compute the scalar dot product of two BVector2i32 values.
@@ -3105,7 +3105,7 @@ compute the scalar dot product of two BVector2i32 values.
 ### `blaze_vector2i32_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i32_magnitude(BVector2i32 vector);
+static NEXUS_INLINE real64 blaze_vector2i32_magnitude(BVector2i32 vector);
 ```
 
 compute the Euclidean length of a BVector2i32.
@@ -3113,7 +3113,7 @@ compute the Euclidean length of a BVector2i32.
 ### `blaze_vector2i64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_make(int64 x_value, int64 y_value);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_make(int64 x_value, int64 y_value);
 ```
 
 construct a BVector2i64 from its components.
@@ -3121,7 +3121,7 @@ construct a BVector2i64 from its components.
 ### `blaze_vector2i64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_add(BVector2i64 a, BVector2i64 b);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_add(BVector2i64 a, BVector2i64 b);
 ```
 
 add two vectors componentwise.
@@ -3129,7 +3129,7 @@ add two vectors componentwise.
 ### `blaze_vector2i64_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2i64_add_checked(BVector2i64 a, BVector2i64 b, BVector2i64 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2i64_add_checked(BVector2i64 a, BVector2i64 b, BVector2i64 *out_sum);
 ```
 
 add two BVector2i64 values when every component's sum fits.
@@ -3145,7 +3145,7 @@ add two BVector2i64 values when every component's sum fits.
 ### `blaze_vector2i64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_subtract(BVector2i64 a, BVector2i64 b);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_subtract(BVector2i64 a, BVector2i64 b);
 ```
 
 subtract two vectors componentwise.
@@ -3153,7 +3153,7 @@ subtract two vectors componentwise.
 ### `blaze_vector2i64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_multiply(BVector2i64 a, BVector2i64 b);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_multiply(BVector2i64 a, BVector2i64 b);
 ```
 
 multiply two vectors componentwise.
@@ -3161,7 +3161,7 @@ multiply two vectors componentwise.
 ### `blaze_vector2i64_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_divide(BVector2i64 a, BVector2i64 b);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_divide(BVector2i64 a, BVector2i64 b);
 ```
 
 divide two vectors componentwise.
@@ -3174,7 +3174,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector2i64_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_add_scalar(BVector2i64 vector, int64 scalar);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_add_scalar(BVector2i64 vector, int64 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -3182,7 +3182,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector2i64_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_subtract_scalar(BVector2i64 vector, int64 scalar);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_subtract_scalar(BVector2i64 vector, int64 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -3190,7 +3190,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector2i64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_multiply_scalar(BVector2i64 vector, int64 scalar);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_multiply_scalar(BVector2i64 vector, int64 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -3198,7 +3198,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector2i64_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_divide_scalar(BVector2i64 vector, int64 scalar);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_divide_scalar(BVector2i64 vector, int64 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -3211,7 +3211,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector2i64_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_vector2i64_dot(BVector2i64 a, BVector2i64 b);
+static NEXUS_INLINE int64 blaze_vector2i64_dot(BVector2i64 a, BVector2i64 b);
 ```
 
 compute the scalar dot product of two BVector2i64 values.
@@ -3219,7 +3219,7 @@ compute the scalar dot product of two BVector2i64 values.
 ### `blaze_vector2i64_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i64_magnitude(BVector2i64 vector);
+static NEXUS_INLINE real64 blaze_vector2i64_magnitude(BVector2i64 vector);
 ```
 
 compute the Euclidean length of a BVector2i64.
@@ -3227,7 +3227,7 @@ compute the Euclidean length of a BVector2i64.
 ### `blaze_vector2u8_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_make(uint8 x_value, uint8 y_value);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_make(uint8 x_value, uint8 y_value);
 ```
 
 construct a BVector2u8 from its components.
@@ -3235,7 +3235,7 @@ construct a BVector2u8 from its components.
 ### `blaze_vector2u8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_add(BVector2u8 a, BVector2u8 b);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_add(BVector2u8 a, BVector2u8 b);
 ```
 
 add two vectors componentwise.
@@ -3243,7 +3243,7 @@ add two vectors componentwise.
 ### `blaze_vector2u8_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u8_add_checked(BVector2u8 a, BVector2u8 b, BVector2u8 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2u8_add_checked(BVector2u8 a, BVector2u8 b, BVector2u8 *out_sum);
 ```
 
 add two BVector2u8 values when every component's sum fits.
@@ -3259,7 +3259,7 @@ add two BVector2u8 values when every component's sum fits.
 ### `blaze_vector2u8_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u8_add_signed_checked(BVector2u8 value, BVector2i8 offset, BVector2u8 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2u8_add_signed_checked(BVector2u8 value, BVector2i8 offset, BVector2u8 *out_sum);
 ```
 
 add a BVector2i8 offset to a BVector2u8 value when every component's result fits.
@@ -3275,7 +3275,7 @@ add a BVector2i8 offset to a BVector2u8 value when every component's result fits
 ### `blaze_vector2u8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_subtract(BVector2u8 a, BVector2u8 b);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_subtract(BVector2u8 a, BVector2u8 b);
 ```
 
 subtract two vectors componentwise.
@@ -3283,7 +3283,7 @@ subtract two vectors componentwise.
 ### `blaze_vector2u8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_multiply(BVector2u8 a, BVector2u8 b);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_multiply(BVector2u8 a, BVector2u8 b);
 ```
 
 multiply two vectors componentwise.
@@ -3291,7 +3291,7 @@ multiply two vectors componentwise.
 ### `blaze_vector2u8_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_divide(BVector2u8 a, BVector2u8 b);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_divide(BVector2u8 a, BVector2u8 b);
 ```
 
 divide two vectors componentwise.
@@ -3301,7 +3301,7 @@ divide two vectors componentwise.
 ### `blaze_vector2u8_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_add_scalar(BVector2u8 vector, uint8 scalar);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_add_scalar(BVector2u8 vector, uint8 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -3309,7 +3309,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector2u8_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_subtract_scalar(BVector2u8 vector, uint8 scalar);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_subtract_scalar(BVector2u8 vector, uint8 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -3317,7 +3317,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector2u8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_multiply_scalar(BVector2u8 vector, uint8 scalar);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_multiply_scalar(BVector2u8 vector, uint8 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -3325,7 +3325,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector2u8_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_divide_scalar(BVector2u8 vector, uint8 scalar);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_divide_scalar(BVector2u8 vector, uint8 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -3335,7 +3335,7 @@ divide every vector component by a scalar.
 ### `blaze_vector2u8_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector2u8_dot(BVector2u8 a, BVector2u8 b);
+static NEXUS_INLINE uint8 blaze_vector2u8_dot(BVector2u8 a, BVector2u8 b);
 ```
 
 compute the scalar dot product of two BVector2u8 values.
@@ -3343,7 +3343,7 @@ compute the scalar dot product of two BVector2u8 values.
 ### `blaze_vector2u8_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u8_magnitude(BVector2u8 vector);
+static NEXUS_INLINE real64 blaze_vector2u8_magnitude(BVector2u8 vector);
 ```
 
 compute the Euclidean length of a BVector2u8.
@@ -3351,7 +3351,7 @@ compute the Euclidean length of a BVector2u8.
 ### `blaze_vector2u16_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_make(uint16 x_value, uint16 y_value);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_make(uint16 x_value, uint16 y_value);
 ```
 
 construct a BVector2u16 from its components.
@@ -3359,7 +3359,7 @@ construct a BVector2u16 from its components.
 ### `blaze_vector2u16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_add(BVector2u16 a, BVector2u16 b);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_add(BVector2u16 a, BVector2u16 b);
 ```
 
 add two vectors componentwise.
@@ -3367,7 +3367,7 @@ add two vectors componentwise.
 ### `blaze_vector2u16_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u16_add_checked(BVector2u16 a, BVector2u16 b, BVector2u16 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2u16_add_checked(BVector2u16 a, BVector2u16 b, BVector2u16 *out_sum);
 ```
 
 add two BVector2u16 values when every component's sum fits.
@@ -3383,7 +3383,7 @@ add two BVector2u16 values when every component's sum fits.
 ### `blaze_vector2u16_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u16_add_signed_checked(BVector2u16 value, BVector2i16 offset, BVector2u16 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2u16_add_signed_checked(BVector2u16 value, BVector2i16 offset, BVector2u16 *out_sum);
 ```
 
 add a BVector2i16 offset to a BVector2u16 value when every component's result fits.
@@ -3399,7 +3399,7 @@ add a BVector2i16 offset to a BVector2u16 value when every component's result fi
 ### `blaze_vector2u16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_subtract(BVector2u16 a, BVector2u16 b);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_subtract(BVector2u16 a, BVector2u16 b);
 ```
 
 subtract two vectors componentwise.
@@ -3407,7 +3407,7 @@ subtract two vectors componentwise.
 ### `blaze_vector2u16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_multiply(BVector2u16 a, BVector2u16 b);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_multiply(BVector2u16 a, BVector2u16 b);
 ```
 
 multiply two vectors componentwise.
@@ -3415,7 +3415,7 @@ multiply two vectors componentwise.
 ### `blaze_vector2u16_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_divide(BVector2u16 a, BVector2u16 b);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_divide(BVector2u16 a, BVector2u16 b);
 ```
 
 divide two vectors componentwise.
@@ -3425,7 +3425,7 @@ divide two vectors componentwise.
 ### `blaze_vector2u16_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_add_scalar(BVector2u16 vector, uint16 scalar);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_add_scalar(BVector2u16 vector, uint16 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -3433,7 +3433,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector2u16_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_subtract_scalar(BVector2u16 vector, uint16 scalar);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_subtract_scalar(BVector2u16 vector, uint16 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -3441,7 +3441,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector2u16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_multiply_scalar(BVector2u16 vector, uint16 scalar);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_multiply_scalar(BVector2u16 vector, uint16 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -3449,7 +3449,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector2u16_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_divide_scalar(BVector2u16 vector, uint16 scalar);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_divide_scalar(BVector2u16 vector, uint16 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -3459,7 +3459,7 @@ divide every vector component by a scalar.
 ### `blaze_vector2u16_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector2u16_dot(BVector2u16 a, BVector2u16 b);
+static NEXUS_INLINE uint16 blaze_vector2u16_dot(BVector2u16 a, BVector2u16 b);
 ```
 
 compute the scalar dot product of two BVector2u16 values.
@@ -3467,7 +3467,7 @@ compute the scalar dot product of two BVector2u16 values.
 ### `blaze_vector2u16_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u16_magnitude(BVector2u16 vector);
+static NEXUS_INLINE real64 blaze_vector2u16_magnitude(BVector2u16 vector);
 ```
 
 compute the Euclidean length of a BVector2u16.
@@ -3475,7 +3475,7 @@ compute the Euclidean length of a BVector2u16.
 ### `blaze_vector2u32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_make(uint32 x_value, uint32 y_value);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_make(uint32 x_value, uint32 y_value);
 ```
 
 construct a BVector2u32 from its components.
@@ -3483,7 +3483,7 @@ construct a BVector2u32 from its components.
 ### `blaze_vector2u32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_add(BVector2u32 a, BVector2u32 b);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_add(BVector2u32 a, BVector2u32 b);
 ```
 
 add two vectors componentwise.
@@ -3491,7 +3491,7 @@ add two vectors componentwise.
 ### `blaze_vector2u32_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u32_add_checked(BVector2u32 a, BVector2u32 b, BVector2u32 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2u32_add_checked(BVector2u32 a, BVector2u32 b, BVector2u32 *out_sum);
 ```
 
 add two BVector2u32 values when every component's sum fits.
@@ -3507,7 +3507,7 @@ add two BVector2u32 values when every component's sum fits.
 ### `blaze_vector2u32_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u32_add_signed_checked(BVector2u32 value, BVector2i32 offset, BVector2u32 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2u32_add_signed_checked(BVector2u32 value, BVector2i32 offset, BVector2u32 *out_sum);
 ```
 
 add a BVector2i32 offset to a BVector2u32 value when every component's result fits.
@@ -3523,7 +3523,7 @@ add a BVector2i32 offset to a BVector2u32 value when every component's result fi
 ### `blaze_vector2u32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_subtract(BVector2u32 a, BVector2u32 b);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_subtract(BVector2u32 a, BVector2u32 b);
 ```
 
 subtract two vectors componentwise.
@@ -3531,7 +3531,7 @@ subtract two vectors componentwise.
 ### `blaze_vector2u32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_multiply(BVector2u32 a, BVector2u32 b);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_multiply(BVector2u32 a, BVector2u32 b);
 ```
 
 multiply two vectors componentwise.
@@ -3539,7 +3539,7 @@ multiply two vectors componentwise.
 ### `blaze_vector2u32_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_divide(BVector2u32 a, BVector2u32 b);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_divide(BVector2u32 a, BVector2u32 b);
 ```
 
 divide two vectors componentwise.
@@ -3549,7 +3549,7 @@ divide two vectors componentwise.
 ### `blaze_vector2u32_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_add_scalar(BVector2u32 vector, uint32 scalar);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_add_scalar(BVector2u32 vector, uint32 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -3557,7 +3557,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector2u32_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_subtract_scalar(BVector2u32 vector, uint32 scalar);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_subtract_scalar(BVector2u32 vector, uint32 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -3565,7 +3565,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector2u32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_multiply_scalar(BVector2u32 vector, uint32 scalar);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_multiply_scalar(BVector2u32 vector, uint32 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -3573,7 +3573,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector2u32_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_divide_scalar(BVector2u32 vector, uint32 scalar);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_divide_scalar(BVector2u32 vector, uint32 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -3583,7 +3583,7 @@ divide every vector component by a scalar.
 ### `blaze_vector2u32_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector2u32_dot(BVector2u32 a, BVector2u32 b);
+static NEXUS_INLINE uint32 blaze_vector2u32_dot(BVector2u32 a, BVector2u32 b);
 ```
 
 compute the scalar dot product of two BVector2u32 values.
@@ -3591,7 +3591,7 @@ compute the scalar dot product of two BVector2u32 values.
 ### `blaze_vector2u32_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u32_magnitude(BVector2u32 vector);
+static NEXUS_INLINE real64 blaze_vector2u32_magnitude(BVector2u32 vector);
 ```
 
 compute the Euclidean length of a BVector2u32.
@@ -3599,7 +3599,7 @@ compute the Euclidean length of a BVector2u32.
 ### `blaze_vector2u64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_make(uint64 x_value, uint64 y_value);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_make(uint64 x_value, uint64 y_value);
 ```
 
 construct a BVector2u64 from its components.
@@ -3607,7 +3607,7 @@ construct a BVector2u64 from its components.
 ### `blaze_vector2u64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_add(BVector2u64 a, BVector2u64 b);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_add(BVector2u64 a, BVector2u64 b);
 ```
 
 add two vectors componentwise.
@@ -3615,7 +3615,7 @@ add two vectors componentwise.
 ### `blaze_vector2u64_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u64_add_checked(BVector2u64 a, BVector2u64 b, BVector2u64 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2u64_add_checked(BVector2u64 a, BVector2u64 b, BVector2u64 *out_sum);
 ```
 
 add two BVector2u64 values when every component's sum fits.
@@ -3631,7 +3631,7 @@ add two BVector2u64 values when every component's sum fits.
 ### `blaze_vector2u64_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u64_add_signed_checked(BVector2u64 value, BVector2i64 offset, BVector2u64 *out_sum);
+static NEXUS_INLINE boolean blaze_vector2u64_add_signed_checked(BVector2u64 value, BVector2i64 offset, BVector2u64 *out_sum);
 ```
 
 add a BVector2i64 offset to a BVector2u64 value when every component's result fits.
@@ -3647,7 +3647,7 @@ add a BVector2i64 offset to a BVector2u64 value when every component's result fi
 ### `blaze_vector2u64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_subtract(BVector2u64 a, BVector2u64 b);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_subtract(BVector2u64 a, BVector2u64 b);
 ```
 
 subtract two vectors componentwise.
@@ -3655,7 +3655,7 @@ subtract two vectors componentwise.
 ### `blaze_vector2u64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_multiply(BVector2u64 a, BVector2u64 b);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_multiply(BVector2u64 a, BVector2u64 b);
 ```
 
 multiply two vectors componentwise.
@@ -3663,7 +3663,7 @@ multiply two vectors componentwise.
 ### `blaze_vector2u64_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_divide(BVector2u64 a, BVector2u64 b);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_divide(BVector2u64 a, BVector2u64 b);
 ```
 
 divide two vectors componentwise.
@@ -3673,7 +3673,7 @@ divide two vectors componentwise.
 ### `blaze_vector2u64_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_add_scalar(BVector2u64 vector, uint64 scalar);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_add_scalar(BVector2u64 vector, uint64 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -3681,7 +3681,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector2u64_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_subtract_scalar(BVector2u64 vector, uint64 scalar);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_subtract_scalar(BVector2u64 vector, uint64 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -3689,7 +3689,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector2u64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_multiply_scalar(BVector2u64 vector, uint64 scalar);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_multiply_scalar(BVector2u64 vector, uint64 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -3697,7 +3697,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector2u64_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_divide_scalar(BVector2u64 vector, uint64 scalar);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_divide_scalar(BVector2u64 vector, uint64 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -3707,7 +3707,7 @@ divide every vector component by a scalar.
 ### `blaze_vector2u64_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector2u64_dot(BVector2u64 a, BVector2u64 b);
+static NEXUS_INLINE uint64 blaze_vector2u64_dot(BVector2u64 a, BVector2u64 b);
 ```
 
 compute the scalar dot product of two BVector2u64 values.
@@ -3715,7 +3715,7 @@ compute the scalar dot product of two BVector2u64 values.
 ### `blaze_vector2u64_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u64_magnitude(BVector2u64 vector);
+static NEXUS_INLINE real64 blaze_vector2u64_magnitude(BVector2u64 vector);
 ```
 
 compute the Euclidean length of a BVector2u64.
@@ -3731,7 +3731,7 @@ a 3D vector with the selected component type.
 ### `blaze_vector3f_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_make(f_real x_value, f_real y_value, f_real z_value);
+static NEXUS_INLINE BVector3f blaze_vector3f_make(f_real x_value, f_real y_value, f_real z_value);
 ```
 
 construct a BVector3f from its components.
@@ -3739,7 +3739,7 @@ construct a BVector3f from its components.
 ### `blaze_vector3f_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_add(BVector3f a, BVector3f b);
+static NEXUS_INLINE BVector3f blaze_vector3f_add(BVector3f a, BVector3f b);
 ```
 
 add two vectors componentwise.
@@ -3747,7 +3747,7 @@ add two vectors componentwise.
 ### `blaze_vector3f_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_subtract(BVector3f a, BVector3f b);
+static NEXUS_INLINE BVector3f blaze_vector3f_subtract(BVector3f a, BVector3f b);
 ```
 
 subtract two vectors componentwise.
@@ -3755,7 +3755,7 @@ subtract two vectors componentwise.
 ### `blaze_vector3f_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_multiply(BVector3f a, BVector3f b);
+static NEXUS_INLINE BVector3f blaze_vector3f_multiply(BVector3f a, BVector3f b);
 ```
 
 multiply two vectors componentwise.
@@ -3763,7 +3763,7 @@ multiply two vectors componentwise.
 ### `blaze_vector3f_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_divide(BVector3f a, BVector3f b);
+static NEXUS_INLINE BVector3f blaze_vector3f_divide(BVector3f a, BVector3f b);
 ```
 
 divide two vectors componentwise.
@@ -3773,7 +3773,7 @@ divide two vectors componentwise.
 ### `blaze_vector3f_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_add_scalar(BVector3f vector, f_real scalar);
+static NEXUS_INLINE BVector3f blaze_vector3f_add_scalar(BVector3f vector, f_real scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -3781,7 +3781,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector3f_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_subtract_scalar(BVector3f vector, f_real scalar);
+static NEXUS_INLINE BVector3f blaze_vector3f_subtract_scalar(BVector3f vector, f_real scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -3789,7 +3789,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector3f_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_multiply_scalar(BVector3f vector, f_real scalar);
+static NEXUS_INLINE BVector3f blaze_vector3f_multiply_scalar(BVector3f vector, f_real scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -3797,7 +3797,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector3f_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_divide_scalar(BVector3f vector, f_real scalar);
+static NEXUS_INLINE BVector3f blaze_vector3f_divide_scalar(BVector3f vector, f_real scalar);
 ```
 
 divide every vector component by a scalar.
@@ -3807,7 +3807,7 @@ divide every vector component by a scalar.
 ### `blaze_vector3f_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_dot(BVector3f a, BVector3f b);
+static NEXUS_INLINE f_real blaze_vector3f_dot(BVector3f a, BVector3f b);
 ```
 
 compute the scalar dot product of two BVector3f values.
@@ -3815,7 +3815,7 @@ compute the scalar dot product of two BVector3f values.
 ### `blaze_vector3f_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_magnitude(BVector3f vector);
+static NEXUS_INLINE f_real blaze_vector3f_magnitude(BVector3f vector);
 ```
 
 compute the Euclidean length of a BVector3f.
@@ -3823,7 +3823,7 @@ compute the Euclidean length of a BVector3f.
 ### `blaze_vector3f32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_make(real32 x_value, real32 y_value, real32 z_value);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_make(real32 x_value, real32 y_value, real32 z_value);
 ```
 
 construct a BVector3f32 from its components.
@@ -3831,7 +3831,7 @@ construct a BVector3f32 from its components.
 ### `blaze_vector3f32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_add(BVector3f32 a, BVector3f32 b);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_add(BVector3f32 a, BVector3f32 b);
 ```
 
 add two vectors componentwise.
@@ -3839,7 +3839,7 @@ add two vectors componentwise.
 ### `blaze_vector3f32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_subtract(BVector3f32 a, BVector3f32 b);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_subtract(BVector3f32 a, BVector3f32 b);
 ```
 
 subtract two vectors componentwise.
@@ -3847,7 +3847,7 @@ subtract two vectors componentwise.
 ### `blaze_vector3f32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_multiply(BVector3f32 a, BVector3f32 b);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_multiply(BVector3f32 a, BVector3f32 b);
 ```
 
 multiply two vectors componentwise.
@@ -3855,7 +3855,7 @@ multiply two vectors componentwise.
 ### `blaze_vector3f32_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_divide(BVector3f32 a, BVector3f32 b);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_divide(BVector3f32 a, BVector3f32 b);
 ```
 
 divide two vectors componentwise.
@@ -3865,7 +3865,7 @@ divide two vectors componentwise.
 ### `blaze_vector3f32_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_add_scalar(BVector3f32 vector, real32 scalar);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_add_scalar(BVector3f32 vector, real32 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -3873,7 +3873,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector3f32_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_subtract_scalar(BVector3f32 vector, real32 scalar);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_subtract_scalar(BVector3f32 vector, real32 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -3881,7 +3881,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector3f32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_multiply_scalar(BVector3f32 vector, real32 scalar);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_multiply_scalar(BVector3f32 vector, real32 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -3889,7 +3889,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector3f32_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_divide_scalar(BVector3f32 vector, real32 scalar);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_divide_scalar(BVector3f32 vector, real32 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -3899,7 +3899,7 @@ divide every vector component by a scalar.
 ### `blaze_vector3f32_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_dot(BVector3f32 a, BVector3f32 b);
+static NEXUS_INLINE real32 blaze_vector3f32_dot(BVector3f32 a, BVector3f32 b);
 ```
 
 compute the scalar dot product of two BVector3f32 values.
@@ -3907,7 +3907,7 @@ compute the scalar dot product of two BVector3f32 values.
 ### `blaze_vector3f32_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_magnitude(BVector3f32 vector);
+static NEXUS_INLINE real32 blaze_vector3f32_magnitude(BVector3f32 vector);
 ```
 
 compute the Euclidean length of a BVector3f32.
@@ -3915,7 +3915,7 @@ compute the Euclidean length of a BVector3f32.
 ### `blaze_vector3f64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_make(real64 x_value, real64 y_value, real64 z_value);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_make(real64 x_value, real64 y_value, real64 z_value);
 ```
 
 construct a BVector3f64 from its components.
@@ -3923,7 +3923,7 @@ construct a BVector3f64 from its components.
 ### `blaze_vector3f64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_add(BVector3f64 a, BVector3f64 b);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_add(BVector3f64 a, BVector3f64 b);
 ```
 
 add two vectors componentwise.
@@ -3931,7 +3931,7 @@ add two vectors componentwise.
 ### `blaze_vector3f64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_subtract(BVector3f64 a, BVector3f64 b);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_subtract(BVector3f64 a, BVector3f64 b);
 ```
 
 subtract two vectors componentwise.
@@ -3939,7 +3939,7 @@ subtract two vectors componentwise.
 ### `blaze_vector3f64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_multiply(BVector3f64 a, BVector3f64 b);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_multiply(BVector3f64 a, BVector3f64 b);
 ```
 
 multiply two vectors componentwise.
@@ -3947,7 +3947,7 @@ multiply two vectors componentwise.
 ### `blaze_vector3f64_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_divide(BVector3f64 a, BVector3f64 b);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_divide(BVector3f64 a, BVector3f64 b);
 ```
 
 divide two vectors componentwise.
@@ -3957,7 +3957,7 @@ divide two vectors componentwise.
 ### `blaze_vector3f64_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_add_scalar(BVector3f64 vector, real64 scalar);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_add_scalar(BVector3f64 vector, real64 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -3965,7 +3965,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector3f64_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_subtract_scalar(BVector3f64 vector, real64 scalar);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_subtract_scalar(BVector3f64 vector, real64 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -3973,7 +3973,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector3f64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_multiply_scalar(BVector3f64 vector, real64 scalar);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_multiply_scalar(BVector3f64 vector, real64 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -3981,7 +3981,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector3f64_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_divide_scalar(BVector3f64 vector, real64 scalar);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_divide_scalar(BVector3f64 vector, real64 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -3991,7 +3991,7 @@ divide every vector component by a scalar.
 ### `blaze_vector3f64_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_dot(BVector3f64 a, BVector3f64 b);
+static NEXUS_INLINE real64 blaze_vector3f64_dot(BVector3f64 a, BVector3f64 b);
 ```
 
 compute the scalar dot product of two BVector3f64 values.
@@ -3999,7 +3999,7 @@ compute the scalar dot product of two BVector3f64 values.
 ### `blaze_vector3f64_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_magnitude(BVector3f64 vector);
+static NEXUS_INLINE real64 blaze_vector3f64_magnitude(BVector3f64 vector);
 ```
 
 compute the Euclidean length of a BVector3f64.
@@ -4007,7 +4007,7 @@ compute the Euclidean length of a BVector3f64.
 ### `blaze_vector3i8_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_make(int8 x_value, int8 y_value, int8 z_value);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_make(int8 x_value, int8 y_value, int8 z_value);
 ```
 
 construct a BVector3i8 from its components.
@@ -4015,7 +4015,7 @@ construct a BVector3i8 from its components.
 ### `blaze_vector3i8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_add(BVector3i8 a, BVector3i8 b);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_add(BVector3i8 a, BVector3i8 b);
 ```
 
 add two vectors componentwise.
@@ -4023,7 +4023,7 @@ add two vectors componentwise.
 ### `blaze_vector3i8_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3i8_add_checked(BVector3i8 a, BVector3i8 b, BVector3i8 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3i8_add_checked(BVector3i8 a, BVector3i8 b, BVector3i8 *out_sum);
 ```
 
 add two BVector3i8 values when every component's sum fits.
@@ -4039,7 +4039,7 @@ add two BVector3i8 values when every component's sum fits.
 ### `blaze_vector3i8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_subtract(BVector3i8 a, BVector3i8 b);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_subtract(BVector3i8 a, BVector3i8 b);
 ```
 
 subtract two vectors componentwise.
@@ -4047,7 +4047,7 @@ subtract two vectors componentwise.
 ### `blaze_vector3i8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_multiply(BVector3i8 a, BVector3i8 b);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_multiply(BVector3i8 a, BVector3i8 b);
 ```
 
 multiply two vectors componentwise.
@@ -4055,7 +4055,7 @@ multiply two vectors componentwise.
 ### `blaze_vector3i8_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_divide(BVector3i8 a, BVector3i8 b);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_divide(BVector3i8 a, BVector3i8 b);
 ```
 
 divide two vectors componentwise.
@@ -4068,7 +4068,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector3i8_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_add_scalar(BVector3i8 vector, int8 scalar);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_add_scalar(BVector3i8 vector, int8 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -4076,7 +4076,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector3i8_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_subtract_scalar(BVector3i8 vector, int8 scalar);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_subtract_scalar(BVector3i8 vector, int8 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -4084,7 +4084,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector3i8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_multiply_scalar(BVector3i8 vector, int8 scalar);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_multiply_scalar(BVector3i8 vector, int8 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -4092,7 +4092,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector3i8_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_divide_scalar(BVector3i8 vector, int8 scalar);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_divide_scalar(BVector3i8 vector, int8 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -4105,7 +4105,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector3i8_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_vector3i8_dot(BVector3i8 a, BVector3i8 b);
+static NEXUS_INLINE int8 blaze_vector3i8_dot(BVector3i8 a, BVector3i8 b);
 ```
 
 compute the scalar dot product of two BVector3i8 values.
@@ -4113,7 +4113,7 @@ compute the scalar dot product of two BVector3i8 values.
 ### `blaze_vector3i8_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i8_magnitude(BVector3i8 vector);
+static NEXUS_INLINE real64 blaze_vector3i8_magnitude(BVector3i8 vector);
 ```
 
 compute the Euclidean length of a BVector3i8.
@@ -4121,7 +4121,7 @@ compute the Euclidean length of a BVector3i8.
 ### `blaze_vector3i16_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_make(int16 x_value, int16 y_value, int16 z_value);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_make(int16 x_value, int16 y_value, int16 z_value);
 ```
 
 construct a BVector3i16 from its components.
@@ -4129,7 +4129,7 @@ construct a BVector3i16 from its components.
 ### `blaze_vector3i16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_add(BVector3i16 a, BVector3i16 b);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_add(BVector3i16 a, BVector3i16 b);
 ```
 
 add two vectors componentwise.
@@ -4137,7 +4137,7 @@ add two vectors componentwise.
 ### `blaze_vector3i16_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3i16_add_checked(BVector3i16 a, BVector3i16 b, BVector3i16 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3i16_add_checked(BVector3i16 a, BVector3i16 b, BVector3i16 *out_sum);
 ```
 
 add two BVector3i16 values when every component's sum fits.
@@ -4153,7 +4153,7 @@ add two BVector3i16 values when every component's sum fits.
 ### `blaze_vector3i16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_subtract(BVector3i16 a, BVector3i16 b);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_subtract(BVector3i16 a, BVector3i16 b);
 ```
 
 subtract two vectors componentwise.
@@ -4161,7 +4161,7 @@ subtract two vectors componentwise.
 ### `blaze_vector3i16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_multiply(BVector3i16 a, BVector3i16 b);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_multiply(BVector3i16 a, BVector3i16 b);
 ```
 
 multiply two vectors componentwise.
@@ -4169,7 +4169,7 @@ multiply two vectors componentwise.
 ### `blaze_vector3i16_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_divide(BVector3i16 a, BVector3i16 b);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_divide(BVector3i16 a, BVector3i16 b);
 ```
 
 divide two vectors componentwise.
@@ -4182,7 +4182,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector3i16_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_add_scalar(BVector3i16 vector, int16 scalar);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_add_scalar(BVector3i16 vector, int16 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -4190,7 +4190,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector3i16_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_subtract_scalar(BVector3i16 vector, int16 scalar);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_subtract_scalar(BVector3i16 vector, int16 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -4198,7 +4198,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector3i16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_multiply_scalar(BVector3i16 vector, int16 scalar);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_multiply_scalar(BVector3i16 vector, int16 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -4206,7 +4206,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector3i16_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_divide_scalar(BVector3i16 vector, int16 scalar);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_divide_scalar(BVector3i16 vector, int16 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -4219,7 +4219,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector3i16_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_vector3i16_dot(BVector3i16 a, BVector3i16 b);
+static NEXUS_INLINE int16 blaze_vector3i16_dot(BVector3i16 a, BVector3i16 b);
 ```
 
 compute the scalar dot product of two BVector3i16 values.
@@ -4227,7 +4227,7 @@ compute the scalar dot product of two BVector3i16 values.
 ### `blaze_vector3i16_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i16_magnitude(BVector3i16 vector);
+static NEXUS_INLINE real64 blaze_vector3i16_magnitude(BVector3i16 vector);
 ```
 
 compute the Euclidean length of a BVector3i16.
@@ -4235,7 +4235,7 @@ compute the Euclidean length of a BVector3i16.
 ### `blaze_vector3i32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_make(int32 x_value, int32 y_value, int32 z_value);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_make(int32 x_value, int32 y_value, int32 z_value);
 ```
 
 construct a BVector3i32 from its components.
@@ -4243,7 +4243,7 @@ construct a BVector3i32 from its components.
 ### `blaze_vector3i32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_add(BVector3i32 a, BVector3i32 b);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_add(BVector3i32 a, BVector3i32 b);
 ```
 
 add two vectors componentwise.
@@ -4251,7 +4251,7 @@ add two vectors componentwise.
 ### `blaze_vector3i32_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3i32_add_checked(BVector3i32 a, BVector3i32 b, BVector3i32 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3i32_add_checked(BVector3i32 a, BVector3i32 b, BVector3i32 *out_sum);
 ```
 
 add two BVector3i32 values when every component's sum fits.
@@ -4267,7 +4267,7 @@ add two BVector3i32 values when every component's sum fits.
 ### `blaze_vector3i32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_subtract(BVector3i32 a, BVector3i32 b);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_subtract(BVector3i32 a, BVector3i32 b);
 ```
 
 subtract two vectors componentwise.
@@ -4275,7 +4275,7 @@ subtract two vectors componentwise.
 ### `blaze_vector3i32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_multiply(BVector3i32 a, BVector3i32 b);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_multiply(BVector3i32 a, BVector3i32 b);
 ```
 
 multiply two vectors componentwise.
@@ -4283,7 +4283,7 @@ multiply two vectors componentwise.
 ### `blaze_vector3i32_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_divide(BVector3i32 a, BVector3i32 b);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_divide(BVector3i32 a, BVector3i32 b);
 ```
 
 divide two vectors componentwise.
@@ -4296,7 +4296,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector3i32_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_add_scalar(BVector3i32 vector, int32 scalar);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_add_scalar(BVector3i32 vector, int32 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -4304,7 +4304,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector3i32_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_subtract_scalar(BVector3i32 vector, int32 scalar);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_subtract_scalar(BVector3i32 vector, int32 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -4312,7 +4312,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector3i32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_multiply_scalar(BVector3i32 vector, int32 scalar);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_multiply_scalar(BVector3i32 vector, int32 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -4320,7 +4320,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector3i32_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_divide_scalar(BVector3i32 vector, int32 scalar);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_divide_scalar(BVector3i32 vector, int32 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -4333,7 +4333,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector3i32_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_vector3i32_dot(BVector3i32 a, BVector3i32 b);
+static NEXUS_INLINE int32 blaze_vector3i32_dot(BVector3i32 a, BVector3i32 b);
 ```
 
 compute the scalar dot product of two BVector3i32 values.
@@ -4341,7 +4341,7 @@ compute the scalar dot product of two BVector3i32 values.
 ### `blaze_vector3i32_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i32_magnitude(BVector3i32 vector);
+static NEXUS_INLINE real64 blaze_vector3i32_magnitude(BVector3i32 vector);
 ```
 
 compute the Euclidean length of a BVector3i32.
@@ -4349,7 +4349,7 @@ compute the Euclidean length of a BVector3i32.
 ### `blaze_vector3i64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_make(int64 x_value, int64 y_value, int64 z_value);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_make(int64 x_value, int64 y_value, int64 z_value);
 ```
 
 construct a BVector3i64 from its components.
@@ -4357,7 +4357,7 @@ construct a BVector3i64 from its components.
 ### `blaze_vector3i64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_add(BVector3i64 a, BVector3i64 b);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_add(BVector3i64 a, BVector3i64 b);
 ```
 
 add two vectors componentwise.
@@ -4365,7 +4365,7 @@ add two vectors componentwise.
 ### `blaze_vector3i64_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3i64_add_checked(BVector3i64 a, BVector3i64 b, BVector3i64 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3i64_add_checked(BVector3i64 a, BVector3i64 b, BVector3i64 *out_sum);
 ```
 
 add two BVector3i64 values when every component's sum fits.
@@ -4381,7 +4381,7 @@ add two BVector3i64 values when every component's sum fits.
 ### `blaze_vector3i64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_subtract(BVector3i64 a, BVector3i64 b);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_subtract(BVector3i64 a, BVector3i64 b);
 ```
 
 subtract two vectors componentwise.
@@ -4389,7 +4389,7 @@ subtract two vectors componentwise.
 ### `blaze_vector3i64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_multiply(BVector3i64 a, BVector3i64 b);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_multiply(BVector3i64 a, BVector3i64 b);
 ```
 
 multiply two vectors componentwise.
@@ -4397,7 +4397,7 @@ multiply two vectors componentwise.
 ### `blaze_vector3i64_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_divide(BVector3i64 a, BVector3i64 b);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_divide(BVector3i64 a, BVector3i64 b);
 ```
 
 divide two vectors componentwise.
@@ -4410,7 +4410,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector3i64_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_add_scalar(BVector3i64 vector, int64 scalar);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_add_scalar(BVector3i64 vector, int64 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -4418,7 +4418,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector3i64_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_subtract_scalar(BVector3i64 vector, int64 scalar);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_subtract_scalar(BVector3i64 vector, int64 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -4426,7 +4426,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector3i64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_multiply_scalar(BVector3i64 vector, int64 scalar);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_multiply_scalar(BVector3i64 vector, int64 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -4434,7 +4434,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector3i64_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_divide_scalar(BVector3i64 vector, int64 scalar);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_divide_scalar(BVector3i64 vector, int64 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -4447,7 +4447,7 @@ A minimum signed component divided by -1 also asserts in developer mode.
 ### `blaze_vector3i64_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_vector3i64_dot(BVector3i64 a, BVector3i64 b);
+static NEXUS_INLINE int64 blaze_vector3i64_dot(BVector3i64 a, BVector3i64 b);
 ```
 
 compute the scalar dot product of two BVector3i64 values.
@@ -4455,7 +4455,7 @@ compute the scalar dot product of two BVector3i64 values.
 ### `blaze_vector3i64_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i64_magnitude(BVector3i64 vector);
+static NEXUS_INLINE real64 blaze_vector3i64_magnitude(BVector3i64 vector);
 ```
 
 compute the Euclidean length of a BVector3i64.
@@ -4463,7 +4463,7 @@ compute the Euclidean length of a BVector3i64.
 ### `blaze_vector3u8_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_make(uint8 x_value, uint8 y_value, uint8 z_value);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_make(uint8 x_value, uint8 y_value, uint8 z_value);
 ```
 
 construct a BVector3u8 from its components.
@@ -4471,7 +4471,7 @@ construct a BVector3u8 from its components.
 ### `blaze_vector3u8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_add(BVector3u8 a, BVector3u8 b);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_add(BVector3u8 a, BVector3u8 b);
 ```
 
 add two vectors componentwise.
@@ -4479,7 +4479,7 @@ add two vectors componentwise.
 ### `blaze_vector3u8_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u8_add_checked(BVector3u8 a, BVector3u8 b, BVector3u8 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3u8_add_checked(BVector3u8 a, BVector3u8 b, BVector3u8 *out_sum);
 ```
 
 add two BVector3u8 values when every component's sum fits.
@@ -4495,7 +4495,7 @@ add two BVector3u8 values when every component's sum fits.
 ### `blaze_vector3u8_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u8_add_signed_checked(BVector3u8 value, BVector3i8 offset, BVector3u8 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3u8_add_signed_checked(BVector3u8 value, BVector3i8 offset, BVector3u8 *out_sum);
 ```
 
 add a BVector3i8 offset to a BVector3u8 value when every component's result fits.
@@ -4511,7 +4511,7 @@ add a BVector3i8 offset to a BVector3u8 value when every component's result fits
 ### `blaze_vector3u8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_subtract(BVector3u8 a, BVector3u8 b);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_subtract(BVector3u8 a, BVector3u8 b);
 ```
 
 subtract two vectors componentwise.
@@ -4519,7 +4519,7 @@ subtract two vectors componentwise.
 ### `blaze_vector3u8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_multiply(BVector3u8 a, BVector3u8 b);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_multiply(BVector3u8 a, BVector3u8 b);
 ```
 
 multiply two vectors componentwise.
@@ -4527,7 +4527,7 @@ multiply two vectors componentwise.
 ### `blaze_vector3u8_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_divide(BVector3u8 a, BVector3u8 b);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_divide(BVector3u8 a, BVector3u8 b);
 ```
 
 divide two vectors componentwise.
@@ -4537,7 +4537,7 @@ divide two vectors componentwise.
 ### `blaze_vector3u8_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_add_scalar(BVector3u8 vector, uint8 scalar);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_add_scalar(BVector3u8 vector, uint8 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -4545,7 +4545,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector3u8_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_subtract_scalar(BVector3u8 vector, uint8 scalar);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_subtract_scalar(BVector3u8 vector, uint8 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -4553,7 +4553,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector3u8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_multiply_scalar(BVector3u8 vector, uint8 scalar);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_multiply_scalar(BVector3u8 vector, uint8 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -4561,7 +4561,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector3u8_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_divide_scalar(BVector3u8 vector, uint8 scalar);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_divide_scalar(BVector3u8 vector, uint8 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -4571,7 +4571,7 @@ divide every vector component by a scalar.
 ### `blaze_vector3u8_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector3u8_dot(BVector3u8 a, BVector3u8 b);
+static NEXUS_INLINE uint8 blaze_vector3u8_dot(BVector3u8 a, BVector3u8 b);
 ```
 
 compute the scalar dot product of two BVector3u8 values.
@@ -4579,7 +4579,7 @@ compute the scalar dot product of two BVector3u8 values.
 ### `blaze_vector3u8_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u8_magnitude(BVector3u8 vector);
+static NEXUS_INLINE real64 blaze_vector3u8_magnitude(BVector3u8 vector);
 ```
 
 compute the Euclidean length of a BVector3u8.
@@ -4587,7 +4587,7 @@ compute the Euclidean length of a BVector3u8.
 ### `blaze_vector3u16_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_make(uint16 x_value, uint16 y_value, uint16 z_value);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_make(uint16 x_value, uint16 y_value, uint16 z_value);
 ```
 
 construct a BVector3u16 from its components.
@@ -4595,7 +4595,7 @@ construct a BVector3u16 from its components.
 ### `blaze_vector3u16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_add(BVector3u16 a, BVector3u16 b);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_add(BVector3u16 a, BVector3u16 b);
 ```
 
 add two vectors componentwise.
@@ -4603,7 +4603,7 @@ add two vectors componentwise.
 ### `blaze_vector3u16_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u16_add_checked(BVector3u16 a, BVector3u16 b, BVector3u16 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3u16_add_checked(BVector3u16 a, BVector3u16 b, BVector3u16 *out_sum);
 ```
 
 add two BVector3u16 values when every component's sum fits.
@@ -4619,7 +4619,7 @@ add two BVector3u16 values when every component's sum fits.
 ### `blaze_vector3u16_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u16_add_signed_checked(BVector3u16 value, BVector3i16 offset, BVector3u16 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3u16_add_signed_checked(BVector3u16 value, BVector3i16 offset, BVector3u16 *out_sum);
 ```
 
 add a BVector3i16 offset to a BVector3u16 value when every component's result fits.
@@ -4635,7 +4635,7 @@ add a BVector3i16 offset to a BVector3u16 value when every component's result fi
 ### `blaze_vector3u16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_subtract(BVector3u16 a, BVector3u16 b);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_subtract(BVector3u16 a, BVector3u16 b);
 ```
 
 subtract two vectors componentwise.
@@ -4643,7 +4643,7 @@ subtract two vectors componentwise.
 ### `blaze_vector3u16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_multiply(BVector3u16 a, BVector3u16 b);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_multiply(BVector3u16 a, BVector3u16 b);
 ```
 
 multiply two vectors componentwise.
@@ -4651,7 +4651,7 @@ multiply two vectors componentwise.
 ### `blaze_vector3u16_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_divide(BVector3u16 a, BVector3u16 b);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_divide(BVector3u16 a, BVector3u16 b);
 ```
 
 divide two vectors componentwise.
@@ -4661,7 +4661,7 @@ divide two vectors componentwise.
 ### `blaze_vector3u16_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_add_scalar(BVector3u16 vector, uint16 scalar);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_add_scalar(BVector3u16 vector, uint16 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -4669,7 +4669,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector3u16_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_subtract_scalar(BVector3u16 vector, uint16 scalar);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_subtract_scalar(BVector3u16 vector, uint16 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -4677,7 +4677,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector3u16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_multiply_scalar(BVector3u16 vector, uint16 scalar);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_multiply_scalar(BVector3u16 vector, uint16 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -4685,7 +4685,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector3u16_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_divide_scalar(BVector3u16 vector, uint16 scalar);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_divide_scalar(BVector3u16 vector, uint16 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -4695,7 +4695,7 @@ divide every vector component by a scalar.
 ### `blaze_vector3u16_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector3u16_dot(BVector3u16 a, BVector3u16 b);
+static NEXUS_INLINE uint16 blaze_vector3u16_dot(BVector3u16 a, BVector3u16 b);
 ```
 
 compute the scalar dot product of two BVector3u16 values.
@@ -4703,7 +4703,7 @@ compute the scalar dot product of two BVector3u16 values.
 ### `blaze_vector3u16_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u16_magnitude(BVector3u16 vector);
+static NEXUS_INLINE real64 blaze_vector3u16_magnitude(BVector3u16 vector);
 ```
 
 compute the Euclidean length of a BVector3u16.
@@ -4711,7 +4711,7 @@ compute the Euclidean length of a BVector3u16.
 ### `blaze_vector3u32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_make(uint32 x_value, uint32 y_value, uint32 z_value);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_make(uint32 x_value, uint32 y_value, uint32 z_value);
 ```
 
 construct a BVector3u32 from its components.
@@ -4719,7 +4719,7 @@ construct a BVector3u32 from its components.
 ### `blaze_vector3u32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_add(BVector3u32 a, BVector3u32 b);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_add(BVector3u32 a, BVector3u32 b);
 ```
 
 add two vectors componentwise.
@@ -4727,7 +4727,7 @@ add two vectors componentwise.
 ### `blaze_vector3u32_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u32_add_checked(BVector3u32 a, BVector3u32 b, BVector3u32 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3u32_add_checked(BVector3u32 a, BVector3u32 b, BVector3u32 *out_sum);
 ```
 
 add two BVector3u32 values when every component's sum fits.
@@ -4743,7 +4743,7 @@ add two BVector3u32 values when every component's sum fits.
 ### `blaze_vector3u32_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u32_add_signed_checked(BVector3u32 value, BVector3i32 offset, BVector3u32 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3u32_add_signed_checked(BVector3u32 value, BVector3i32 offset, BVector3u32 *out_sum);
 ```
 
 add a BVector3i32 offset to a BVector3u32 value when every component's result fits.
@@ -4759,7 +4759,7 @@ add a BVector3i32 offset to a BVector3u32 value when every component's result fi
 ### `blaze_vector3u32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_subtract(BVector3u32 a, BVector3u32 b);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_subtract(BVector3u32 a, BVector3u32 b);
 ```
 
 subtract two vectors componentwise.
@@ -4767,7 +4767,7 @@ subtract two vectors componentwise.
 ### `blaze_vector3u32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_multiply(BVector3u32 a, BVector3u32 b);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_multiply(BVector3u32 a, BVector3u32 b);
 ```
 
 multiply two vectors componentwise.
@@ -4775,7 +4775,7 @@ multiply two vectors componentwise.
 ### `blaze_vector3u32_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_divide(BVector3u32 a, BVector3u32 b);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_divide(BVector3u32 a, BVector3u32 b);
 ```
 
 divide two vectors componentwise.
@@ -4785,7 +4785,7 @@ divide two vectors componentwise.
 ### `blaze_vector3u32_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_add_scalar(BVector3u32 vector, uint32 scalar);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_add_scalar(BVector3u32 vector, uint32 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -4793,7 +4793,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector3u32_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_subtract_scalar(BVector3u32 vector, uint32 scalar);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_subtract_scalar(BVector3u32 vector, uint32 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -4801,7 +4801,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector3u32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_multiply_scalar(BVector3u32 vector, uint32 scalar);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_multiply_scalar(BVector3u32 vector, uint32 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -4809,7 +4809,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector3u32_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_divide_scalar(BVector3u32 vector, uint32 scalar);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_divide_scalar(BVector3u32 vector, uint32 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -4819,7 +4819,7 @@ divide every vector component by a scalar.
 ### `blaze_vector3u32_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector3u32_dot(BVector3u32 a, BVector3u32 b);
+static NEXUS_INLINE uint32 blaze_vector3u32_dot(BVector3u32 a, BVector3u32 b);
 ```
 
 compute the scalar dot product of two BVector3u32 values.
@@ -4827,7 +4827,7 @@ compute the scalar dot product of two BVector3u32 values.
 ### `blaze_vector3u32_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u32_magnitude(BVector3u32 vector);
+static NEXUS_INLINE real64 blaze_vector3u32_magnitude(BVector3u32 vector);
 ```
 
 compute the Euclidean length of a BVector3u32.
@@ -4835,7 +4835,7 @@ compute the Euclidean length of a BVector3u32.
 ### `blaze_vector3u64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_make(uint64 x_value, uint64 y_value, uint64 z_value);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_make(uint64 x_value, uint64 y_value, uint64 z_value);
 ```
 
 construct a BVector3u64 from its components.
@@ -4843,7 +4843,7 @@ construct a BVector3u64 from its components.
 ### `blaze_vector3u64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_add(BVector3u64 a, BVector3u64 b);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_add(BVector3u64 a, BVector3u64 b);
 ```
 
 add two vectors componentwise.
@@ -4851,7 +4851,7 @@ add two vectors componentwise.
 ### `blaze_vector3u64_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u64_add_checked(BVector3u64 a, BVector3u64 b, BVector3u64 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3u64_add_checked(BVector3u64 a, BVector3u64 b, BVector3u64 *out_sum);
 ```
 
 add two BVector3u64 values when every component's sum fits.
@@ -4867,7 +4867,7 @@ add two BVector3u64 values when every component's sum fits.
 ### `blaze_vector3u64_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u64_add_signed_checked(BVector3u64 value, BVector3i64 offset, BVector3u64 *out_sum);
+static NEXUS_INLINE boolean blaze_vector3u64_add_signed_checked(BVector3u64 value, BVector3i64 offset, BVector3u64 *out_sum);
 ```
 
 add a BVector3i64 offset to a BVector3u64 value when every component's result fits.
@@ -4883,7 +4883,7 @@ add a BVector3i64 offset to a BVector3u64 value when every component's result fi
 ### `blaze_vector3u64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_subtract(BVector3u64 a, BVector3u64 b);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_subtract(BVector3u64 a, BVector3u64 b);
 ```
 
 subtract two vectors componentwise.
@@ -4891,7 +4891,7 @@ subtract two vectors componentwise.
 ### `blaze_vector3u64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_multiply(BVector3u64 a, BVector3u64 b);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_multiply(BVector3u64 a, BVector3u64 b);
 ```
 
 multiply two vectors componentwise.
@@ -4899,7 +4899,7 @@ multiply two vectors componentwise.
 ### `blaze_vector3u64_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_divide(BVector3u64 a, BVector3u64 b);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_divide(BVector3u64 a, BVector3u64 b);
 ```
 
 divide two vectors componentwise.
@@ -4909,7 +4909,7 @@ divide two vectors componentwise.
 ### `blaze_vector3u64_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_add_scalar(BVector3u64 vector, uint64 scalar);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_add_scalar(BVector3u64 vector, uint64 scalar);
 ```
 
 add a scalar componentwise with a vector.
@@ -4917,7 +4917,7 @@ add a scalar componentwise with a vector.
 ### `blaze_vector3u64_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_subtract_scalar(BVector3u64 vector, uint64 scalar);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_subtract_scalar(BVector3u64 vector, uint64 scalar);
 ```
 
 subtract a scalar from every vector component.
@@ -4925,7 +4925,7 @@ subtract a scalar from every vector component.
 ### `blaze_vector3u64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_multiply_scalar(BVector3u64 vector, uint64 scalar);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_multiply_scalar(BVector3u64 vector, uint64 scalar);
 ```
 
 multiply a scalar componentwise with a vector.
@@ -4933,7 +4933,7 @@ multiply a scalar componentwise with a vector.
 ### `blaze_vector3u64_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_divide_scalar(BVector3u64 vector, uint64 scalar);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_divide_scalar(BVector3u64 vector, uint64 scalar);
 ```
 
 divide every vector component by a scalar.
@@ -4943,7 +4943,7 @@ divide every vector component by a scalar.
 ### `blaze_vector3u64_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector3u64_dot(BVector3u64 a, BVector3u64 b);
+static NEXUS_INLINE uint64 blaze_vector3u64_dot(BVector3u64 a, BVector3u64 b);
 ```
 
 compute the scalar dot product of two BVector3u64 values.
@@ -4951,7 +4951,7 @@ compute the scalar dot product of two BVector3u64 values.
 ### `blaze_vector3u64_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u64_magnitude(BVector3u64 vector);
+static NEXUS_INLINE real64 blaze_vector3u64_magnitude(BVector3u64 vector);
 ```
 
 compute the Euclidean length of a BVector3u64.
@@ -4984,7 +4984,7 @@ a 2D affine transform with the selected component type.
 Summary: a transform from its axes and origin.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_make(f_real xx, f_real yx, f_real xy, f_real yy, f_real tx, f_real ty);
+static NEXUS_INLINE BAffine2f blaze_affine2f_make(f_real xx, f_real yx, f_real xy, f_real yy, f_real tx, f_real ty);
 ```
 
 ### `blaze_affine2f_identity_make`
@@ -4992,7 +4992,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_make(f_real xx, f_real yx, f_
 Summary: the transform that changes nothing.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_identity_make(void);
+static NEXUS_INLINE BAffine2f blaze_affine2f_identity_make(void);
 ```
 
 ### `blaze_affine2f_translation_make`
@@ -5000,7 +5000,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_identity_make(void);
 Summary: moves points by (x, y).
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_translation_make(f_real x, f_real y);
+static NEXUS_INLINE BAffine2f blaze_affine2f_translation_make(f_real x, f_real y);
 ```
 
 ### `blaze_affine2f_scale_make`
@@ -5008,7 +5008,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_translation_make(f_real x, f_
 Summary: scales about the origin by x and y.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_scale_make(f_real x, f_real y);
+static NEXUS_INLINE BAffine2f blaze_affine2f_scale_make(f_real x, f_real y);
 ```
 
 ### `blaze_affine2f_rotation_make`
@@ -5016,7 +5016,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_scale_make(f_real x, f_real y
 Summary: turns about the origin by radians, from the x axis towards the y axis.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_rotation_make(f_real radians);
+static NEXUS_INLINE BAffine2f blaze_affine2f_rotation_make(f_real radians);
 ```
 
 ### `blaze_affine2f_multiply`
@@ -5024,7 +5024,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_rotation_make(f_real radians)
 Summary: the transform applying inner first and then outer.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_multiply(BAffine2f outer, BAffine2f inner);
+static NEXUS_INLINE BAffine2f blaze_affine2f_multiply(BAffine2f outer, BAffine2f inner);
 ```
 
 ### `blaze_affine2f_point_apply`
@@ -5032,7 +5032,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_multiply(BAffine2f outer, BAf
 Summary: where a transform takes a point.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_affine2f_point_apply(BAffine2f transform, BVector2f point);
+static NEXUS_INLINE BVector2f blaze_affine2f_point_apply(BAffine2f transform, BVector2f point);
 ```
 
 ### `blaze_affine2f_vector_apply`
@@ -5040,7 +5040,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_affine2f_point_apply(BAffine2f transfo
 Summary: where a transform takes a direction, which translation does not move.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_affine2f_vector_apply(BAffine2f transform, BVector2f vector);
+static NEXUS_INLINE BVector2f blaze_affine2f_vector_apply(BAffine2f transform, BVector2f vector);
 ```
 
 ### `blaze_affine2f_determinant_get`
@@ -5048,13 +5048,13 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_affine2f_vector_apply(BAffine2f transf
 Summary: the signed factor by which a transform scales areas; negative when it mirrors.
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_affine2f_determinant_get(BAffine2f transform);
+static NEXUS_INLINE f_real blaze_affine2f_determinant_get(BAffine2f transform);
 ```
 
 ### `blaze_affine2f_invert`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2f_invert(BAffine2f transform, BAffine2f *out);
+static NEXUS_INLINE boolean blaze_affine2f_invert(BAffine2f transform, BAffine2f *out);
 ```
 
 the transform undoing another.
@@ -5075,7 +5075,7 @@ reciprocal is not finite.
 Summary: a transform from its axes and origin.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_make(real32 xx, real32 yx, real32 xy, real32 yy, real32 tx, real32 ty);
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_make(real32 xx, real32 yx, real32 xy, real32 yy, real32 tx, real32 ty);
 ```
 
 ### `blaze_affine2f32_identity_make`
@@ -5083,7 +5083,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_make(real32 xx, real32 yx
 Summary: the transform that changes nothing.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_identity_make(void);
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_identity_make(void);
 ```
 
 ### `blaze_affine2f32_translation_make`
@@ -5091,7 +5091,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_identity_make(void);
 Summary: moves points by (x, y).
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_translation_make(real32 x, real32 y);
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_translation_make(real32 x, real32 y);
 ```
 
 ### `blaze_affine2f32_scale_make`
@@ -5099,7 +5099,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_translation_make(real32 x
 Summary: scales about the origin by x and y.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_scale_make(real32 x, real32 y);
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_scale_make(real32 x, real32 y);
 ```
 
 ### `blaze_affine2f32_rotation_make`
@@ -5107,7 +5107,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_scale_make(real32 x, real
 Summary: turns about the origin by radians, from the x axis towards the y axis.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_rotation_make(real32 radians);
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_rotation_make(real32 radians);
 ```
 
 ### `blaze_affine2f32_multiply`
@@ -5115,7 +5115,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_rotation_make(real32 radi
 Summary: the transform applying inner first and then outer.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_multiply(BAffine2f32 outer, BAffine2f32 inner);
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_multiply(BAffine2f32 outer, BAffine2f32 inner);
 ```
 
 ### `blaze_affine2f32_point_apply`
@@ -5123,7 +5123,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_multiply(BAffine2f32 oute
 Summary: where a transform takes a point.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_point_apply(BAffine2f32 transform, BVector2f32 point);
+static NEXUS_INLINE BVector2f32 blaze_affine2f32_point_apply(BAffine2f32 transform, BVector2f32 point);
 ```
 
 ### `blaze_affine2f32_vector_apply`
@@ -5131,7 +5131,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_point_apply(BAffine2f32 t
 Summary: where a transform takes a direction, which translation does not move.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_vector_apply(BAffine2f32 transform, BVector2f32 vector);
+static NEXUS_INLINE BVector2f32 blaze_affine2f32_vector_apply(BAffine2f32 transform, BVector2f32 vector);
 ```
 
 ### `blaze_affine2f32_determinant_get`
@@ -5139,13 +5139,13 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_vector_apply(BAffine2f32 
 Summary: the signed factor by which a transform scales areas; negative when it mirrors.
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_affine2f32_determinant_get(BAffine2f32 transform);
+static NEXUS_INLINE real32 blaze_affine2f32_determinant_get(BAffine2f32 transform);
 ```
 
 ### `blaze_affine2f32_invert`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2f32_invert(BAffine2f32 transform, BAffine2f32 *out);
+static NEXUS_INLINE boolean blaze_affine2f32_invert(BAffine2f32 transform, BAffine2f32 *out);
 ```
 
 the transform undoing another.
@@ -5166,7 +5166,7 @@ reciprocal is not finite.
 Summary: a transform from its axes and origin.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_make(real64 xx, real64 yx, real64 xy, real64 yy, real64 tx, real64 ty);
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_make(real64 xx, real64 yx, real64 xy, real64 yy, real64 tx, real64 ty);
 ```
 
 ### `blaze_affine2f64_identity_make`
@@ -5174,7 +5174,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_make(real64 xx, real64 yx
 Summary: the transform that changes nothing.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_identity_make(void);
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_identity_make(void);
 ```
 
 ### `blaze_affine2f64_translation_make`
@@ -5182,7 +5182,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_identity_make(void);
 Summary: moves points by (x, y).
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_translation_make(real64 x, real64 y);
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_translation_make(real64 x, real64 y);
 ```
 
 ### `blaze_affine2f64_scale_make`
@@ -5190,7 +5190,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_translation_make(real64 x
 Summary: scales about the origin by x and y.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_scale_make(real64 x, real64 y);
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_scale_make(real64 x, real64 y);
 ```
 
 ### `blaze_affine2f64_rotation_make`
@@ -5198,7 +5198,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_scale_make(real64 x, real
 Summary: turns about the origin by radians, from the x axis towards the y axis.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_rotation_make(real64 radians);
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_rotation_make(real64 radians);
 ```
 
 ### `blaze_affine2f64_multiply`
@@ -5206,7 +5206,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_rotation_make(real64 radi
 Summary: the transform applying inner first and then outer.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_multiply(BAffine2f64 outer, BAffine2f64 inner);
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_multiply(BAffine2f64 outer, BAffine2f64 inner);
 ```
 
 ### `blaze_affine2f64_point_apply`
@@ -5214,7 +5214,7 @@ static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_multiply(BAffine2f64 oute
 Summary: where a transform takes a point.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_affine2f64_point_apply(BAffine2f64 transform, BVector2f64 point);
+static NEXUS_INLINE BVector2f64 blaze_affine2f64_point_apply(BAffine2f64 transform, BVector2f64 point);
 ```
 
 ### `blaze_affine2f64_vector_apply`
@@ -5222,7 +5222,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_affine2f64_point_apply(BAffine2f64 t
 Summary: where a transform takes a direction, which translation does not move.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_affine2f64_vector_apply(BAffine2f64 transform, BVector2f64 vector);
+static NEXUS_INLINE BVector2f64 blaze_affine2f64_vector_apply(BAffine2f64 transform, BVector2f64 vector);
 ```
 
 ### `blaze_affine2f64_determinant_get`
@@ -5230,13 +5230,13 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_affine2f64_vector_apply(BAffine2f64 
 Summary: the signed factor by which a transform scales areas; negative when it mirrors.
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_affine2f64_determinant_get(BAffine2f64 transform);
+static NEXUS_INLINE real64 blaze_affine2f64_determinant_get(BAffine2f64 transform);
 ```
 
 ### `blaze_affine2f64_invert`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2f64_invert(BAffine2f64 transform, BAffine2f64 *out);
+static NEXUS_INLINE boolean blaze_affine2f64_invert(BAffine2f64 transform, BAffine2f64 *out);
 ```
 
 the transform undoing another.
@@ -5257,7 +5257,7 @@ reciprocal is not finite.
 Summary: a transform from its axes and origin.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_make(int8 xx, int8 yx, int8 xy, int8 yy, int8 tx, int8 ty);
+static NEXUS_INLINE BAffine2i8 blaze_affine2i8_make(int8 xx, int8 yx, int8 xy, int8 yy, int8 tx, int8 ty);
 ```
 
 ### `blaze_affine2i8_identity_make`
@@ -5265,7 +5265,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_make(int8 xx, int8 yx, int8
 Summary: the transform that changes nothing.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_identity_make(void);
+static NEXUS_INLINE BAffine2i8 blaze_affine2i8_identity_make(void);
 ```
 
 ### `blaze_affine2i8_translation_make`
@@ -5273,7 +5273,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_identity_make(void);
 Summary: moves points by (x, y).
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_translation_make(int8 x, int8 y);
+static NEXUS_INLINE BAffine2i8 blaze_affine2i8_translation_make(int8 x, int8 y);
 ```
 
 ### `blaze_affine2i8_scale_make`
@@ -5281,7 +5281,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_translation_make(int8 x, in
 Summary: scales about the origin by x and y.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_scale_make(int8 x, int8 y);
+static NEXUS_INLINE BAffine2i8 blaze_affine2i8_scale_make(int8 x, int8 y);
 ```
 
 ### `blaze_affine2i8_multiply`
@@ -5289,7 +5289,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_scale_make(int8 x, int8 y);
 Summary: the transform applying inner first and then outer.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_multiply(BAffine2i8 outer, BAffine2i8 inner);
+static NEXUS_INLINE BAffine2i8 blaze_affine2i8_multiply(BAffine2i8 outer, BAffine2i8 inner);
 ```
 
 ### `blaze_affine2i8_point_apply`
@@ -5297,7 +5297,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_multiply(BAffine2i8 outer, 
 Summary: where a transform takes a point.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_affine2i8_point_apply(BAffine2i8 transform, BVector2i8 point);
+static NEXUS_INLINE BVector2i8 blaze_affine2i8_point_apply(BAffine2i8 transform, BVector2i8 point);
 ```
 
 ### `blaze_affine2i8_vector_apply`
@@ -5305,7 +5305,7 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_affine2i8_point_apply(BAffine2i8 tran
 Summary: where a transform takes a direction, which translation does not move.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_affine2i8_vector_apply(BAffine2i8 transform, BVector2i8 vector);
+static NEXUS_INLINE BVector2i8 blaze_affine2i8_vector_apply(BAffine2i8 transform, BVector2i8 vector);
 ```
 
 ### `blaze_affine2i8_determinant_get`
@@ -5313,13 +5313,13 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_affine2i8_vector_apply(BAffine2i8 tra
 Summary: the signed factor by which a transform scales areas; negative when it mirrors.
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_affine2i8_determinant_get(BAffine2i8 transform);
+static NEXUS_INLINE int8 blaze_affine2i8_determinant_get(BAffine2i8 transform);
 ```
 
 ### `blaze_affine2i8_invert`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2i8_invert(BAffine2i8 transform, BAffine2i8 *out);
+static NEXUS_INLINE boolean blaze_affine2i8_invert(BAffine2i8 transform, BAffine2i8 *out);
 ```
 
 the transform undoing another, in integers.
@@ -5340,7 +5340,7 @@ integers can undo.
 Summary: a transform from its axes and origin.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_make(int16 xx, int16 yx, int16 xy, int16 yy, int16 tx, int16 ty);
+static NEXUS_INLINE BAffine2i16 blaze_affine2i16_make(int16 xx, int16 yx, int16 xy, int16 yy, int16 tx, int16 ty);
 ```
 
 ### `blaze_affine2i16_identity_make`
@@ -5348,7 +5348,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_make(int16 xx, int16 yx, 
 Summary: the transform that changes nothing.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_identity_make(void);
+static NEXUS_INLINE BAffine2i16 blaze_affine2i16_identity_make(void);
 ```
 
 ### `blaze_affine2i16_translation_make`
@@ -5356,7 +5356,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_identity_make(void);
 Summary: moves points by (x, y).
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_translation_make(int16 x, int16 y);
+static NEXUS_INLINE BAffine2i16 blaze_affine2i16_translation_make(int16 x, int16 y);
 ```
 
 ### `blaze_affine2i16_scale_make`
@@ -5364,7 +5364,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_translation_make(int16 x,
 Summary: scales about the origin by x and y.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_scale_make(int16 x, int16 y);
+static NEXUS_INLINE BAffine2i16 blaze_affine2i16_scale_make(int16 x, int16 y);
 ```
 
 ### `blaze_affine2i16_multiply`
@@ -5372,7 +5372,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_scale_make(int16 x, int16
 Summary: the transform applying inner first and then outer.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_multiply(BAffine2i16 outer, BAffine2i16 inner);
+static NEXUS_INLINE BAffine2i16 blaze_affine2i16_multiply(BAffine2i16 outer, BAffine2i16 inner);
 ```
 
 ### `blaze_affine2i16_point_apply`
@@ -5380,7 +5380,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_multiply(BAffine2i16 oute
 Summary: where a transform takes a point.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_affine2i16_point_apply(BAffine2i16 transform, BVector2i16 point);
+static NEXUS_INLINE BVector2i16 blaze_affine2i16_point_apply(BAffine2i16 transform, BVector2i16 point);
 ```
 
 ### `blaze_affine2i16_vector_apply`
@@ -5388,7 +5388,7 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_affine2i16_point_apply(BAffine2i16 t
 Summary: where a transform takes a direction, which translation does not move.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_affine2i16_vector_apply(BAffine2i16 transform, BVector2i16 vector);
+static NEXUS_INLINE BVector2i16 blaze_affine2i16_vector_apply(BAffine2i16 transform, BVector2i16 vector);
 ```
 
 ### `blaze_affine2i16_determinant_get`
@@ -5396,13 +5396,13 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_affine2i16_vector_apply(BAffine2i16 
 Summary: the signed factor by which a transform scales areas; negative when it mirrors.
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_affine2i16_determinant_get(BAffine2i16 transform);
+static NEXUS_INLINE int16 blaze_affine2i16_determinant_get(BAffine2i16 transform);
 ```
 
 ### `blaze_affine2i16_invert`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2i16_invert(BAffine2i16 transform, BAffine2i16 *out);
+static NEXUS_INLINE boolean blaze_affine2i16_invert(BAffine2i16 transform, BAffine2i16 *out);
 ```
 
 the transform undoing another, in integers.
@@ -5423,7 +5423,7 @@ integers can undo.
 Summary: a transform from its axes and origin.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_make(int32 xx, int32 yx, int32 xy, int32 yy, int32 tx, int32 ty);
+static NEXUS_INLINE BAffine2i32 blaze_affine2i32_make(int32 xx, int32 yx, int32 xy, int32 yy, int32 tx, int32 ty);
 ```
 
 ### `blaze_affine2i32_identity_make`
@@ -5431,7 +5431,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_make(int32 xx, int32 yx, 
 Summary: the transform that changes nothing.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_identity_make(void);
+static NEXUS_INLINE BAffine2i32 blaze_affine2i32_identity_make(void);
 ```
 
 ### `blaze_affine2i32_translation_make`
@@ -5439,7 +5439,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_identity_make(void);
 Summary: moves points by (x, y).
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_translation_make(int32 x, int32 y);
+static NEXUS_INLINE BAffine2i32 blaze_affine2i32_translation_make(int32 x, int32 y);
 ```
 
 ### `blaze_affine2i32_scale_make`
@@ -5447,7 +5447,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_translation_make(int32 x,
 Summary: scales about the origin by x and y.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_scale_make(int32 x, int32 y);
+static NEXUS_INLINE BAffine2i32 blaze_affine2i32_scale_make(int32 x, int32 y);
 ```
 
 ### `blaze_affine2i32_multiply`
@@ -5455,7 +5455,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_scale_make(int32 x, int32
 Summary: the transform applying inner first and then outer.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_multiply(BAffine2i32 outer, BAffine2i32 inner);
+static NEXUS_INLINE BAffine2i32 blaze_affine2i32_multiply(BAffine2i32 outer, BAffine2i32 inner);
 ```
 
 ### `blaze_affine2i32_point_apply`
@@ -5463,7 +5463,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_multiply(BAffine2i32 oute
 Summary: where a transform takes a point.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_affine2i32_point_apply(BAffine2i32 transform, BVector2i32 point);
+static NEXUS_INLINE BVector2i32 blaze_affine2i32_point_apply(BAffine2i32 transform, BVector2i32 point);
 ```
 
 ### `blaze_affine2i32_vector_apply`
@@ -5471,7 +5471,7 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_affine2i32_point_apply(BAffine2i32 t
 Summary: where a transform takes a direction, which translation does not move.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_affine2i32_vector_apply(BAffine2i32 transform, BVector2i32 vector);
+static NEXUS_INLINE BVector2i32 blaze_affine2i32_vector_apply(BAffine2i32 transform, BVector2i32 vector);
 ```
 
 ### `blaze_affine2i32_determinant_get`
@@ -5479,13 +5479,13 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_affine2i32_vector_apply(BAffine2i32 
 Summary: the signed factor by which a transform scales areas; negative when it mirrors.
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_affine2i32_determinant_get(BAffine2i32 transform);
+static NEXUS_INLINE int32 blaze_affine2i32_determinant_get(BAffine2i32 transform);
 ```
 
 ### `blaze_affine2i32_invert`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2i32_invert(BAffine2i32 transform, BAffine2i32 *out);
+static NEXUS_INLINE boolean blaze_affine2i32_invert(BAffine2i32 transform, BAffine2i32 *out);
 ```
 
 the transform undoing another, in integers.
@@ -5506,7 +5506,7 @@ integers can undo.
 Summary: a transform from its axes and origin.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_make(int64 xx, int64 yx, int64 xy, int64 yy, int64 tx, int64 ty);
+static NEXUS_INLINE BAffine2i64 blaze_affine2i64_make(int64 xx, int64 yx, int64 xy, int64 yy, int64 tx, int64 ty);
 ```
 
 ### `blaze_affine2i64_identity_make`
@@ -5514,7 +5514,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_make(int64 xx, int64 yx, 
 Summary: the transform that changes nothing.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_identity_make(void);
+static NEXUS_INLINE BAffine2i64 blaze_affine2i64_identity_make(void);
 ```
 
 ### `blaze_affine2i64_translation_make`
@@ -5522,7 +5522,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_identity_make(void);
 Summary: moves points by (x, y).
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_translation_make(int64 x, int64 y);
+static NEXUS_INLINE BAffine2i64 blaze_affine2i64_translation_make(int64 x, int64 y);
 ```
 
 ### `blaze_affine2i64_scale_make`
@@ -5530,7 +5530,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_translation_make(int64 x,
 Summary: scales about the origin by x and y.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_scale_make(int64 x, int64 y);
+static NEXUS_INLINE BAffine2i64 blaze_affine2i64_scale_make(int64 x, int64 y);
 ```
 
 ### `blaze_affine2i64_multiply`
@@ -5538,7 +5538,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_scale_make(int64 x, int64
 Summary: the transform applying inner first and then outer.
 
 ```c
-static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_multiply(BAffine2i64 outer, BAffine2i64 inner);
+static NEXUS_INLINE BAffine2i64 blaze_affine2i64_multiply(BAffine2i64 outer, BAffine2i64 inner);
 ```
 
 ### `blaze_affine2i64_point_apply`
@@ -5546,7 +5546,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_multiply(BAffine2i64 oute
 Summary: where a transform takes a point.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_affine2i64_point_apply(BAffine2i64 transform, BVector2i64 point);
+static NEXUS_INLINE BVector2i64 blaze_affine2i64_point_apply(BAffine2i64 transform, BVector2i64 point);
 ```
 
 ### `blaze_affine2i64_vector_apply`
@@ -5554,7 +5554,7 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_affine2i64_point_apply(BAffine2i64 t
 Summary: where a transform takes a direction, which translation does not move.
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_affine2i64_vector_apply(BAffine2i64 transform, BVector2i64 vector);
+static NEXUS_INLINE BVector2i64 blaze_affine2i64_vector_apply(BAffine2i64 transform, BVector2i64 vector);
 ```
 
 ### `blaze_affine2i64_determinant_get`
@@ -5562,13 +5562,13 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_affine2i64_vector_apply(BAffine2i64 
 Summary: the signed factor by which a transform scales areas; negative when it mirrors.
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_affine2i64_determinant_get(BAffine2i64 transform);
+static NEXUS_INLINE int64 blaze_affine2i64_determinant_get(BAffine2i64 transform);
 ```
 
 ### `blaze_affine2i64_invert`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2i64_invert(BAffine2i64 transform, BAffine2i64 *out);
+static NEXUS_INLINE boolean blaze_affine2i64_invert(BAffine2i64 transform, BAffine2i64 *out);
 ```
 
 the transform undoing another, in integers.
@@ -5606,7 +5606,7 @@ BVector4 values with the selected component type.
 ### `blaze_vector2f_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_magnitude_squared(BVector2f vector);
+static NEXUS_INLINE f_real blaze_vector2f_magnitude_squared(BVector2f vector);
 ```
 
 compute the squared length of BVector2f.
@@ -5614,7 +5614,7 @@ compute the squared length of BVector2f.
 ### `blaze_vector2f_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_cross(BVector2f a, BVector2f b);
+static NEXUS_INLINE f_real blaze_vector2f_cross(BVector2f a, BVector2f b);
 ```
 
 compute the signed 2D cross product of BVector2f values.
@@ -5622,7 +5622,7 @@ compute the signed 2D cross product of BVector2f values.
 ### `blaze_vector2f_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_distance(BVector2f a, BVector2f b);
+static NEXUS_INLINE f_real blaze_vector2f_distance(BVector2f a, BVector2f b);
 ```
 
 compute the Euclidean distance between BVector2f values.
@@ -5630,7 +5630,7 @@ compute the Euclidean distance between BVector2f values.
 ### `blaze_vector2f_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_lerp(BVector2f a, BVector2f b, f_real weight);
+static NEXUS_INLINE BVector2f blaze_vector2f_lerp(BVector2f a, BVector2f b, f_real weight);
 ```
 
 interpolate BVector2f components.
@@ -5640,7 +5640,7 @@ interpolate BVector2f components.
 ### `blaze_vector2f_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2f_normalize(BVector2f vector, BVector2f *out);
+static NEXUS_INLINE boolean blaze_vector2f_normalize(BVector2f vector, BVector2f *out);
 ```
 
 normalize BVector2f without overflowing its length.
@@ -5654,7 +5654,7 @@ normalize BVector2f without overflowing its length.
 ### `blaze_vector2f32_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_magnitude_squared(BVector2f32 vector);
+static NEXUS_INLINE real32 blaze_vector2f32_magnitude_squared(BVector2f32 vector);
 ```
 
 compute the squared length of BVector2f32.
@@ -5662,7 +5662,7 @@ compute the squared length of BVector2f32.
 ### `blaze_vector2f32_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_cross(BVector2f32 a, BVector2f32 b);
+static NEXUS_INLINE real32 blaze_vector2f32_cross(BVector2f32 a, BVector2f32 b);
 ```
 
 compute the signed 2D cross product of BVector2f32 values.
@@ -5670,7 +5670,7 @@ compute the signed 2D cross product of BVector2f32 values.
 ### `blaze_vector2f32_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_distance(BVector2f32 a, BVector2f32 b);
+static NEXUS_INLINE real32 blaze_vector2f32_distance(BVector2f32 a, BVector2f32 b);
 ```
 
 compute the Euclidean distance between BVector2f32 values.
@@ -5678,7 +5678,7 @@ compute the Euclidean distance between BVector2f32 values.
 ### `blaze_vector2f32_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_lerp(BVector2f32 a, BVector2f32 b, real32 weight);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_lerp(BVector2f32 a, BVector2f32 b, real32 weight);
 ```
 
 interpolate BVector2f32 components.
@@ -5688,7 +5688,7 @@ interpolate BVector2f32 components.
 ### `blaze_vector2f32_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2f32_normalize(BVector2f32 vector, BVector2f32 *out);
+static NEXUS_INLINE boolean blaze_vector2f32_normalize(BVector2f32 vector, BVector2f32 *out);
 ```
 
 normalize BVector2f32 without overflowing its length.
@@ -5702,7 +5702,7 @@ normalize BVector2f32 without overflowing its length.
 ### `blaze_vector2f64_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_magnitude_squared(BVector2f64 vector);
+static NEXUS_INLINE real64 blaze_vector2f64_magnitude_squared(BVector2f64 vector);
 ```
 
 compute the squared length of BVector2f64.
@@ -5710,7 +5710,7 @@ compute the squared length of BVector2f64.
 ### `blaze_vector2f64_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_cross(BVector2f64 a, BVector2f64 b);
+static NEXUS_INLINE real64 blaze_vector2f64_cross(BVector2f64 a, BVector2f64 b);
 ```
 
 compute the signed 2D cross product of BVector2f64 values.
@@ -5718,7 +5718,7 @@ compute the signed 2D cross product of BVector2f64 values.
 ### `blaze_vector2f64_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_distance(BVector2f64 a, BVector2f64 b);
+static NEXUS_INLINE real64 blaze_vector2f64_distance(BVector2f64 a, BVector2f64 b);
 ```
 
 compute the Euclidean distance between BVector2f64 values.
@@ -5726,7 +5726,7 @@ compute the Euclidean distance between BVector2f64 values.
 ### `blaze_vector2f64_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_lerp(BVector2f64 a, BVector2f64 b, real64 weight);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_lerp(BVector2f64 a, BVector2f64 b, real64 weight);
 ```
 
 interpolate BVector2f64 components.
@@ -5736,7 +5736,7 @@ interpolate BVector2f64 components.
 ### `blaze_vector2f64_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2f64_normalize(BVector2f64 vector, BVector2f64 *out);
+static NEXUS_INLINE boolean blaze_vector2f64_normalize(BVector2f64 vector, BVector2f64 *out);
 ```
 
 normalize BVector2f64 without overflowing its length.
@@ -5750,7 +5750,7 @@ normalize BVector2f64 without overflowing its length.
 ### `blaze_vector2i8_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_vector2i8_magnitude_squared(BVector2i8 vector);
+static NEXUS_INLINE int8 blaze_vector2i8_magnitude_squared(BVector2i8 vector);
 ```
 
 compute the squared length of BVector2i8.
@@ -5758,7 +5758,7 @@ compute the squared length of BVector2i8.
 ### `blaze_vector2i8_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_vector2i8_cross(BVector2i8 a, BVector2i8 b);
+static NEXUS_INLINE int8 blaze_vector2i8_cross(BVector2i8 a, BVector2i8 b);
 ```
 
 compute the signed 2D cross product of BVector2i8 values.
@@ -5766,7 +5766,7 @@ compute the signed 2D cross product of BVector2i8 values.
 ### `blaze_vector2i8_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i8_distance(BVector2i8 a, BVector2i8 b);
+static NEXUS_INLINE real64 blaze_vector2i8_distance(BVector2i8 a, BVector2i8 b);
 ```
 
 compute the Euclidean distance between BVector2i8 values.
@@ -5774,7 +5774,7 @@ compute the Euclidean distance between BVector2i8 values.
 ### `blaze_vector2i16_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_vector2i16_magnitude_squared(BVector2i16 vector);
+static NEXUS_INLINE int16 blaze_vector2i16_magnitude_squared(BVector2i16 vector);
 ```
 
 compute the squared length of BVector2i16.
@@ -5782,7 +5782,7 @@ compute the squared length of BVector2i16.
 ### `blaze_vector2i16_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_vector2i16_cross(BVector2i16 a, BVector2i16 b);
+static NEXUS_INLINE int16 blaze_vector2i16_cross(BVector2i16 a, BVector2i16 b);
 ```
 
 compute the signed 2D cross product of BVector2i16 values.
@@ -5790,7 +5790,7 @@ compute the signed 2D cross product of BVector2i16 values.
 ### `blaze_vector2i16_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i16_distance(BVector2i16 a, BVector2i16 b);
+static NEXUS_INLINE real64 blaze_vector2i16_distance(BVector2i16 a, BVector2i16 b);
 ```
 
 compute the Euclidean distance between BVector2i16 values.
@@ -5798,7 +5798,7 @@ compute the Euclidean distance between BVector2i16 values.
 ### `blaze_vector2i32_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_vector2i32_magnitude_squared(BVector2i32 vector);
+static NEXUS_INLINE int32 blaze_vector2i32_magnitude_squared(BVector2i32 vector);
 ```
 
 compute the squared length of BVector2i32.
@@ -5806,7 +5806,7 @@ compute the squared length of BVector2i32.
 ### `blaze_vector2i32_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_vector2i32_cross(BVector2i32 a, BVector2i32 b);
+static NEXUS_INLINE int32 blaze_vector2i32_cross(BVector2i32 a, BVector2i32 b);
 ```
 
 compute the signed 2D cross product of BVector2i32 values.
@@ -5814,7 +5814,7 @@ compute the signed 2D cross product of BVector2i32 values.
 ### `blaze_vector2i32_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i32_distance(BVector2i32 a, BVector2i32 b);
+static NEXUS_INLINE real64 blaze_vector2i32_distance(BVector2i32 a, BVector2i32 b);
 ```
 
 compute the Euclidean distance between BVector2i32 values.
@@ -5822,7 +5822,7 @@ compute the Euclidean distance between BVector2i32 values.
 ### `blaze_vector2i64_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_vector2i64_magnitude_squared(BVector2i64 vector);
+static NEXUS_INLINE int64 blaze_vector2i64_magnitude_squared(BVector2i64 vector);
 ```
 
 compute the squared length of BVector2i64.
@@ -5830,7 +5830,7 @@ compute the squared length of BVector2i64.
 ### `blaze_vector2i64_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_vector2i64_cross(BVector2i64 a, BVector2i64 b);
+static NEXUS_INLINE int64 blaze_vector2i64_cross(BVector2i64 a, BVector2i64 b);
 ```
 
 compute the signed 2D cross product of BVector2i64 values.
@@ -5838,7 +5838,7 @@ compute the signed 2D cross product of BVector2i64 values.
 ### `blaze_vector2i64_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i64_distance(BVector2i64 a, BVector2i64 b);
+static NEXUS_INLINE real64 blaze_vector2i64_distance(BVector2i64 a, BVector2i64 b);
 ```
 
 compute the Euclidean distance between BVector2i64 values.
@@ -5846,7 +5846,7 @@ compute the Euclidean distance between BVector2i64 values.
 ### `blaze_vector2u8_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector2u8_magnitude_squared(BVector2u8 vector);
+static NEXUS_INLINE uint8 blaze_vector2u8_magnitude_squared(BVector2u8 vector);
 ```
 
 compute the squared length of BVector2u8.
@@ -5854,7 +5854,7 @@ compute the squared length of BVector2u8.
 ### `blaze_vector2u8_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u8_distance(BVector2u8 a, BVector2u8 b);
+static NEXUS_INLINE real64 blaze_vector2u8_distance(BVector2u8 a, BVector2u8 b);
 ```
 
 compute the Euclidean distance between BVector2u8 values.
@@ -5862,7 +5862,7 @@ compute the Euclidean distance between BVector2u8 values.
 ### `blaze_vector2u16_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector2u16_magnitude_squared(BVector2u16 vector);
+static NEXUS_INLINE uint16 blaze_vector2u16_magnitude_squared(BVector2u16 vector);
 ```
 
 compute the squared length of BVector2u16.
@@ -5870,7 +5870,7 @@ compute the squared length of BVector2u16.
 ### `blaze_vector2u16_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u16_distance(BVector2u16 a, BVector2u16 b);
+static NEXUS_INLINE real64 blaze_vector2u16_distance(BVector2u16 a, BVector2u16 b);
 ```
 
 compute the Euclidean distance between BVector2u16 values.
@@ -5878,7 +5878,7 @@ compute the Euclidean distance between BVector2u16 values.
 ### `blaze_vector2u32_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector2u32_magnitude_squared(BVector2u32 vector);
+static NEXUS_INLINE uint32 blaze_vector2u32_magnitude_squared(BVector2u32 vector);
 ```
 
 compute the squared length of BVector2u32.
@@ -5886,7 +5886,7 @@ compute the squared length of BVector2u32.
 ### `blaze_vector2u32_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u32_distance(BVector2u32 a, BVector2u32 b);
+static NEXUS_INLINE real64 blaze_vector2u32_distance(BVector2u32 a, BVector2u32 b);
 ```
 
 compute the Euclidean distance between BVector2u32 values.
@@ -5894,7 +5894,7 @@ compute the Euclidean distance between BVector2u32 values.
 ### `blaze_vector2u64_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector2u64_magnitude_squared(BVector2u64 vector);
+static NEXUS_INLINE uint64 blaze_vector2u64_magnitude_squared(BVector2u64 vector);
 ```
 
 compute the squared length of BVector2u64.
@@ -5902,7 +5902,7 @@ compute the squared length of BVector2u64.
 ### `blaze_vector2u64_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u64_distance(BVector2u64 a, BVector2u64 b);
+static NEXUS_INLINE real64 blaze_vector2u64_distance(BVector2u64 a, BVector2u64 b);
 ```
 
 compute the Euclidean distance between BVector2u64 values.
@@ -5910,7 +5910,7 @@ compute the Euclidean distance between BVector2u64 values.
 ### `blaze_vector3f_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_magnitude_squared(BVector3f vector);
+static NEXUS_INLINE f_real blaze_vector3f_magnitude_squared(BVector3f vector);
 ```
 
 compute the squared length of BVector3f.
@@ -5918,7 +5918,7 @@ compute the squared length of BVector3f.
 ### `blaze_vector3f_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_cross(BVector3f a, BVector3f b);
+static NEXUS_INLINE BVector3f blaze_vector3f_cross(BVector3f a, BVector3f b);
 ```
 
 compute the 3D cross product of BVector3f values.
@@ -5926,7 +5926,7 @@ compute the 3D cross product of BVector3f values.
 ### `blaze_vector3f_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_distance(BVector3f a, BVector3f b);
+static NEXUS_INLINE f_real blaze_vector3f_distance(BVector3f a, BVector3f b);
 ```
 
 compute the Euclidean distance between BVector3f values.
@@ -5934,7 +5934,7 @@ compute the Euclidean distance between BVector3f values.
 ### `blaze_vector3f_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_lerp(BVector3f a, BVector3f b, f_real weight);
+static NEXUS_INLINE BVector3f blaze_vector3f_lerp(BVector3f a, BVector3f b, f_real weight);
 ```
 
 interpolate BVector3f components.
@@ -5944,7 +5944,7 @@ interpolate BVector3f components.
 ### `blaze_vector3f_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3f_normalize(BVector3f vector, BVector3f *out);
+static NEXUS_INLINE boolean blaze_vector3f_normalize(BVector3f vector, BVector3f *out);
 ```
 
 normalize BVector3f without overflowing its length.
@@ -5958,7 +5958,7 @@ normalize BVector3f without overflowing its length.
 ### `blaze_vector3f32_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_magnitude_squared(BVector3f32 vector);
+static NEXUS_INLINE real32 blaze_vector3f32_magnitude_squared(BVector3f32 vector);
 ```
 
 compute the squared length of BVector3f32.
@@ -5966,7 +5966,7 @@ compute the squared length of BVector3f32.
 ### `blaze_vector3f32_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_cross(BVector3f32 a, BVector3f32 b);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_cross(BVector3f32 a, BVector3f32 b);
 ```
 
 compute the 3D cross product of BVector3f32 values.
@@ -5974,7 +5974,7 @@ compute the 3D cross product of BVector3f32 values.
 ### `blaze_vector3f32_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_distance(BVector3f32 a, BVector3f32 b);
+static NEXUS_INLINE real32 blaze_vector3f32_distance(BVector3f32 a, BVector3f32 b);
 ```
 
 compute the Euclidean distance between BVector3f32 values.
@@ -5982,7 +5982,7 @@ compute the Euclidean distance between BVector3f32 values.
 ### `blaze_vector3f32_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_lerp(BVector3f32 a, BVector3f32 b, real32 weight);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_lerp(BVector3f32 a, BVector3f32 b, real32 weight);
 ```
 
 interpolate BVector3f32 components.
@@ -5992,7 +5992,7 @@ interpolate BVector3f32 components.
 ### `blaze_vector3f32_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3f32_normalize(BVector3f32 vector, BVector3f32 *out);
+static NEXUS_INLINE boolean blaze_vector3f32_normalize(BVector3f32 vector, BVector3f32 *out);
 ```
 
 normalize BVector3f32 without overflowing its length.
@@ -6006,7 +6006,7 @@ normalize BVector3f32 without overflowing its length.
 ### `blaze_vector3f64_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_magnitude_squared(BVector3f64 vector);
+static NEXUS_INLINE real64 blaze_vector3f64_magnitude_squared(BVector3f64 vector);
 ```
 
 compute the squared length of BVector3f64.
@@ -6014,7 +6014,7 @@ compute the squared length of BVector3f64.
 ### `blaze_vector3f64_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_cross(BVector3f64 a, BVector3f64 b);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_cross(BVector3f64 a, BVector3f64 b);
 ```
 
 compute the 3D cross product of BVector3f64 values.
@@ -6022,7 +6022,7 @@ compute the 3D cross product of BVector3f64 values.
 ### `blaze_vector3f64_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_distance(BVector3f64 a, BVector3f64 b);
+static NEXUS_INLINE real64 blaze_vector3f64_distance(BVector3f64 a, BVector3f64 b);
 ```
 
 compute the Euclidean distance between BVector3f64 values.
@@ -6030,7 +6030,7 @@ compute the Euclidean distance between BVector3f64 values.
 ### `blaze_vector3f64_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_lerp(BVector3f64 a, BVector3f64 b, real64 weight);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_lerp(BVector3f64 a, BVector3f64 b, real64 weight);
 ```
 
 interpolate BVector3f64 components.
@@ -6040,7 +6040,7 @@ interpolate BVector3f64 components.
 ### `blaze_vector3f64_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3f64_normalize(BVector3f64 vector, BVector3f64 *out);
+static NEXUS_INLINE boolean blaze_vector3f64_normalize(BVector3f64 vector, BVector3f64 *out);
 ```
 
 normalize BVector3f64 without overflowing its length.
@@ -6054,7 +6054,7 @@ normalize BVector3f64 without overflowing its length.
 ### `blaze_vector3i8_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_vector3i8_magnitude_squared(BVector3i8 vector);
+static NEXUS_INLINE int8 blaze_vector3i8_magnitude_squared(BVector3i8 vector);
 ```
 
 compute the squared length of BVector3i8.
@@ -6062,7 +6062,7 @@ compute the squared length of BVector3i8.
 ### `blaze_vector3i8_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_cross(BVector3i8 a, BVector3i8 b);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_cross(BVector3i8 a, BVector3i8 b);
 ```
 
 compute the 3D cross product of BVector3i8 values.
@@ -6070,7 +6070,7 @@ compute the 3D cross product of BVector3i8 values.
 ### `blaze_vector3i8_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i8_distance(BVector3i8 a, BVector3i8 b);
+static NEXUS_INLINE real64 blaze_vector3i8_distance(BVector3i8 a, BVector3i8 b);
 ```
 
 compute the Euclidean distance between BVector3i8 values.
@@ -6078,7 +6078,7 @@ compute the Euclidean distance between BVector3i8 values.
 ### `blaze_vector3i16_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_vector3i16_magnitude_squared(BVector3i16 vector);
+static NEXUS_INLINE int16 blaze_vector3i16_magnitude_squared(BVector3i16 vector);
 ```
 
 compute the squared length of BVector3i16.
@@ -6086,7 +6086,7 @@ compute the squared length of BVector3i16.
 ### `blaze_vector3i16_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_cross(BVector3i16 a, BVector3i16 b);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_cross(BVector3i16 a, BVector3i16 b);
 ```
 
 compute the 3D cross product of BVector3i16 values.
@@ -6094,7 +6094,7 @@ compute the 3D cross product of BVector3i16 values.
 ### `blaze_vector3i16_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i16_distance(BVector3i16 a, BVector3i16 b);
+static NEXUS_INLINE real64 blaze_vector3i16_distance(BVector3i16 a, BVector3i16 b);
 ```
 
 compute the Euclidean distance between BVector3i16 values.
@@ -6102,7 +6102,7 @@ compute the Euclidean distance between BVector3i16 values.
 ### `blaze_vector3i32_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_vector3i32_magnitude_squared(BVector3i32 vector);
+static NEXUS_INLINE int32 blaze_vector3i32_magnitude_squared(BVector3i32 vector);
 ```
 
 compute the squared length of BVector3i32.
@@ -6110,7 +6110,7 @@ compute the squared length of BVector3i32.
 ### `blaze_vector3i32_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_cross(BVector3i32 a, BVector3i32 b);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_cross(BVector3i32 a, BVector3i32 b);
 ```
 
 compute the 3D cross product of BVector3i32 values.
@@ -6118,7 +6118,7 @@ compute the 3D cross product of BVector3i32 values.
 ### `blaze_vector3i32_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i32_distance(BVector3i32 a, BVector3i32 b);
+static NEXUS_INLINE real64 blaze_vector3i32_distance(BVector3i32 a, BVector3i32 b);
 ```
 
 compute the Euclidean distance between BVector3i32 values.
@@ -6126,7 +6126,7 @@ compute the Euclidean distance between BVector3i32 values.
 ### `blaze_vector3i64_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_vector3i64_magnitude_squared(BVector3i64 vector);
+static NEXUS_INLINE int64 blaze_vector3i64_magnitude_squared(BVector3i64 vector);
 ```
 
 compute the squared length of BVector3i64.
@@ -6134,7 +6134,7 @@ compute the squared length of BVector3i64.
 ### `blaze_vector3i64_cross`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_cross(BVector3i64 a, BVector3i64 b);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_cross(BVector3i64 a, BVector3i64 b);
 ```
 
 compute the 3D cross product of BVector3i64 values.
@@ -6142,7 +6142,7 @@ compute the 3D cross product of BVector3i64 values.
 ### `blaze_vector3i64_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i64_distance(BVector3i64 a, BVector3i64 b);
+static NEXUS_INLINE real64 blaze_vector3i64_distance(BVector3i64 a, BVector3i64 b);
 ```
 
 compute the Euclidean distance between BVector3i64 values.
@@ -6150,7 +6150,7 @@ compute the Euclidean distance between BVector3i64 values.
 ### `blaze_vector3u8_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector3u8_magnitude_squared(BVector3u8 vector);
+static NEXUS_INLINE uint8 blaze_vector3u8_magnitude_squared(BVector3u8 vector);
 ```
 
 compute the squared length of BVector3u8.
@@ -6158,7 +6158,7 @@ compute the squared length of BVector3u8.
 ### `blaze_vector3u8_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u8_distance(BVector3u8 a, BVector3u8 b);
+static NEXUS_INLINE real64 blaze_vector3u8_distance(BVector3u8 a, BVector3u8 b);
 ```
 
 compute the Euclidean distance between BVector3u8 values.
@@ -6166,7 +6166,7 @@ compute the Euclidean distance between BVector3u8 values.
 ### `blaze_vector3u16_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector3u16_magnitude_squared(BVector3u16 vector);
+static NEXUS_INLINE uint16 blaze_vector3u16_magnitude_squared(BVector3u16 vector);
 ```
 
 compute the squared length of BVector3u16.
@@ -6174,7 +6174,7 @@ compute the squared length of BVector3u16.
 ### `blaze_vector3u16_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u16_distance(BVector3u16 a, BVector3u16 b);
+static NEXUS_INLINE real64 blaze_vector3u16_distance(BVector3u16 a, BVector3u16 b);
 ```
 
 compute the Euclidean distance between BVector3u16 values.
@@ -6182,7 +6182,7 @@ compute the Euclidean distance between BVector3u16 values.
 ### `blaze_vector3u32_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector3u32_magnitude_squared(BVector3u32 vector);
+static NEXUS_INLINE uint32 blaze_vector3u32_magnitude_squared(BVector3u32 vector);
 ```
 
 compute the squared length of BVector3u32.
@@ -6190,7 +6190,7 @@ compute the squared length of BVector3u32.
 ### `blaze_vector3u32_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u32_distance(BVector3u32 a, BVector3u32 b);
+static NEXUS_INLINE real64 blaze_vector3u32_distance(BVector3u32 a, BVector3u32 b);
 ```
 
 compute the Euclidean distance between BVector3u32 values.
@@ -6198,7 +6198,7 @@ compute the Euclidean distance between BVector3u32 values.
 ### `blaze_vector3u64_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector3u64_magnitude_squared(BVector3u64 vector);
+static NEXUS_INLINE uint64 blaze_vector3u64_magnitude_squared(BVector3u64 vector);
 ```
 
 compute the squared length of BVector3u64.
@@ -6206,7 +6206,7 @@ compute the squared length of BVector3u64.
 ### `blaze_vector3u64_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u64_distance(BVector3u64 a, BVector3u64 b);
+static NEXUS_INLINE real64 blaze_vector3u64_distance(BVector3u64 a, BVector3u64 b);
 ```
 
 compute the Euclidean distance between BVector3u64 values.
@@ -6214,7 +6214,7 @@ compute the Euclidean distance between BVector3u64 values.
 ### `blaze_vector4f_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_make(f_real x, f_real y, f_real z, f_real w);
+static NEXUS_INLINE BVector4f blaze_vector4f_make(f_real x, f_real y, f_real z, f_real w);
 ```
 
 construct a BVector4f.
@@ -6222,7 +6222,7 @@ construct a BVector4f.
 ### `blaze_vector4f_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_add(BVector4f a, BVector4f b);
+static NEXUS_INLINE BVector4f blaze_vector4f_add(BVector4f a, BVector4f b);
 ```
 
 add BVector4f components.
@@ -6230,7 +6230,7 @@ add BVector4f components.
 ### `blaze_vector4f_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_add_scalar(BVector4f a, f_real b);
+static NEXUS_INLINE BVector4f blaze_vector4f_add_scalar(BVector4f a, f_real b);
 ```
 
 add BVector4f components by a scalar.
@@ -6238,7 +6238,7 @@ add BVector4f components by a scalar.
 ### `blaze_vector4f_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_subtract(BVector4f a, BVector4f b);
+static NEXUS_INLINE BVector4f blaze_vector4f_subtract(BVector4f a, BVector4f b);
 ```
 
 subtract BVector4f components.
@@ -6246,7 +6246,7 @@ subtract BVector4f components.
 ### `blaze_vector4f_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_subtract_scalar(BVector4f a, f_real b);
+static NEXUS_INLINE BVector4f blaze_vector4f_subtract_scalar(BVector4f a, f_real b);
 ```
 
 subtract BVector4f components by a scalar.
@@ -6254,7 +6254,7 @@ subtract BVector4f components by a scalar.
 ### `blaze_vector4f_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_multiply(BVector4f a, BVector4f b);
+static NEXUS_INLINE BVector4f blaze_vector4f_multiply(BVector4f a, BVector4f b);
 ```
 
 multiply BVector4f components.
@@ -6262,7 +6262,7 @@ multiply BVector4f components.
 ### `blaze_vector4f_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_multiply_scalar(BVector4f a, f_real b);
+static NEXUS_INLINE BVector4f blaze_vector4f_multiply_scalar(BVector4f a, f_real b);
 ```
 
 multiply BVector4f components by a scalar.
@@ -6270,7 +6270,7 @@ multiply BVector4f components by a scalar.
 ### `blaze_vector4f_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_divide(BVector4f a, BVector4f b);
+static NEXUS_INLINE BVector4f blaze_vector4f_divide(BVector4f a, BVector4f b);
 ```
 
 divide BVector4f components.
@@ -6280,7 +6280,7 @@ divide BVector4f components.
 ### `blaze_vector4f_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_divide_scalar(BVector4f a, f_real b);
+static NEXUS_INLINE BVector4f blaze_vector4f_divide_scalar(BVector4f a, f_real b);
 ```
 
 divide BVector4f components by a scalar.
@@ -6290,7 +6290,7 @@ divide BVector4f components by a scalar.
 ### `blaze_vector4f_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_dot(BVector4f a, BVector4f b);
+static NEXUS_INLINE f_real blaze_vector4f_dot(BVector4f a, BVector4f b);
 ```
 
 compute the dot product of BVector4f values.
@@ -6298,7 +6298,7 @@ compute the dot product of BVector4f values.
 ### `blaze_vector4f_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_magnitude(BVector4f vector);
+static NEXUS_INLINE f_real blaze_vector4f_magnitude(BVector4f vector);
 ```
 
 compute the Euclidean length of BVector4f.
@@ -6306,7 +6306,7 @@ compute the Euclidean length of BVector4f.
 ### `blaze_vector4f_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_magnitude_squared(BVector4f vector);
+static NEXUS_INLINE f_real blaze_vector4f_magnitude_squared(BVector4f vector);
 ```
 
 compute the squared length of BVector4f.
@@ -6314,7 +6314,7 @@ compute the squared length of BVector4f.
 ### `blaze_vector4f_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_distance(BVector4f a, BVector4f b);
+static NEXUS_INLINE f_real blaze_vector4f_distance(BVector4f a, BVector4f b);
 ```
 
 compute the Euclidean distance between BVector4f values.
@@ -6322,7 +6322,7 @@ compute the Euclidean distance between BVector4f values.
 ### `blaze_vector4f_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_lerp(BVector4f a, BVector4f b, f_real weight);
+static NEXUS_INLINE BVector4f blaze_vector4f_lerp(BVector4f a, BVector4f b, f_real weight);
 ```
 
 interpolate BVector4f components.
@@ -6332,7 +6332,7 @@ interpolate BVector4f components.
 ### `blaze_vector4f_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4f_normalize(BVector4f vector, BVector4f *out);
+static NEXUS_INLINE boolean blaze_vector4f_normalize(BVector4f vector, BVector4f *out);
 ```
 
 normalize BVector4f without overflowing its length.
@@ -6346,7 +6346,7 @@ normalize BVector4f without overflowing its length.
 ### `blaze_vector4f32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_make(real32 x, real32 y, real32 z, real32 w);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_make(real32 x, real32 y, real32 z, real32 w);
 ```
 
 construct a BVector4f32.
@@ -6354,7 +6354,7 @@ construct a BVector4f32.
 ### `blaze_vector4f32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_add(BVector4f32 a, BVector4f32 b);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_add(BVector4f32 a, BVector4f32 b);
 ```
 
 add BVector4f32 components.
@@ -6362,7 +6362,7 @@ add BVector4f32 components.
 ### `blaze_vector4f32_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_add_scalar(BVector4f32 a, real32 b);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_add_scalar(BVector4f32 a, real32 b);
 ```
 
 add BVector4f32 components by a scalar.
@@ -6370,7 +6370,7 @@ add BVector4f32 components by a scalar.
 ### `blaze_vector4f32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_subtract(BVector4f32 a, BVector4f32 b);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_subtract(BVector4f32 a, BVector4f32 b);
 ```
 
 subtract BVector4f32 components.
@@ -6378,7 +6378,7 @@ subtract BVector4f32 components.
 ### `blaze_vector4f32_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_subtract_scalar(BVector4f32 a, real32 b);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_subtract_scalar(BVector4f32 a, real32 b);
 ```
 
 subtract BVector4f32 components by a scalar.
@@ -6386,7 +6386,7 @@ subtract BVector4f32 components by a scalar.
 ### `blaze_vector4f32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_multiply(BVector4f32 a, BVector4f32 b);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_multiply(BVector4f32 a, BVector4f32 b);
 ```
 
 multiply BVector4f32 components.
@@ -6394,7 +6394,7 @@ multiply BVector4f32 components.
 ### `blaze_vector4f32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_multiply_scalar(BVector4f32 a, real32 b);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_multiply_scalar(BVector4f32 a, real32 b);
 ```
 
 multiply BVector4f32 components by a scalar.
@@ -6402,7 +6402,7 @@ multiply BVector4f32 components by a scalar.
 ### `blaze_vector4f32_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_divide(BVector4f32 a, BVector4f32 b);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_divide(BVector4f32 a, BVector4f32 b);
 ```
 
 divide BVector4f32 components.
@@ -6412,7 +6412,7 @@ divide BVector4f32 components.
 ### `blaze_vector4f32_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_divide_scalar(BVector4f32 a, real32 b);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_divide_scalar(BVector4f32 a, real32 b);
 ```
 
 divide BVector4f32 components by a scalar.
@@ -6422,7 +6422,7 @@ divide BVector4f32 components by a scalar.
 ### `blaze_vector4f32_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_dot(BVector4f32 a, BVector4f32 b);
+static NEXUS_INLINE real32 blaze_vector4f32_dot(BVector4f32 a, BVector4f32 b);
 ```
 
 compute the dot product of BVector4f32 values.
@@ -6430,7 +6430,7 @@ compute the dot product of BVector4f32 values.
 ### `blaze_vector4f32_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_magnitude(BVector4f32 vector);
+static NEXUS_INLINE real32 blaze_vector4f32_magnitude(BVector4f32 vector);
 ```
 
 compute the Euclidean length of BVector4f32.
@@ -6438,7 +6438,7 @@ compute the Euclidean length of BVector4f32.
 ### `blaze_vector4f32_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_magnitude_squared(BVector4f32 vector);
+static NEXUS_INLINE real32 blaze_vector4f32_magnitude_squared(BVector4f32 vector);
 ```
 
 compute the squared length of BVector4f32.
@@ -6446,7 +6446,7 @@ compute the squared length of BVector4f32.
 ### `blaze_vector4f32_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_distance(BVector4f32 a, BVector4f32 b);
+static NEXUS_INLINE real32 blaze_vector4f32_distance(BVector4f32 a, BVector4f32 b);
 ```
 
 compute the Euclidean distance between BVector4f32 values.
@@ -6454,7 +6454,7 @@ compute the Euclidean distance between BVector4f32 values.
 ### `blaze_vector4f32_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_lerp(BVector4f32 a, BVector4f32 b, real32 weight);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_lerp(BVector4f32 a, BVector4f32 b, real32 weight);
 ```
 
 interpolate BVector4f32 components.
@@ -6464,7 +6464,7 @@ interpolate BVector4f32 components.
 ### `blaze_vector4f32_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4f32_normalize(BVector4f32 vector, BVector4f32 *out);
+static NEXUS_INLINE boolean blaze_vector4f32_normalize(BVector4f32 vector, BVector4f32 *out);
 ```
 
 normalize BVector4f32 without overflowing its length.
@@ -6478,7 +6478,7 @@ normalize BVector4f32 without overflowing its length.
 ### `blaze_vector4f64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_make(real64 x, real64 y, real64 z, real64 w);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_make(real64 x, real64 y, real64 z, real64 w);
 ```
 
 construct a BVector4f64.
@@ -6486,7 +6486,7 @@ construct a BVector4f64.
 ### `blaze_vector4f64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_add(BVector4f64 a, BVector4f64 b);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_add(BVector4f64 a, BVector4f64 b);
 ```
 
 add BVector4f64 components.
@@ -6494,7 +6494,7 @@ add BVector4f64 components.
 ### `blaze_vector4f64_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_add_scalar(BVector4f64 a, real64 b);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_add_scalar(BVector4f64 a, real64 b);
 ```
 
 add BVector4f64 components by a scalar.
@@ -6502,7 +6502,7 @@ add BVector4f64 components by a scalar.
 ### `blaze_vector4f64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_subtract(BVector4f64 a, BVector4f64 b);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_subtract(BVector4f64 a, BVector4f64 b);
 ```
 
 subtract BVector4f64 components.
@@ -6510,7 +6510,7 @@ subtract BVector4f64 components.
 ### `blaze_vector4f64_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_subtract_scalar(BVector4f64 a, real64 b);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_subtract_scalar(BVector4f64 a, real64 b);
 ```
 
 subtract BVector4f64 components by a scalar.
@@ -6518,7 +6518,7 @@ subtract BVector4f64 components by a scalar.
 ### `blaze_vector4f64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_multiply(BVector4f64 a, BVector4f64 b);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_multiply(BVector4f64 a, BVector4f64 b);
 ```
 
 multiply BVector4f64 components.
@@ -6526,7 +6526,7 @@ multiply BVector4f64 components.
 ### `blaze_vector4f64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_multiply_scalar(BVector4f64 a, real64 b);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_multiply_scalar(BVector4f64 a, real64 b);
 ```
 
 multiply BVector4f64 components by a scalar.
@@ -6534,7 +6534,7 @@ multiply BVector4f64 components by a scalar.
 ### `blaze_vector4f64_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_divide(BVector4f64 a, BVector4f64 b);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_divide(BVector4f64 a, BVector4f64 b);
 ```
 
 divide BVector4f64 components.
@@ -6544,7 +6544,7 @@ divide BVector4f64 components.
 ### `blaze_vector4f64_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_divide_scalar(BVector4f64 a, real64 b);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_divide_scalar(BVector4f64 a, real64 b);
 ```
 
 divide BVector4f64 components by a scalar.
@@ -6554,7 +6554,7 @@ divide BVector4f64 components by a scalar.
 ### `blaze_vector4f64_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_dot(BVector4f64 a, BVector4f64 b);
+static NEXUS_INLINE real64 blaze_vector4f64_dot(BVector4f64 a, BVector4f64 b);
 ```
 
 compute the dot product of BVector4f64 values.
@@ -6562,7 +6562,7 @@ compute the dot product of BVector4f64 values.
 ### `blaze_vector4f64_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_magnitude(BVector4f64 vector);
+static NEXUS_INLINE real64 blaze_vector4f64_magnitude(BVector4f64 vector);
 ```
 
 compute the Euclidean length of BVector4f64.
@@ -6570,7 +6570,7 @@ compute the Euclidean length of BVector4f64.
 ### `blaze_vector4f64_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_magnitude_squared(BVector4f64 vector);
+static NEXUS_INLINE real64 blaze_vector4f64_magnitude_squared(BVector4f64 vector);
 ```
 
 compute the squared length of BVector4f64.
@@ -6578,7 +6578,7 @@ compute the squared length of BVector4f64.
 ### `blaze_vector4f64_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_distance(BVector4f64 a, BVector4f64 b);
+static NEXUS_INLINE real64 blaze_vector4f64_distance(BVector4f64 a, BVector4f64 b);
 ```
 
 compute the Euclidean distance between BVector4f64 values.
@@ -6586,7 +6586,7 @@ compute the Euclidean distance between BVector4f64 values.
 ### `blaze_vector4f64_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_lerp(BVector4f64 a, BVector4f64 b, real64 weight);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_lerp(BVector4f64 a, BVector4f64 b, real64 weight);
 ```
 
 interpolate BVector4f64 components.
@@ -6596,7 +6596,7 @@ interpolate BVector4f64 components.
 ### `blaze_vector4f64_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4f64_normalize(BVector4f64 vector, BVector4f64 *out);
+static NEXUS_INLINE boolean blaze_vector4f64_normalize(BVector4f64 vector, BVector4f64 *out);
 ```
 
 normalize BVector4f64 without overflowing its length.
@@ -6610,7 +6610,7 @@ normalize BVector4f64 without overflowing its length.
 ### `blaze_vector4i8_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_make(int8 x, int8 y, int8 z, int8 w);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_make(int8 x, int8 y, int8 z, int8 w);
 ```
 
 construct a BVector4i8.
@@ -6618,7 +6618,7 @@ construct a BVector4i8.
 ### `blaze_vector4i8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_add(BVector4i8 a, BVector4i8 b);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_add(BVector4i8 a, BVector4i8 b);
 ```
 
 add BVector4i8 components.
@@ -6626,7 +6626,7 @@ add BVector4i8 components.
 ### `blaze_vector4i8_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4i8_add_checked(BVector4i8 a, BVector4i8 b, BVector4i8 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4i8_add_checked(BVector4i8 a, BVector4i8 b, BVector4i8 *out_sum);
 ```
 
 add two BVector4i8 values when every component's sum fits.
@@ -6642,7 +6642,7 @@ add two BVector4i8 values when every component's sum fits.
 ### `blaze_vector4i8_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_add_scalar(BVector4i8 a, int8 b);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_add_scalar(BVector4i8 a, int8 b);
 ```
 
 add BVector4i8 components by a scalar.
@@ -6650,7 +6650,7 @@ add BVector4i8 components by a scalar.
 ### `blaze_vector4i8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_subtract(BVector4i8 a, BVector4i8 b);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_subtract(BVector4i8 a, BVector4i8 b);
 ```
 
 subtract BVector4i8 components.
@@ -6658,7 +6658,7 @@ subtract BVector4i8 components.
 ### `blaze_vector4i8_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_subtract_scalar(BVector4i8 a, int8 b);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_subtract_scalar(BVector4i8 a, int8 b);
 ```
 
 subtract BVector4i8 components by a scalar.
@@ -6666,7 +6666,7 @@ subtract BVector4i8 components by a scalar.
 ### `blaze_vector4i8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_multiply(BVector4i8 a, BVector4i8 b);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_multiply(BVector4i8 a, BVector4i8 b);
 ```
 
 multiply BVector4i8 components.
@@ -6674,7 +6674,7 @@ multiply BVector4i8 components.
 ### `blaze_vector4i8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_multiply_scalar(BVector4i8 a, int8 b);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_multiply_scalar(BVector4i8 a, int8 b);
 ```
 
 multiply BVector4i8 components by a scalar.
@@ -6682,7 +6682,7 @@ multiply BVector4i8 components by a scalar.
 ### `blaze_vector4i8_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_divide(BVector4i8 a, BVector4i8 b);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_divide(BVector4i8 a, BVector4i8 b);
 ```
 
 divide BVector4i8 components.
@@ -6692,7 +6692,7 @@ divide BVector4i8 components.
 ### `blaze_vector4i8_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_divide_scalar(BVector4i8 a, int8 b);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_divide_scalar(BVector4i8 a, int8 b);
 ```
 
 divide BVector4i8 components by a scalar.
@@ -6702,7 +6702,7 @@ divide BVector4i8 components by a scalar.
 ### `blaze_vector4i8_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_vector4i8_dot(BVector4i8 a, BVector4i8 b);
+static NEXUS_INLINE int8 blaze_vector4i8_dot(BVector4i8 a, BVector4i8 b);
 ```
 
 compute the dot product of BVector4i8 values.
@@ -6710,7 +6710,7 @@ compute the dot product of BVector4i8 values.
 ### `blaze_vector4i8_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i8_magnitude(BVector4i8 vector);
+static NEXUS_INLINE real64 blaze_vector4i8_magnitude(BVector4i8 vector);
 ```
 
 compute the Euclidean length of BVector4i8.
@@ -6718,7 +6718,7 @@ compute the Euclidean length of BVector4i8.
 ### `blaze_vector4i8_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_vector4i8_magnitude_squared(BVector4i8 vector);
+static NEXUS_INLINE int8 blaze_vector4i8_magnitude_squared(BVector4i8 vector);
 ```
 
 compute the squared length of BVector4i8.
@@ -6726,7 +6726,7 @@ compute the squared length of BVector4i8.
 ### `blaze_vector4i8_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i8_distance(BVector4i8 a, BVector4i8 b);
+static NEXUS_INLINE real64 blaze_vector4i8_distance(BVector4i8 a, BVector4i8 b);
 ```
 
 compute the Euclidean distance between BVector4i8 values.
@@ -6734,7 +6734,7 @@ compute the Euclidean distance between BVector4i8 values.
 ### `blaze_vector4i16_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_make(int16 x, int16 y, int16 z, int16 w);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_make(int16 x, int16 y, int16 z, int16 w);
 ```
 
 construct a BVector4i16.
@@ -6742,7 +6742,7 @@ construct a BVector4i16.
 ### `blaze_vector4i16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_add(BVector4i16 a, BVector4i16 b);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_add(BVector4i16 a, BVector4i16 b);
 ```
 
 add BVector4i16 components.
@@ -6750,7 +6750,7 @@ add BVector4i16 components.
 ### `blaze_vector4i16_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4i16_add_checked(BVector4i16 a, BVector4i16 b, BVector4i16 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4i16_add_checked(BVector4i16 a, BVector4i16 b, BVector4i16 *out_sum);
 ```
 
 add two BVector4i16 values when every component's sum fits.
@@ -6766,7 +6766,7 @@ add two BVector4i16 values when every component's sum fits.
 ### `blaze_vector4i16_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_add_scalar(BVector4i16 a, int16 b);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_add_scalar(BVector4i16 a, int16 b);
 ```
 
 add BVector4i16 components by a scalar.
@@ -6774,7 +6774,7 @@ add BVector4i16 components by a scalar.
 ### `blaze_vector4i16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_subtract(BVector4i16 a, BVector4i16 b);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_subtract(BVector4i16 a, BVector4i16 b);
 ```
 
 subtract BVector4i16 components.
@@ -6782,7 +6782,7 @@ subtract BVector4i16 components.
 ### `blaze_vector4i16_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_subtract_scalar(BVector4i16 a, int16 b);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_subtract_scalar(BVector4i16 a, int16 b);
 ```
 
 subtract BVector4i16 components by a scalar.
@@ -6790,7 +6790,7 @@ subtract BVector4i16 components by a scalar.
 ### `blaze_vector4i16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_multiply(BVector4i16 a, BVector4i16 b);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_multiply(BVector4i16 a, BVector4i16 b);
 ```
 
 multiply BVector4i16 components.
@@ -6798,7 +6798,7 @@ multiply BVector4i16 components.
 ### `blaze_vector4i16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_multiply_scalar(BVector4i16 a, int16 b);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_multiply_scalar(BVector4i16 a, int16 b);
 ```
 
 multiply BVector4i16 components by a scalar.
@@ -6806,7 +6806,7 @@ multiply BVector4i16 components by a scalar.
 ### `blaze_vector4i16_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_divide(BVector4i16 a, BVector4i16 b);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_divide(BVector4i16 a, BVector4i16 b);
 ```
 
 divide BVector4i16 components.
@@ -6816,7 +6816,7 @@ divide BVector4i16 components.
 ### `blaze_vector4i16_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_divide_scalar(BVector4i16 a, int16 b);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_divide_scalar(BVector4i16 a, int16 b);
 ```
 
 divide BVector4i16 components by a scalar.
@@ -6826,7 +6826,7 @@ divide BVector4i16 components by a scalar.
 ### `blaze_vector4i16_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_vector4i16_dot(BVector4i16 a, BVector4i16 b);
+static NEXUS_INLINE int16 blaze_vector4i16_dot(BVector4i16 a, BVector4i16 b);
 ```
 
 compute the dot product of BVector4i16 values.
@@ -6834,7 +6834,7 @@ compute the dot product of BVector4i16 values.
 ### `blaze_vector4i16_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i16_magnitude(BVector4i16 vector);
+static NEXUS_INLINE real64 blaze_vector4i16_magnitude(BVector4i16 vector);
 ```
 
 compute the Euclidean length of BVector4i16.
@@ -6842,7 +6842,7 @@ compute the Euclidean length of BVector4i16.
 ### `blaze_vector4i16_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_vector4i16_magnitude_squared(BVector4i16 vector);
+static NEXUS_INLINE int16 blaze_vector4i16_magnitude_squared(BVector4i16 vector);
 ```
 
 compute the squared length of BVector4i16.
@@ -6850,7 +6850,7 @@ compute the squared length of BVector4i16.
 ### `blaze_vector4i16_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i16_distance(BVector4i16 a, BVector4i16 b);
+static NEXUS_INLINE real64 blaze_vector4i16_distance(BVector4i16 a, BVector4i16 b);
 ```
 
 compute the Euclidean distance between BVector4i16 values.
@@ -6858,7 +6858,7 @@ compute the Euclidean distance between BVector4i16 values.
 ### `blaze_vector4i32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_make(int32 x, int32 y, int32 z, int32 w);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_make(int32 x, int32 y, int32 z, int32 w);
 ```
 
 construct a BVector4i32.
@@ -6866,7 +6866,7 @@ construct a BVector4i32.
 ### `blaze_vector4i32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_add(BVector4i32 a, BVector4i32 b);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_add(BVector4i32 a, BVector4i32 b);
 ```
 
 add BVector4i32 components.
@@ -6874,7 +6874,7 @@ add BVector4i32 components.
 ### `blaze_vector4i32_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4i32_add_checked(BVector4i32 a, BVector4i32 b, BVector4i32 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4i32_add_checked(BVector4i32 a, BVector4i32 b, BVector4i32 *out_sum);
 ```
 
 add two BVector4i32 values when every component's sum fits.
@@ -6890,7 +6890,7 @@ add two BVector4i32 values when every component's sum fits.
 ### `blaze_vector4i32_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_add_scalar(BVector4i32 a, int32 b);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_add_scalar(BVector4i32 a, int32 b);
 ```
 
 add BVector4i32 components by a scalar.
@@ -6898,7 +6898,7 @@ add BVector4i32 components by a scalar.
 ### `blaze_vector4i32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_subtract(BVector4i32 a, BVector4i32 b);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_subtract(BVector4i32 a, BVector4i32 b);
 ```
 
 subtract BVector4i32 components.
@@ -6906,7 +6906,7 @@ subtract BVector4i32 components.
 ### `blaze_vector4i32_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_subtract_scalar(BVector4i32 a, int32 b);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_subtract_scalar(BVector4i32 a, int32 b);
 ```
 
 subtract BVector4i32 components by a scalar.
@@ -6914,7 +6914,7 @@ subtract BVector4i32 components by a scalar.
 ### `blaze_vector4i32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_multiply(BVector4i32 a, BVector4i32 b);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_multiply(BVector4i32 a, BVector4i32 b);
 ```
 
 multiply BVector4i32 components.
@@ -6922,7 +6922,7 @@ multiply BVector4i32 components.
 ### `blaze_vector4i32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_multiply_scalar(BVector4i32 a, int32 b);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_multiply_scalar(BVector4i32 a, int32 b);
 ```
 
 multiply BVector4i32 components by a scalar.
@@ -6930,7 +6930,7 @@ multiply BVector4i32 components by a scalar.
 ### `blaze_vector4i32_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_divide(BVector4i32 a, BVector4i32 b);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_divide(BVector4i32 a, BVector4i32 b);
 ```
 
 divide BVector4i32 components.
@@ -6940,7 +6940,7 @@ divide BVector4i32 components.
 ### `blaze_vector4i32_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_divide_scalar(BVector4i32 a, int32 b);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_divide_scalar(BVector4i32 a, int32 b);
 ```
 
 divide BVector4i32 components by a scalar.
@@ -6950,7 +6950,7 @@ divide BVector4i32 components by a scalar.
 ### `blaze_vector4i32_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_vector4i32_dot(BVector4i32 a, BVector4i32 b);
+static NEXUS_INLINE int32 blaze_vector4i32_dot(BVector4i32 a, BVector4i32 b);
 ```
 
 compute the dot product of BVector4i32 values.
@@ -6958,7 +6958,7 @@ compute the dot product of BVector4i32 values.
 ### `blaze_vector4i32_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i32_magnitude(BVector4i32 vector);
+static NEXUS_INLINE real64 blaze_vector4i32_magnitude(BVector4i32 vector);
 ```
 
 compute the Euclidean length of BVector4i32.
@@ -6966,7 +6966,7 @@ compute the Euclidean length of BVector4i32.
 ### `blaze_vector4i32_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_vector4i32_magnitude_squared(BVector4i32 vector);
+static NEXUS_INLINE int32 blaze_vector4i32_magnitude_squared(BVector4i32 vector);
 ```
 
 compute the squared length of BVector4i32.
@@ -6974,7 +6974,7 @@ compute the squared length of BVector4i32.
 ### `blaze_vector4i32_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i32_distance(BVector4i32 a, BVector4i32 b);
+static NEXUS_INLINE real64 blaze_vector4i32_distance(BVector4i32 a, BVector4i32 b);
 ```
 
 compute the Euclidean distance between BVector4i32 values.
@@ -6982,7 +6982,7 @@ compute the Euclidean distance between BVector4i32 values.
 ### `blaze_vector4i64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_make(int64 x, int64 y, int64 z, int64 w);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_make(int64 x, int64 y, int64 z, int64 w);
 ```
 
 construct a BVector4i64.
@@ -6990,7 +6990,7 @@ construct a BVector4i64.
 ### `blaze_vector4i64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_add(BVector4i64 a, BVector4i64 b);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_add(BVector4i64 a, BVector4i64 b);
 ```
 
 add BVector4i64 components.
@@ -6998,7 +6998,7 @@ add BVector4i64 components.
 ### `blaze_vector4i64_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4i64_add_checked(BVector4i64 a, BVector4i64 b, BVector4i64 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4i64_add_checked(BVector4i64 a, BVector4i64 b, BVector4i64 *out_sum);
 ```
 
 add two BVector4i64 values when every component's sum fits.
@@ -7014,7 +7014,7 @@ add two BVector4i64 values when every component's sum fits.
 ### `blaze_vector4i64_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_add_scalar(BVector4i64 a, int64 b);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_add_scalar(BVector4i64 a, int64 b);
 ```
 
 add BVector4i64 components by a scalar.
@@ -7022,7 +7022,7 @@ add BVector4i64 components by a scalar.
 ### `blaze_vector4i64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_subtract(BVector4i64 a, BVector4i64 b);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_subtract(BVector4i64 a, BVector4i64 b);
 ```
 
 subtract BVector4i64 components.
@@ -7030,7 +7030,7 @@ subtract BVector4i64 components.
 ### `blaze_vector4i64_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_subtract_scalar(BVector4i64 a, int64 b);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_subtract_scalar(BVector4i64 a, int64 b);
 ```
 
 subtract BVector4i64 components by a scalar.
@@ -7038,7 +7038,7 @@ subtract BVector4i64 components by a scalar.
 ### `blaze_vector4i64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_multiply(BVector4i64 a, BVector4i64 b);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_multiply(BVector4i64 a, BVector4i64 b);
 ```
 
 multiply BVector4i64 components.
@@ -7046,7 +7046,7 @@ multiply BVector4i64 components.
 ### `blaze_vector4i64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_multiply_scalar(BVector4i64 a, int64 b);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_multiply_scalar(BVector4i64 a, int64 b);
 ```
 
 multiply BVector4i64 components by a scalar.
@@ -7054,7 +7054,7 @@ multiply BVector4i64 components by a scalar.
 ### `blaze_vector4i64_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_divide(BVector4i64 a, BVector4i64 b);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_divide(BVector4i64 a, BVector4i64 b);
 ```
 
 divide BVector4i64 components.
@@ -7064,7 +7064,7 @@ divide BVector4i64 components.
 ### `blaze_vector4i64_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_divide_scalar(BVector4i64 a, int64 b);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_divide_scalar(BVector4i64 a, int64 b);
 ```
 
 divide BVector4i64 components by a scalar.
@@ -7074,7 +7074,7 @@ divide BVector4i64 components by a scalar.
 ### `blaze_vector4i64_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_vector4i64_dot(BVector4i64 a, BVector4i64 b);
+static NEXUS_INLINE int64 blaze_vector4i64_dot(BVector4i64 a, BVector4i64 b);
 ```
 
 compute the dot product of BVector4i64 values.
@@ -7082,7 +7082,7 @@ compute the dot product of BVector4i64 values.
 ### `blaze_vector4i64_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i64_magnitude(BVector4i64 vector);
+static NEXUS_INLINE real64 blaze_vector4i64_magnitude(BVector4i64 vector);
 ```
 
 compute the Euclidean length of BVector4i64.
@@ -7090,7 +7090,7 @@ compute the Euclidean length of BVector4i64.
 ### `blaze_vector4i64_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_vector4i64_magnitude_squared(BVector4i64 vector);
+static NEXUS_INLINE int64 blaze_vector4i64_magnitude_squared(BVector4i64 vector);
 ```
 
 compute the squared length of BVector4i64.
@@ -7098,7 +7098,7 @@ compute the squared length of BVector4i64.
 ### `blaze_vector4i64_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i64_distance(BVector4i64 a, BVector4i64 b);
+static NEXUS_INLINE real64 blaze_vector4i64_distance(BVector4i64 a, BVector4i64 b);
 ```
 
 compute the Euclidean distance between BVector4i64 values.
@@ -7106,7 +7106,7 @@ compute the Euclidean distance between BVector4i64 values.
 ### `blaze_vector4u8_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_make(uint8 x, uint8 y, uint8 z, uint8 w);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_make(uint8 x, uint8 y, uint8 z, uint8 w);
 ```
 
 construct a BVector4u8.
@@ -7114,7 +7114,7 @@ construct a BVector4u8.
 ### `blaze_vector4u8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_add(BVector4u8 a, BVector4u8 b);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_add(BVector4u8 a, BVector4u8 b);
 ```
 
 add BVector4u8 components.
@@ -7122,7 +7122,7 @@ add BVector4u8 components.
 ### `blaze_vector4u8_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u8_add_checked(BVector4u8 a, BVector4u8 b, BVector4u8 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4u8_add_checked(BVector4u8 a, BVector4u8 b, BVector4u8 *out_sum);
 ```
 
 add two BVector4u8 values when every component's sum fits.
@@ -7138,7 +7138,7 @@ add two BVector4u8 values when every component's sum fits.
 ### `blaze_vector4u8_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u8_add_signed_checked(BVector4u8 value, BVector4i8 offset, BVector4u8 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4u8_add_signed_checked(BVector4u8 value, BVector4i8 offset, BVector4u8 *out_sum);
 ```
 
 add a BVector4i8 offset to a BVector4u8 value when every component's result fits.
@@ -7154,7 +7154,7 @@ add a BVector4i8 offset to a BVector4u8 value when every component's result fits
 ### `blaze_vector4u8_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_add_scalar(BVector4u8 a, uint8 b);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_add_scalar(BVector4u8 a, uint8 b);
 ```
 
 add BVector4u8 components by a scalar.
@@ -7162,7 +7162,7 @@ add BVector4u8 components by a scalar.
 ### `blaze_vector4u8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_subtract(BVector4u8 a, BVector4u8 b);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_subtract(BVector4u8 a, BVector4u8 b);
 ```
 
 subtract BVector4u8 components.
@@ -7170,7 +7170,7 @@ subtract BVector4u8 components.
 ### `blaze_vector4u8_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_subtract_scalar(BVector4u8 a, uint8 b);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_subtract_scalar(BVector4u8 a, uint8 b);
 ```
 
 subtract BVector4u8 components by a scalar.
@@ -7178,7 +7178,7 @@ subtract BVector4u8 components by a scalar.
 ### `blaze_vector4u8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_multiply(BVector4u8 a, BVector4u8 b);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_multiply(BVector4u8 a, BVector4u8 b);
 ```
 
 multiply BVector4u8 components.
@@ -7186,7 +7186,7 @@ multiply BVector4u8 components.
 ### `blaze_vector4u8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_multiply_scalar(BVector4u8 a, uint8 b);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_multiply_scalar(BVector4u8 a, uint8 b);
 ```
 
 multiply BVector4u8 components by a scalar.
@@ -7194,7 +7194,7 @@ multiply BVector4u8 components by a scalar.
 ### `blaze_vector4u8_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_divide(BVector4u8 a, BVector4u8 b);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_divide(BVector4u8 a, BVector4u8 b);
 ```
 
 divide BVector4u8 components.
@@ -7204,7 +7204,7 @@ divide BVector4u8 components.
 ### `blaze_vector4u8_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_divide_scalar(BVector4u8 a, uint8 b);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_divide_scalar(BVector4u8 a, uint8 b);
 ```
 
 divide BVector4u8 components by a scalar.
@@ -7214,7 +7214,7 @@ divide BVector4u8 components by a scalar.
 ### `blaze_vector4u8_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector4u8_dot(BVector4u8 a, BVector4u8 b);
+static NEXUS_INLINE uint8 blaze_vector4u8_dot(BVector4u8 a, BVector4u8 b);
 ```
 
 compute the dot product of BVector4u8 values.
@@ -7222,7 +7222,7 @@ compute the dot product of BVector4u8 values.
 ### `blaze_vector4u8_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u8_magnitude(BVector4u8 vector);
+static NEXUS_INLINE real64 blaze_vector4u8_magnitude(BVector4u8 vector);
 ```
 
 compute the Euclidean length of BVector4u8.
@@ -7230,7 +7230,7 @@ compute the Euclidean length of BVector4u8.
 ### `blaze_vector4u8_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector4u8_magnitude_squared(BVector4u8 vector);
+static NEXUS_INLINE uint8 blaze_vector4u8_magnitude_squared(BVector4u8 vector);
 ```
 
 compute the squared length of BVector4u8.
@@ -7238,7 +7238,7 @@ compute the squared length of BVector4u8.
 ### `blaze_vector4u8_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u8_distance(BVector4u8 a, BVector4u8 b);
+static NEXUS_INLINE real64 blaze_vector4u8_distance(BVector4u8 a, BVector4u8 b);
 ```
 
 compute the Euclidean distance between BVector4u8 values.
@@ -7246,7 +7246,7 @@ compute the Euclidean distance between BVector4u8 values.
 ### `blaze_vector4u16_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_make(uint16 x, uint16 y, uint16 z, uint16 w);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_make(uint16 x, uint16 y, uint16 z, uint16 w);
 ```
 
 construct a BVector4u16.
@@ -7254,7 +7254,7 @@ construct a BVector4u16.
 ### `blaze_vector4u16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_add(BVector4u16 a, BVector4u16 b);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_add(BVector4u16 a, BVector4u16 b);
 ```
 
 add BVector4u16 components.
@@ -7262,7 +7262,7 @@ add BVector4u16 components.
 ### `blaze_vector4u16_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u16_add_checked(BVector4u16 a, BVector4u16 b, BVector4u16 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4u16_add_checked(BVector4u16 a, BVector4u16 b, BVector4u16 *out_sum);
 ```
 
 add two BVector4u16 values when every component's sum fits.
@@ -7278,7 +7278,7 @@ add two BVector4u16 values when every component's sum fits.
 ### `blaze_vector4u16_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u16_add_signed_checked(BVector4u16 value, BVector4i16 offset, BVector4u16 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4u16_add_signed_checked(BVector4u16 value, BVector4i16 offset, BVector4u16 *out_sum);
 ```
 
 add a BVector4i16 offset to a BVector4u16 value when every component's result fits.
@@ -7294,7 +7294,7 @@ add a BVector4i16 offset to a BVector4u16 value when every component's result fi
 ### `blaze_vector4u16_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_add_scalar(BVector4u16 a, uint16 b);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_add_scalar(BVector4u16 a, uint16 b);
 ```
 
 add BVector4u16 components by a scalar.
@@ -7302,7 +7302,7 @@ add BVector4u16 components by a scalar.
 ### `blaze_vector4u16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_subtract(BVector4u16 a, BVector4u16 b);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_subtract(BVector4u16 a, BVector4u16 b);
 ```
 
 subtract BVector4u16 components.
@@ -7310,7 +7310,7 @@ subtract BVector4u16 components.
 ### `blaze_vector4u16_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_subtract_scalar(BVector4u16 a, uint16 b);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_subtract_scalar(BVector4u16 a, uint16 b);
 ```
 
 subtract BVector4u16 components by a scalar.
@@ -7318,7 +7318,7 @@ subtract BVector4u16 components by a scalar.
 ### `blaze_vector4u16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_multiply(BVector4u16 a, BVector4u16 b);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_multiply(BVector4u16 a, BVector4u16 b);
 ```
 
 multiply BVector4u16 components.
@@ -7326,7 +7326,7 @@ multiply BVector4u16 components.
 ### `blaze_vector4u16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_multiply_scalar(BVector4u16 a, uint16 b);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_multiply_scalar(BVector4u16 a, uint16 b);
 ```
 
 multiply BVector4u16 components by a scalar.
@@ -7334,7 +7334,7 @@ multiply BVector4u16 components by a scalar.
 ### `blaze_vector4u16_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_divide(BVector4u16 a, BVector4u16 b);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_divide(BVector4u16 a, BVector4u16 b);
 ```
 
 divide BVector4u16 components.
@@ -7344,7 +7344,7 @@ divide BVector4u16 components.
 ### `blaze_vector4u16_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_divide_scalar(BVector4u16 a, uint16 b);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_divide_scalar(BVector4u16 a, uint16 b);
 ```
 
 divide BVector4u16 components by a scalar.
@@ -7354,7 +7354,7 @@ divide BVector4u16 components by a scalar.
 ### `blaze_vector4u16_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector4u16_dot(BVector4u16 a, BVector4u16 b);
+static NEXUS_INLINE uint16 blaze_vector4u16_dot(BVector4u16 a, BVector4u16 b);
 ```
 
 compute the dot product of BVector4u16 values.
@@ -7362,7 +7362,7 @@ compute the dot product of BVector4u16 values.
 ### `blaze_vector4u16_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u16_magnitude(BVector4u16 vector);
+static NEXUS_INLINE real64 blaze_vector4u16_magnitude(BVector4u16 vector);
 ```
 
 compute the Euclidean length of BVector4u16.
@@ -7370,7 +7370,7 @@ compute the Euclidean length of BVector4u16.
 ### `blaze_vector4u16_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector4u16_magnitude_squared(BVector4u16 vector);
+static NEXUS_INLINE uint16 blaze_vector4u16_magnitude_squared(BVector4u16 vector);
 ```
 
 compute the squared length of BVector4u16.
@@ -7378,7 +7378,7 @@ compute the squared length of BVector4u16.
 ### `blaze_vector4u16_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u16_distance(BVector4u16 a, BVector4u16 b);
+static NEXUS_INLINE real64 blaze_vector4u16_distance(BVector4u16 a, BVector4u16 b);
 ```
 
 compute the Euclidean distance between BVector4u16 values.
@@ -7386,7 +7386,7 @@ compute the Euclidean distance between BVector4u16 values.
 ### `blaze_vector4u32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_make(uint32 x, uint32 y, uint32 z, uint32 w);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_make(uint32 x, uint32 y, uint32 z, uint32 w);
 ```
 
 construct a BVector4u32.
@@ -7394,7 +7394,7 @@ construct a BVector4u32.
 ### `blaze_vector4u32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_add(BVector4u32 a, BVector4u32 b);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_add(BVector4u32 a, BVector4u32 b);
 ```
 
 add BVector4u32 components.
@@ -7402,7 +7402,7 @@ add BVector4u32 components.
 ### `blaze_vector4u32_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u32_add_checked(BVector4u32 a, BVector4u32 b, BVector4u32 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4u32_add_checked(BVector4u32 a, BVector4u32 b, BVector4u32 *out_sum);
 ```
 
 add two BVector4u32 values when every component's sum fits.
@@ -7418,7 +7418,7 @@ add two BVector4u32 values when every component's sum fits.
 ### `blaze_vector4u32_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u32_add_signed_checked(BVector4u32 value, BVector4i32 offset, BVector4u32 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4u32_add_signed_checked(BVector4u32 value, BVector4i32 offset, BVector4u32 *out_sum);
 ```
 
 add a BVector4i32 offset to a BVector4u32 value when every component's result fits.
@@ -7434,7 +7434,7 @@ add a BVector4i32 offset to a BVector4u32 value when every component's result fi
 ### `blaze_vector4u32_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_add_scalar(BVector4u32 a, uint32 b);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_add_scalar(BVector4u32 a, uint32 b);
 ```
 
 add BVector4u32 components by a scalar.
@@ -7442,7 +7442,7 @@ add BVector4u32 components by a scalar.
 ### `blaze_vector4u32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_subtract(BVector4u32 a, BVector4u32 b);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_subtract(BVector4u32 a, BVector4u32 b);
 ```
 
 subtract BVector4u32 components.
@@ -7450,7 +7450,7 @@ subtract BVector4u32 components.
 ### `blaze_vector4u32_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_subtract_scalar(BVector4u32 a, uint32 b);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_subtract_scalar(BVector4u32 a, uint32 b);
 ```
 
 subtract BVector4u32 components by a scalar.
@@ -7458,7 +7458,7 @@ subtract BVector4u32 components by a scalar.
 ### `blaze_vector4u32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_multiply(BVector4u32 a, BVector4u32 b);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_multiply(BVector4u32 a, BVector4u32 b);
 ```
 
 multiply BVector4u32 components.
@@ -7466,7 +7466,7 @@ multiply BVector4u32 components.
 ### `blaze_vector4u32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_multiply_scalar(BVector4u32 a, uint32 b);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_multiply_scalar(BVector4u32 a, uint32 b);
 ```
 
 multiply BVector4u32 components by a scalar.
@@ -7474,7 +7474,7 @@ multiply BVector4u32 components by a scalar.
 ### `blaze_vector4u32_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_divide(BVector4u32 a, BVector4u32 b);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_divide(BVector4u32 a, BVector4u32 b);
 ```
 
 divide BVector4u32 components.
@@ -7484,7 +7484,7 @@ divide BVector4u32 components.
 ### `blaze_vector4u32_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_divide_scalar(BVector4u32 a, uint32 b);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_divide_scalar(BVector4u32 a, uint32 b);
 ```
 
 divide BVector4u32 components by a scalar.
@@ -7494,7 +7494,7 @@ divide BVector4u32 components by a scalar.
 ### `blaze_vector4u32_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector4u32_dot(BVector4u32 a, BVector4u32 b);
+static NEXUS_INLINE uint32 blaze_vector4u32_dot(BVector4u32 a, BVector4u32 b);
 ```
 
 compute the dot product of BVector4u32 values.
@@ -7502,7 +7502,7 @@ compute the dot product of BVector4u32 values.
 ### `blaze_vector4u32_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u32_magnitude(BVector4u32 vector);
+static NEXUS_INLINE real64 blaze_vector4u32_magnitude(BVector4u32 vector);
 ```
 
 compute the Euclidean length of BVector4u32.
@@ -7510,7 +7510,7 @@ compute the Euclidean length of BVector4u32.
 ### `blaze_vector4u32_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector4u32_magnitude_squared(BVector4u32 vector);
+static NEXUS_INLINE uint32 blaze_vector4u32_magnitude_squared(BVector4u32 vector);
 ```
 
 compute the squared length of BVector4u32.
@@ -7518,7 +7518,7 @@ compute the squared length of BVector4u32.
 ### `blaze_vector4u32_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u32_distance(BVector4u32 a, BVector4u32 b);
+static NEXUS_INLINE real64 blaze_vector4u32_distance(BVector4u32 a, BVector4u32 b);
 ```
 
 compute the Euclidean distance between BVector4u32 values.
@@ -7526,7 +7526,7 @@ compute the Euclidean distance between BVector4u32 values.
 ### `blaze_vector4u64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_make(uint64 x, uint64 y, uint64 z, uint64 w);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_make(uint64 x, uint64 y, uint64 z, uint64 w);
 ```
 
 construct a BVector4u64.
@@ -7534,7 +7534,7 @@ construct a BVector4u64.
 ### `blaze_vector4u64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_add(BVector4u64 a, BVector4u64 b);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_add(BVector4u64 a, BVector4u64 b);
 ```
 
 add BVector4u64 components.
@@ -7542,7 +7542,7 @@ add BVector4u64 components.
 ### `blaze_vector4u64_add_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u64_add_checked(BVector4u64 a, BVector4u64 b, BVector4u64 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4u64_add_checked(BVector4u64 a, BVector4u64 b, BVector4u64 *out_sum);
 ```
 
 add two BVector4u64 values when every component's sum fits.
@@ -7558,7 +7558,7 @@ add two BVector4u64 values when every component's sum fits.
 ### `blaze_vector4u64_add_signed_checked`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u64_add_signed_checked(BVector4u64 value, BVector4i64 offset, BVector4u64 *out_sum);
+static NEXUS_INLINE boolean blaze_vector4u64_add_signed_checked(BVector4u64 value, BVector4i64 offset, BVector4u64 *out_sum);
 ```
 
 add a BVector4i64 offset to a BVector4u64 value when every component's result fits.
@@ -7574,7 +7574,7 @@ add a BVector4i64 offset to a BVector4u64 value when every component's result fi
 ### `blaze_vector4u64_add_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_add_scalar(BVector4u64 a, uint64 b);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_add_scalar(BVector4u64 a, uint64 b);
 ```
 
 add BVector4u64 components by a scalar.
@@ -7582,7 +7582,7 @@ add BVector4u64 components by a scalar.
 ### `blaze_vector4u64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_subtract(BVector4u64 a, BVector4u64 b);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_subtract(BVector4u64 a, BVector4u64 b);
 ```
 
 subtract BVector4u64 components.
@@ -7590,7 +7590,7 @@ subtract BVector4u64 components.
 ### `blaze_vector4u64_subtract_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_subtract_scalar(BVector4u64 a, uint64 b);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_subtract_scalar(BVector4u64 a, uint64 b);
 ```
 
 subtract BVector4u64 components by a scalar.
@@ -7598,7 +7598,7 @@ subtract BVector4u64 components by a scalar.
 ### `blaze_vector4u64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_multiply(BVector4u64 a, BVector4u64 b);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_multiply(BVector4u64 a, BVector4u64 b);
 ```
 
 multiply BVector4u64 components.
@@ -7606,7 +7606,7 @@ multiply BVector4u64 components.
 ### `blaze_vector4u64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_multiply_scalar(BVector4u64 a, uint64 b);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_multiply_scalar(BVector4u64 a, uint64 b);
 ```
 
 multiply BVector4u64 components by a scalar.
@@ -7614,7 +7614,7 @@ multiply BVector4u64 components by a scalar.
 ### `blaze_vector4u64_divide`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_divide(BVector4u64 a, BVector4u64 b);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_divide(BVector4u64 a, BVector4u64 b);
 ```
 
 divide BVector4u64 components.
@@ -7624,7 +7624,7 @@ divide BVector4u64 components.
 ### `blaze_vector4u64_divide_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_divide_scalar(BVector4u64 a, uint64 b);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_divide_scalar(BVector4u64 a, uint64 b);
 ```
 
 divide BVector4u64 components by a scalar.
@@ -7634,7 +7634,7 @@ divide BVector4u64 components by a scalar.
 ### `blaze_vector4u64_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector4u64_dot(BVector4u64 a, BVector4u64 b);
+static NEXUS_INLINE uint64 blaze_vector4u64_dot(BVector4u64 a, BVector4u64 b);
 ```
 
 compute the dot product of BVector4u64 values.
@@ -7642,7 +7642,7 @@ compute the dot product of BVector4u64 values.
 ### `blaze_vector4u64_magnitude`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u64_magnitude(BVector4u64 vector);
+static NEXUS_INLINE real64 blaze_vector4u64_magnitude(BVector4u64 vector);
 ```
 
 compute the Euclidean length of BVector4u64.
@@ -7650,7 +7650,7 @@ compute the Euclidean length of BVector4u64.
 ### `blaze_vector4u64_magnitude_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector4u64_magnitude_squared(BVector4u64 vector);
+static NEXUS_INLINE uint64 blaze_vector4u64_magnitude_squared(BVector4u64 vector);
 ```
 
 compute the squared length of BVector4u64.
@@ -7658,7 +7658,7 @@ compute the squared length of BVector4u64.
 ### `blaze_vector4u64_distance`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u64_distance(BVector4u64 a, BVector4u64 b);
+static NEXUS_INLINE real64 blaze_vector4u64_distance(BVector4u64 a, BVector4u64 b);
 ```
 
 compute the Euclidean distance between BVector4u64 values.
@@ -7666,7 +7666,7 @@ compute the Euclidean distance between BVector4u64 values.
 ### `blaze_vector2f_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_negate(BVector2f vector);
+static NEXUS_INLINE BVector2f blaze_vector2f_negate(BVector2f vector);
 ```
 
 negate BVector2f components.
@@ -7674,7 +7674,7 @@ negate BVector2f components.
 ### `blaze_vector2f_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_min(BVector2f a, BVector2f b);
+static NEXUS_INLINE BVector2f blaze_vector2f_min(BVector2f a, BVector2f b);
 ```
 
 take the componentwise min of BVector2f values.
@@ -7682,7 +7682,7 @@ take the componentwise min of BVector2f values.
 ### `blaze_vector2f_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_max(BVector2f a, BVector2f b);
+static NEXUS_INLINE BVector2f blaze_vector2f_max(BVector2f a, BVector2f b);
 ```
 
 take the componentwise max of BVector2f values.
@@ -7690,7 +7690,7 @@ take the componentwise max of BVector2f values.
 ### `blaze_vector2f_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_clamp(BVector2f vector, BVector2f minimum, BVector2f maximum);
+static NEXUS_INLINE BVector2f blaze_vector2f_clamp(BVector2f vector, BVector2f minimum, BVector2f maximum);
 ```
 
 clamp BVector2f components to their bounds.
@@ -7700,7 +7700,7 @@ clamp BVector2f components to their bounds.
 ### `blaze_vector2f_reflect`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_reflect(BVector2f vector, BVector2f unit_normal);
+static NEXUS_INLINE BVector2f blaze_vector2f_reflect(BVector2f vector, BVector2f unit_normal);
 ```
 
 reflect BVector2f about a unit normal.
@@ -7708,7 +7708,7 @@ reflect BVector2f about a unit normal.
 ### `blaze_vector2f32_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_negate(BVector2f32 vector);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_negate(BVector2f32 vector);
 ```
 
 negate BVector2f32 components.
@@ -7716,7 +7716,7 @@ negate BVector2f32 components.
 ### `blaze_vector2f32_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_min(BVector2f32 a, BVector2f32 b);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_min(BVector2f32 a, BVector2f32 b);
 ```
 
 take the componentwise min of BVector2f32 values.
@@ -7724,7 +7724,7 @@ take the componentwise min of BVector2f32 values.
 ### `blaze_vector2f32_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_max(BVector2f32 a, BVector2f32 b);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_max(BVector2f32 a, BVector2f32 b);
 ```
 
 take the componentwise max of BVector2f32 values.
@@ -7732,7 +7732,7 @@ take the componentwise max of BVector2f32 values.
 ### `blaze_vector2f32_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_clamp(BVector2f32 vector, BVector2f32 minimum, BVector2f32 maximum);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_clamp(BVector2f32 vector, BVector2f32 minimum, BVector2f32 maximum);
 ```
 
 clamp BVector2f32 components to their bounds.
@@ -7742,7 +7742,7 @@ clamp BVector2f32 components to their bounds.
 ### `blaze_vector2f32_reflect`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_reflect(BVector2f32 vector, BVector2f32 unit_normal);
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_reflect(BVector2f32 vector, BVector2f32 unit_normal);
 ```
 
 reflect BVector2f32 about a unit normal.
@@ -7750,7 +7750,7 @@ reflect BVector2f32 about a unit normal.
 ### `blaze_vector2f64_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_negate(BVector2f64 vector);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_negate(BVector2f64 vector);
 ```
 
 negate BVector2f64 components.
@@ -7758,7 +7758,7 @@ negate BVector2f64 components.
 ### `blaze_vector2f64_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_min(BVector2f64 a, BVector2f64 b);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_min(BVector2f64 a, BVector2f64 b);
 ```
 
 take the componentwise min of BVector2f64 values.
@@ -7766,7 +7766,7 @@ take the componentwise min of BVector2f64 values.
 ### `blaze_vector2f64_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_max(BVector2f64 a, BVector2f64 b);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_max(BVector2f64 a, BVector2f64 b);
 ```
 
 take the componentwise max of BVector2f64 values.
@@ -7774,7 +7774,7 @@ take the componentwise max of BVector2f64 values.
 ### `blaze_vector2f64_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_clamp(BVector2f64 vector, BVector2f64 minimum, BVector2f64 maximum);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_clamp(BVector2f64 vector, BVector2f64 minimum, BVector2f64 maximum);
 ```
 
 clamp BVector2f64 components to their bounds.
@@ -7784,7 +7784,7 @@ clamp BVector2f64 components to their bounds.
 ### `blaze_vector2f64_reflect`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_reflect(BVector2f64 vector, BVector2f64 unit_normal);
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_reflect(BVector2f64 vector, BVector2f64 unit_normal);
 ```
 
 reflect BVector2f64 about a unit normal.
@@ -7792,7 +7792,7 @@ reflect BVector2f64 about a unit normal.
 ### `blaze_vector2i8_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_negate(BVector2i8 vector);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_negate(BVector2i8 vector);
 ```
 
 negate BVector2i8 components.
@@ -7802,7 +7802,7 @@ negate BVector2i8 components.
 ### `blaze_vector2i8_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_min(BVector2i8 a, BVector2i8 b);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_min(BVector2i8 a, BVector2i8 b);
 ```
 
 take the componentwise min of BVector2i8 values.
@@ -7810,7 +7810,7 @@ take the componentwise min of BVector2i8 values.
 ### `blaze_vector2i8_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_max(BVector2i8 a, BVector2i8 b);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_max(BVector2i8 a, BVector2i8 b);
 ```
 
 take the componentwise max of BVector2i8 values.
@@ -7818,7 +7818,7 @@ take the componentwise max of BVector2i8 values.
 ### `blaze_vector2i8_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_clamp(BVector2i8 vector, BVector2i8 minimum, BVector2i8 maximum);
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_clamp(BVector2i8 vector, BVector2i8 minimum, BVector2i8 maximum);
 ```
 
 clamp BVector2i8 components to their bounds.
@@ -7828,7 +7828,7 @@ clamp BVector2i8 components to their bounds.
 ### `blaze_vector2i8_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i8_lerp(BVector2i8 a, BVector2i8 b, real64 weight);
+static NEXUS_INLINE BVector2f64 blaze_vector2i8_lerp(BVector2i8 a, BVector2i8 b, real64 weight);
 ```
 
 interpolate integer BVector2i8 components into real64.
@@ -7840,7 +7840,7 @@ interpolate integer BVector2i8 components into real64.
 ### `blaze_vector2i16_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_negate(BVector2i16 vector);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_negate(BVector2i16 vector);
 ```
 
 negate BVector2i16 components.
@@ -7850,7 +7850,7 @@ negate BVector2i16 components.
 ### `blaze_vector2i16_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_min(BVector2i16 a, BVector2i16 b);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_min(BVector2i16 a, BVector2i16 b);
 ```
 
 take the componentwise min of BVector2i16 values.
@@ -7858,7 +7858,7 @@ take the componentwise min of BVector2i16 values.
 ### `blaze_vector2i16_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_max(BVector2i16 a, BVector2i16 b);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_max(BVector2i16 a, BVector2i16 b);
 ```
 
 take the componentwise max of BVector2i16 values.
@@ -7866,7 +7866,7 @@ take the componentwise max of BVector2i16 values.
 ### `blaze_vector2i16_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_clamp(BVector2i16 vector, BVector2i16 minimum, BVector2i16 maximum);
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_clamp(BVector2i16 vector, BVector2i16 minimum, BVector2i16 maximum);
 ```
 
 clamp BVector2i16 components to their bounds.
@@ -7876,7 +7876,7 @@ clamp BVector2i16 components to their bounds.
 ### `blaze_vector2i16_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i16_lerp(BVector2i16 a, BVector2i16 b, real64 weight);
+static NEXUS_INLINE BVector2f64 blaze_vector2i16_lerp(BVector2i16 a, BVector2i16 b, real64 weight);
 ```
 
 interpolate integer BVector2i16 components into real64.
@@ -7888,7 +7888,7 @@ interpolate integer BVector2i16 components into real64.
 ### `blaze_vector2i32_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_negate(BVector2i32 vector);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_negate(BVector2i32 vector);
 ```
 
 negate BVector2i32 components.
@@ -7898,7 +7898,7 @@ negate BVector2i32 components.
 ### `blaze_vector2i32_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_min(BVector2i32 a, BVector2i32 b);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_min(BVector2i32 a, BVector2i32 b);
 ```
 
 take the componentwise min of BVector2i32 values.
@@ -7906,7 +7906,7 @@ take the componentwise min of BVector2i32 values.
 ### `blaze_vector2i32_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_max(BVector2i32 a, BVector2i32 b);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_max(BVector2i32 a, BVector2i32 b);
 ```
 
 take the componentwise max of BVector2i32 values.
@@ -7914,7 +7914,7 @@ take the componentwise max of BVector2i32 values.
 ### `blaze_vector2i32_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_clamp(BVector2i32 vector, BVector2i32 minimum, BVector2i32 maximum);
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_clamp(BVector2i32 vector, BVector2i32 minimum, BVector2i32 maximum);
 ```
 
 clamp BVector2i32 components to their bounds.
@@ -7924,7 +7924,7 @@ clamp BVector2i32 components to their bounds.
 ### `blaze_vector2i32_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i32_lerp(BVector2i32 a, BVector2i32 b, real64 weight);
+static NEXUS_INLINE BVector2f64 blaze_vector2i32_lerp(BVector2i32 a, BVector2i32 b, real64 weight);
 ```
 
 interpolate integer BVector2i32 components into real64.
@@ -7936,7 +7936,7 @@ interpolate integer BVector2i32 components into real64.
 ### `blaze_vector2i64_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_negate(BVector2i64 vector);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_negate(BVector2i64 vector);
 ```
 
 negate BVector2i64 components.
@@ -7946,7 +7946,7 @@ negate BVector2i64 components.
 ### `blaze_vector2i64_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_min(BVector2i64 a, BVector2i64 b);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_min(BVector2i64 a, BVector2i64 b);
 ```
 
 take the componentwise min of BVector2i64 values.
@@ -7954,7 +7954,7 @@ take the componentwise min of BVector2i64 values.
 ### `blaze_vector2i64_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_max(BVector2i64 a, BVector2i64 b);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_max(BVector2i64 a, BVector2i64 b);
 ```
 
 take the componentwise max of BVector2i64 values.
@@ -7962,7 +7962,7 @@ take the componentwise max of BVector2i64 values.
 ### `blaze_vector2i64_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_clamp(BVector2i64 vector, BVector2i64 minimum, BVector2i64 maximum);
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_clamp(BVector2i64 vector, BVector2i64 minimum, BVector2i64 maximum);
 ```
 
 clamp BVector2i64 components to their bounds.
@@ -7972,7 +7972,7 @@ clamp BVector2i64 components to their bounds.
 ### `blaze_vector2i64_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i64_lerp(BVector2i64 a, BVector2i64 b, real64 weight);
+static NEXUS_INLINE BVector2f64 blaze_vector2i64_lerp(BVector2i64 a, BVector2i64 b, real64 weight);
 ```
 
 interpolate integer BVector2i64 components into real64.
@@ -7984,7 +7984,7 @@ interpolate integer BVector2i64 components into real64.
 ### `blaze_vector2u8_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_min(BVector2u8 a, BVector2u8 b);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_min(BVector2u8 a, BVector2u8 b);
 ```
 
 take the componentwise min of BVector2u8 values.
@@ -7992,7 +7992,7 @@ take the componentwise min of BVector2u8 values.
 ### `blaze_vector2u8_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_max(BVector2u8 a, BVector2u8 b);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_max(BVector2u8 a, BVector2u8 b);
 ```
 
 take the componentwise max of BVector2u8 values.
@@ -8000,7 +8000,7 @@ take the componentwise max of BVector2u8 values.
 ### `blaze_vector2u8_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_clamp(BVector2u8 vector, BVector2u8 minimum, BVector2u8 maximum);
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_clamp(BVector2u8 vector, BVector2u8 minimum, BVector2u8 maximum);
 ```
 
 clamp BVector2u8 components to their bounds.
@@ -8010,7 +8010,7 @@ clamp BVector2u8 components to their bounds.
 ### `blaze_vector2u8_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u8_lerp(BVector2u8 a, BVector2u8 b, real64 weight);
+static NEXUS_INLINE BVector2f64 blaze_vector2u8_lerp(BVector2u8 a, BVector2u8 b, real64 weight);
 ```
 
 interpolate integer BVector2u8 components into real64.
@@ -8022,7 +8022,7 @@ interpolate integer BVector2u8 components into real64.
 ### `blaze_vector2u16_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_min(BVector2u16 a, BVector2u16 b);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_min(BVector2u16 a, BVector2u16 b);
 ```
 
 take the componentwise min of BVector2u16 values.
@@ -8030,7 +8030,7 @@ take the componentwise min of BVector2u16 values.
 ### `blaze_vector2u16_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_max(BVector2u16 a, BVector2u16 b);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_max(BVector2u16 a, BVector2u16 b);
 ```
 
 take the componentwise max of BVector2u16 values.
@@ -8038,7 +8038,7 @@ take the componentwise max of BVector2u16 values.
 ### `blaze_vector2u16_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_clamp(BVector2u16 vector, BVector2u16 minimum, BVector2u16 maximum);
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_clamp(BVector2u16 vector, BVector2u16 minimum, BVector2u16 maximum);
 ```
 
 clamp BVector2u16 components to their bounds.
@@ -8048,7 +8048,7 @@ clamp BVector2u16 components to their bounds.
 ### `blaze_vector2u16_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u16_lerp(BVector2u16 a, BVector2u16 b, real64 weight);
+static NEXUS_INLINE BVector2f64 blaze_vector2u16_lerp(BVector2u16 a, BVector2u16 b, real64 weight);
 ```
 
 interpolate integer BVector2u16 components into real64.
@@ -8060,7 +8060,7 @@ interpolate integer BVector2u16 components into real64.
 ### `blaze_vector2u32_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_min(BVector2u32 a, BVector2u32 b);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_min(BVector2u32 a, BVector2u32 b);
 ```
 
 take the componentwise min of BVector2u32 values.
@@ -8068,7 +8068,7 @@ take the componentwise min of BVector2u32 values.
 ### `blaze_vector2u32_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_max(BVector2u32 a, BVector2u32 b);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_max(BVector2u32 a, BVector2u32 b);
 ```
 
 take the componentwise max of BVector2u32 values.
@@ -8076,7 +8076,7 @@ take the componentwise max of BVector2u32 values.
 ### `blaze_vector2u32_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_clamp(BVector2u32 vector, BVector2u32 minimum, BVector2u32 maximum);
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_clamp(BVector2u32 vector, BVector2u32 minimum, BVector2u32 maximum);
 ```
 
 clamp BVector2u32 components to their bounds.
@@ -8086,7 +8086,7 @@ clamp BVector2u32 components to their bounds.
 ### `blaze_vector2u32_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u32_lerp(BVector2u32 a, BVector2u32 b, real64 weight);
+static NEXUS_INLINE BVector2f64 blaze_vector2u32_lerp(BVector2u32 a, BVector2u32 b, real64 weight);
 ```
 
 interpolate integer BVector2u32 components into real64.
@@ -8098,7 +8098,7 @@ interpolate integer BVector2u32 components into real64.
 ### `blaze_vector2u64_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_min(BVector2u64 a, BVector2u64 b);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_min(BVector2u64 a, BVector2u64 b);
 ```
 
 take the componentwise min of BVector2u64 values.
@@ -8106,7 +8106,7 @@ take the componentwise min of BVector2u64 values.
 ### `blaze_vector2u64_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_max(BVector2u64 a, BVector2u64 b);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_max(BVector2u64 a, BVector2u64 b);
 ```
 
 take the componentwise max of BVector2u64 values.
@@ -8114,7 +8114,7 @@ take the componentwise max of BVector2u64 values.
 ### `blaze_vector2u64_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_clamp(BVector2u64 vector, BVector2u64 minimum, BVector2u64 maximum);
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_clamp(BVector2u64 vector, BVector2u64 minimum, BVector2u64 maximum);
 ```
 
 clamp BVector2u64 components to their bounds.
@@ -8124,7 +8124,7 @@ clamp BVector2u64 components to their bounds.
 ### `blaze_vector2u64_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u64_lerp(BVector2u64 a, BVector2u64 b, real64 weight);
+static NEXUS_INLINE BVector2f64 blaze_vector2u64_lerp(BVector2u64 a, BVector2u64 b, real64 weight);
 ```
 
 interpolate integer BVector2u64 components into real64.
@@ -8136,7 +8136,7 @@ interpolate integer BVector2u64 components into real64.
 ### `blaze_vector3f_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_negate(BVector3f vector);
+static NEXUS_INLINE BVector3f blaze_vector3f_negate(BVector3f vector);
 ```
 
 negate BVector3f components.
@@ -8144,7 +8144,7 @@ negate BVector3f components.
 ### `blaze_vector3f_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_min(BVector3f a, BVector3f b);
+static NEXUS_INLINE BVector3f blaze_vector3f_min(BVector3f a, BVector3f b);
 ```
 
 take the componentwise min of BVector3f values.
@@ -8152,7 +8152,7 @@ take the componentwise min of BVector3f values.
 ### `blaze_vector3f_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_max(BVector3f a, BVector3f b);
+static NEXUS_INLINE BVector3f blaze_vector3f_max(BVector3f a, BVector3f b);
 ```
 
 take the componentwise max of BVector3f values.
@@ -8160,7 +8160,7 @@ take the componentwise max of BVector3f values.
 ### `blaze_vector3f_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_clamp(BVector3f vector, BVector3f minimum, BVector3f maximum);
+static NEXUS_INLINE BVector3f blaze_vector3f_clamp(BVector3f vector, BVector3f minimum, BVector3f maximum);
 ```
 
 clamp BVector3f components to their bounds.
@@ -8170,7 +8170,7 @@ clamp BVector3f components to their bounds.
 ### `blaze_vector3f_reflect`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_reflect(BVector3f vector, BVector3f unit_normal);
+static NEXUS_INLINE BVector3f blaze_vector3f_reflect(BVector3f vector, BVector3f unit_normal);
 ```
 
 reflect BVector3f about a unit normal.
@@ -8178,7 +8178,7 @@ reflect BVector3f about a unit normal.
 ### `blaze_vector3f32_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_negate(BVector3f32 vector);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_negate(BVector3f32 vector);
 ```
 
 negate BVector3f32 components.
@@ -8186,7 +8186,7 @@ negate BVector3f32 components.
 ### `blaze_vector3f32_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_min(BVector3f32 a, BVector3f32 b);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_min(BVector3f32 a, BVector3f32 b);
 ```
 
 take the componentwise min of BVector3f32 values.
@@ -8194,7 +8194,7 @@ take the componentwise min of BVector3f32 values.
 ### `blaze_vector3f32_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_max(BVector3f32 a, BVector3f32 b);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_max(BVector3f32 a, BVector3f32 b);
 ```
 
 take the componentwise max of BVector3f32 values.
@@ -8202,7 +8202,7 @@ take the componentwise max of BVector3f32 values.
 ### `blaze_vector3f32_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_clamp(BVector3f32 vector, BVector3f32 minimum, BVector3f32 maximum);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_clamp(BVector3f32 vector, BVector3f32 minimum, BVector3f32 maximum);
 ```
 
 clamp BVector3f32 components to their bounds.
@@ -8212,7 +8212,7 @@ clamp BVector3f32 components to their bounds.
 ### `blaze_vector3f32_reflect`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_reflect(BVector3f32 vector, BVector3f32 unit_normal);
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_reflect(BVector3f32 vector, BVector3f32 unit_normal);
 ```
 
 reflect BVector3f32 about a unit normal.
@@ -8220,7 +8220,7 @@ reflect BVector3f32 about a unit normal.
 ### `blaze_vector3f64_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_negate(BVector3f64 vector);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_negate(BVector3f64 vector);
 ```
 
 negate BVector3f64 components.
@@ -8228,7 +8228,7 @@ negate BVector3f64 components.
 ### `blaze_vector3f64_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_min(BVector3f64 a, BVector3f64 b);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_min(BVector3f64 a, BVector3f64 b);
 ```
 
 take the componentwise min of BVector3f64 values.
@@ -8236,7 +8236,7 @@ take the componentwise min of BVector3f64 values.
 ### `blaze_vector3f64_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_max(BVector3f64 a, BVector3f64 b);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_max(BVector3f64 a, BVector3f64 b);
 ```
 
 take the componentwise max of BVector3f64 values.
@@ -8244,7 +8244,7 @@ take the componentwise max of BVector3f64 values.
 ### `blaze_vector3f64_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_clamp(BVector3f64 vector, BVector3f64 minimum, BVector3f64 maximum);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_clamp(BVector3f64 vector, BVector3f64 minimum, BVector3f64 maximum);
 ```
 
 clamp BVector3f64 components to their bounds.
@@ -8254,7 +8254,7 @@ clamp BVector3f64 components to their bounds.
 ### `blaze_vector3f64_reflect`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_reflect(BVector3f64 vector, BVector3f64 unit_normal);
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_reflect(BVector3f64 vector, BVector3f64 unit_normal);
 ```
 
 reflect BVector3f64 about a unit normal.
@@ -8262,7 +8262,7 @@ reflect BVector3f64 about a unit normal.
 ### `blaze_vector3i8_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_negate(BVector3i8 vector);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_negate(BVector3i8 vector);
 ```
 
 negate BVector3i8 components.
@@ -8272,7 +8272,7 @@ negate BVector3i8 components.
 ### `blaze_vector3i8_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_min(BVector3i8 a, BVector3i8 b);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_min(BVector3i8 a, BVector3i8 b);
 ```
 
 take the componentwise min of BVector3i8 values.
@@ -8280,7 +8280,7 @@ take the componentwise min of BVector3i8 values.
 ### `blaze_vector3i8_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_max(BVector3i8 a, BVector3i8 b);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_max(BVector3i8 a, BVector3i8 b);
 ```
 
 take the componentwise max of BVector3i8 values.
@@ -8288,7 +8288,7 @@ take the componentwise max of BVector3i8 values.
 ### `blaze_vector3i8_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_clamp(BVector3i8 vector, BVector3i8 minimum, BVector3i8 maximum);
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_clamp(BVector3i8 vector, BVector3i8 minimum, BVector3i8 maximum);
 ```
 
 clamp BVector3i8 components to their bounds.
@@ -8298,7 +8298,7 @@ clamp BVector3i8 components to their bounds.
 ### `blaze_vector3i8_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i8_lerp(BVector3i8 a, BVector3i8 b, real64 weight);
+static NEXUS_INLINE BVector3f64 blaze_vector3i8_lerp(BVector3i8 a, BVector3i8 b, real64 weight);
 ```
 
 interpolate integer BVector3i8 components into real64.
@@ -8310,7 +8310,7 @@ interpolate integer BVector3i8 components into real64.
 ### `blaze_vector3i16_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_negate(BVector3i16 vector);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_negate(BVector3i16 vector);
 ```
 
 negate BVector3i16 components.
@@ -8320,7 +8320,7 @@ negate BVector3i16 components.
 ### `blaze_vector3i16_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_min(BVector3i16 a, BVector3i16 b);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_min(BVector3i16 a, BVector3i16 b);
 ```
 
 take the componentwise min of BVector3i16 values.
@@ -8328,7 +8328,7 @@ take the componentwise min of BVector3i16 values.
 ### `blaze_vector3i16_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_max(BVector3i16 a, BVector3i16 b);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_max(BVector3i16 a, BVector3i16 b);
 ```
 
 take the componentwise max of BVector3i16 values.
@@ -8336,7 +8336,7 @@ take the componentwise max of BVector3i16 values.
 ### `blaze_vector3i16_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_clamp(BVector3i16 vector, BVector3i16 minimum, BVector3i16 maximum);
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_clamp(BVector3i16 vector, BVector3i16 minimum, BVector3i16 maximum);
 ```
 
 clamp BVector3i16 components to their bounds.
@@ -8346,7 +8346,7 @@ clamp BVector3i16 components to their bounds.
 ### `blaze_vector3i16_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i16_lerp(BVector3i16 a, BVector3i16 b, real64 weight);
+static NEXUS_INLINE BVector3f64 blaze_vector3i16_lerp(BVector3i16 a, BVector3i16 b, real64 weight);
 ```
 
 interpolate integer BVector3i16 components into real64.
@@ -8358,7 +8358,7 @@ interpolate integer BVector3i16 components into real64.
 ### `blaze_vector3i32_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_negate(BVector3i32 vector);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_negate(BVector3i32 vector);
 ```
 
 negate BVector3i32 components.
@@ -8368,7 +8368,7 @@ negate BVector3i32 components.
 ### `blaze_vector3i32_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_min(BVector3i32 a, BVector3i32 b);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_min(BVector3i32 a, BVector3i32 b);
 ```
 
 take the componentwise min of BVector3i32 values.
@@ -8376,7 +8376,7 @@ take the componentwise min of BVector3i32 values.
 ### `blaze_vector3i32_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_max(BVector3i32 a, BVector3i32 b);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_max(BVector3i32 a, BVector3i32 b);
 ```
 
 take the componentwise max of BVector3i32 values.
@@ -8384,7 +8384,7 @@ take the componentwise max of BVector3i32 values.
 ### `blaze_vector3i32_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_clamp(BVector3i32 vector, BVector3i32 minimum, BVector3i32 maximum);
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_clamp(BVector3i32 vector, BVector3i32 minimum, BVector3i32 maximum);
 ```
 
 clamp BVector3i32 components to their bounds.
@@ -8394,7 +8394,7 @@ clamp BVector3i32 components to their bounds.
 ### `blaze_vector3i32_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i32_lerp(BVector3i32 a, BVector3i32 b, real64 weight);
+static NEXUS_INLINE BVector3f64 blaze_vector3i32_lerp(BVector3i32 a, BVector3i32 b, real64 weight);
 ```
 
 interpolate integer BVector3i32 components into real64.
@@ -8406,7 +8406,7 @@ interpolate integer BVector3i32 components into real64.
 ### `blaze_vector3i64_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_negate(BVector3i64 vector);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_negate(BVector3i64 vector);
 ```
 
 negate BVector3i64 components.
@@ -8416,7 +8416,7 @@ negate BVector3i64 components.
 ### `blaze_vector3i64_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_min(BVector3i64 a, BVector3i64 b);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_min(BVector3i64 a, BVector3i64 b);
 ```
 
 take the componentwise min of BVector3i64 values.
@@ -8424,7 +8424,7 @@ take the componentwise min of BVector3i64 values.
 ### `blaze_vector3i64_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_max(BVector3i64 a, BVector3i64 b);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_max(BVector3i64 a, BVector3i64 b);
 ```
 
 take the componentwise max of BVector3i64 values.
@@ -8432,7 +8432,7 @@ take the componentwise max of BVector3i64 values.
 ### `blaze_vector3i64_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_clamp(BVector3i64 vector, BVector3i64 minimum, BVector3i64 maximum);
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_clamp(BVector3i64 vector, BVector3i64 minimum, BVector3i64 maximum);
 ```
 
 clamp BVector3i64 components to their bounds.
@@ -8442,7 +8442,7 @@ clamp BVector3i64 components to their bounds.
 ### `blaze_vector3i64_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i64_lerp(BVector3i64 a, BVector3i64 b, real64 weight);
+static NEXUS_INLINE BVector3f64 blaze_vector3i64_lerp(BVector3i64 a, BVector3i64 b, real64 weight);
 ```
 
 interpolate integer BVector3i64 components into real64.
@@ -8454,7 +8454,7 @@ interpolate integer BVector3i64 components into real64.
 ### `blaze_vector3u8_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_min(BVector3u8 a, BVector3u8 b);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_min(BVector3u8 a, BVector3u8 b);
 ```
 
 take the componentwise min of BVector3u8 values.
@@ -8462,7 +8462,7 @@ take the componentwise min of BVector3u8 values.
 ### `blaze_vector3u8_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_max(BVector3u8 a, BVector3u8 b);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_max(BVector3u8 a, BVector3u8 b);
 ```
 
 take the componentwise max of BVector3u8 values.
@@ -8470,7 +8470,7 @@ take the componentwise max of BVector3u8 values.
 ### `blaze_vector3u8_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_clamp(BVector3u8 vector, BVector3u8 minimum, BVector3u8 maximum);
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_clamp(BVector3u8 vector, BVector3u8 minimum, BVector3u8 maximum);
 ```
 
 clamp BVector3u8 components to their bounds.
@@ -8480,7 +8480,7 @@ clamp BVector3u8 components to their bounds.
 ### `blaze_vector3u8_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u8_lerp(BVector3u8 a, BVector3u8 b, real64 weight);
+static NEXUS_INLINE BVector3f64 blaze_vector3u8_lerp(BVector3u8 a, BVector3u8 b, real64 weight);
 ```
 
 interpolate integer BVector3u8 components into real64.
@@ -8492,7 +8492,7 @@ interpolate integer BVector3u8 components into real64.
 ### `blaze_vector3u16_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_min(BVector3u16 a, BVector3u16 b);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_min(BVector3u16 a, BVector3u16 b);
 ```
 
 take the componentwise min of BVector3u16 values.
@@ -8500,7 +8500,7 @@ take the componentwise min of BVector3u16 values.
 ### `blaze_vector3u16_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_max(BVector3u16 a, BVector3u16 b);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_max(BVector3u16 a, BVector3u16 b);
 ```
 
 take the componentwise max of BVector3u16 values.
@@ -8508,7 +8508,7 @@ take the componentwise max of BVector3u16 values.
 ### `blaze_vector3u16_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_clamp(BVector3u16 vector, BVector3u16 minimum, BVector3u16 maximum);
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_clamp(BVector3u16 vector, BVector3u16 minimum, BVector3u16 maximum);
 ```
 
 clamp BVector3u16 components to their bounds.
@@ -8518,7 +8518,7 @@ clamp BVector3u16 components to their bounds.
 ### `blaze_vector3u16_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u16_lerp(BVector3u16 a, BVector3u16 b, real64 weight);
+static NEXUS_INLINE BVector3f64 blaze_vector3u16_lerp(BVector3u16 a, BVector3u16 b, real64 weight);
 ```
 
 interpolate integer BVector3u16 components into real64.
@@ -8530,7 +8530,7 @@ interpolate integer BVector3u16 components into real64.
 ### `blaze_vector3u32_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_min(BVector3u32 a, BVector3u32 b);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_min(BVector3u32 a, BVector3u32 b);
 ```
 
 take the componentwise min of BVector3u32 values.
@@ -8538,7 +8538,7 @@ take the componentwise min of BVector3u32 values.
 ### `blaze_vector3u32_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_max(BVector3u32 a, BVector3u32 b);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_max(BVector3u32 a, BVector3u32 b);
 ```
 
 take the componentwise max of BVector3u32 values.
@@ -8546,7 +8546,7 @@ take the componentwise max of BVector3u32 values.
 ### `blaze_vector3u32_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_clamp(BVector3u32 vector, BVector3u32 minimum, BVector3u32 maximum);
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_clamp(BVector3u32 vector, BVector3u32 minimum, BVector3u32 maximum);
 ```
 
 clamp BVector3u32 components to their bounds.
@@ -8556,7 +8556,7 @@ clamp BVector3u32 components to their bounds.
 ### `blaze_vector3u32_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u32_lerp(BVector3u32 a, BVector3u32 b, real64 weight);
+static NEXUS_INLINE BVector3f64 blaze_vector3u32_lerp(BVector3u32 a, BVector3u32 b, real64 weight);
 ```
 
 interpolate integer BVector3u32 components into real64.
@@ -8568,7 +8568,7 @@ interpolate integer BVector3u32 components into real64.
 ### `blaze_vector3u64_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_min(BVector3u64 a, BVector3u64 b);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_min(BVector3u64 a, BVector3u64 b);
 ```
 
 take the componentwise min of BVector3u64 values.
@@ -8576,7 +8576,7 @@ take the componentwise min of BVector3u64 values.
 ### `blaze_vector3u64_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_max(BVector3u64 a, BVector3u64 b);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_max(BVector3u64 a, BVector3u64 b);
 ```
 
 take the componentwise max of BVector3u64 values.
@@ -8584,7 +8584,7 @@ take the componentwise max of BVector3u64 values.
 ### `blaze_vector3u64_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_clamp(BVector3u64 vector, BVector3u64 minimum, BVector3u64 maximum);
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_clamp(BVector3u64 vector, BVector3u64 minimum, BVector3u64 maximum);
 ```
 
 clamp BVector3u64 components to their bounds.
@@ -8594,7 +8594,7 @@ clamp BVector3u64 components to their bounds.
 ### `blaze_vector3u64_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u64_lerp(BVector3u64 a, BVector3u64 b, real64 weight);
+static NEXUS_INLINE BVector3f64 blaze_vector3u64_lerp(BVector3u64 a, BVector3u64 b, real64 weight);
 ```
 
 interpolate integer BVector3u64 components into real64.
@@ -8606,7 +8606,7 @@ interpolate integer BVector3u64 components into real64.
 ### `blaze_vector4f_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_negate(BVector4f vector);
+static NEXUS_INLINE BVector4f blaze_vector4f_negate(BVector4f vector);
 ```
 
 negate BVector4f components.
@@ -8614,7 +8614,7 @@ negate BVector4f components.
 ### `blaze_vector4f_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_min(BVector4f a, BVector4f b);
+static NEXUS_INLINE BVector4f blaze_vector4f_min(BVector4f a, BVector4f b);
 ```
 
 take the componentwise min of BVector4f values.
@@ -8622,7 +8622,7 @@ take the componentwise min of BVector4f values.
 ### `blaze_vector4f_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_max(BVector4f a, BVector4f b);
+static NEXUS_INLINE BVector4f blaze_vector4f_max(BVector4f a, BVector4f b);
 ```
 
 take the componentwise max of BVector4f values.
@@ -8630,7 +8630,7 @@ take the componentwise max of BVector4f values.
 ### `blaze_vector4f_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_clamp(BVector4f vector, BVector4f minimum, BVector4f maximum);
+static NEXUS_INLINE BVector4f blaze_vector4f_clamp(BVector4f vector, BVector4f minimum, BVector4f maximum);
 ```
 
 clamp BVector4f components to their bounds.
@@ -8640,7 +8640,7 @@ clamp BVector4f components to their bounds.
 ### `blaze_vector4f_reflect`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_reflect(BVector4f vector, BVector4f unit_normal);
+static NEXUS_INLINE BVector4f blaze_vector4f_reflect(BVector4f vector, BVector4f unit_normal);
 ```
 
 reflect BVector4f about a unit normal.
@@ -8648,7 +8648,7 @@ reflect BVector4f about a unit normal.
 ### `blaze_vector4f32_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_negate(BVector4f32 vector);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_negate(BVector4f32 vector);
 ```
 
 negate BVector4f32 components.
@@ -8656,7 +8656,7 @@ negate BVector4f32 components.
 ### `blaze_vector4f32_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_min(BVector4f32 a, BVector4f32 b);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_min(BVector4f32 a, BVector4f32 b);
 ```
 
 take the componentwise min of BVector4f32 values.
@@ -8664,7 +8664,7 @@ take the componentwise min of BVector4f32 values.
 ### `blaze_vector4f32_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_max(BVector4f32 a, BVector4f32 b);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_max(BVector4f32 a, BVector4f32 b);
 ```
 
 take the componentwise max of BVector4f32 values.
@@ -8672,7 +8672,7 @@ take the componentwise max of BVector4f32 values.
 ### `blaze_vector4f32_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_clamp(BVector4f32 vector, BVector4f32 minimum, BVector4f32 maximum);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_clamp(BVector4f32 vector, BVector4f32 minimum, BVector4f32 maximum);
 ```
 
 clamp BVector4f32 components to their bounds.
@@ -8682,7 +8682,7 @@ clamp BVector4f32 components to their bounds.
 ### `blaze_vector4f32_reflect`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_reflect(BVector4f32 vector, BVector4f32 unit_normal);
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_reflect(BVector4f32 vector, BVector4f32 unit_normal);
 ```
 
 reflect BVector4f32 about a unit normal.
@@ -8690,7 +8690,7 @@ reflect BVector4f32 about a unit normal.
 ### `blaze_vector4f64_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_negate(BVector4f64 vector);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_negate(BVector4f64 vector);
 ```
 
 negate BVector4f64 components.
@@ -8698,7 +8698,7 @@ negate BVector4f64 components.
 ### `blaze_vector4f64_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_min(BVector4f64 a, BVector4f64 b);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_min(BVector4f64 a, BVector4f64 b);
 ```
 
 take the componentwise min of BVector4f64 values.
@@ -8706,7 +8706,7 @@ take the componentwise min of BVector4f64 values.
 ### `blaze_vector4f64_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_max(BVector4f64 a, BVector4f64 b);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_max(BVector4f64 a, BVector4f64 b);
 ```
 
 take the componentwise max of BVector4f64 values.
@@ -8714,7 +8714,7 @@ take the componentwise max of BVector4f64 values.
 ### `blaze_vector4f64_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_clamp(BVector4f64 vector, BVector4f64 minimum, BVector4f64 maximum);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_clamp(BVector4f64 vector, BVector4f64 minimum, BVector4f64 maximum);
 ```
 
 clamp BVector4f64 components to their bounds.
@@ -8724,7 +8724,7 @@ clamp BVector4f64 components to their bounds.
 ### `blaze_vector4f64_reflect`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_reflect(BVector4f64 vector, BVector4f64 unit_normal);
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_reflect(BVector4f64 vector, BVector4f64 unit_normal);
 ```
 
 reflect BVector4f64 about a unit normal.
@@ -8732,7 +8732,7 @@ reflect BVector4f64 about a unit normal.
 ### `blaze_vector4i8_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_negate(BVector4i8 vector);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_negate(BVector4i8 vector);
 ```
 
 negate BVector4i8 components.
@@ -8742,7 +8742,7 @@ negate BVector4i8 components.
 ### `blaze_vector4i8_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_min(BVector4i8 a, BVector4i8 b);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_min(BVector4i8 a, BVector4i8 b);
 ```
 
 take the componentwise min of BVector4i8 values.
@@ -8750,7 +8750,7 @@ take the componentwise min of BVector4i8 values.
 ### `blaze_vector4i8_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_max(BVector4i8 a, BVector4i8 b);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_max(BVector4i8 a, BVector4i8 b);
 ```
 
 take the componentwise max of BVector4i8 values.
@@ -8758,7 +8758,7 @@ take the componentwise max of BVector4i8 values.
 ### `blaze_vector4i8_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_clamp(BVector4i8 vector, BVector4i8 minimum, BVector4i8 maximum);
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_clamp(BVector4i8 vector, BVector4i8 minimum, BVector4i8 maximum);
 ```
 
 clamp BVector4i8 components to their bounds.
@@ -8768,7 +8768,7 @@ clamp BVector4i8 components to their bounds.
 ### `blaze_vector4i8_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i8_lerp(BVector4i8 a, BVector4i8 b, real64 weight);
+static NEXUS_INLINE BVector4f64 blaze_vector4i8_lerp(BVector4i8 a, BVector4i8 b, real64 weight);
 ```
 
 interpolate integer BVector4i8 components into real64.
@@ -8780,7 +8780,7 @@ interpolate integer BVector4i8 components into real64.
 ### `blaze_vector4i16_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_negate(BVector4i16 vector);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_negate(BVector4i16 vector);
 ```
 
 negate BVector4i16 components.
@@ -8790,7 +8790,7 @@ negate BVector4i16 components.
 ### `blaze_vector4i16_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_min(BVector4i16 a, BVector4i16 b);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_min(BVector4i16 a, BVector4i16 b);
 ```
 
 take the componentwise min of BVector4i16 values.
@@ -8798,7 +8798,7 @@ take the componentwise min of BVector4i16 values.
 ### `blaze_vector4i16_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_max(BVector4i16 a, BVector4i16 b);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_max(BVector4i16 a, BVector4i16 b);
 ```
 
 take the componentwise max of BVector4i16 values.
@@ -8806,7 +8806,7 @@ take the componentwise max of BVector4i16 values.
 ### `blaze_vector4i16_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_clamp(BVector4i16 vector, BVector4i16 minimum, BVector4i16 maximum);
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_clamp(BVector4i16 vector, BVector4i16 minimum, BVector4i16 maximum);
 ```
 
 clamp BVector4i16 components to their bounds.
@@ -8816,7 +8816,7 @@ clamp BVector4i16 components to their bounds.
 ### `blaze_vector4i16_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i16_lerp(BVector4i16 a, BVector4i16 b, real64 weight);
+static NEXUS_INLINE BVector4f64 blaze_vector4i16_lerp(BVector4i16 a, BVector4i16 b, real64 weight);
 ```
 
 interpolate integer BVector4i16 components into real64.
@@ -8828,7 +8828,7 @@ interpolate integer BVector4i16 components into real64.
 ### `blaze_vector4i32_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_negate(BVector4i32 vector);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_negate(BVector4i32 vector);
 ```
 
 negate BVector4i32 components.
@@ -8838,7 +8838,7 @@ negate BVector4i32 components.
 ### `blaze_vector4i32_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_min(BVector4i32 a, BVector4i32 b);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_min(BVector4i32 a, BVector4i32 b);
 ```
 
 take the componentwise min of BVector4i32 values.
@@ -8846,7 +8846,7 @@ take the componentwise min of BVector4i32 values.
 ### `blaze_vector4i32_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_max(BVector4i32 a, BVector4i32 b);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_max(BVector4i32 a, BVector4i32 b);
 ```
 
 take the componentwise max of BVector4i32 values.
@@ -8854,7 +8854,7 @@ take the componentwise max of BVector4i32 values.
 ### `blaze_vector4i32_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_clamp(BVector4i32 vector, BVector4i32 minimum, BVector4i32 maximum);
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_clamp(BVector4i32 vector, BVector4i32 minimum, BVector4i32 maximum);
 ```
 
 clamp BVector4i32 components to their bounds.
@@ -8864,7 +8864,7 @@ clamp BVector4i32 components to their bounds.
 ### `blaze_vector4i32_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i32_lerp(BVector4i32 a, BVector4i32 b, real64 weight);
+static NEXUS_INLINE BVector4f64 blaze_vector4i32_lerp(BVector4i32 a, BVector4i32 b, real64 weight);
 ```
 
 interpolate integer BVector4i32 components into real64.
@@ -8876,7 +8876,7 @@ interpolate integer BVector4i32 components into real64.
 ### `blaze_vector4i64_negate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_negate(BVector4i64 vector);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_negate(BVector4i64 vector);
 ```
 
 negate BVector4i64 components.
@@ -8886,7 +8886,7 @@ negate BVector4i64 components.
 ### `blaze_vector4i64_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_min(BVector4i64 a, BVector4i64 b);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_min(BVector4i64 a, BVector4i64 b);
 ```
 
 take the componentwise min of BVector4i64 values.
@@ -8894,7 +8894,7 @@ take the componentwise min of BVector4i64 values.
 ### `blaze_vector4i64_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_max(BVector4i64 a, BVector4i64 b);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_max(BVector4i64 a, BVector4i64 b);
 ```
 
 take the componentwise max of BVector4i64 values.
@@ -8902,7 +8902,7 @@ take the componentwise max of BVector4i64 values.
 ### `blaze_vector4i64_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_clamp(BVector4i64 vector, BVector4i64 minimum, BVector4i64 maximum);
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_clamp(BVector4i64 vector, BVector4i64 minimum, BVector4i64 maximum);
 ```
 
 clamp BVector4i64 components to their bounds.
@@ -8912,7 +8912,7 @@ clamp BVector4i64 components to their bounds.
 ### `blaze_vector4i64_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i64_lerp(BVector4i64 a, BVector4i64 b, real64 weight);
+static NEXUS_INLINE BVector4f64 blaze_vector4i64_lerp(BVector4i64 a, BVector4i64 b, real64 weight);
 ```
 
 interpolate integer BVector4i64 components into real64.
@@ -8924,7 +8924,7 @@ interpolate integer BVector4i64 components into real64.
 ### `blaze_vector4u8_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_min(BVector4u8 a, BVector4u8 b);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_min(BVector4u8 a, BVector4u8 b);
 ```
 
 take the componentwise min of BVector4u8 values.
@@ -8932,7 +8932,7 @@ take the componentwise min of BVector4u8 values.
 ### `blaze_vector4u8_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_max(BVector4u8 a, BVector4u8 b);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_max(BVector4u8 a, BVector4u8 b);
 ```
 
 take the componentwise max of BVector4u8 values.
@@ -8940,7 +8940,7 @@ take the componentwise max of BVector4u8 values.
 ### `blaze_vector4u8_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_clamp(BVector4u8 vector, BVector4u8 minimum, BVector4u8 maximum);
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_clamp(BVector4u8 vector, BVector4u8 minimum, BVector4u8 maximum);
 ```
 
 clamp BVector4u8 components to their bounds.
@@ -8950,7 +8950,7 @@ clamp BVector4u8 components to their bounds.
 ### `blaze_vector4u8_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u8_lerp(BVector4u8 a, BVector4u8 b, real64 weight);
+static NEXUS_INLINE BVector4f64 blaze_vector4u8_lerp(BVector4u8 a, BVector4u8 b, real64 weight);
 ```
 
 interpolate integer BVector4u8 components into real64.
@@ -8962,7 +8962,7 @@ interpolate integer BVector4u8 components into real64.
 ### `blaze_vector4u16_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_min(BVector4u16 a, BVector4u16 b);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_min(BVector4u16 a, BVector4u16 b);
 ```
 
 take the componentwise min of BVector4u16 values.
@@ -8970,7 +8970,7 @@ take the componentwise min of BVector4u16 values.
 ### `blaze_vector4u16_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_max(BVector4u16 a, BVector4u16 b);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_max(BVector4u16 a, BVector4u16 b);
 ```
 
 take the componentwise max of BVector4u16 values.
@@ -8978,7 +8978,7 @@ take the componentwise max of BVector4u16 values.
 ### `blaze_vector4u16_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_clamp(BVector4u16 vector, BVector4u16 minimum, BVector4u16 maximum);
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_clamp(BVector4u16 vector, BVector4u16 minimum, BVector4u16 maximum);
 ```
 
 clamp BVector4u16 components to their bounds.
@@ -8988,7 +8988,7 @@ clamp BVector4u16 components to their bounds.
 ### `blaze_vector4u16_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u16_lerp(BVector4u16 a, BVector4u16 b, real64 weight);
+static NEXUS_INLINE BVector4f64 blaze_vector4u16_lerp(BVector4u16 a, BVector4u16 b, real64 weight);
 ```
 
 interpolate integer BVector4u16 components into real64.
@@ -9000,7 +9000,7 @@ interpolate integer BVector4u16 components into real64.
 ### `blaze_vector4u32_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_min(BVector4u32 a, BVector4u32 b);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_min(BVector4u32 a, BVector4u32 b);
 ```
 
 take the componentwise min of BVector4u32 values.
@@ -9008,7 +9008,7 @@ take the componentwise min of BVector4u32 values.
 ### `blaze_vector4u32_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_max(BVector4u32 a, BVector4u32 b);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_max(BVector4u32 a, BVector4u32 b);
 ```
 
 take the componentwise max of BVector4u32 values.
@@ -9016,7 +9016,7 @@ take the componentwise max of BVector4u32 values.
 ### `blaze_vector4u32_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_clamp(BVector4u32 vector, BVector4u32 minimum, BVector4u32 maximum);
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_clamp(BVector4u32 vector, BVector4u32 minimum, BVector4u32 maximum);
 ```
 
 clamp BVector4u32 components to their bounds.
@@ -9026,7 +9026,7 @@ clamp BVector4u32 components to their bounds.
 ### `blaze_vector4u32_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u32_lerp(BVector4u32 a, BVector4u32 b, real64 weight);
+static NEXUS_INLINE BVector4f64 blaze_vector4u32_lerp(BVector4u32 a, BVector4u32 b, real64 weight);
 ```
 
 interpolate integer BVector4u32 components into real64.
@@ -9038,7 +9038,7 @@ interpolate integer BVector4u32 components into real64.
 ### `blaze_vector4u64_min`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_min(BVector4u64 a, BVector4u64 b);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_min(BVector4u64 a, BVector4u64 b);
 ```
 
 take the componentwise min of BVector4u64 values.
@@ -9046,7 +9046,7 @@ take the componentwise min of BVector4u64 values.
 ### `blaze_vector4u64_max`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_max(BVector4u64 a, BVector4u64 b);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_max(BVector4u64 a, BVector4u64 b);
 ```
 
 take the componentwise max of BVector4u64 values.
@@ -9054,7 +9054,7 @@ take the componentwise max of BVector4u64 values.
 ### `blaze_vector4u64_clamp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_clamp(BVector4u64 vector, BVector4u64 minimum, BVector4u64 maximum);
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_clamp(BVector4u64 vector, BVector4u64 minimum, BVector4u64 maximum);
 ```
 
 clamp BVector4u64 components to their bounds.
@@ -9064,7 +9064,7 @@ clamp BVector4u64 components to their bounds.
 ### `blaze_vector4u64_lerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u64_lerp(BVector4u64 a, BVector4u64 b, real64 weight);
+static NEXUS_INLINE BVector4f64 blaze_vector4u64_lerp(BVector4u64 a, BVector4u64 b, real64 weight);
 ```
 
 interpolate integer BVector4u64 components into real64.
@@ -9104,7 +9104,7 @@ typedef BMatrix2f64 BMatrix2f;
 ### `blaze_matrix2f_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_zero_make(BMatrix2f *out);
+static NEXUS_INLINE void blaze_matrix2f_zero_make(BMatrix2f *out);
 ```
 
 construct the zero BMatrix2f.
@@ -9116,7 +9116,7 @@ construct the zero BMatrix2f.
 ### `blaze_matrix2f_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_identity_make(BMatrix2f *out);
+static NEXUS_INLINE void blaze_matrix2f_identity_make(BMatrix2f *out);
 ```
 
 construct the identity BMatrix2f.
@@ -9128,7 +9128,7 @@ construct the identity BMatrix2f.
 ### `blaze_matrix2f_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_add(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out);
+static NEXUS_INLINE void blaze_matrix2f_add(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out);
 ```
 
 add BMatrix2f values.
@@ -9140,7 +9140,7 @@ add BMatrix2f values.
 ### `blaze_matrix2f_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_subtract(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out);
+static NEXUS_INLINE void blaze_matrix2f_subtract(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out);
 ```
 
 subtract BMatrix2f values.
@@ -9152,7 +9152,7 @@ subtract BMatrix2f values.
 ### `blaze_matrix2f_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_multiply_scalar(const BMatrix2f *a, f_real scalar, BMatrix2f *out);
+static NEXUS_INLINE void blaze_matrix2f_multiply_scalar(const BMatrix2f *a, f_real scalar, BMatrix2f *out);
 ```
 
 multiply scalar BMatrix2f values.
@@ -9164,7 +9164,7 @@ multiply scalar BMatrix2f values.
 ### `blaze_matrix2f_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_multiply(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out);
+static NEXUS_INLINE void blaze_matrix2f_multiply(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out);
 ```
 
 multiply BMatrix2f values.
@@ -9176,7 +9176,7 @@ multiply BMatrix2f values.
 ### `blaze_matrix2f_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_transpose(const BMatrix2f *a, BMatrix2f *out);
+static NEXUS_INLINE void blaze_matrix2f_transpose(const BMatrix2f *a, BMatrix2f *out);
 ```
 
 transpose BMatrix2f values.
@@ -9188,7 +9188,7 @@ transpose BMatrix2f values.
 ### `blaze_matrix2f_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix2f_trace_get(const BMatrix2f *matrix);
+static NEXUS_INLINE f_real blaze_matrix2f_trace_get(const BMatrix2f *matrix);
 ```
 
 get the trace of BMatrix2f.
@@ -9202,7 +9202,7 @@ get the trace of BMatrix2f.
 ### `blaze_matrix2f_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix2f_determinant_get(const BMatrix2f *matrix);
+static NEXUS_INLINE f_real blaze_matrix2f_determinant_get(const BMatrix2f *matrix);
 ```
 
 get the algebraic determinant of BMatrix2f.
@@ -9216,7 +9216,7 @@ get the algebraic determinant of BMatrix2f.
 ### `blaze_matrix2f_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_vector_apply(const BMatrix2f *matrix, const BVector2f *vector, BVector2f *out);
+static NEXUS_INLINE void blaze_matrix2f_vector_apply(const BMatrix2f *matrix, const BVector2f *vector, BVector2f *out);
 ```
 
 apply BMatrix2f to a column vector.
@@ -9228,7 +9228,7 @@ apply BMatrix2f to a column vector.
 ### `blaze_matrix2f32_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_zero_make(BMatrix2f32 *out);
+static NEXUS_INLINE void blaze_matrix2f32_zero_make(BMatrix2f32 *out);
 ```
 
 construct the zero BMatrix2f32.
@@ -9240,7 +9240,7 @@ construct the zero BMatrix2f32.
 ### `blaze_matrix2f32_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_identity_make(BMatrix2f32 *out);
+static NEXUS_INLINE void blaze_matrix2f32_identity_make(BMatrix2f32 *out);
 ```
 
 construct the identity BMatrix2f32.
@@ -9252,7 +9252,7 @@ construct the identity BMatrix2f32.
 ### `blaze_matrix2f32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_add(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out);
+static NEXUS_INLINE void blaze_matrix2f32_add(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out);
 ```
 
 add BMatrix2f32 values.
@@ -9264,7 +9264,7 @@ add BMatrix2f32 values.
 ### `blaze_matrix2f32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_subtract(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out);
+static NEXUS_INLINE void blaze_matrix2f32_subtract(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out);
 ```
 
 subtract BMatrix2f32 values.
@@ -9276,7 +9276,7 @@ subtract BMatrix2f32 values.
 ### `blaze_matrix2f32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_multiply_scalar(const BMatrix2f32 *a, real32 scalar, BMatrix2f32 *out);
+static NEXUS_INLINE void blaze_matrix2f32_multiply_scalar(const BMatrix2f32 *a, real32 scalar, BMatrix2f32 *out);
 ```
 
 multiply scalar BMatrix2f32 values.
@@ -9288,7 +9288,7 @@ multiply scalar BMatrix2f32 values.
 ### `blaze_matrix2f32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_multiply(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out);
+static NEXUS_INLINE void blaze_matrix2f32_multiply(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out);
 ```
 
 multiply BMatrix2f32 values.
@@ -9300,7 +9300,7 @@ multiply BMatrix2f32 values.
 ### `blaze_matrix2f32_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_transpose(const BMatrix2f32 *a, BMatrix2f32 *out);
+static NEXUS_INLINE void blaze_matrix2f32_transpose(const BMatrix2f32 *a, BMatrix2f32 *out);
 ```
 
 transpose BMatrix2f32 values.
@@ -9312,7 +9312,7 @@ transpose BMatrix2f32 values.
 ### `blaze_matrix2f32_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix2f32_trace_get(const BMatrix2f32 *matrix);
+static NEXUS_INLINE real32 blaze_matrix2f32_trace_get(const BMatrix2f32 *matrix);
 ```
 
 get the trace of BMatrix2f32.
@@ -9326,7 +9326,7 @@ get the trace of BMatrix2f32.
 ### `blaze_matrix2f32_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix2f32_determinant_get(const BMatrix2f32 *matrix);
+static NEXUS_INLINE real32 blaze_matrix2f32_determinant_get(const BMatrix2f32 *matrix);
 ```
 
 get the algebraic determinant of BMatrix2f32.
@@ -9340,7 +9340,7 @@ get the algebraic determinant of BMatrix2f32.
 ### `blaze_matrix2f32_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_vector_apply(const BMatrix2f32 *matrix, const BVector2f32 *vector, BVector2f32 *out);
+static NEXUS_INLINE void blaze_matrix2f32_vector_apply(const BMatrix2f32 *matrix, const BVector2f32 *vector, BVector2f32 *out);
 ```
 
 apply BMatrix2f32 to a column vector.
@@ -9384,7 +9384,7 @@ finite inputs only; output is committed only on success.
 ### `blaze_matrix2f64_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_zero_make(BMatrix2f64 *out);
+static NEXUS_INLINE void blaze_matrix2f64_zero_make(BMatrix2f64 *out);
 ```
 
 construct the zero BMatrix2f64.
@@ -9396,7 +9396,7 @@ construct the zero BMatrix2f64.
 ### `blaze_matrix2f64_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_identity_make(BMatrix2f64 *out);
+static NEXUS_INLINE void blaze_matrix2f64_identity_make(BMatrix2f64 *out);
 ```
 
 construct the identity BMatrix2f64.
@@ -9408,7 +9408,7 @@ construct the identity BMatrix2f64.
 ### `blaze_matrix2f64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_add(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out);
+static NEXUS_INLINE void blaze_matrix2f64_add(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out);
 ```
 
 add BMatrix2f64 values.
@@ -9420,7 +9420,7 @@ add BMatrix2f64 values.
 ### `blaze_matrix2f64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_subtract(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out);
+static NEXUS_INLINE void blaze_matrix2f64_subtract(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out);
 ```
 
 subtract BMatrix2f64 values.
@@ -9432,7 +9432,7 @@ subtract BMatrix2f64 values.
 ### `blaze_matrix2f64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_multiply_scalar(const BMatrix2f64 *a, real64 scalar, BMatrix2f64 *out);
+static NEXUS_INLINE void blaze_matrix2f64_multiply_scalar(const BMatrix2f64 *a, real64 scalar, BMatrix2f64 *out);
 ```
 
 multiply scalar BMatrix2f64 values.
@@ -9444,7 +9444,7 @@ multiply scalar BMatrix2f64 values.
 ### `blaze_matrix2f64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_multiply(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out);
+static NEXUS_INLINE void blaze_matrix2f64_multiply(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out);
 ```
 
 multiply BMatrix2f64 values.
@@ -9456,7 +9456,7 @@ multiply BMatrix2f64 values.
 ### `blaze_matrix2f64_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_transpose(const BMatrix2f64 *a, BMatrix2f64 *out);
+static NEXUS_INLINE void blaze_matrix2f64_transpose(const BMatrix2f64 *a, BMatrix2f64 *out);
 ```
 
 transpose BMatrix2f64 values.
@@ -9468,7 +9468,7 @@ transpose BMatrix2f64 values.
 ### `blaze_matrix2f64_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix2f64_trace_get(const BMatrix2f64 *matrix);
+static NEXUS_INLINE real64 blaze_matrix2f64_trace_get(const BMatrix2f64 *matrix);
 ```
 
 get the trace of BMatrix2f64.
@@ -9482,7 +9482,7 @@ get the trace of BMatrix2f64.
 ### `blaze_matrix2f64_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix2f64_determinant_get(const BMatrix2f64 *matrix);
+static NEXUS_INLINE real64 blaze_matrix2f64_determinant_get(const BMatrix2f64 *matrix);
 ```
 
 get the algebraic determinant of BMatrix2f64.
@@ -9496,7 +9496,7 @@ get the algebraic determinant of BMatrix2f64.
 ### `blaze_matrix2f64_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_vector_apply(const BMatrix2f64 *matrix, const BVector2f64 *vector, BVector2f64 *out);
+static NEXUS_INLINE void blaze_matrix2f64_vector_apply(const BMatrix2f64 *matrix, const BVector2f64 *vector, BVector2f64 *out);
 ```
 
 apply BMatrix2f64 to a column vector.
@@ -9540,7 +9540,7 @@ finite inputs only; output is committed only on success.
 ### `blaze_matrix2i8_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_zero_make(BMatrix2i8 *out);
+static NEXUS_INLINE void blaze_matrix2i8_zero_make(BMatrix2i8 *out);
 ```
 
 construct the zero BMatrix2i8.
@@ -9552,7 +9552,7 @@ construct the zero BMatrix2i8.
 ### `blaze_matrix2i8_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_identity_make(BMatrix2i8 *out);
+static NEXUS_INLINE void blaze_matrix2i8_identity_make(BMatrix2i8 *out);
 ```
 
 construct the identity BMatrix2i8.
@@ -9564,7 +9564,7 @@ construct the identity BMatrix2i8.
 ### `blaze_matrix2i8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_add(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out);
+static NEXUS_INLINE void blaze_matrix2i8_add(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out);
 ```
 
 add BMatrix2i8 values.
@@ -9576,7 +9576,7 @@ add BMatrix2i8 values.
 ### `blaze_matrix2i8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_subtract(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out);
+static NEXUS_INLINE void blaze_matrix2i8_subtract(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out);
 ```
 
 subtract BMatrix2i8 values.
@@ -9588,7 +9588,7 @@ subtract BMatrix2i8 values.
 ### `blaze_matrix2i8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_multiply_scalar(const BMatrix2i8 *a, int8 scalar, BMatrix2i8 *out);
+static NEXUS_INLINE void blaze_matrix2i8_multiply_scalar(const BMatrix2i8 *a, int8 scalar, BMatrix2i8 *out);
 ```
 
 multiply scalar BMatrix2i8 values.
@@ -9600,7 +9600,7 @@ multiply scalar BMatrix2i8 values.
 ### `blaze_matrix2i8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_multiply(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out);
+static NEXUS_INLINE void blaze_matrix2i8_multiply(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out);
 ```
 
 multiply BMatrix2i8 values.
@@ -9612,7 +9612,7 @@ multiply BMatrix2i8 values.
 ### `blaze_matrix2i8_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_transpose(const BMatrix2i8 *a, BMatrix2i8 *out);
+static NEXUS_INLINE void blaze_matrix2i8_transpose(const BMatrix2i8 *a, BMatrix2i8 *out);
 ```
 
 transpose BMatrix2i8 values.
@@ -9624,7 +9624,7 @@ transpose BMatrix2i8 values.
 ### `blaze_matrix2i8_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix2i8_trace_get(const BMatrix2i8 *matrix);
+static NEXUS_INLINE int8 blaze_matrix2i8_trace_get(const BMatrix2i8 *matrix);
 ```
 
 get the trace of BMatrix2i8.
@@ -9638,7 +9638,7 @@ get the trace of BMatrix2i8.
 ### `blaze_matrix2i8_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix2i8_determinant_get(const BMatrix2i8 *matrix);
+static NEXUS_INLINE int8 blaze_matrix2i8_determinant_get(const BMatrix2i8 *matrix);
 ```
 
 get the algebraic determinant of BMatrix2i8.
@@ -9652,7 +9652,7 @@ get the algebraic determinant of BMatrix2i8.
 ### `blaze_matrix2i8_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_vector_apply(const BMatrix2i8 *matrix, const BVector2i8 *vector, BVector2i8 *out);
+static NEXUS_INLINE void blaze_matrix2i8_vector_apply(const BMatrix2i8 *matrix, const BVector2i8 *vector, BVector2i8 *out);
 ```
 
 apply BMatrix2i8 to a column vector.
@@ -9664,7 +9664,7 @@ apply BMatrix2i8 to a column vector.
 ### `blaze_matrix2i16_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_zero_make(BMatrix2i16 *out);
+static NEXUS_INLINE void blaze_matrix2i16_zero_make(BMatrix2i16 *out);
 ```
 
 construct the zero BMatrix2i16.
@@ -9676,7 +9676,7 @@ construct the zero BMatrix2i16.
 ### `blaze_matrix2i16_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_identity_make(BMatrix2i16 *out);
+static NEXUS_INLINE void blaze_matrix2i16_identity_make(BMatrix2i16 *out);
 ```
 
 construct the identity BMatrix2i16.
@@ -9688,7 +9688,7 @@ construct the identity BMatrix2i16.
 ### `blaze_matrix2i16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_add(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out);
+static NEXUS_INLINE void blaze_matrix2i16_add(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out);
 ```
 
 add BMatrix2i16 values.
@@ -9700,7 +9700,7 @@ add BMatrix2i16 values.
 ### `blaze_matrix2i16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_subtract(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out);
+static NEXUS_INLINE void blaze_matrix2i16_subtract(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out);
 ```
 
 subtract BMatrix2i16 values.
@@ -9712,7 +9712,7 @@ subtract BMatrix2i16 values.
 ### `blaze_matrix2i16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_multiply_scalar(const BMatrix2i16 *a, int16 scalar, BMatrix2i16 *out);
+static NEXUS_INLINE void blaze_matrix2i16_multiply_scalar(const BMatrix2i16 *a, int16 scalar, BMatrix2i16 *out);
 ```
 
 multiply scalar BMatrix2i16 values.
@@ -9724,7 +9724,7 @@ multiply scalar BMatrix2i16 values.
 ### `blaze_matrix2i16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_multiply(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out);
+static NEXUS_INLINE void blaze_matrix2i16_multiply(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out);
 ```
 
 multiply BMatrix2i16 values.
@@ -9736,7 +9736,7 @@ multiply BMatrix2i16 values.
 ### `blaze_matrix2i16_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_transpose(const BMatrix2i16 *a, BMatrix2i16 *out);
+static NEXUS_INLINE void blaze_matrix2i16_transpose(const BMatrix2i16 *a, BMatrix2i16 *out);
 ```
 
 transpose BMatrix2i16 values.
@@ -9748,7 +9748,7 @@ transpose BMatrix2i16 values.
 ### `blaze_matrix2i16_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix2i16_trace_get(const BMatrix2i16 *matrix);
+static NEXUS_INLINE int16 blaze_matrix2i16_trace_get(const BMatrix2i16 *matrix);
 ```
 
 get the trace of BMatrix2i16.
@@ -9762,7 +9762,7 @@ get the trace of BMatrix2i16.
 ### `blaze_matrix2i16_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix2i16_determinant_get(const BMatrix2i16 *matrix);
+static NEXUS_INLINE int16 blaze_matrix2i16_determinant_get(const BMatrix2i16 *matrix);
 ```
 
 get the algebraic determinant of BMatrix2i16.
@@ -9776,7 +9776,7 @@ get the algebraic determinant of BMatrix2i16.
 ### `blaze_matrix2i16_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_vector_apply(const BMatrix2i16 *matrix, const BVector2i16 *vector, BVector2i16 *out);
+static NEXUS_INLINE void blaze_matrix2i16_vector_apply(const BMatrix2i16 *matrix, const BVector2i16 *vector, BVector2i16 *out);
 ```
 
 apply BMatrix2i16 to a column vector.
@@ -9788,7 +9788,7 @@ apply BMatrix2i16 to a column vector.
 ### `blaze_matrix2i32_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_zero_make(BMatrix2i32 *out);
+static NEXUS_INLINE void blaze_matrix2i32_zero_make(BMatrix2i32 *out);
 ```
 
 construct the zero BMatrix2i32.
@@ -9800,7 +9800,7 @@ construct the zero BMatrix2i32.
 ### `blaze_matrix2i32_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_identity_make(BMatrix2i32 *out);
+static NEXUS_INLINE void blaze_matrix2i32_identity_make(BMatrix2i32 *out);
 ```
 
 construct the identity BMatrix2i32.
@@ -9812,7 +9812,7 @@ construct the identity BMatrix2i32.
 ### `blaze_matrix2i32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_add(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out);
+static NEXUS_INLINE void blaze_matrix2i32_add(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out);
 ```
 
 add BMatrix2i32 values.
@@ -9824,7 +9824,7 @@ add BMatrix2i32 values.
 ### `blaze_matrix2i32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_subtract(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out);
+static NEXUS_INLINE void blaze_matrix2i32_subtract(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out);
 ```
 
 subtract BMatrix2i32 values.
@@ -9836,7 +9836,7 @@ subtract BMatrix2i32 values.
 ### `blaze_matrix2i32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_multiply_scalar(const BMatrix2i32 *a, int32 scalar, BMatrix2i32 *out);
+static NEXUS_INLINE void blaze_matrix2i32_multiply_scalar(const BMatrix2i32 *a, int32 scalar, BMatrix2i32 *out);
 ```
 
 multiply scalar BMatrix2i32 values.
@@ -9848,7 +9848,7 @@ multiply scalar BMatrix2i32 values.
 ### `blaze_matrix2i32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_multiply(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out);
+static NEXUS_INLINE void blaze_matrix2i32_multiply(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out);
 ```
 
 multiply BMatrix2i32 values.
@@ -9860,7 +9860,7 @@ multiply BMatrix2i32 values.
 ### `blaze_matrix2i32_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_transpose(const BMatrix2i32 *a, BMatrix2i32 *out);
+static NEXUS_INLINE void blaze_matrix2i32_transpose(const BMatrix2i32 *a, BMatrix2i32 *out);
 ```
 
 transpose BMatrix2i32 values.
@@ -9872,7 +9872,7 @@ transpose BMatrix2i32 values.
 ### `blaze_matrix2i32_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix2i32_trace_get(const BMatrix2i32 *matrix);
+static NEXUS_INLINE int32 blaze_matrix2i32_trace_get(const BMatrix2i32 *matrix);
 ```
 
 get the trace of BMatrix2i32.
@@ -9886,7 +9886,7 @@ get the trace of BMatrix2i32.
 ### `blaze_matrix2i32_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix2i32_determinant_get(const BMatrix2i32 *matrix);
+static NEXUS_INLINE int32 blaze_matrix2i32_determinant_get(const BMatrix2i32 *matrix);
 ```
 
 get the algebraic determinant of BMatrix2i32.
@@ -9900,7 +9900,7 @@ get the algebraic determinant of BMatrix2i32.
 ### `blaze_matrix2i32_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_vector_apply(const BMatrix2i32 *matrix, const BVector2i32 *vector, BVector2i32 *out);
+static NEXUS_INLINE void blaze_matrix2i32_vector_apply(const BMatrix2i32 *matrix, const BVector2i32 *vector, BVector2i32 *out);
 ```
 
 apply BMatrix2i32 to a column vector.
@@ -9912,7 +9912,7 @@ apply BMatrix2i32 to a column vector.
 ### `blaze_matrix2i64_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_zero_make(BMatrix2i64 *out);
+static NEXUS_INLINE void blaze_matrix2i64_zero_make(BMatrix2i64 *out);
 ```
 
 construct the zero BMatrix2i64.
@@ -9924,7 +9924,7 @@ construct the zero BMatrix2i64.
 ### `blaze_matrix2i64_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_identity_make(BMatrix2i64 *out);
+static NEXUS_INLINE void blaze_matrix2i64_identity_make(BMatrix2i64 *out);
 ```
 
 construct the identity BMatrix2i64.
@@ -9936,7 +9936,7 @@ construct the identity BMatrix2i64.
 ### `blaze_matrix2i64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_add(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out);
+static NEXUS_INLINE void blaze_matrix2i64_add(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out);
 ```
 
 add BMatrix2i64 values.
@@ -9948,7 +9948,7 @@ add BMatrix2i64 values.
 ### `blaze_matrix2i64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_subtract(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out);
+static NEXUS_INLINE void blaze_matrix2i64_subtract(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out);
 ```
 
 subtract BMatrix2i64 values.
@@ -9960,7 +9960,7 @@ subtract BMatrix2i64 values.
 ### `blaze_matrix2i64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_multiply_scalar(const BMatrix2i64 *a, int64 scalar, BMatrix2i64 *out);
+static NEXUS_INLINE void blaze_matrix2i64_multiply_scalar(const BMatrix2i64 *a, int64 scalar, BMatrix2i64 *out);
 ```
 
 multiply scalar BMatrix2i64 values.
@@ -9972,7 +9972,7 @@ multiply scalar BMatrix2i64 values.
 ### `blaze_matrix2i64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_multiply(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out);
+static NEXUS_INLINE void blaze_matrix2i64_multiply(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out);
 ```
 
 multiply BMatrix2i64 values.
@@ -9984,7 +9984,7 @@ multiply BMatrix2i64 values.
 ### `blaze_matrix2i64_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_transpose(const BMatrix2i64 *a, BMatrix2i64 *out);
+static NEXUS_INLINE void blaze_matrix2i64_transpose(const BMatrix2i64 *a, BMatrix2i64 *out);
 ```
 
 transpose BMatrix2i64 values.
@@ -9996,7 +9996,7 @@ transpose BMatrix2i64 values.
 ### `blaze_matrix2i64_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix2i64_trace_get(const BMatrix2i64 *matrix);
+static NEXUS_INLINE int64 blaze_matrix2i64_trace_get(const BMatrix2i64 *matrix);
 ```
 
 get the trace of BMatrix2i64.
@@ -10010,7 +10010,7 @@ get the trace of BMatrix2i64.
 ### `blaze_matrix2i64_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix2i64_determinant_get(const BMatrix2i64 *matrix);
+static NEXUS_INLINE int64 blaze_matrix2i64_determinant_get(const BMatrix2i64 *matrix);
 ```
 
 get the algebraic determinant of BMatrix2i64.
@@ -10024,7 +10024,7 @@ get the algebraic determinant of BMatrix2i64.
 ### `blaze_matrix2i64_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_vector_apply(const BMatrix2i64 *matrix, const BVector2i64 *vector, BVector2i64 *out);
+static NEXUS_INLINE void blaze_matrix2i64_vector_apply(const BMatrix2i64 *matrix, const BVector2i64 *vector, BVector2i64 *out);
 ```
 
 apply BMatrix2i64 to a column vector.
@@ -10036,7 +10036,7 @@ apply BMatrix2i64 to a column vector.
 ### `blaze_matrix2u8_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_zero_make(BMatrix2u8 *out);
+static NEXUS_INLINE void blaze_matrix2u8_zero_make(BMatrix2u8 *out);
 ```
 
 construct the zero BMatrix2u8.
@@ -10048,7 +10048,7 @@ construct the zero BMatrix2u8.
 ### `blaze_matrix2u8_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_identity_make(BMatrix2u8 *out);
+static NEXUS_INLINE void blaze_matrix2u8_identity_make(BMatrix2u8 *out);
 ```
 
 construct the identity BMatrix2u8.
@@ -10060,7 +10060,7 @@ construct the identity BMatrix2u8.
 ### `blaze_matrix2u8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_add(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out);
+static NEXUS_INLINE void blaze_matrix2u8_add(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out);
 ```
 
 add BMatrix2u8 values.
@@ -10072,7 +10072,7 @@ add BMatrix2u8 values.
 ### `blaze_matrix2u8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_subtract(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out);
+static NEXUS_INLINE void blaze_matrix2u8_subtract(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out);
 ```
 
 subtract BMatrix2u8 values.
@@ -10084,7 +10084,7 @@ subtract BMatrix2u8 values.
 ### `blaze_matrix2u8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_multiply_scalar(const BMatrix2u8 *a, uint8 scalar, BMatrix2u8 *out);
+static NEXUS_INLINE void blaze_matrix2u8_multiply_scalar(const BMatrix2u8 *a, uint8 scalar, BMatrix2u8 *out);
 ```
 
 multiply scalar BMatrix2u8 values.
@@ -10096,7 +10096,7 @@ multiply scalar BMatrix2u8 values.
 ### `blaze_matrix2u8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_multiply(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out);
+static NEXUS_INLINE void blaze_matrix2u8_multiply(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out);
 ```
 
 multiply BMatrix2u8 values.
@@ -10108,7 +10108,7 @@ multiply BMatrix2u8 values.
 ### `blaze_matrix2u8_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_transpose(const BMatrix2u8 *a, BMatrix2u8 *out);
+static NEXUS_INLINE void blaze_matrix2u8_transpose(const BMatrix2u8 *a, BMatrix2u8 *out);
 ```
 
 transpose BMatrix2u8 values.
@@ -10120,7 +10120,7 @@ transpose BMatrix2u8 values.
 ### `blaze_matrix2u8_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix2u8_trace_get(const BMatrix2u8 *matrix);
+static NEXUS_INLINE uint8 blaze_matrix2u8_trace_get(const BMatrix2u8 *matrix);
 ```
 
 get the trace of BMatrix2u8.
@@ -10134,7 +10134,7 @@ get the trace of BMatrix2u8.
 ### `blaze_matrix2u8_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix2u8_determinant_get(const BMatrix2u8 *matrix);
+static NEXUS_INLINE uint8 blaze_matrix2u8_determinant_get(const BMatrix2u8 *matrix);
 ```
 
 get the algebraic determinant of BMatrix2u8.
@@ -10148,7 +10148,7 @@ get the algebraic determinant of BMatrix2u8.
 ### `blaze_matrix2u8_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_vector_apply(const BMatrix2u8 *matrix, const BVector2u8 *vector, BVector2u8 *out);
+static NEXUS_INLINE void blaze_matrix2u8_vector_apply(const BMatrix2u8 *matrix, const BVector2u8 *vector, BVector2u8 *out);
 ```
 
 apply BMatrix2u8 to a column vector.
@@ -10160,7 +10160,7 @@ apply BMatrix2u8 to a column vector.
 ### `blaze_matrix2u16_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_zero_make(BMatrix2u16 *out);
+static NEXUS_INLINE void blaze_matrix2u16_zero_make(BMatrix2u16 *out);
 ```
 
 construct the zero BMatrix2u16.
@@ -10172,7 +10172,7 @@ construct the zero BMatrix2u16.
 ### `blaze_matrix2u16_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_identity_make(BMatrix2u16 *out);
+static NEXUS_INLINE void blaze_matrix2u16_identity_make(BMatrix2u16 *out);
 ```
 
 construct the identity BMatrix2u16.
@@ -10184,7 +10184,7 @@ construct the identity BMatrix2u16.
 ### `blaze_matrix2u16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_add(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out);
+static NEXUS_INLINE void blaze_matrix2u16_add(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out);
 ```
 
 add BMatrix2u16 values.
@@ -10196,7 +10196,7 @@ add BMatrix2u16 values.
 ### `blaze_matrix2u16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_subtract(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out);
+static NEXUS_INLINE void blaze_matrix2u16_subtract(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out);
 ```
 
 subtract BMatrix2u16 values.
@@ -10208,7 +10208,7 @@ subtract BMatrix2u16 values.
 ### `blaze_matrix2u16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_multiply_scalar(const BMatrix2u16 *a, uint16 scalar, BMatrix2u16 *out);
+static NEXUS_INLINE void blaze_matrix2u16_multiply_scalar(const BMatrix2u16 *a, uint16 scalar, BMatrix2u16 *out);
 ```
 
 multiply scalar BMatrix2u16 values.
@@ -10220,7 +10220,7 @@ multiply scalar BMatrix2u16 values.
 ### `blaze_matrix2u16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_multiply(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out);
+static NEXUS_INLINE void blaze_matrix2u16_multiply(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out);
 ```
 
 multiply BMatrix2u16 values.
@@ -10232,7 +10232,7 @@ multiply BMatrix2u16 values.
 ### `blaze_matrix2u16_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_transpose(const BMatrix2u16 *a, BMatrix2u16 *out);
+static NEXUS_INLINE void blaze_matrix2u16_transpose(const BMatrix2u16 *a, BMatrix2u16 *out);
 ```
 
 transpose BMatrix2u16 values.
@@ -10244,7 +10244,7 @@ transpose BMatrix2u16 values.
 ### `blaze_matrix2u16_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix2u16_trace_get(const BMatrix2u16 *matrix);
+static NEXUS_INLINE uint16 blaze_matrix2u16_trace_get(const BMatrix2u16 *matrix);
 ```
 
 get the trace of BMatrix2u16.
@@ -10258,7 +10258,7 @@ get the trace of BMatrix2u16.
 ### `blaze_matrix2u16_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix2u16_determinant_get(const BMatrix2u16 *matrix);
+static NEXUS_INLINE uint16 blaze_matrix2u16_determinant_get(const BMatrix2u16 *matrix);
 ```
 
 get the algebraic determinant of BMatrix2u16.
@@ -10272,7 +10272,7 @@ get the algebraic determinant of BMatrix2u16.
 ### `blaze_matrix2u16_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_vector_apply(const BMatrix2u16 *matrix, const BVector2u16 *vector, BVector2u16 *out);
+static NEXUS_INLINE void blaze_matrix2u16_vector_apply(const BMatrix2u16 *matrix, const BVector2u16 *vector, BVector2u16 *out);
 ```
 
 apply BMatrix2u16 to a column vector.
@@ -10284,7 +10284,7 @@ apply BMatrix2u16 to a column vector.
 ### `blaze_matrix2u32_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_zero_make(BMatrix2u32 *out);
+static NEXUS_INLINE void blaze_matrix2u32_zero_make(BMatrix2u32 *out);
 ```
 
 construct the zero BMatrix2u32.
@@ -10296,7 +10296,7 @@ construct the zero BMatrix2u32.
 ### `blaze_matrix2u32_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_identity_make(BMatrix2u32 *out);
+static NEXUS_INLINE void blaze_matrix2u32_identity_make(BMatrix2u32 *out);
 ```
 
 construct the identity BMatrix2u32.
@@ -10308,7 +10308,7 @@ construct the identity BMatrix2u32.
 ### `blaze_matrix2u32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_add(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out);
+static NEXUS_INLINE void blaze_matrix2u32_add(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out);
 ```
 
 add BMatrix2u32 values.
@@ -10320,7 +10320,7 @@ add BMatrix2u32 values.
 ### `blaze_matrix2u32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_subtract(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out);
+static NEXUS_INLINE void blaze_matrix2u32_subtract(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out);
 ```
 
 subtract BMatrix2u32 values.
@@ -10332,7 +10332,7 @@ subtract BMatrix2u32 values.
 ### `blaze_matrix2u32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_multiply_scalar(const BMatrix2u32 *a, uint32 scalar, BMatrix2u32 *out);
+static NEXUS_INLINE void blaze_matrix2u32_multiply_scalar(const BMatrix2u32 *a, uint32 scalar, BMatrix2u32 *out);
 ```
 
 multiply scalar BMatrix2u32 values.
@@ -10344,7 +10344,7 @@ multiply scalar BMatrix2u32 values.
 ### `blaze_matrix2u32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_multiply(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out);
+static NEXUS_INLINE void blaze_matrix2u32_multiply(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out);
 ```
 
 multiply BMatrix2u32 values.
@@ -10356,7 +10356,7 @@ multiply BMatrix2u32 values.
 ### `blaze_matrix2u32_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_transpose(const BMatrix2u32 *a, BMatrix2u32 *out);
+static NEXUS_INLINE void blaze_matrix2u32_transpose(const BMatrix2u32 *a, BMatrix2u32 *out);
 ```
 
 transpose BMatrix2u32 values.
@@ -10368,7 +10368,7 @@ transpose BMatrix2u32 values.
 ### `blaze_matrix2u32_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix2u32_trace_get(const BMatrix2u32 *matrix);
+static NEXUS_INLINE uint32 blaze_matrix2u32_trace_get(const BMatrix2u32 *matrix);
 ```
 
 get the trace of BMatrix2u32.
@@ -10382,7 +10382,7 @@ get the trace of BMatrix2u32.
 ### `blaze_matrix2u32_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix2u32_determinant_get(const BMatrix2u32 *matrix);
+static NEXUS_INLINE uint32 blaze_matrix2u32_determinant_get(const BMatrix2u32 *matrix);
 ```
 
 get the algebraic determinant of BMatrix2u32.
@@ -10396,7 +10396,7 @@ get the algebraic determinant of BMatrix2u32.
 ### `blaze_matrix2u32_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_vector_apply(const BMatrix2u32 *matrix, const BVector2u32 *vector, BVector2u32 *out);
+static NEXUS_INLINE void blaze_matrix2u32_vector_apply(const BMatrix2u32 *matrix, const BVector2u32 *vector, BVector2u32 *out);
 ```
 
 apply BMatrix2u32 to a column vector.
@@ -10408,7 +10408,7 @@ apply BMatrix2u32 to a column vector.
 ### `blaze_matrix2u64_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_zero_make(BMatrix2u64 *out);
+static NEXUS_INLINE void blaze_matrix2u64_zero_make(BMatrix2u64 *out);
 ```
 
 construct the zero BMatrix2u64.
@@ -10420,7 +10420,7 @@ construct the zero BMatrix2u64.
 ### `blaze_matrix2u64_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_identity_make(BMatrix2u64 *out);
+static NEXUS_INLINE void blaze_matrix2u64_identity_make(BMatrix2u64 *out);
 ```
 
 construct the identity BMatrix2u64.
@@ -10432,7 +10432,7 @@ construct the identity BMatrix2u64.
 ### `blaze_matrix2u64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_add(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out);
+static NEXUS_INLINE void blaze_matrix2u64_add(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out);
 ```
 
 add BMatrix2u64 values.
@@ -10444,7 +10444,7 @@ add BMatrix2u64 values.
 ### `blaze_matrix2u64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_subtract(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out);
+static NEXUS_INLINE void blaze_matrix2u64_subtract(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out);
 ```
 
 subtract BMatrix2u64 values.
@@ -10456,7 +10456,7 @@ subtract BMatrix2u64 values.
 ### `blaze_matrix2u64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_multiply_scalar(const BMatrix2u64 *a, uint64 scalar, BMatrix2u64 *out);
+static NEXUS_INLINE void blaze_matrix2u64_multiply_scalar(const BMatrix2u64 *a, uint64 scalar, BMatrix2u64 *out);
 ```
 
 multiply scalar BMatrix2u64 values.
@@ -10468,7 +10468,7 @@ multiply scalar BMatrix2u64 values.
 ### `blaze_matrix2u64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_multiply(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out);
+static NEXUS_INLINE void blaze_matrix2u64_multiply(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out);
 ```
 
 multiply BMatrix2u64 values.
@@ -10480,7 +10480,7 @@ multiply BMatrix2u64 values.
 ### `blaze_matrix2u64_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_transpose(const BMatrix2u64 *a, BMatrix2u64 *out);
+static NEXUS_INLINE void blaze_matrix2u64_transpose(const BMatrix2u64 *a, BMatrix2u64 *out);
 ```
 
 transpose BMatrix2u64 values.
@@ -10492,7 +10492,7 @@ transpose BMatrix2u64 values.
 ### `blaze_matrix2u64_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix2u64_trace_get(const BMatrix2u64 *matrix);
+static NEXUS_INLINE uint64 blaze_matrix2u64_trace_get(const BMatrix2u64 *matrix);
 ```
 
 get the trace of BMatrix2u64.
@@ -10506,7 +10506,7 @@ get the trace of BMatrix2u64.
 ### `blaze_matrix2u64_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix2u64_determinant_get(const BMatrix2u64 *matrix);
+static NEXUS_INLINE uint64 blaze_matrix2u64_determinant_get(const BMatrix2u64 *matrix);
 ```
 
 get the algebraic determinant of BMatrix2u64.
@@ -10520,7 +10520,7 @@ get the algebraic determinant of BMatrix2u64.
 ### `blaze_matrix2u64_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_vector_apply(const BMatrix2u64 *matrix, const BVector2u64 *vector, BVector2u64 *out);
+static NEXUS_INLINE void blaze_matrix2u64_vector_apply(const BMatrix2u64 *matrix, const BVector2u64 *vector, BVector2u64 *out);
 ```
 
 apply BMatrix2u64 to a column vector.
@@ -10546,7 +10546,7 @@ typedef BMatrix3f64 BMatrix3f;
 ### `blaze_matrix3f_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_zero_make(BMatrix3f *out);
+static NEXUS_INLINE void blaze_matrix3f_zero_make(BMatrix3f *out);
 ```
 
 construct the zero BMatrix3f.
@@ -10558,7 +10558,7 @@ construct the zero BMatrix3f.
 ### `blaze_matrix3f_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_identity_make(BMatrix3f *out);
+static NEXUS_INLINE void blaze_matrix3f_identity_make(BMatrix3f *out);
 ```
 
 construct the identity BMatrix3f.
@@ -10570,7 +10570,7 @@ construct the identity BMatrix3f.
 ### `blaze_matrix3f_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_add(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out);
+static NEXUS_INLINE void blaze_matrix3f_add(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out);
 ```
 
 add BMatrix3f values.
@@ -10582,7 +10582,7 @@ add BMatrix3f values.
 ### `blaze_matrix3f_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_subtract(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out);
+static NEXUS_INLINE void blaze_matrix3f_subtract(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out);
 ```
 
 subtract BMatrix3f values.
@@ -10594,7 +10594,7 @@ subtract BMatrix3f values.
 ### `blaze_matrix3f_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_multiply_scalar(const BMatrix3f *a, f_real scalar, BMatrix3f *out);
+static NEXUS_INLINE void blaze_matrix3f_multiply_scalar(const BMatrix3f *a, f_real scalar, BMatrix3f *out);
 ```
 
 multiply scalar BMatrix3f values.
@@ -10606,7 +10606,7 @@ multiply scalar BMatrix3f values.
 ### `blaze_matrix3f_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_multiply(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out);
+static NEXUS_INLINE void blaze_matrix3f_multiply(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out);
 ```
 
 multiply BMatrix3f values.
@@ -10618,7 +10618,7 @@ multiply BMatrix3f values.
 ### `blaze_matrix3f_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_transpose(const BMatrix3f *a, BMatrix3f *out);
+static NEXUS_INLINE void blaze_matrix3f_transpose(const BMatrix3f *a, BMatrix3f *out);
 ```
 
 transpose BMatrix3f values.
@@ -10630,7 +10630,7 @@ transpose BMatrix3f values.
 ### `blaze_matrix3f_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix3f_trace_get(const BMatrix3f *matrix);
+static NEXUS_INLINE f_real blaze_matrix3f_trace_get(const BMatrix3f *matrix);
 ```
 
 get the trace of BMatrix3f.
@@ -10644,7 +10644,7 @@ get the trace of BMatrix3f.
 ### `blaze_matrix3f_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix3f_determinant_get(const BMatrix3f *matrix);
+static NEXUS_INLINE f_real blaze_matrix3f_determinant_get(const BMatrix3f *matrix);
 ```
 
 get the algebraic determinant of BMatrix3f.
@@ -10658,7 +10658,7 @@ get the algebraic determinant of BMatrix3f.
 ### `blaze_matrix3f_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_vector_apply(const BMatrix3f *matrix, const BVector3f *vector, BVector3f *out);
+static NEXUS_INLINE void blaze_matrix3f_vector_apply(const BMatrix3f *matrix, const BVector3f *vector, BVector3f *out);
 ```
 
 apply BMatrix3f to a column vector.
@@ -10670,7 +10670,7 @@ apply BMatrix3f to a column vector.
 ### `blaze_matrix3f32_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_zero_make(BMatrix3f32 *out);
+static NEXUS_INLINE void blaze_matrix3f32_zero_make(BMatrix3f32 *out);
 ```
 
 construct the zero BMatrix3f32.
@@ -10682,7 +10682,7 @@ construct the zero BMatrix3f32.
 ### `blaze_matrix3f32_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_identity_make(BMatrix3f32 *out);
+static NEXUS_INLINE void blaze_matrix3f32_identity_make(BMatrix3f32 *out);
 ```
 
 construct the identity BMatrix3f32.
@@ -10694,7 +10694,7 @@ construct the identity BMatrix3f32.
 ### `blaze_matrix3f32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_add(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out);
+static NEXUS_INLINE void blaze_matrix3f32_add(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out);
 ```
 
 add BMatrix3f32 values.
@@ -10706,7 +10706,7 @@ add BMatrix3f32 values.
 ### `blaze_matrix3f32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_subtract(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out);
+static NEXUS_INLINE void blaze_matrix3f32_subtract(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out);
 ```
 
 subtract BMatrix3f32 values.
@@ -10718,7 +10718,7 @@ subtract BMatrix3f32 values.
 ### `blaze_matrix3f32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_multiply_scalar(const BMatrix3f32 *a, real32 scalar, BMatrix3f32 *out);
+static NEXUS_INLINE void blaze_matrix3f32_multiply_scalar(const BMatrix3f32 *a, real32 scalar, BMatrix3f32 *out);
 ```
 
 multiply scalar BMatrix3f32 values.
@@ -10730,7 +10730,7 @@ multiply scalar BMatrix3f32 values.
 ### `blaze_matrix3f32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_multiply(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out);
+static NEXUS_INLINE void blaze_matrix3f32_multiply(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out);
 ```
 
 multiply BMatrix3f32 values.
@@ -10742,7 +10742,7 @@ multiply BMatrix3f32 values.
 ### `blaze_matrix3f32_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_transpose(const BMatrix3f32 *a, BMatrix3f32 *out);
+static NEXUS_INLINE void blaze_matrix3f32_transpose(const BMatrix3f32 *a, BMatrix3f32 *out);
 ```
 
 transpose BMatrix3f32 values.
@@ -10754,7 +10754,7 @@ transpose BMatrix3f32 values.
 ### `blaze_matrix3f32_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix3f32_trace_get(const BMatrix3f32 *matrix);
+static NEXUS_INLINE real32 blaze_matrix3f32_trace_get(const BMatrix3f32 *matrix);
 ```
 
 get the trace of BMatrix3f32.
@@ -10768,7 +10768,7 @@ get the trace of BMatrix3f32.
 ### `blaze_matrix3f32_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix3f32_determinant_get(const BMatrix3f32 *matrix);
+static NEXUS_INLINE real32 blaze_matrix3f32_determinant_get(const BMatrix3f32 *matrix);
 ```
 
 get the algebraic determinant of BMatrix3f32.
@@ -10782,7 +10782,7 @@ get the algebraic determinant of BMatrix3f32.
 ### `blaze_matrix3f32_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_vector_apply(const BMatrix3f32 *matrix, const BVector3f32 *vector, BVector3f32 *out);
+static NEXUS_INLINE void blaze_matrix3f32_vector_apply(const BMatrix3f32 *matrix, const BVector3f32 *vector, BVector3f32 *out);
 ```
 
 apply BMatrix3f32 to a column vector.
@@ -10826,7 +10826,7 @@ finite inputs only; output is committed only on success.
 ### `blaze_matrix3f64_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_zero_make(BMatrix3f64 *out);
+static NEXUS_INLINE void blaze_matrix3f64_zero_make(BMatrix3f64 *out);
 ```
 
 construct the zero BMatrix3f64.
@@ -10838,7 +10838,7 @@ construct the zero BMatrix3f64.
 ### `blaze_matrix3f64_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_identity_make(BMatrix3f64 *out);
+static NEXUS_INLINE void blaze_matrix3f64_identity_make(BMatrix3f64 *out);
 ```
 
 construct the identity BMatrix3f64.
@@ -10850,7 +10850,7 @@ construct the identity BMatrix3f64.
 ### `blaze_matrix3f64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_add(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out);
+static NEXUS_INLINE void blaze_matrix3f64_add(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out);
 ```
 
 add BMatrix3f64 values.
@@ -10862,7 +10862,7 @@ add BMatrix3f64 values.
 ### `blaze_matrix3f64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_subtract(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out);
+static NEXUS_INLINE void blaze_matrix3f64_subtract(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out);
 ```
 
 subtract BMatrix3f64 values.
@@ -10874,7 +10874,7 @@ subtract BMatrix3f64 values.
 ### `blaze_matrix3f64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_multiply_scalar(const BMatrix3f64 *a, real64 scalar, BMatrix3f64 *out);
+static NEXUS_INLINE void blaze_matrix3f64_multiply_scalar(const BMatrix3f64 *a, real64 scalar, BMatrix3f64 *out);
 ```
 
 multiply scalar BMatrix3f64 values.
@@ -10886,7 +10886,7 @@ multiply scalar BMatrix3f64 values.
 ### `blaze_matrix3f64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_multiply(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out);
+static NEXUS_INLINE void blaze_matrix3f64_multiply(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out);
 ```
 
 multiply BMatrix3f64 values.
@@ -10898,7 +10898,7 @@ multiply BMatrix3f64 values.
 ### `blaze_matrix3f64_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_transpose(const BMatrix3f64 *a, BMatrix3f64 *out);
+static NEXUS_INLINE void blaze_matrix3f64_transpose(const BMatrix3f64 *a, BMatrix3f64 *out);
 ```
 
 transpose BMatrix3f64 values.
@@ -10910,7 +10910,7 @@ transpose BMatrix3f64 values.
 ### `blaze_matrix3f64_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix3f64_trace_get(const BMatrix3f64 *matrix);
+static NEXUS_INLINE real64 blaze_matrix3f64_trace_get(const BMatrix3f64 *matrix);
 ```
 
 get the trace of BMatrix3f64.
@@ -10924,7 +10924,7 @@ get the trace of BMatrix3f64.
 ### `blaze_matrix3f64_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix3f64_determinant_get(const BMatrix3f64 *matrix);
+static NEXUS_INLINE real64 blaze_matrix3f64_determinant_get(const BMatrix3f64 *matrix);
 ```
 
 get the algebraic determinant of BMatrix3f64.
@@ -10938,7 +10938,7 @@ get the algebraic determinant of BMatrix3f64.
 ### `blaze_matrix3f64_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_vector_apply(const BMatrix3f64 *matrix, const BVector3f64 *vector, BVector3f64 *out);
+static NEXUS_INLINE void blaze_matrix3f64_vector_apply(const BMatrix3f64 *matrix, const BVector3f64 *vector, BVector3f64 *out);
 ```
 
 apply BMatrix3f64 to a column vector.
@@ -10982,7 +10982,7 @@ finite inputs only; output is committed only on success.
 ### `blaze_matrix3i8_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_zero_make(BMatrix3i8 *out);
+static NEXUS_INLINE void blaze_matrix3i8_zero_make(BMatrix3i8 *out);
 ```
 
 construct the zero BMatrix3i8.
@@ -10994,7 +10994,7 @@ construct the zero BMatrix3i8.
 ### `blaze_matrix3i8_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_identity_make(BMatrix3i8 *out);
+static NEXUS_INLINE void blaze_matrix3i8_identity_make(BMatrix3i8 *out);
 ```
 
 construct the identity BMatrix3i8.
@@ -11006,7 +11006,7 @@ construct the identity BMatrix3i8.
 ### `blaze_matrix3i8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_add(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out);
+static NEXUS_INLINE void blaze_matrix3i8_add(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out);
 ```
 
 add BMatrix3i8 values.
@@ -11018,7 +11018,7 @@ add BMatrix3i8 values.
 ### `blaze_matrix3i8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_subtract(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out);
+static NEXUS_INLINE void blaze_matrix3i8_subtract(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out);
 ```
 
 subtract BMatrix3i8 values.
@@ -11030,7 +11030,7 @@ subtract BMatrix3i8 values.
 ### `blaze_matrix3i8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_multiply_scalar(const BMatrix3i8 *a, int8 scalar, BMatrix3i8 *out);
+static NEXUS_INLINE void blaze_matrix3i8_multiply_scalar(const BMatrix3i8 *a, int8 scalar, BMatrix3i8 *out);
 ```
 
 multiply scalar BMatrix3i8 values.
@@ -11042,7 +11042,7 @@ multiply scalar BMatrix3i8 values.
 ### `blaze_matrix3i8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_multiply(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out);
+static NEXUS_INLINE void blaze_matrix3i8_multiply(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out);
 ```
 
 multiply BMatrix3i8 values.
@@ -11054,7 +11054,7 @@ multiply BMatrix3i8 values.
 ### `blaze_matrix3i8_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_transpose(const BMatrix3i8 *a, BMatrix3i8 *out);
+static NEXUS_INLINE void blaze_matrix3i8_transpose(const BMatrix3i8 *a, BMatrix3i8 *out);
 ```
 
 transpose BMatrix3i8 values.
@@ -11066,7 +11066,7 @@ transpose BMatrix3i8 values.
 ### `blaze_matrix3i8_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix3i8_trace_get(const BMatrix3i8 *matrix);
+static NEXUS_INLINE int8 blaze_matrix3i8_trace_get(const BMatrix3i8 *matrix);
 ```
 
 get the trace of BMatrix3i8.
@@ -11080,7 +11080,7 @@ get the trace of BMatrix3i8.
 ### `blaze_matrix3i8_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix3i8_determinant_get(const BMatrix3i8 *matrix);
+static NEXUS_INLINE int8 blaze_matrix3i8_determinant_get(const BMatrix3i8 *matrix);
 ```
 
 get the algebraic determinant of BMatrix3i8.
@@ -11094,7 +11094,7 @@ get the algebraic determinant of BMatrix3i8.
 ### `blaze_matrix3i8_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_vector_apply(const BMatrix3i8 *matrix, const BVector3i8 *vector, BVector3i8 *out);
+static NEXUS_INLINE void blaze_matrix3i8_vector_apply(const BMatrix3i8 *matrix, const BVector3i8 *vector, BVector3i8 *out);
 ```
 
 apply BMatrix3i8 to a column vector.
@@ -11106,7 +11106,7 @@ apply BMatrix3i8 to a column vector.
 ### `blaze_matrix3i16_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_zero_make(BMatrix3i16 *out);
+static NEXUS_INLINE void blaze_matrix3i16_zero_make(BMatrix3i16 *out);
 ```
 
 construct the zero BMatrix3i16.
@@ -11118,7 +11118,7 @@ construct the zero BMatrix3i16.
 ### `blaze_matrix3i16_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_identity_make(BMatrix3i16 *out);
+static NEXUS_INLINE void blaze_matrix3i16_identity_make(BMatrix3i16 *out);
 ```
 
 construct the identity BMatrix3i16.
@@ -11130,7 +11130,7 @@ construct the identity BMatrix3i16.
 ### `blaze_matrix3i16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_add(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out);
+static NEXUS_INLINE void blaze_matrix3i16_add(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out);
 ```
 
 add BMatrix3i16 values.
@@ -11142,7 +11142,7 @@ add BMatrix3i16 values.
 ### `blaze_matrix3i16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_subtract(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out);
+static NEXUS_INLINE void blaze_matrix3i16_subtract(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out);
 ```
 
 subtract BMatrix3i16 values.
@@ -11154,7 +11154,7 @@ subtract BMatrix3i16 values.
 ### `blaze_matrix3i16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_multiply_scalar(const BMatrix3i16 *a, int16 scalar, BMatrix3i16 *out);
+static NEXUS_INLINE void blaze_matrix3i16_multiply_scalar(const BMatrix3i16 *a, int16 scalar, BMatrix3i16 *out);
 ```
 
 multiply scalar BMatrix3i16 values.
@@ -11166,7 +11166,7 @@ multiply scalar BMatrix3i16 values.
 ### `blaze_matrix3i16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_multiply(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out);
+static NEXUS_INLINE void blaze_matrix3i16_multiply(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out);
 ```
 
 multiply BMatrix3i16 values.
@@ -11178,7 +11178,7 @@ multiply BMatrix3i16 values.
 ### `blaze_matrix3i16_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_transpose(const BMatrix3i16 *a, BMatrix3i16 *out);
+static NEXUS_INLINE void blaze_matrix3i16_transpose(const BMatrix3i16 *a, BMatrix3i16 *out);
 ```
 
 transpose BMatrix3i16 values.
@@ -11190,7 +11190,7 @@ transpose BMatrix3i16 values.
 ### `blaze_matrix3i16_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix3i16_trace_get(const BMatrix3i16 *matrix);
+static NEXUS_INLINE int16 blaze_matrix3i16_trace_get(const BMatrix3i16 *matrix);
 ```
 
 get the trace of BMatrix3i16.
@@ -11204,7 +11204,7 @@ get the trace of BMatrix3i16.
 ### `blaze_matrix3i16_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix3i16_determinant_get(const BMatrix3i16 *matrix);
+static NEXUS_INLINE int16 blaze_matrix3i16_determinant_get(const BMatrix3i16 *matrix);
 ```
 
 get the algebraic determinant of BMatrix3i16.
@@ -11218,7 +11218,7 @@ get the algebraic determinant of BMatrix3i16.
 ### `blaze_matrix3i16_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_vector_apply(const BMatrix3i16 *matrix, const BVector3i16 *vector, BVector3i16 *out);
+static NEXUS_INLINE void blaze_matrix3i16_vector_apply(const BMatrix3i16 *matrix, const BVector3i16 *vector, BVector3i16 *out);
 ```
 
 apply BMatrix3i16 to a column vector.
@@ -11230,7 +11230,7 @@ apply BMatrix3i16 to a column vector.
 ### `blaze_matrix3i32_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_zero_make(BMatrix3i32 *out);
+static NEXUS_INLINE void blaze_matrix3i32_zero_make(BMatrix3i32 *out);
 ```
 
 construct the zero BMatrix3i32.
@@ -11242,7 +11242,7 @@ construct the zero BMatrix3i32.
 ### `blaze_matrix3i32_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_identity_make(BMatrix3i32 *out);
+static NEXUS_INLINE void blaze_matrix3i32_identity_make(BMatrix3i32 *out);
 ```
 
 construct the identity BMatrix3i32.
@@ -11254,7 +11254,7 @@ construct the identity BMatrix3i32.
 ### `blaze_matrix3i32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_add(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out);
+static NEXUS_INLINE void blaze_matrix3i32_add(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out);
 ```
 
 add BMatrix3i32 values.
@@ -11266,7 +11266,7 @@ add BMatrix3i32 values.
 ### `blaze_matrix3i32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_subtract(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out);
+static NEXUS_INLINE void blaze_matrix3i32_subtract(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out);
 ```
 
 subtract BMatrix3i32 values.
@@ -11278,7 +11278,7 @@ subtract BMatrix3i32 values.
 ### `blaze_matrix3i32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_multiply_scalar(const BMatrix3i32 *a, int32 scalar, BMatrix3i32 *out);
+static NEXUS_INLINE void blaze_matrix3i32_multiply_scalar(const BMatrix3i32 *a, int32 scalar, BMatrix3i32 *out);
 ```
 
 multiply scalar BMatrix3i32 values.
@@ -11290,7 +11290,7 @@ multiply scalar BMatrix3i32 values.
 ### `blaze_matrix3i32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_multiply(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out);
+static NEXUS_INLINE void blaze_matrix3i32_multiply(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out);
 ```
 
 multiply BMatrix3i32 values.
@@ -11302,7 +11302,7 @@ multiply BMatrix3i32 values.
 ### `blaze_matrix3i32_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_transpose(const BMatrix3i32 *a, BMatrix3i32 *out);
+static NEXUS_INLINE void blaze_matrix3i32_transpose(const BMatrix3i32 *a, BMatrix3i32 *out);
 ```
 
 transpose BMatrix3i32 values.
@@ -11314,7 +11314,7 @@ transpose BMatrix3i32 values.
 ### `blaze_matrix3i32_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix3i32_trace_get(const BMatrix3i32 *matrix);
+static NEXUS_INLINE int32 blaze_matrix3i32_trace_get(const BMatrix3i32 *matrix);
 ```
 
 get the trace of BMatrix3i32.
@@ -11328,7 +11328,7 @@ get the trace of BMatrix3i32.
 ### `blaze_matrix3i32_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix3i32_determinant_get(const BMatrix3i32 *matrix);
+static NEXUS_INLINE int32 blaze_matrix3i32_determinant_get(const BMatrix3i32 *matrix);
 ```
 
 get the algebraic determinant of BMatrix3i32.
@@ -11342,7 +11342,7 @@ get the algebraic determinant of BMatrix3i32.
 ### `blaze_matrix3i32_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_vector_apply(const BMatrix3i32 *matrix, const BVector3i32 *vector, BVector3i32 *out);
+static NEXUS_INLINE void blaze_matrix3i32_vector_apply(const BMatrix3i32 *matrix, const BVector3i32 *vector, BVector3i32 *out);
 ```
 
 apply BMatrix3i32 to a column vector.
@@ -11354,7 +11354,7 @@ apply BMatrix3i32 to a column vector.
 ### `blaze_matrix3i64_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_zero_make(BMatrix3i64 *out);
+static NEXUS_INLINE void blaze_matrix3i64_zero_make(BMatrix3i64 *out);
 ```
 
 construct the zero BMatrix3i64.
@@ -11366,7 +11366,7 @@ construct the zero BMatrix3i64.
 ### `blaze_matrix3i64_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_identity_make(BMatrix3i64 *out);
+static NEXUS_INLINE void blaze_matrix3i64_identity_make(BMatrix3i64 *out);
 ```
 
 construct the identity BMatrix3i64.
@@ -11378,7 +11378,7 @@ construct the identity BMatrix3i64.
 ### `blaze_matrix3i64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_add(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out);
+static NEXUS_INLINE void blaze_matrix3i64_add(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out);
 ```
 
 add BMatrix3i64 values.
@@ -11390,7 +11390,7 @@ add BMatrix3i64 values.
 ### `blaze_matrix3i64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_subtract(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out);
+static NEXUS_INLINE void blaze_matrix3i64_subtract(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out);
 ```
 
 subtract BMatrix3i64 values.
@@ -11402,7 +11402,7 @@ subtract BMatrix3i64 values.
 ### `blaze_matrix3i64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_multiply_scalar(const BMatrix3i64 *a, int64 scalar, BMatrix3i64 *out);
+static NEXUS_INLINE void blaze_matrix3i64_multiply_scalar(const BMatrix3i64 *a, int64 scalar, BMatrix3i64 *out);
 ```
 
 multiply scalar BMatrix3i64 values.
@@ -11414,7 +11414,7 @@ multiply scalar BMatrix3i64 values.
 ### `blaze_matrix3i64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_multiply(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out);
+static NEXUS_INLINE void blaze_matrix3i64_multiply(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out);
 ```
 
 multiply BMatrix3i64 values.
@@ -11426,7 +11426,7 @@ multiply BMatrix3i64 values.
 ### `blaze_matrix3i64_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_transpose(const BMatrix3i64 *a, BMatrix3i64 *out);
+static NEXUS_INLINE void blaze_matrix3i64_transpose(const BMatrix3i64 *a, BMatrix3i64 *out);
 ```
 
 transpose BMatrix3i64 values.
@@ -11438,7 +11438,7 @@ transpose BMatrix3i64 values.
 ### `blaze_matrix3i64_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix3i64_trace_get(const BMatrix3i64 *matrix);
+static NEXUS_INLINE int64 blaze_matrix3i64_trace_get(const BMatrix3i64 *matrix);
 ```
 
 get the trace of BMatrix3i64.
@@ -11452,7 +11452,7 @@ get the trace of BMatrix3i64.
 ### `blaze_matrix3i64_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix3i64_determinant_get(const BMatrix3i64 *matrix);
+static NEXUS_INLINE int64 blaze_matrix3i64_determinant_get(const BMatrix3i64 *matrix);
 ```
 
 get the algebraic determinant of BMatrix3i64.
@@ -11466,7 +11466,7 @@ get the algebraic determinant of BMatrix3i64.
 ### `blaze_matrix3i64_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_vector_apply(const BMatrix3i64 *matrix, const BVector3i64 *vector, BVector3i64 *out);
+static NEXUS_INLINE void blaze_matrix3i64_vector_apply(const BMatrix3i64 *matrix, const BVector3i64 *vector, BVector3i64 *out);
 ```
 
 apply BMatrix3i64 to a column vector.
@@ -11478,7 +11478,7 @@ apply BMatrix3i64 to a column vector.
 ### `blaze_matrix3u8_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_zero_make(BMatrix3u8 *out);
+static NEXUS_INLINE void blaze_matrix3u8_zero_make(BMatrix3u8 *out);
 ```
 
 construct the zero BMatrix3u8.
@@ -11490,7 +11490,7 @@ construct the zero BMatrix3u8.
 ### `blaze_matrix3u8_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_identity_make(BMatrix3u8 *out);
+static NEXUS_INLINE void blaze_matrix3u8_identity_make(BMatrix3u8 *out);
 ```
 
 construct the identity BMatrix3u8.
@@ -11502,7 +11502,7 @@ construct the identity BMatrix3u8.
 ### `blaze_matrix3u8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_add(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out);
+static NEXUS_INLINE void blaze_matrix3u8_add(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out);
 ```
 
 add BMatrix3u8 values.
@@ -11514,7 +11514,7 @@ add BMatrix3u8 values.
 ### `blaze_matrix3u8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_subtract(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out);
+static NEXUS_INLINE void blaze_matrix3u8_subtract(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out);
 ```
 
 subtract BMatrix3u8 values.
@@ -11526,7 +11526,7 @@ subtract BMatrix3u8 values.
 ### `blaze_matrix3u8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_multiply_scalar(const BMatrix3u8 *a, uint8 scalar, BMatrix3u8 *out);
+static NEXUS_INLINE void blaze_matrix3u8_multiply_scalar(const BMatrix3u8 *a, uint8 scalar, BMatrix3u8 *out);
 ```
 
 multiply scalar BMatrix3u8 values.
@@ -11538,7 +11538,7 @@ multiply scalar BMatrix3u8 values.
 ### `blaze_matrix3u8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_multiply(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out);
+static NEXUS_INLINE void blaze_matrix3u8_multiply(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out);
 ```
 
 multiply BMatrix3u8 values.
@@ -11550,7 +11550,7 @@ multiply BMatrix3u8 values.
 ### `blaze_matrix3u8_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_transpose(const BMatrix3u8 *a, BMatrix3u8 *out);
+static NEXUS_INLINE void blaze_matrix3u8_transpose(const BMatrix3u8 *a, BMatrix3u8 *out);
 ```
 
 transpose BMatrix3u8 values.
@@ -11562,7 +11562,7 @@ transpose BMatrix3u8 values.
 ### `blaze_matrix3u8_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix3u8_trace_get(const BMatrix3u8 *matrix);
+static NEXUS_INLINE uint8 blaze_matrix3u8_trace_get(const BMatrix3u8 *matrix);
 ```
 
 get the trace of BMatrix3u8.
@@ -11576,7 +11576,7 @@ get the trace of BMatrix3u8.
 ### `blaze_matrix3u8_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix3u8_determinant_get(const BMatrix3u8 *matrix);
+static NEXUS_INLINE uint8 blaze_matrix3u8_determinant_get(const BMatrix3u8 *matrix);
 ```
 
 get the algebraic determinant of BMatrix3u8.
@@ -11590,7 +11590,7 @@ get the algebraic determinant of BMatrix3u8.
 ### `blaze_matrix3u8_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_vector_apply(const BMatrix3u8 *matrix, const BVector3u8 *vector, BVector3u8 *out);
+static NEXUS_INLINE void blaze_matrix3u8_vector_apply(const BMatrix3u8 *matrix, const BVector3u8 *vector, BVector3u8 *out);
 ```
 
 apply BMatrix3u8 to a column vector.
@@ -11602,7 +11602,7 @@ apply BMatrix3u8 to a column vector.
 ### `blaze_matrix3u16_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_zero_make(BMatrix3u16 *out);
+static NEXUS_INLINE void blaze_matrix3u16_zero_make(BMatrix3u16 *out);
 ```
 
 construct the zero BMatrix3u16.
@@ -11614,7 +11614,7 @@ construct the zero BMatrix3u16.
 ### `blaze_matrix3u16_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_identity_make(BMatrix3u16 *out);
+static NEXUS_INLINE void blaze_matrix3u16_identity_make(BMatrix3u16 *out);
 ```
 
 construct the identity BMatrix3u16.
@@ -11626,7 +11626,7 @@ construct the identity BMatrix3u16.
 ### `blaze_matrix3u16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_add(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out);
+static NEXUS_INLINE void blaze_matrix3u16_add(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out);
 ```
 
 add BMatrix3u16 values.
@@ -11638,7 +11638,7 @@ add BMatrix3u16 values.
 ### `blaze_matrix3u16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_subtract(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out);
+static NEXUS_INLINE void blaze_matrix3u16_subtract(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out);
 ```
 
 subtract BMatrix3u16 values.
@@ -11650,7 +11650,7 @@ subtract BMatrix3u16 values.
 ### `blaze_matrix3u16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_multiply_scalar(const BMatrix3u16 *a, uint16 scalar, BMatrix3u16 *out);
+static NEXUS_INLINE void blaze_matrix3u16_multiply_scalar(const BMatrix3u16 *a, uint16 scalar, BMatrix3u16 *out);
 ```
 
 multiply scalar BMatrix3u16 values.
@@ -11662,7 +11662,7 @@ multiply scalar BMatrix3u16 values.
 ### `blaze_matrix3u16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_multiply(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out);
+static NEXUS_INLINE void blaze_matrix3u16_multiply(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out);
 ```
 
 multiply BMatrix3u16 values.
@@ -11674,7 +11674,7 @@ multiply BMatrix3u16 values.
 ### `blaze_matrix3u16_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_transpose(const BMatrix3u16 *a, BMatrix3u16 *out);
+static NEXUS_INLINE void blaze_matrix3u16_transpose(const BMatrix3u16 *a, BMatrix3u16 *out);
 ```
 
 transpose BMatrix3u16 values.
@@ -11686,7 +11686,7 @@ transpose BMatrix3u16 values.
 ### `blaze_matrix3u16_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix3u16_trace_get(const BMatrix3u16 *matrix);
+static NEXUS_INLINE uint16 blaze_matrix3u16_trace_get(const BMatrix3u16 *matrix);
 ```
 
 get the trace of BMatrix3u16.
@@ -11700,7 +11700,7 @@ get the trace of BMatrix3u16.
 ### `blaze_matrix3u16_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix3u16_determinant_get(const BMatrix3u16 *matrix);
+static NEXUS_INLINE uint16 blaze_matrix3u16_determinant_get(const BMatrix3u16 *matrix);
 ```
 
 get the algebraic determinant of BMatrix3u16.
@@ -11714,7 +11714,7 @@ get the algebraic determinant of BMatrix3u16.
 ### `blaze_matrix3u16_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_vector_apply(const BMatrix3u16 *matrix, const BVector3u16 *vector, BVector3u16 *out);
+static NEXUS_INLINE void blaze_matrix3u16_vector_apply(const BMatrix3u16 *matrix, const BVector3u16 *vector, BVector3u16 *out);
 ```
 
 apply BMatrix3u16 to a column vector.
@@ -11726,7 +11726,7 @@ apply BMatrix3u16 to a column vector.
 ### `blaze_matrix3u32_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_zero_make(BMatrix3u32 *out);
+static NEXUS_INLINE void blaze_matrix3u32_zero_make(BMatrix3u32 *out);
 ```
 
 construct the zero BMatrix3u32.
@@ -11738,7 +11738,7 @@ construct the zero BMatrix3u32.
 ### `blaze_matrix3u32_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_identity_make(BMatrix3u32 *out);
+static NEXUS_INLINE void blaze_matrix3u32_identity_make(BMatrix3u32 *out);
 ```
 
 construct the identity BMatrix3u32.
@@ -11750,7 +11750,7 @@ construct the identity BMatrix3u32.
 ### `blaze_matrix3u32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_add(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out);
+static NEXUS_INLINE void blaze_matrix3u32_add(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out);
 ```
 
 add BMatrix3u32 values.
@@ -11762,7 +11762,7 @@ add BMatrix3u32 values.
 ### `blaze_matrix3u32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_subtract(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out);
+static NEXUS_INLINE void blaze_matrix3u32_subtract(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out);
 ```
 
 subtract BMatrix3u32 values.
@@ -11774,7 +11774,7 @@ subtract BMatrix3u32 values.
 ### `blaze_matrix3u32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_multiply_scalar(const BMatrix3u32 *a, uint32 scalar, BMatrix3u32 *out);
+static NEXUS_INLINE void blaze_matrix3u32_multiply_scalar(const BMatrix3u32 *a, uint32 scalar, BMatrix3u32 *out);
 ```
 
 multiply scalar BMatrix3u32 values.
@@ -11786,7 +11786,7 @@ multiply scalar BMatrix3u32 values.
 ### `blaze_matrix3u32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_multiply(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out);
+static NEXUS_INLINE void blaze_matrix3u32_multiply(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out);
 ```
 
 multiply BMatrix3u32 values.
@@ -11798,7 +11798,7 @@ multiply BMatrix3u32 values.
 ### `blaze_matrix3u32_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_transpose(const BMatrix3u32 *a, BMatrix3u32 *out);
+static NEXUS_INLINE void blaze_matrix3u32_transpose(const BMatrix3u32 *a, BMatrix3u32 *out);
 ```
 
 transpose BMatrix3u32 values.
@@ -11810,7 +11810,7 @@ transpose BMatrix3u32 values.
 ### `blaze_matrix3u32_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix3u32_trace_get(const BMatrix3u32 *matrix);
+static NEXUS_INLINE uint32 blaze_matrix3u32_trace_get(const BMatrix3u32 *matrix);
 ```
 
 get the trace of BMatrix3u32.
@@ -11824,7 +11824,7 @@ get the trace of BMatrix3u32.
 ### `blaze_matrix3u32_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix3u32_determinant_get(const BMatrix3u32 *matrix);
+static NEXUS_INLINE uint32 blaze_matrix3u32_determinant_get(const BMatrix3u32 *matrix);
 ```
 
 get the algebraic determinant of BMatrix3u32.
@@ -11838,7 +11838,7 @@ get the algebraic determinant of BMatrix3u32.
 ### `blaze_matrix3u32_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_vector_apply(const BMatrix3u32 *matrix, const BVector3u32 *vector, BVector3u32 *out);
+static NEXUS_INLINE void blaze_matrix3u32_vector_apply(const BMatrix3u32 *matrix, const BVector3u32 *vector, BVector3u32 *out);
 ```
 
 apply BMatrix3u32 to a column vector.
@@ -11850,7 +11850,7 @@ apply BMatrix3u32 to a column vector.
 ### `blaze_matrix3u64_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_zero_make(BMatrix3u64 *out);
+static NEXUS_INLINE void blaze_matrix3u64_zero_make(BMatrix3u64 *out);
 ```
 
 construct the zero BMatrix3u64.
@@ -11862,7 +11862,7 @@ construct the zero BMatrix3u64.
 ### `blaze_matrix3u64_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_identity_make(BMatrix3u64 *out);
+static NEXUS_INLINE void blaze_matrix3u64_identity_make(BMatrix3u64 *out);
 ```
 
 construct the identity BMatrix3u64.
@@ -11874,7 +11874,7 @@ construct the identity BMatrix3u64.
 ### `blaze_matrix3u64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_add(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out);
+static NEXUS_INLINE void blaze_matrix3u64_add(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out);
 ```
 
 add BMatrix3u64 values.
@@ -11886,7 +11886,7 @@ add BMatrix3u64 values.
 ### `blaze_matrix3u64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_subtract(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out);
+static NEXUS_INLINE void blaze_matrix3u64_subtract(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out);
 ```
 
 subtract BMatrix3u64 values.
@@ -11898,7 +11898,7 @@ subtract BMatrix3u64 values.
 ### `blaze_matrix3u64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_multiply_scalar(const BMatrix3u64 *a, uint64 scalar, BMatrix3u64 *out);
+static NEXUS_INLINE void blaze_matrix3u64_multiply_scalar(const BMatrix3u64 *a, uint64 scalar, BMatrix3u64 *out);
 ```
 
 multiply scalar BMatrix3u64 values.
@@ -11910,7 +11910,7 @@ multiply scalar BMatrix3u64 values.
 ### `blaze_matrix3u64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_multiply(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out);
+static NEXUS_INLINE void blaze_matrix3u64_multiply(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out);
 ```
 
 multiply BMatrix3u64 values.
@@ -11922,7 +11922,7 @@ multiply BMatrix3u64 values.
 ### `blaze_matrix3u64_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_transpose(const BMatrix3u64 *a, BMatrix3u64 *out);
+static NEXUS_INLINE void blaze_matrix3u64_transpose(const BMatrix3u64 *a, BMatrix3u64 *out);
 ```
 
 transpose BMatrix3u64 values.
@@ -11934,7 +11934,7 @@ transpose BMatrix3u64 values.
 ### `blaze_matrix3u64_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix3u64_trace_get(const BMatrix3u64 *matrix);
+static NEXUS_INLINE uint64 blaze_matrix3u64_trace_get(const BMatrix3u64 *matrix);
 ```
 
 get the trace of BMatrix3u64.
@@ -11948,7 +11948,7 @@ get the trace of BMatrix3u64.
 ### `blaze_matrix3u64_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix3u64_determinant_get(const BMatrix3u64 *matrix);
+static NEXUS_INLINE uint64 blaze_matrix3u64_determinant_get(const BMatrix3u64 *matrix);
 ```
 
 get the algebraic determinant of BMatrix3u64.
@@ -11962,7 +11962,7 @@ get the algebraic determinant of BMatrix3u64.
 ### `blaze_matrix3u64_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_vector_apply(const BMatrix3u64 *matrix, const BVector3u64 *vector, BVector3u64 *out);
+static NEXUS_INLINE void blaze_matrix3u64_vector_apply(const BMatrix3u64 *matrix, const BVector3u64 *vector, BVector3u64 *out);
 ```
 
 apply BMatrix3u64 to a column vector.
@@ -11988,7 +11988,7 @@ typedef BMatrix4f64 BMatrix4f;
 ### `blaze_matrix4f_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_zero_make(BMatrix4f *out);
+static NEXUS_INLINE void blaze_matrix4f_zero_make(BMatrix4f *out);
 ```
 
 construct the zero BMatrix4f.
@@ -12000,7 +12000,7 @@ construct the zero BMatrix4f.
 ### `blaze_matrix4f_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_identity_make(BMatrix4f *out);
+static NEXUS_INLINE void blaze_matrix4f_identity_make(BMatrix4f *out);
 ```
 
 construct the identity BMatrix4f.
@@ -12012,7 +12012,7 @@ construct the identity BMatrix4f.
 ### `blaze_matrix4f_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_add(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out);
+static NEXUS_INLINE void blaze_matrix4f_add(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out);
 ```
 
 add BMatrix4f values.
@@ -12024,7 +12024,7 @@ add BMatrix4f values.
 ### `blaze_matrix4f_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_subtract(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out);
+static NEXUS_INLINE void blaze_matrix4f_subtract(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out);
 ```
 
 subtract BMatrix4f values.
@@ -12036,7 +12036,7 @@ subtract BMatrix4f values.
 ### `blaze_matrix4f_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_multiply_scalar(const BMatrix4f *a, f_real scalar, BMatrix4f *out);
+static NEXUS_INLINE void blaze_matrix4f_multiply_scalar(const BMatrix4f *a, f_real scalar, BMatrix4f *out);
 ```
 
 multiply scalar BMatrix4f values.
@@ -12048,7 +12048,7 @@ multiply scalar BMatrix4f values.
 ### `blaze_matrix4f_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_multiply(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out);
+static NEXUS_INLINE void blaze_matrix4f_multiply(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out);
 ```
 
 multiply BMatrix4f values.
@@ -12060,7 +12060,7 @@ multiply BMatrix4f values.
 ### `blaze_matrix4f_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_transpose(const BMatrix4f *a, BMatrix4f *out);
+static NEXUS_INLINE void blaze_matrix4f_transpose(const BMatrix4f *a, BMatrix4f *out);
 ```
 
 transpose BMatrix4f values.
@@ -12072,7 +12072,7 @@ transpose BMatrix4f values.
 ### `blaze_matrix4f_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix4f_trace_get(const BMatrix4f *matrix);
+static NEXUS_INLINE f_real blaze_matrix4f_trace_get(const BMatrix4f *matrix);
 ```
 
 get the trace of BMatrix4f.
@@ -12086,7 +12086,7 @@ get the trace of BMatrix4f.
 ### `blaze_matrix4f_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix4f_determinant_get(const BMatrix4f *matrix);
+static NEXUS_INLINE f_real blaze_matrix4f_determinant_get(const BMatrix4f *matrix);
 ```
 
 get the algebraic determinant of BMatrix4f.
@@ -12100,7 +12100,7 @@ get the algebraic determinant of BMatrix4f.
 ### `blaze_matrix4f_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_vector_apply(const BMatrix4f *matrix, const BVector4f *vector, BVector4f *out);
+static NEXUS_INLINE void blaze_matrix4f_vector_apply(const BMatrix4f *matrix, const BVector4f *vector, BVector4f *out);
 ```
 
 apply BMatrix4f to a column vector.
@@ -12112,7 +12112,7 @@ apply BMatrix4f to a column vector.
 ### `blaze_matrix4f32_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_zero_make(BMatrix4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_zero_make(BMatrix4f32 *out);
 ```
 
 construct the zero BMatrix4f32.
@@ -12124,7 +12124,7 @@ construct the zero BMatrix4f32.
 ### `blaze_matrix4f32_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_identity_make(BMatrix4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_identity_make(BMatrix4f32 *out);
 ```
 
 construct the identity BMatrix4f32.
@@ -12136,7 +12136,7 @@ construct the identity BMatrix4f32.
 ### `blaze_matrix4f32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_add(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_add(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out);
 ```
 
 add BMatrix4f32 values.
@@ -12148,7 +12148,7 @@ add BMatrix4f32 values.
 ### `blaze_matrix4f32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_subtract(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_subtract(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out);
 ```
 
 subtract BMatrix4f32 values.
@@ -12160,7 +12160,7 @@ subtract BMatrix4f32 values.
 ### `blaze_matrix4f32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_multiply_scalar(const BMatrix4f32 *a, real32 scalar, BMatrix4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_multiply_scalar(const BMatrix4f32 *a, real32 scalar, BMatrix4f32 *out);
 ```
 
 multiply scalar BMatrix4f32 values.
@@ -12172,7 +12172,7 @@ multiply scalar BMatrix4f32 values.
 ### `blaze_matrix4f32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_multiply(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_multiply(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out);
 ```
 
 multiply BMatrix4f32 values.
@@ -12184,7 +12184,7 @@ multiply BMatrix4f32 values.
 ### `blaze_matrix4f32_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_transpose(const BMatrix4f32 *a, BMatrix4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_transpose(const BMatrix4f32 *a, BMatrix4f32 *out);
 ```
 
 transpose BMatrix4f32 values.
@@ -12196,7 +12196,7 @@ transpose BMatrix4f32 values.
 ### `blaze_matrix4f32_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix4f32_trace_get(const BMatrix4f32 *matrix);
+static NEXUS_INLINE real32 blaze_matrix4f32_trace_get(const BMatrix4f32 *matrix);
 ```
 
 get the trace of BMatrix4f32.
@@ -12210,7 +12210,7 @@ get the trace of BMatrix4f32.
 ### `blaze_matrix4f32_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix4f32_determinant_get(const BMatrix4f32 *matrix);
+static NEXUS_INLINE real32 blaze_matrix4f32_determinant_get(const BMatrix4f32 *matrix);
 ```
 
 get the algebraic determinant of BMatrix4f32.
@@ -12224,7 +12224,7 @@ get the algebraic determinant of BMatrix4f32.
 ### `blaze_matrix4f32_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_vector_apply(const BMatrix4f32 *matrix, const BVector4f32 *vector, BVector4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_vector_apply(const BMatrix4f32 *matrix, const BVector4f32 *vector, BVector4f32 *out);
 ```
 
 apply BMatrix4f32 to a column vector.
@@ -12268,7 +12268,7 @@ finite inputs only; output is committed only on success.
 ### `blaze_matrix4f64_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_zero_make(BMatrix4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_zero_make(BMatrix4f64 *out);
 ```
 
 construct the zero BMatrix4f64.
@@ -12280,7 +12280,7 @@ construct the zero BMatrix4f64.
 ### `blaze_matrix4f64_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_identity_make(BMatrix4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_identity_make(BMatrix4f64 *out);
 ```
 
 construct the identity BMatrix4f64.
@@ -12292,7 +12292,7 @@ construct the identity BMatrix4f64.
 ### `blaze_matrix4f64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_add(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_add(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out);
 ```
 
 add BMatrix4f64 values.
@@ -12304,7 +12304,7 @@ add BMatrix4f64 values.
 ### `blaze_matrix4f64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_subtract(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_subtract(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out);
 ```
 
 subtract BMatrix4f64 values.
@@ -12316,7 +12316,7 @@ subtract BMatrix4f64 values.
 ### `blaze_matrix4f64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_multiply_scalar(const BMatrix4f64 *a, real64 scalar, BMatrix4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_multiply_scalar(const BMatrix4f64 *a, real64 scalar, BMatrix4f64 *out);
 ```
 
 multiply scalar BMatrix4f64 values.
@@ -12328,7 +12328,7 @@ multiply scalar BMatrix4f64 values.
 ### `blaze_matrix4f64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_multiply(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_multiply(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out);
 ```
 
 multiply BMatrix4f64 values.
@@ -12340,7 +12340,7 @@ multiply BMatrix4f64 values.
 ### `blaze_matrix4f64_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_transpose(const BMatrix4f64 *a, BMatrix4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_transpose(const BMatrix4f64 *a, BMatrix4f64 *out);
 ```
 
 transpose BMatrix4f64 values.
@@ -12352,7 +12352,7 @@ transpose BMatrix4f64 values.
 ### `blaze_matrix4f64_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix4f64_trace_get(const BMatrix4f64 *matrix);
+static NEXUS_INLINE real64 blaze_matrix4f64_trace_get(const BMatrix4f64 *matrix);
 ```
 
 get the trace of BMatrix4f64.
@@ -12366,7 +12366,7 @@ get the trace of BMatrix4f64.
 ### `blaze_matrix4f64_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix4f64_determinant_get(const BMatrix4f64 *matrix);
+static NEXUS_INLINE real64 blaze_matrix4f64_determinant_get(const BMatrix4f64 *matrix);
 ```
 
 get the algebraic determinant of BMatrix4f64.
@@ -12380,7 +12380,7 @@ get the algebraic determinant of BMatrix4f64.
 ### `blaze_matrix4f64_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_vector_apply(const BMatrix4f64 *matrix, const BVector4f64 *vector, BVector4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_vector_apply(const BMatrix4f64 *matrix, const BVector4f64 *vector, BVector4f64 *out);
 ```
 
 apply BMatrix4f64 to a column vector.
@@ -12424,7 +12424,7 @@ finite inputs only; output is committed only on success.
 ### `blaze_matrix4i8_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_zero_make(BMatrix4i8 *out);
+static NEXUS_INLINE void blaze_matrix4i8_zero_make(BMatrix4i8 *out);
 ```
 
 construct the zero BMatrix4i8.
@@ -12436,7 +12436,7 @@ construct the zero BMatrix4i8.
 ### `blaze_matrix4i8_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_identity_make(BMatrix4i8 *out);
+static NEXUS_INLINE void blaze_matrix4i8_identity_make(BMatrix4i8 *out);
 ```
 
 construct the identity BMatrix4i8.
@@ -12448,7 +12448,7 @@ construct the identity BMatrix4i8.
 ### `blaze_matrix4i8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_add(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out);
+static NEXUS_INLINE void blaze_matrix4i8_add(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out);
 ```
 
 add BMatrix4i8 values.
@@ -12460,7 +12460,7 @@ add BMatrix4i8 values.
 ### `blaze_matrix4i8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_subtract(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out);
+static NEXUS_INLINE void blaze_matrix4i8_subtract(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out);
 ```
 
 subtract BMatrix4i8 values.
@@ -12472,7 +12472,7 @@ subtract BMatrix4i8 values.
 ### `blaze_matrix4i8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_multiply_scalar(const BMatrix4i8 *a, int8 scalar, BMatrix4i8 *out);
+static NEXUS_INLINE void blaze_matrix4i8_multiply_scalar(const BMatrix4i8 *a, int8 scalar, BMatrix4i8 *out);
 ```
 
 multiply scalar BMatrix4i8 values.
@@ -12484,7 +12484,7 @@ multiply scalar BMatrix4i8 values.
 ### `blaze_matrix4i8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_multiply(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out);
+static NEXUS_INLINE void blaze_matrix4i8_multiply(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out);
 ```
 
 multiply BMatrix4i8 values.
@@ -12496,7 +12496,7 @@ multiply BMatrix4i8 values.
 ### `blaze_matrix4i8_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_transpose(const BMatrix4i8 *a, BMatrix4i8 *out);
+static NEXUS_INLINE void blaze_matrix4i8_transpose(const BMatrix4i8 *a, BMatrix4i8 *out);
 ```
 
 transpose BMatrix4i8 values.
@@ -12508,7 +12508,7 @@ transpose BMatrix4i8 values.
 ### `blaze_matrix4i8_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix4i8_trace_get(const BMatrix4i8 *matrix);
+static NEXUS_INLINE int8 blaze_matrix4i8_trace_get(const BMatrix4i8 *matrix);
 ```
 
 get the trace of BMatrix4i8.
@@ -12522,7 +12522,7 @@ get the trace of BMatrix4i8.
 ### `blaze_matrix4i8_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix4i8_determinant_get(const BMatrix4i8 *matrix);
+static NEXUS_INLINE int8 blaze_matrix4i8_determinant_get(const BMatrix4i8 *matrix);
 ```
 
 get the algebraic determinant of BMatrix4i8.
@@ -12536,7 +12536,7 @@ get the algebraic determinant of BMatrix4i8.
 ### `blaze_matrix4i8_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_vector_apply(const BMatrix4i8 *matrix, const BVector4i8 *vector, BVector4i8 *out);
+static NEXUS_INLINE void blaze_matrix4i8_vector_apply(const BMatrix4i8 *matrix, const BVector4i8 *vector, BVector4i8 *out);
 ```
 
 apply BMatrix4i8 to a column vector.
@@ -12548,7 +12548,7 @@ apply BMatrix4i8 to a column vector.
 ### `blaze_matrix4i16_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_zero_make(BMatrix4i16 *out);
+static NEXUS_INLINE void blaze_matrix4i16_zero_make(BMatrix4i16 *out);
 ```
 
 construct the zero BMatrix4i16.
@@ -12560,7 +12560,7 @@ construct the zero BMatrix4i16.
 ### `blaze_matrix4i16_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_identity_make(BMatrix4i16 *out);
+static NEXUS_INLINE void blaze_matrix4i16_identity_make(BMatrix4i16 *out);
 ```
 
 construct the identity BMatrix4i16.
@@ -12572,7 +12572,7 @@ construct the identity BMatrix4i16.
 ### `blaze_matrix4i16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_add(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out);
+static NEXUS_INLINE void blaze_matrix4i16_add(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out);
 ```
 
 add BMatrix4i16 values.
@@ -12584,7 +12584,7 @@ add BMatrix4i16 values.
 ### `blaze_matrix4i16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_subtract(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out);
+static NEXUS_INLINE void blaze_matrix4i16_subtract(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out);
 ```
 
 subtract BMatrix4i16 values.
@@ -12596,7 +12596,7 @@ subtract BMatrix4i16 values.
 ### `blaze_matrix4i16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_multiply_scalar(const BMatrix4i16 *a, int16 scalar, BMatrix4i16 *out);
+static NEXUS_INLINE void blaze_matrix4i16_multiply_scalar(const BMatrix4i16 *a, int16 scalar, BMatrix4i16 *out);
 ```
 
 multiply scalar BMatrix4i16 values.
@@ -12608,7 +12608,7 @@ multiply scalar BMatrix4i16 values.
 ### `blaze_matrix4i16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_multiply(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out);
+static NEXUS_INLINE void blaze_matrix4i16_multiply(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out);
 ```
 
 multiply BMatrix4i16 values.
@@ -12620,7 +12620,7 @@ multiply BMatrix4i16 values.
 ### `blaze_matrix4i16_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_transpose(const BMatrix4i16 *a, BMatrix4i16 *out);
+static NEXUS_INLINE void blaze_matrix4i16_transpose(const BMatrix4i16 *a, BMatrix4i16 *out);
 ```
 
 transpose BMatrix4i16 values.
@@ -12632,7 +12632,7 @@ transpose BMatrix4i16 values.
 ### `blaze_matrix4i16_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix4i16_trace_get(const BMatrix4i16 *matrix);
+static NEXUS_INLINE int16 blaze_matrix4i16_trace_get(const BMatrix4i16 *matrix);
 ```
 
 get the trace of BMatrix4i16.
@@ -12646,7 +12646,7 @@ get the trace of BMatrix4i16.
 ### `blaze_matrix4i16_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix4i16_determinant_get(const BMatrix4i16 *matrix);
+static NEXUS_INLINE int16 blaze_matrix4i16_determinant_get(const BMatrix4i16 *matrix);
 ```
 
 get the algebraic determinant of BMatrix4i16.
@@ -12660,7 +12660,7 @@ get the algebraic determinant of BMatrix4i16.
 ### `blaze_matrix4i16_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_vector_apply(const BMatrix4i16 *matrix, const BVector4i16 *vector, BVector4i16 *out);
+static NEXUS_INLINE void blaze_matrix4i16_vector_apply(const BMatrix4i16 *matrix, const BVector4i16 *vector, BVector4i16 *out);
 ```
 
 apply BMatrix4i16 to a column vector.
@@ -12672,7 +12672,7 @@ apply BMatrix4i16 to a column vector.
 ### `blaze_matrix4i32_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_zero_make(BMatrix4i32 *out);
+static NEXUS_INLINE void blaze_matrix4i32_zero_make(BMatrix4i32 *out);
 ```
 
 construct the zero BMatrix4i32.
@@ -12684,7 +12684,7 @@ construct the zero BMatrix4i32.
 ### `blaze_matrix4i32_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_identity_make(BMatrix4i32 *out);
+static NEXUS_INLINE void blaze_matrix4i32_identity_make(BMatrix4i32 *out);
 ```
 
 construct the identity BMatrix4i32.
@@ -12696,7 +12696,7 @@ construct the identity BMatrix4i32.
 ### `blaze_matrix4i32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_add(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out);
+static NEXUS_INLINE void blaze_matrix4i32_add(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out);
 ```
 
 add BMatrix4i32 values.
@@ -12708,7 +12708,7 @@ add BMatrix4i32 values.
 ### `blaze_matrix4i32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_subtract(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out);
+static NEXUS_INLINE void blaze_matrix4i32_subtract(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out);
 ```
 
 subtract BMatrix4i32 values.
@@ -12720,7 +12720,7 @@ subtract BMatrix4i32 values.
 ### `blaze_matrix4i32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_multiply_scalar(const BMatrix4i32 *a, int32 scalar, BMatrix4i32 *out);
+static NEXUS_INLINE void blaze_matrix4i32_multiply_scalar(const BMatrix4i32 *a, int32 scalar, BMatrix4i32 *out);
 ```
 
 multiply scalar BMatrix4i32 values.
@@ -12732,7 +12732,7 @@ multiply scalar BMatrix4i32 values.
 ### `blaze_matrix4i32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_multiply(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out);
+static NEXUS_INLINE void blaze_matrix4i32_multiply(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out);
 ```
 
 multiply BMatrix4i32 values.
@@ -12744,7 +12744,7 @@ multiply BMatrix4i32 values.
 ### `blaze_matrix4i32_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_transpose(const BMatrix4i32 *a, BMatrix4i32 *out);
+static NEXUS_INLINE void blaze_matrix4i32_transpose(const BMatrix4i32 *a, BMatrix4i32 *out);
 ```
 
 transpose BMatrix4i32 values.
@@ -12756,7 +12756,7 @@ transpose BMatrix4i32 values.
 ### `blaze_matrix4i32_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix4i32_trace_get(const BMatrix4i32 *matrix);
+static NEXUS_INLINE int32 blaze_matrix4i32_trace_get(const BMatrix4i32 *matrix);
 ```
 
 get the trace of BMatrix4i32.
@@ -12770,7 +12770,7 @@ get the trace of BMatrix4i32.
 ### `blaze_matrix4i32_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix4i32_determinant_get(const BMatrix4i32 *matrix);
+static NEXUS_INLINE int32 blaze_matrix4i32_determinant_get(const BMatrix4i32 *matrix);
 ```
 
 get the algebraic determinant of BMatrix4i32.
@@ -12784,7 +12784,7 @@ get the algebraic determinant of BMatrix4i32.
 ### `blaze_matrix4i32_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_vector_apply(const BMatrix4i32 *matrix, const BVector4i32 *vector, BVector4i32 *out);
+static NEXUS_INLINE void blaze_matrix4i32_vector_apply(const BMatrix4i32 *matrix, const BVector4i32 *vector, BVector4i32 *out);
 ```
 
 apply BMatrix4i32 to a column vector.
@@ -12796,7 +12796,7 @@ apply BMatrix4i32 to a column vector.
 ### `blaze_matrix4i64_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_zero_make(BMatrix4i64 *out);
+static NEXUS_INLINE void blaze_matrix4i64_zero_make(BMatrix4i64 *out);
 ```
 
 construct the zero BMatrix4i64.
@@ -12808,7 +12808,7 @@ construct the zero BMatrix4i64.
 ### `blaze_matrix4i64_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_identity_make(BMatrix4i64 *out);
+static NEXUS_INLINE void blaze_matrix4i64_identity_make(BMatrix4i64 *out);
 ```
 
 construct the identity BMatrix4i64.
@@ -12820,7 +12820,7 @@ construct the identity BMatrix4i64.
 ### `blaze_matrix4i64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_add(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out);
+static NEXUS_INLINE void blaze_matrix4i64_add(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out);
 ```
 
 add BMatrix4i64 values.
@@ -12832,7 +12832,7 @@ add BMatrix4i64 values.
 ### `blaze_matrix4i64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_subtract(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out);
+static NEXUS_INLINE void blaze_matrix4i64_subtract(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out);
 ```
 
 subtract BMatrix4i64 values.
@@ -12844,7 +12844,7 @@ subtract BMatrix4i64 values.
 ### `blaze_matrix4i64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_multiply_scalar(const BMatrix4i64 *a, int64 scalar, BMatrix4i64 *out);
+static NEXUS_INLINE void blaze_matrix4i64_multiply_scalar(const BMatrix4i64 *a, int64 scalar, BMatrix4i64 *out);
 ```
 
 multiply scalar BMatrix4i64 values.
@@ -12856,7 +12856,7 @@ multiply scalar BMatrix4i64 values.
 ### `blaze_matrix4i64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_multiply(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out);
+static NEXUS_INLINE void blaze_matrix4i64_multiply(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out);
 ```
 
 multiply BMatrix4i64 values.
@@ -12868,7 +12868,7 @@ multiply BMatrix4i64 values.
 ### `blaze_matrix4i64_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_transpose(const BMatrix4i64 *a, BMatrix4i64 *out);
+static NEXUS_INLINE void blaze_matrix4i64_transpose(const BMatrix4i64 *a, BMatrix4i64 *out);
 ```
 
 transpose BMatrix4i64 values.
@@ -12880,7 +12880,7 @@ transpose BMatrix4i64 values.
 ### `blaze_matrix4i64_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix4i64_trace_get(const BMatrix4i64 *matrix);
+static NEXUS_INLINE int64 blaze_matrix4i64_trace_get(const BMatrix4i64 *matrix);
 ```
 
 get the trace of BMatrix4i64.
@@ -12894,7 +12894,7 @@ get the trace of BMatrix4i64.
 ### `blaze_matrix4i64_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix4i64_determinant_get(const BMatrix4i64 *matrix);
+static NEXUS_INLINE int64 blaze_matrix4i64_determinant_get(const BMatrix4i64 *matrix);
 ```
 
 get the algebraic determinant of BMatrix4i64.
@@ -12908,7 +12908,7 @@ get the algebraic determinant of BMatrix4i64.
 ### `blaze_matrix4i64_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_vector_apply(const BMatrix4i64 *matrix, const BVector4i64 *vector, BVector4i64 *out);
+static NEXUS_INLINE void blaze_matrix4i64_vector_apply(const BMatrix4i64 *matrix, const BVector4i64 *vector, BVector4i64 *out);
 ```
 
 apply BMatrix4i64 to a column vector.
@@ -12920,7 +12920,7 @@ apply BMatrix4i64 to a column vector.
 ### `blaze_matrix4u8_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_zero_make(BMatrix4u8 *out);
+static NEXUS_INLINE void blaze_matrix4u8_zero_make(BMatrix4u8 *out);
 ```
 
 construct the zero BMatrix4u8.
@@ -12932,7 +12932,7 @@ construct the zero BMatrix4u8.
 ### `blaze_matrix4u8_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_identity_make(BMatrix4u8 *out);
+static NEXUS_INLINE void blaze_matrix4u8_identity_make(BMatrix4u8 *out);
 ```
 
 construct the identity BMatrix4u8.
@@ -12944,7 +12944,7 @@ construct the identity BMatrix4u8.
 ### `blaze_matrix4u8_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_add(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out);
+static NEXUS_INLINE void blaze_matrix4u8_add(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out);
 ```
 
 add BMatrix4u8 values.
@@ -12956,7 +12956,7 @@ add BMatrix4u8 values.
 ### `blaze_matrix4u8_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_subtract(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out);
+static NEXUS_INLINE void blaze_matrix4u8_subtract(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out);
 ```
 
 subtract BMatrix4u8 values.
@@ -12968,7 +12968,7 @@ subtract BMatrix4u8 values.
 ### `blaze_matrix4u8_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_multiply_scalar(const BMatrix4u8 *a, uint8 scalar, BMatrix4u8 *out);
+static NEXUS_INLINE void blaze_matrix4u8_multiply_scalar(const BMatrix4u8 *a, uint8 scalar, BMatrix4u8 *out);
 ```
 
 multiply scalar BMatrix4u8 values.
@@ -12980,7 +12980,7 @@ multiply scalar BMatrix4u8 values.
 ### `blaze_matrix4u8_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_multiply(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out);
+static NEXUS_INLINE void blaze_matrix4u8_multiply(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out);
 ```
 
 multiply BMatrix4u8 values.
@@ -12992,7 +12992,7 @@ multiply BMatrix4u8 values.
 ### `blaze_matrix4u8_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_transpose(const BMatrix4u8 *a, BMatrix4u8 *out);
+static NEXUS_INLINE void blaze_matrix4u8_transpose(const BMatrix4u8 *a, BMatrix4u8 *out);
 ```
 
 transpose BMatrix4u8 values.
@@ -13004,7 +13004,7 @@ transpose BMatrix4u8 values.
 ### `blaze_matrix4u8_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix4u8_trace_get(const BMatrix4u8 *matrix);
+static NEXUS_INLINE uint8 blaze_matrix4u8_trace_get(const BMatrix4u8 *matrix);
 ```
 
 get the trace of BMatrix4u8.
@@ -13018,7 +13018,7 @@ get the trace of BMatrix4u8.
 ### `blaze_matrix4u8_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix4u8_determinant_get(const BMatrix4u8 *matrix);
+static NEXUS_INLINE uint8 blaze_matrix4u8_determinant_get(const BMatrix4u8 *matrix);
 ```
 
 get the algebraic determinant of BMatrix4u8.
@@ -13032,7 +13032,7 @@ get the algebraic determinant of BMatrix4u8.
 ### `blaze_matrix4u8_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_vector_apply(const BMatrix4u8 *matrix, const BVector4u8 *vector, BVector4u8 *out);
+static NEXUS_INLINE void blaze_matrix4u8_vector_apply(const BMatrix4u8 *matrix, const BVector4u8 *vector, BVector4u8 *out);
 ```
 
 apply BMatrix4u8 to a column vector.
@@ -13044,7 +13044,7 @@ apply BMatrix4u8 to a column vector.
 ### `blaze_matrix4u16_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_zero_make(BMatrix4u16 *out);
+static NEXUS_INLINE void blaze_matrix4u16_zero_make(BMatrix4u16 *out);
 ```
 
 construct the zero BMatrix4u16.
@@ -13056,7 +13056,7 @@ construct the zero BMatrix4u16.
 ### `blaze_matrix4u16_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_identity_make(BMatrix4u16 *out);
+static NEXUS_INLINE void blaze_matrix4u16_identity_make(BMatrix4u16 *out);
 ```
 
 construct the identity BMatrix4u16.
@@ -13068,7 +13068,7 @@ construct the identity BMatrix4u16.
 ### `blaze_matrix4u16_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_add(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out);
+static NEXUS_INLINE void blaze_matrix4u16_add(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out);
 ```
 
 add BMatrix4u16 values.
@@ -13080,7 +13080,7 @@ add BMatrix4u16 values.
 ### `blaze_matrix4u16_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_subtract(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out);
+static NEXUS_INLINE void blaze_matrix4u16_subtract(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out);
 ```
 
 subtract BMatrix4u16 values.
@@ -13092,7 +13092,7 @@ subtract BMatrix4u16 values.
 ### `blaze_matrix4u16_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_multiply_scalar(const BMatrix4u16 *a, uint16 scalar, BMatrix4u16 *out);
+static NEXUS_INLINE void blaze_matrix4u16_multiply_scalar(const BMatrix4u16 *a, uint16 scalar, BMatrix4u16 *out);
 ```
 
 multiply scalar BMatrix4u16 values.
@@ -13104,7 +13104,7 @@ multiply scalar BMatrix4u16 values.
 ### `blaze_matrix4u16_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_multiply(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out);
+static NEXUS_INLINE void blaze_matrix4u16_multiply(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out);
 ```
 
 multiply BMatrix4u16 values.
@@ -13116,7 +13116,7 @@ multiply BMatrix4u16 values.
 ### `blaze_matrix4u16_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_transpose(const BMatrix4u16 *a, BMatrix4u16 *out);
+static NEXUS_INLINE void blaze_matrix4u16_transpose(const BMatrix4u16 *a, BMatrix4u16 *out);
 ```
 
 transpose BMatrix4u16 values.
@@ -13128,7 +13128,7 @@ transpose BMatrix4u16 values.
 ### `blaze_matrix4u16_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix4u16_trace_get(const BMatrix4u16 *matrix);
+static NEXUS_INLINE uint16 blaze_matrix4u16_trace_get(const BMatrix4u16 *matrix);
 ```
 
 get the trace of BMatrix4u16.
@@ -13142,7 +13142,7 @@ get the trace of BMatrix4u16.
 ### `blaze_matrix4u16_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix4u16_determinant_get(const BMatrix4u16 *matrix);
+static NEXUS_INLINE uint16 blaze_matrix4u16_determinant_get(const BMatrix4u16 *matrix);
 ```
 
 get the algebraic determinant of BMatrix4u16.
@@ -13156,7 +13156,7 @@ get the algebraic determinant of BMatrix4u16.
 ### `blaze_matrix4u16_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_vector_apply(const BMatrix4u16 *matrix, const BVector4u16 *vector, BVector4u16 *out);
+static NEXUS_INLINE void blaze_matrix4u16_vector_apply(const BMatrix4u16 *matrix, const BVector4u16 *vector, BVector4u16 *out);
 ```
 
 apply BMatrix4u16 to a column vector.
@@ -13168,7 +13168,7 @@ apply BMatrix4u16 to a column vector.
 ### `blaze_matrix4u32_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_zero_make(BMatrix4u32 *out);
+static NEXUS_INLINE void blaze_matrix4u32_zero_make(BMatrix4u32 *out);
 ```
 
 construct the zero BMatrix4u32.
@@ -13180,7 +13180,7 @@ construct the zero BMatrix4u32.
 ### `blaze_matrix4u32_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_identity_make(BMatrix4u32 *out);
+static NEXUS_INLINE void blaze_matrix4u32_identity_make(BMatrix4u32 *out);
 ```
 
 construct the identity BMatrix4u32.
@@ -13192,7 +13192,7 @@ construct the identity BMatrix4u32.
 ### `blaze_matrix4u32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_add(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out);
+static NEXUS_INLINE void blaze_matrix4u32_add(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out);
 ```
 
 add BMatrix4u32 values.
@@ -13204,7 +13204,7 @@ add BMatrix4u32 values.
 ### `blaze_matrix4u32_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_subtract(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out);
+static NEXUS_INLINE void blaze_matrix4u32_subtract(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out);
 ```
 
 subtract BMatrix4u32 values.
@@ -13216,7 +13216,7 @@ subtract BMatrix4u32 values.
 ### `blaze_matrix4u32_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_multiply_scalar(const BMatrix4u32 *a, uint32 scalar, BMatrix4u32 *out);
+static NEXUS_INLINE void blaze_matrix4u32_multiply_scalar(const BMatrix4u32 *a, uint32 scalar, BMatrix4u32 *out);
 ```
 
 multiply scalar BMatrix4u32 values.
@@ -13228,7 +13228,7 @@ multiply scalar BMatrix4u32 values.
 ### `blaze_matrix4u32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_multiply(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out);
+static NEXUS_INLINE void blaze_matrix4u32_multiply(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out);
 ```
 
 multiply BMatrix4u32 values.
@@ -13240,7 +13240,7 @@ multiply BMatrix4u32 values.
 ### `blaze_matrix4u32_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_transpose(const BMatrix4u32 *a, BMatrix4u32 *out);
+static NEXUS_INLINE void blaze_matrix4u32_transpose(const BMatrix4u32 *a, BMatrix4u32 *out);
 ```
 
 transpose BMatrix4u32 values.
@@ -13252,7 +13252,7 @@ transpose BMatrix4u32 values.
 ### `blaze_matrix4u32_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix4u32_trace_get(const BMatrix4u32 *matrix);
+static NEXUS_INLINE uint32 blaze_matrix4u32_trace_get(const BMatrix4u32 *matrix);
 ```
 
 get the trace of BMatrix4u32.
@@ -13266,7 +13266,7 @@ get the trace of BMatrix4u32.
 ### `blaze_matrix4u32_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix4u32_determinant_get(const BMatrix4u32 *matrix);
+static NEXUS_INLINE uint32 blaze_matrix4u32_determinant_get(const BMatrix4u32 *matrix);
 ```
 
 get the algebraic determinant of BMatrix4u32.
@@ -13280,7 +13280,7 @@ get the algebraic determinant of BMatrix4u32.
 ### `blaze_matrix4u32_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_vector_apply(const BMatrix4u32 *matrix, const BVector4u32 *vector, BVector4u32 *out);
+static NEXUS_INLINE void blaze_matrix4u32_vector_apply(const BMatrix4u32 *matrix, const BVector4u32 *vector, BVector4u32 *out);
 ```
 
 apply BMatrix4u32 to a column vector.
@@ -13292,7 +13292,7 @@ apply BMatrix4u32 to a column vector.
 ### `blaze_matrix4u64_zero_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_zero_make(BMatrix4u64 *out);
+static NEXUS_INLINE void blaze_matrix4u64_zero_make(BMatrix4u64 *out);
 ```
 
 construct the zero BMatrix4u64.
@@ -13304,7 +13304,7 @@ construct the zero BMatrix4u64.
 ### `blaze_matrix4u64_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_identity_make(BMatrix4u64 *out);
+static NEXUS_INLINE void blaze_matrix4u64_identity_make(BMatrix4u64 *out);
 ```
 
 construct the identity BMatrix4u64.
@@ -13316,7 +13316,7 @@ construct the identity BMatrix4u64.
 ### `blaze_matrix4u64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_add(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out);
+static NEXUS_INLINE void blaze_matrix4u64_add(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out);
 ```
 
 add BMatrix4u64 values.
@@ -13328,7 +13328,7 @@ add BMatrix4u64 values.
 ### `blaze_matrix4u64_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_subtract(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out);
+static NEXUS_INLINE void blaze_matrix4u64_subtract(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out);
 ```
 
 subtract BMatrix4u64 values.
@@ -13340,7 +13340,7 @@ subtract BMatrix4u64 values.
 ### `blaze_matrix4u64_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_multiply_scalar(const BMatrix4u64 *a, uint64 scalar, BMatrix4u64 *out);
+static NEXUS_INLINE void blaze_matrix4u64_multiply_scalar(const BMatrix4u64 *a, uint64 scalar, BMatrix4u64 *out);
 ```
 
 multiply scalar BMatrix4u64 values.
@@ -13352,7 +13352,7 @@ multiply scalar BMatrix4u64 values.
 ### `blaze_matrix4u64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_multiply(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out);
+static NEXUS_INLINE void blaze_matrix4u64_multiply(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out);
 ```
 
 multiply BMatrix4u64 values.
@@ -13364,7 +13364,7 @@ multiply BMatrix4u64 values.
 ### `blaze_matrix4u64_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_transpose(const BMatrix4u64 *a, BMatrix4u64 *out);
+static NEXUS_INLINE void blaze_matrix4u64_transpose(const BMatrix4u64 *a, BMatrix4u64 *out);
 ```
 
 transpose BMatrix4u64 values.
@@ -13376,7 +13376,7 @@ transpose BMatrix4u64 values.
 ### `blaze_matrix4u64_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix4u64_trace_get(const BMatrix4u64 *matrix);
+static NEXUS_INLINE uint64 blaze_matrix4u64_trace_get(const BMatrix4u64 *matrix);
 ```
 
 get the trace of BMatrix4u64.
@@ -13390,7 +13390,7 @@ get the trace of BMatrix4u64.
 ### `blaze_matrix4u64_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix4u64_determinant_get(const BMatrix4u64 *matrix);
+static NEXUS_INLINE uint64 blaze_matrix4u64_determinant_get(const BMatrix4u64 *matrix);
 ```
 
 get the algebraic determinant of BMatrix4u64.
@@ -13404,7 +13404,7 @@ get the algebraic determinant of BMatrix4u64.
 ### `blaze_matrix4u64_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_vector_apply(const BMatrix4u64 *matrix, const BVector4u64 *vector, BVector4u64 *out);
+static NEXUS_INLINE void blaze_matrix4u64_vector_apply(const BMatrix4u64 *matrix, const BVector4u64 *vector, BVector4u64 *out);
 ```
 
 apply BMatrix4u64 to a column vector.
@@ -13416,7 +13416,7 @@ apply BMatrix4u64 to a column vector.
 ### `blaze_matrix2f_solve`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix2f_solve(const BMatrix2f *matrix, const BVector2f *right, BVector2f *out);
+static NEXUS_INLINE boolean blaze_matrix2f_solve(const BMatrix2f *matrix, const BVector2f *right, BVector2f *out);
 ```
 
 solve a BMatrix2f using partial pivoting.
@@ -13432,7 +13432,7 @@ finite inputs only; output is committed only on success.
 ### `blaze_matrix2f_invert`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix2f_invert(const BMatrix2f *matrix, BMatrix2f *out);
+static NEXUS_INLINE boolean blaze_matrix2f_invert(const BMatrix2f *matrix, BMatrix2f *out);
 ```
 
 invert a BMatrix2f using partial pivoting.
@@ -13448,7 +13448,7 @@ finite inputs only; output is committed only on success.
 ### `blaze_matrix3f_solve`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix3f_solve(const BMatrix3f *matrix, const BVector3f *right, BVector3f *out);
+static NEXUS_INLINE boolean blaze_matrix3f_solve(const BMatrix3f *matrix, const BVector3f *right, BVector3f *out);
 ```
 
 solve a BMatrix3f using partial pivoting.
@@ -13464,7 +13464,7 @@ finite inputs only; output is committed only on success.
 ### `blaze_matrix3f_invert`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix3f_invert(const BMatrix3f *matrix, BMatrix3f *out);
+static NEXUS_INLINE boolean blaze_matrix3f_invert(const BMatrix3f *matrix, BMatrix3f *out);
 ```
 
 invert a BMatrix3f using partial pivoting.
@@ -13480,7 +13480,7 @@ finite inputs only; output is committed only on success.
 ### `blaze_matrix4f_solve`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_solve(const BMatrix4f *matrix, const BVector4f *right, BVector4f *out);
+static NEXUS_INLINE boolean blaze_matrix4f_solve(const BMatrix4f *matrix, const BVector4f *right, BVector4f *out);
 ```
 
 solve a BMatrix4f using partial pivoting.
@@ -13496,7 +13496,7 @@ finite inputs only; output is committed only on success.
 ### `blaze_matrix4f_invert`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_invert(const BMatrix4f *matrix, BMatrix4f *out);
+static NEXUS_INLINE boolean blaze_matrix4f_invert(const BMatrix4f *matrix, BMatrix4f *out);
 ```
 
 invert a BMatrix4f using partial pivoting.
@@ -13529,7 +13529,7 @@ and rejects zero/non-finite axes or angles without modifying output.
 ### `blaze_quaternionf_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_make(f_real x, f_real y, f_real z, f_real w);
+static NEXUS_INLINE BQuaternionf blaze_quaternionf_make(f_real x, f_real y, f_real z, f_real w);
 ```
 
 construct a BQuaternionf.
@@ -13537,7 +13537,7 @@ construct a BQuaternionf.
 ### `blaze_quaternionf_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_identity_make(void);
+static NEXUS_INLINE BQuaternionf blaze_quaternionf_identity_make(void);
 ```
 
 construct the identity BQuaternionf.
@@ -13545,7 +13545,7 @@ construct the identity BQuaternionf.
 ### `blaze_quaternionf_conjugate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_conjugate(BQuaternionf quaternion);
+static NEXUS_INLINE BQuaternionf blaze_quaternionf_conjugate(BQuaternionf quaternion);
 ```
 
 conjugate BQuaternionf.
@@ -13553,7 +13553,7 @@ conjugate BQuaternionf.
 ### `blaze_quaternionf_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_quaternionf_dot(BQuaternionf a, BQuaternionf b);
+static NEXUS_INLINE f_real blaze_quaternionf_dot(BQuaternionf a, BQuaternionf b);
 ```
 
 compute the dot product of BQuaternionf values.
@@ -13561,7 +13561,7 @@ compute the dot product of BQuaternionf values.
 ### `blaze_quaternionf_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_multiply(BQuaternionf a, BQuaternionf b);
+static NEXUS_INLINE BQuaternionf blaze_quaternionf_multiply(BQuaternionf a, BQuaternionf b);
 ```
 
 compute the Hamilton product of BQuaternionf values.
@@ -13569,7 +13569,7 @@ compute the Hamilton product of BQuaternionf values.
 ### `blaze_quaternionf_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_normalize(BQuaternionf quaternion, BQuaternionf *out);
+static NEXUS_INLINE boolean blaze_quaternionf_normalize(BQuaternionf quaternion, BQuaternionf *out);
 ```
 
 normalize BQuaternionf without overflowing its length.
@@ -13583,7 +13583,7 @@ normalize BQuaternionf without overflowing its length.
 ### `blaze_quaternionf_axis_angle_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_axis_angle_make(BVector3f axis, f_real angle, BQuaternionf *out);
+static NEXUS_INLINE boolean blaze_quaternionf_axis_angle_make(BVector3f axis, f_real angle, BQuaternionf *out);
 ```
 
 construct a BQuaternionf rotation from an axis and radians.
@@ -13597,7 +13597,7 @@ construct a BQuaternionf rotation from an axis and radians.
 ### `blaze_quaternionf_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_quaternionf_vector_apply(BQuaternionf quaternion, BVector3f vector);
+static NEXUS_INLINE BVector3f blaze_quaternionf_vector_apply(BQuaternionf quaternion, BVector3f vector);
 ```
 
 rotate a vector by a unit BQuaternionf.
@@ -13605,7 +13605,7 @@ rotate a vector by a unit BQuaternionf.
 ### `blaze_quaternionf32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_make(real32 x, real32 y, real32 z, real32 w);
+static NEXUS_INLINE BQuaternionf32 blaze_quaternionf32_make(real32 x, real32 y, real32 z, real32 w);
 ```
 
 construct a BQuaternionf32.
@@ -13613,7 +13613,7 @@ construct a BQuaternionf32.
 ### `blaze_quaternionf32_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_identity_make(void);
+static NEXUS_INLINE BQuaternionf32 blaze_quaternionf32_identity_make(void);
 ```
 
 construct the identity BQuaternionf32.
@@ -13621,7 +13621,7 @@ construct the identity BQuaternionf32.
 ### `blaze_quaternionf32_conjugate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_conjugate(BQuaternionf32 quaternion);
+static NEXUS_INLINE BQuaternionf32 blaze_quaternionf32_conjugate(BQuaternionf32 quaternion);
 ```
 
 conjugate BQuaternionf32.
@@ -13629,7 +13629,7 @@ conjugate BQuaternionf32.
 ### `blaze_quaternionf32_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_quaternionf32_dot(BQuaternionf32 a, BQuaternionf32 b);
+static NEXUS_INLINE real32 blaze_quaternionf32_dot(BQuaternionf32 a, BQuaternionf32 b);
 ```
 
 compute the dot product of BQuaternionf32 values.
@@ -13637,7 +13637,7 @@ compute the dot product of BQuaternionf32 values.
 ### `blaze_quaternionf32_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_multiply(BQuaternionf32 a, BQuaternionf32 b);
+static NEXUS_INLINE BQuaternionf32 blaze_quaternionf32_multiply(BQuaternionf32 a, BQuaternionf32 b);
 ```
 
 compute the Hamilton product of BQuaternionf32 values.
@@ -13645,7 +13645,7 @@ compute the Hamilton product of BQuaternionf32 values.
 ### `blaze_quaternionf32_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_normalize(BQuaternionf32 quaternion, BQuaternionf32 *out);
+static NEXUS_INLINE boolean blaze_quaternionf32_normalize(BQuaternionf32 quaternion, BQuaternionf32 *out);
 ```
 
 normalize BQuaternionf32 without overflowing its length.
@@ -13659,7 +13659,7 @@ normalize BQuaternionf32 without overflowing its length.
 ### `blaze_quaternionf32_axis_angle_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_axis_angle_make(BVector3f32 axis, real32 angle, BQuaternionf32 *out);
+static NEXUS_INLINE boolean blaze_quaternionf32_axis_angle_make(BVector3f32 axis, real32 angle, BQuaternionf32 *out);
 ```
 
 construct a BQuaternionf32 rotation from an axis and radians.
@@ -13673,7 +13673,7 @@ construct a BQuaternionf32 rotation from an axis and radians.
 ### `blaze_quaternionf32_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_quaternionf32_vector_apply(BQuaternionf32 quaternion, BVector3f32 vector);
+static NEXUS_INLINE BVector3f32 blaze_quaternionf32_vector_apply(BQuaternionf32 quaternion, BVector3f32 vector);
 ```
 
 rotate a vector by a unit BQuaternionf32.
@@ -13681,7 +13681,7 @@ rotate a vector by a unit BQuaternionf32.
 ### `blaze_quaternionf64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_make(real64 x, real64 y, real64 z, real64 w);
+static NEXUS_INLINE BQuaternionf64 blaze_quaternionf64_make(real64 x, real64 y, real64 z, real64 w);
 ```
 
 construct a BQuaternionf64.
@@ -13689,7 +13689,7 @@ construct a BQuaternionf64.
 ### `blaze_quaternionf64_identity_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_identity_make(void);
+static NEXUS_INLINE BQuaternionf64 blaze_quaternionf64_identity_make(void);
 ```
 
 construct the identity BQuaternionf64.
@@ -13697,7 +13697,7 @@ construct the identity BQuaternionf64.
 ### `blaze_quaternionf64_conjugate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_conjugate(BQuaternionf64 quaternion);
+static NEXUS_INLINE BQuaternionf64 blaze_quaternionf64_conjugate(BQuaternionf64 quaternion);
 ```
 
 conjugate BQuaternionf64.
@@ -13705,7 +13705,7 @@ conjugate BQuaternionf64.
 ### `blaze_quaternionf64_dot`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_quaternionf64_dot(BQuaternionf64 a, BQuaternionf64 b);
+static NEXUS_INLINE real64 blaze_quaternionf64_dot(BQuaternionf64 a, BQuaternionf64 b);
 ```
 
 compute the dot product of BQuaternionf64 values.
@@ -13713,7 +13713,7 @@ compute the dot product of BQuaternionf64 values.
 ### `blaze_quaternionf64_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_multiply(BQuaternionf64 a, BQuaternionf64 b);
+static NEXUS_INLINE BQuaternionf64 blaze_quaternionf64_multiply(BQuaternionf64 a, BQuaternionf64 b);
 ```
 
 compute the Hamilton product of BQuaternionf64 values.
@@ -13721,7 +13721,7 @@ compute the Hamilton product of BQuaternionf64 values.
 ### `blaze_quaternionf64_normalize`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_normalize(BQuaternionf64 quaternion, BQuaternionf64 *out);
+static NEXUS_INLINE boolean blaze_quaternionf64_normalize(BQuaternionf64 quaternion, BQuaternionf64 *out);
 ```
 
 normalize BQuaternionf64 without overflowing its length.
@@ -13735,7 +13735,7 @@ normalize BQuaternionf64 without overflowing its length.
 ### `blaze_quaternionf64_axis_angle_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_axis_angle_make(BVector3f64 axis, real64 angle, BQuaternionf64 *out);
+static NEXUS_INLINE boolean blaze_quaternionf64_axis_angle_make(BVector3f64 axis, real64 angle, BQuaternionf64 *out);
 ```
 
 construct a BQuaternionf64 rotation from an axis and radians.
@@ -13749,7 +13749,7 @@ construct a BQuaternionf64 rotation from an axis and radians.
 ### `blaze_quaternionf64_vector_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_quaternionf64_vector_apply(BQuaternionf64 quaternion, BVector3f64 vector);
+static NEXUS_INLINE BVector3f64 blaze_quaternionf64_vector_apply(BQuaternionf64 quaternion, BVector3f64 vector);
 ```
 
 rotate a vector by a unit BQuaternionf64.
@@ -13759,7 +13759,7 @@ rotate a vector by a unit BQuaternionf64.
 ### `blaze_quaternionf_nlerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_nlerp(BQuaternionf a, BQuaternionf b, f_real weight, BQuaternionf *out);
+static NEXUS_INLINE boolean blaze_quaternionf_nlerp(BQuaternionf a, BQuaternionf b, f_real weight, BQuaternionf *out);
 ```
 
 normalized linear interpolation of BQuaternionf rotations along the shortest arc.
@@ -13777,7 +13777,7 @@ angular speed is not constant.
 ### `blaze_quaternionf_slerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_slerp(BQuaternionf a, BQuaternionf b, f_real weight, BQuaternionf *out);
+static NEXUS_INLINE boolean blaze_quaternionf_slerp(BQuaternionf a, BQuaternionf b, f_real weight, BQuaternionf *out);
 ```
 
 spherical linear interpolation of BQuaternionf rotations along the shortest arc.
@@ -13795,7 +13795,7 @@ nearly parallel inputs fall back to nlerp. weight 0 yields a and 1 yields b
 ### `blaze_quaternionf_matrix3_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_quaternionf_matrix3_make(BQuaternionf quaternion, BMatrix3f *out);
+static NEXUS_INLINE void blaze_quaternionf_matrix3_make(BQuaternionf quaternion, BMatrix3f *out);
 ```
 
 build the BMatrix3f rotation matrix of a unit BQuaternionf.
@@ -13809,7 +13809,7 @@ the matrix acts on column vectors; normalize the quaternion first.
 ### `blaze_quaternionf_from_matrix3`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_from_matrix3(const BMatrix3f *matrix, BQuaternionf *out);
+static NEXUS_INLINE boolean blaze_quaternionf_from_matrix3(const BMatrix3f *matrix, BQuaternionf *out);
 ```
 
 recover the unit BQuaternionf of a BMatrix3f rotation.
@@ -13825,7 +13825,7 @@ the matrix should be orthonormal with determinant one; the result is normalized.
 ### `blaze_quaternionf_euler_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_euler_make(f_real x_angle, f_real y_angle, f_real z_angle, BQuaternionf *out);
+static NEXUS_INLINE boolean blaze_quaternionf_euler_make(f_real x_angle, f_real y_angle, f_real z_angle, BQuaternionf *out);
 ```
 
 build a BQuaternionf from rotations about x, then y, then z (fixed axes), in radians.
@@ -13841,7 +13841,7 @@ equals multiply(about_z, multiply(about_y, about_x)); the x rotation applies fir
 ### `blaze_quaternionf_euler_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_euler_get(BQuaternionf quaternion, BVector3f *out);
+static NEXUS_INLINE boolean blaze_quaternionf_euler_get(BQuaternionf quaternion, BVector3f *out);
 ```
 
 recover the x, y and z angles (radians) that blaze_quaternionf_euler_make would turn into this unit quaternion.
@@ -13857,7 +13857,7 @@ the y angle lies in \[-pi/2, pi/2\]; at the poles the x and z angles are not uni
 ### `blaze_quaternionf_rotation_between`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_rotation_between(BVector3f source, BVector3f target, BQuaternionf *out);
+static NEXUS_INLINE boolean blaze_quaternionf_rotation_between(BVector3f source, BVector3f target, BQuaternionf *out);
 ```
 
 the shortest-arc unit BQuaternionf that turns direction source onto direction target.
@@ -13873,7 +13873,7 @@ both vectors are normalized first; opposite directions yield a half turn about a
 ### `blaze_matrix4f_translation_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_translation_make(BVector3f translation, BMatrix4f *out);
+static NEXUS_INLINE void blaze_matrix4f_translation_make(BVector3f translation, BMatrix4f *out);
 ```
 
 construct the BMatrix4f that translates column points by translation.
@@ -13885,7 +13885,7 @@ construct the BMatrix4f that translates column points by translation.
 ### `blaze_matrix4f_scale_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_scale_make(BVector3f scale, BMatrix4f *out);
+static NEXUS_INLINE void blaze_matrix4f_scale_make(BVector3f scale, BMatrix4f *out);
 ```
 
 construct the BMatrix4f that scales each axis by the matching component of scale.
@@ -13897,7 +13897,7 @@ construct the BMatrix4f that scales each axis by the matching component of scale
 ### `blaze_matrix4f_rotation_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_rotation_make(BQuaternionf rotation, BMatrix4f *out);
+static NEXUS_INLINE void blaze_matrix4f_rotation_make(BQuaternionf rotation, BMatrix4f *out);
 ```
 
 construct the BMatrix4f rotation of a unit BQuaternionf.
@@ -13909,7 +13909,7 @@ construct the BMatrix4f rotation of a unit BQuaternionf.
 ### `blaze_matrix4f_compose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_compose(BVector3f translation, BQuaternionf rotation, BVector3f scale, BMatrix4f *out);
+static NEXUS_INLINE void blaze_matrix4f_compose(BVector3f translation, BQuaternionf rotation, BVector3f scale, BMatrix4f *out);
 ```
 
 compose translation, rotation and scale into one BMatrix4f (translate after rotate after scale).
@@ -13923,8 +13923,8 @@ rotation must be a unit quaternion. Column points map to translation + rotation 
 ### `blaze_matrix4f_decompose`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_decompose(const BMatrix4f *matrix, BVector3f *out_translation, BQuaternionf *out_rotation,
-                                                           BVector3f *out_scale);
+static NEXUS_INLINE boolean blaze_matrix4f_decompose(const BMatrix4f *matrix, BVector3f *out_translation, BQuaternionf *out_rotation,
+                                                     BVector3f *out_scale);
 ```
 
 split a BMatrix4f made of translation, rotation and scale (no shear, no projection) into its parts.
@@ -13940,7 +13940,7 @@ a negative determinant becomes a negative x scale. The rotation is a unit quater
 ### `blaze_matrix4f_point_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_matrix4f_point_apply(const BMatrix4f *matrix, BVector3f point);
+static NEXUS_INLINE BVector3f blaze_matrix4f_point_apply(const BMatrix4f *matrix, BVector3f point);
 ```
 
 transform a point by a BMatrix4f as a column vector with w = 1, ignoring the last row.
@@ -13952,7 +13952,7 @@ exact for affine matrices; use blaze_matrix4f_point_project for projections.
 ### `blaze_matrix4f_direction_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_matrix4f_direction_apply(const BMatrix4f *matrix, BVector3f direction);
+static NEXUS_INLINE BVector3f blaze_matrix4f_direction_apply(const BMatrix4f *matrix, BVector3f direction);
 ```
 
 transform a direction by a BMatrix4f as a column vector with w = 0 (no translation).
@@ -13962,7 +13962,7 @@ transform a direction by a BMatrix4f as a column vector with w = 0 (no translati
 ### `blaze_matrix4f_point_project`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_point_project(const BMatrix4f *matrix, BVector3f point, BVector3f *out);
+static NEXUS_INLINE boolean blaze_matrix4f_point_project(const BMatrix4f *matrix, BVector3f point, BVector3f *out);
 ```
 
 transform a point by a BMatrix4f with w = 1 and divide by the resulting w.
@@ -13976,7 +13976,7 @@ transform a point by a BMatrix4f with w = 1 and divide by the resulting w.
 ### `blaze_matrix4f_look_at`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_look_at(BVector3f eye, BVector3f target, BVector3f up, BMatrix4f *out);
+static NEXUS_INLINE boolean blaze_matrix4f_look_at(BVector3f eye, BVector3f target, BVector3f up, BMatrix4f *out);
 ```
 
 construct a right-handed view BMatrix4f that looks from eye towards target (camera looks along -z, y up).
@@ -13990,7 +13990,7 @@ construct a right-handed view BMatrix4f that looks from eye towards target (came
 ### `blaze_matrix4f_perspective`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_perspective(f_real fov_y, f_real aspect, f_real near_plane, f_real far_plane, BMatrix4f *out);
+static NEXUS_INLINE boolean blaze_matrix4f_perspective(f_real fov_y, f_real aspect, f_real near_plane, f_real far_plane, BMatrix4f *out);
 ```
 
 construct a right-handed perspective BMatrix4f mapping view depth -near_plane..-far_plane to clip depth 0..1.
@@ -14006,8 +14006,8 @@ vertical field of view in radians; aspect is width over height; y is up.
 ### `blaze_matrix4f_orthographic`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_orthographic(f_real left, f_real right, f_real bottom, f_real top, f_real near_plane,
-                                                              f_real far_plane, BMatrix4f *out);
+static NEXUS_INLINE boolean blaze_matrix4f_orthographic(f_real left, f_real right, f_real bottom, f_real top, f_real near_plane, f_real far_plane,
+                                                        BMatrix4f *out);
 ```
 
 construct a right-handed orthographic BMatrix4f mapping view depth -near_plane..-far_plane to clip depth 0..1.
@@ -14021,7 +14021,7 @@ construct a right-handed orthographic BMatrix4f mapping view depth -near_plane..
 ### `blaze_quaternionf32_nlerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_nlerp(BQuaternionf32 a, BQuaternionf32 b, real32 weight, BQuaternionf32 *out);
+static NEXUS_INLINE boolean blaze_quaternionf32_nlerp(BQuaternionf32 a, BQuaternionf32 b, real32 weight, BQuaternionf32 *out);
 ```
 
 normalized linear interpolation of BQuaternionf32 rotations along the shortest arc.
@@ -14039,7 +14039,7 @@ angular speed is not constant.
 ### `blaze_quaternionf32_slerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_slerp(BQuaternionf32 a, BQuaternionf32 b, real32 weight, BQuaternionf32 *out);
+static NEXUS_INLINE boolean blaze_quaternionf32_slerp(BQuaternionf32 a, BQuaternionf32 b, real32 weight, BQuaternionf32 *out);
 ```
 
 spherical linear interpolation of BQuaternionf32 rotations along the shortest arc.
@@ -14057,7 +14057,7 @@ nearly parallel inputs fall back to nlerp. weight 0 yields a and 1 yields b
 ### `blaze_quaternionf32_matrix3_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_quaternionf32_matrix3_make(BQuaternionf32 quaternion, BMatrix3f32 *out);
+static NEXUS_INLINE void blaze_quaternionf32_matrix3_make(BQuaternionf32 quaternion, BMatrix3f32 *out);
 ```
 
 build the BMatrix3f32 rotation matrix of a unit BQuaternionf32.
@@ -14071,7 +14071,7 @@ the matrix acts on column vectors; normalize the quaternion first.
 ### `blaze_quaternionf32_from_matrix3`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_from_matrix3(const BMatrix3f32 *matrix, BQuaternionf32 *out);
+static NEXUS_INLINE boolean blaze_quaternionf32_from_matrix3(const BMatrix3f32 *matrix, BQuaternionf32 *out);
 ```
 
 recover the unit BQuaternionf32 of a BMatrix3f32 rotation.
@@ -14087,7 +14087,7 @@ the matrix should be orthonormal with determinant one; the result is normalized.
 ### `blaze_quaternionf32_euler_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_euler_make(real32 x_angle, real32 y_angle, real32 z_angle, BQuaternionf32 *out);
+static NEXUS_INLINE boolean blaze_quaternionf32_euler_make(real32 x_angle, real32 y_angle, real32 z_angle, BQuaternionf32 *out);
 ```
 
 build a BQuaternionf32 from rotations about x, then y, then z (fixed axes), in radians.
@@ -14103,7 +14103,7 @@ equals multiply(about_z, multiply(about_y, about_x)); the x rotation applies fir
 ### `blaze_quaternionf32_euler_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_euler_get(BQuaternionf32 quaternion, BVector3f32 *out);
+static NEXUS_INLINE boolean blaze_quaternionf32_euler_get(BQuaternionf32 quaternion, BVector3f32 *out);
 ```
 
 recover the x, y and z angles (radians) that blaze_quaternionf32_euler_make would turn into this unit quaternion.
@@ -14119,7 +14119,7 @@ the y angle lies in \[-pi/2, pi/2\]; at the poles the x and z angles are not uni
 ### `blaze_quaternionf32_rotation_between`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_rotation_between(BVector3f32 source, BVector3f32 target, BQuaternionf32 *out);
+static NEXUS_INLINE boolean blaze_quaternionf32_rotation_between(BVector3f32 source, BVector3f32 target, BQuaternionf32 *out);
 ```
 
 the shortest-arc unit BQuaternionf32 that turns direction source onto direction target.
@@ -14135,7 +14135,7 @@ both vectors are normalized first; opposite directions yield a half turn about a
 ### `blaze_matrix4f32_translation_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_translation_make(BVector3f32 translation, BMatrix4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_translation_make(BVector3f32 translation, BMatrix4f32 *out);
 ```
 
 construct the BMatrix4f32 that translates column points by translation.
@@ -14147,7 +14147,7 @@ construct the BMatrix4f32 that translates column points by translation.
 ### `blaze_matrix4f32_scale_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_scale_make(BVector3f32 scale, BMatrix4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_scale_make(BVector3f32 scale, BMatrix4f32 *out);
 ```
 
 construct the BMatrix4f32 that scales each axis by the matching component of scale.
@@ -14159,7 +14159,7 @@ construct the BMatrix4f32 that scales each axis by the matching component of sca
 ### `blaze_matrix4f32_rotation_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_rotation_make(BQuaternionf32 rotation, BMatrix4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_rotation_make(BQuaternionf32 rotation, BMatrix4f32 *out);
 ```
 
 construct the BMatrix4f32 rotation of a unit BQuaternionf32.
@@ -14171,7 +14171,7 @@ construct the BMatrix4f32 rotation of a unit BQuaternionf32.
 ### `blaze_matrix4f32_compose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_compose(BVector3f32 translation, BQuaternionf32 rotation, BVector3f32 scale, BMatrix4f32 *out);
+static NEXUS_INLINE void blaze_matrix4f32_compose(BVector3f32 translation, BQuaternionf32 rotation, BVector3f32 scale, BMatrix4f32 *out);
 ```
 
 compose translation, rotation and scale into one BMatrix4f32 (translate after rotate after scale).
@@ -14185,8 +14185,8 @@ rotation must be a unit quaternion. Column points map to translation + rotation 
 ### `blaze_matrix4f32_decompose`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_decompose(const BMatrix4f32 *matrix, BVector3f32 *out_translation, BQuaternionf32 *out_rotation,
-                                                             BVector3f32 *out_scale);
+static NEXUS_INLINE boolean blaze_matrix4f32_decompose(const BMatrix4f32 *matrix, BVector3f32 *out_translation, BQuaternionf32 *out_rotation,
+                                                       BVector3f32 *out_scale);
 ```
 
 split a BMatrix4f32 made of translation, rotation and scale (no shear, no projection) into its parts.
@@ -14202,7 +14202,7 @@ a negative determinant becomes a negative x scale. The rotation is a unit quater
 ### `blaze_matrix4f32_point_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_matrix4f32_point_apply(const BMatrix4f32 *matrix, BVector3f32 point);
+static NEXUS_INLINE BVector3f32 blaze_matrix4f32_point_apply(const BMatrix4f32 *matrix, BVector3f32 point);
 ```
 
 transform a point by a BMatrix4f32 as a column vector with w = 1, ignoring the last row.
@@ -14214,7 +14214,7 @@ exact for affine matrices; use blaze_matrix4f32_point_project for projections.
 ### `blaze_matrix4f32_direction_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_matrix4f32_direction_apply(const BMatrix4f32 *matrix, BVector3f32 direction);
+static NEXUS_INLINE BVector3f32 blaze_matrix4f32_direction_apply(const BMatrix4f32 *matrix, BVector3f32 direction);
 ```
 
 transform a direction by a BMatrix4f32 as a column vector with w = 0 (no translation).
@@ -14224,7 +14224,7 @@ transform a direction by a BMatrix4f32 as a column vector with w = 0 (no transla
 ### `blaze_matrix4f32_point_project`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_point_project(const BMatrix4f32 *matrix, BVector3f32 point, BVector3f32 *out);
+static NEXUS_INLINE boolean blaze_matrix4f32_point_project(const BMatrix4f32 *matrix, BVector3f32 point, BVector3f32 *out);
 ```
 
 transform a point by a BMatrix4f32 with w = 1 and divide by the resulting w.
@@ -14238,7 +14238,7 @@ transform a point by a BMatrix4f32 with w = 1 and divide by the resulting w.
 ### `blaze_matrix4f32_look_at`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_look_at(BVector3f32 eye, BVector3f32 target, BVector3f32 up, BMatrix4f32 *out);
+static NEXUS_INLINE boolean blaze_matrix4f32_look_at(BVector3f32 eye, BVector3f32 target, BVector3f32 up, BMatrix4f32 *out);
 ```
 
 construct a right-handed view BMatrix4f32 that looks from eye towards target (camera looks along -z, y up).
@@ -14252,7 +14252,7 @@ construct a right-handed view BMatrix4f32 that looks from eye towards target (ca
 ### `blaze_matrix4f32_perspective`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_perspective(real32 fov_y, real32 aspect, real32 near_plane, real32 far_plane, BMatrix4f32 *out);
+static NEXUS_INLINE boolean blaze_matrix4f32_perspective(real32 fov_y, real32 aspect, real32 near_plane, real32 far_plane, BMatrix4f32 *out);
 ```
 
 construct a right-handed perspective BMatrix4f32 mapping view depth -near_plane..-far_plane to clip depth 0..1.
@@ -14268,8 +14268,8 @@ vertical field of view in radians; aspect is width over height; y is up.
 ### `blaze_matrix4f32_orthographic`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_orthographic(real32 left, real32 right, real32 bottom, real32 top, real32 near_plane,
-                                                                real32 far_plane, BMatrix4f32 *out);
+static NEXUS_INLINE boolean blaze_matrix4f32_orthographic(real32 left, real32 right, real32 bottom, real32 top, real32 near_plane, real32 far_plane,
+                                                          BMatrix4f32 *out);
 ```
 
 construct a right-handed orthographic BMatrix4f32 mapping view depth -near_plane..-far_plane to clip depth 0..1.
@@ -14283,7 +14283,7 @@ construct a right-handed orthographic BMatrix4f32 mapping view depth -near_plane
 ### `blaze_quaternionf64_nlerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_nlerp(BQuaternionf64 a, BQuaternionf64 b, real64 weight, BQuaternionf64 *out);
+static NEXUS_INLINE boolean blaze_quaternionf64_nlerp(BQuaternionf64 a, BQuaternionf64 b, real64 weight, BQuaternionf64 *out);
 ```
 
 normalized linear interpolation of BQuaternionf64 rotations along the shortest arc.
@@ -14301,7 +14301,7 @@ angular speed is not constant.
 ### `blaze_quaternionf64_slerp`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_slerp(BQuaternionf64 a, BQuaternionf64 b, real64 weight, BQuaternionf64 *out);
+static NEXUS_INLINE boolean blaze_quaternionf64_slerp(BQuaternionf64 a, BQuaternionf64 b, real64 weight, BQuaternionf64 *out);
 ```
 
 spherical linear interpolation of BQuaternionf64 rotations along the shortest arc.
@@ -14319,7 +14319,7 @@ nearly parallel inputs fall back to nlerp. weight 0 yields a and 1 yields b
 ### `blaze_quaternionf64_matrix3_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_quaternionf64_matrix3_make(BQuaternionf64 quaternion, BMatrix3f64 *out);
+static NEXUS_INLINE void blaze_quaternionf64_matrix3_make(BQuaternionf64 quaternion, BMatrix3f64 *out);
 ```
 
 build the BMatrix3f64 rotation matrix of a unit BQuaternionf64.
@@ -14333,7 +14333,7 @@ the matrix acts on column vectors; normalize the quaternion first.
 ### `blaze_quaternionf64_from_matrix3`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_from_matrix3(const BMatrix3f64 *matrix, BQuaternionf64 *out);
+static NEXUS_INLINE boolean blaze_quaternionf64_from_matrix3(const BMatrix3f64 *matrix, BQuaternionf64 *out);
 ```
 
 recover the unit BQuaternionf64 of a BMatrix3f64 rotation.
@@ -14349,7 +14349,7 @@ the matrix should be orthonormal with determinant one; the result is normalized.
 ### `blaze_quaternionf64_euler_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_euler_make(real64 x_angle, real64 y_angle, real64 z_angle, BQuaternionf64 *out);
+static NEXUS_INLINE boolean blaze_quaternionf64_euler_make(real64 x_angle, real64 y_angle, real64 z_angle, BQuaternionf64 *out);
 ```
 
 build a BQuaternionf64 from rotations about x, then y, then z (fixed axes), in radians.
@@ -14365,7 +14365,7 @@ equals multiply(about_z, multiply(about_y, about_x)); the x rotation applies fir
 ### `blaze_quaternionf64_euler_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_euler_get(BQuaternionf64 quaternion, BVector3f64 *out);
+static NEXUS_INLINE boolean blaze_quaternionf64_euler_get(BQuaternionf64 quaternion, BVector3f64 *out);
 ```
 
 recover the x, y and z angles (radians) that blaze_quaternionf64_euler_make would turn into this unit quaternion.
@@ -14381,7 +14381,7 @@ the y angle lies in \[-pi/2, pi/2\]; at the poles the x and z angles are not uni
 ### `blaze_quaternionf64_rotation_between`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_rotation_between(BVector3f64 source, BVector3f64 target, BQuaternionf64 *out);
+static NEXUS_INLINE boolean blaze_quaternionf64_rotation_between(BVector3f64 source, BVector3f64 target, BQuaternionf64 *out);
 ```
 
 the shortest-arc unit BQuaternionf64 that turns direction source onto direction target.
@@ -14397,7 +14397,7 @@ both vectors are normalized first; opposite directions yield a half turn about a
 ### `blaze_matrix4f64_translation_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_translation_make(BVector3f64 translation, BMatrix4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_translation_make(BVector3f64 translation, BMatrix4f64 *out);
 ```
 
 construct the BMatrix4f64 that translates column points by translation.
@@ -14409,7 +14409,7 @@ construct the BMatrix4f64 that translates column points by translation.
 ### `blaze_matrix4f64_scale_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_scale_make(BVector3f64 scale, BMatrix4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_scale_make(BVector3f64 scale, BMatrix4f64 *out);
 ```
 
 construct the BMatrix4f64 that scales each axis by the matching component of scale.
@@ -14421,7 +14421,7 @@ construct the BMatrix4f64 that scales each axis by the matching component of sca
 ### `blaze_matrix4f64_rotation_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_rotation_make(BQuaternionf64 rotation, BMatrix4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_rotation_make(BQuaternionf64 rotation, BMatrix4f64 *out);
 ```
 
 construct the BMatrix4f64 rotation of a unit BQuaternionf64.
@@ -14433,7 +14433,7 @@ construct the BMatrix4f64 rotation of a unit BQuaternionf64.
 ### `blaze_matrix4f64_compose`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_compose(BVector3f64 translation, BQuaternionf64 rotation, BVector3f64 scale, BMatrix4f64 *out);
+static NEXUS_INLINE void blaze_matrix4f64_compose(BVector3f64 translation, BQuaternionf64 rotation, BVector3f64 scale, BMatrix4f64 *out);
 ```
 
 compose translation, rotation and scale into one BMatrix4f64 (translate after rotate after scale).
@@ -14447,8 +14447,8 @@ rotation must be a unit quaternion. Column points map to translation + rotation 
 ### `blaze_matrix4f64_decompose`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_decompose(const BMatrix4f64 *matrix, BVector3f64 *out_translation, BQuaternionf64 *out_rotation,
-                                                             BVector3f64 *out_scale);
+static NEXUS_INLINE boolean blaze_matrix4f64_decompose(const BMatrix4f64 *matrix, BVector3f64 *out_translation, BQuaternionf64 *out_rotation,
+                                                       BVector3f64 *out_scale);
 ```
 
 split a BMatrix4f64 made of translation, rotation and scale (no shear, no projection) into its parts.
@@ -14464,7 +14464,7 @@ a negative determinant becomes a negative x scale. The rotation is a unit quater
 ### `blaze_matrix4f64_point_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_matrix4f64_point_apply(const BMatrix4f64 *matrix, BVector3f64 point);
+static NEXUS_INLINE BVector3f64 blaze_matrix4f64_point_apply(const BMatrix4f64 *matrix, BVector3f64 point);
 ```
 
 transform a point by a BMatrix4f64 as a column vector with w = 1, ignoring the last row.
@@ -14476,7 +14476,7 @@ exact for affine matrices; use blaze_matrix4f64_point_project for projections.
 ### `blaze_matrix4f64_direction_apply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_matrix4f64_direction_apply(const BMatrix4f64 *matrix, BVector3f64 direction);
+static NEXUS_INLINE BVector3f64 blaze_matrix4f64_direction_apply(const BMatrix4f64 *matrix, BVector3f64 direction);
 ```
 
 transform a direction by a BMatrix4f64 as a column vector with w = 0 (no translation).
@@ -14486,7 +14486,7 @@ transform a direction by a BMatrix4f64 as a column vector with w = 0 (no transla
 ### `blaze_matrix4f64_point_project`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_point_project(const BMatrix4f64 *matrix, BVector3f64 point, BVector3f64 *out);
+static NEXUS_INLINE boolean blaze_matrix4f64_point_project(const BMatrix4f64 *matrix, BVector3f64 point, BVector3f64 *out);
 ```
 
 transform a point by a BMatrix4f64 with w = 1 and divide by the resulting w.
@@ -14500,7 +14500,7 @@ transform a point by a BMatrix4f64 with w = 1 and divide by the resulting w.
 ### `blaze_matrix4f64_look_at`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_look_at(BVector3f64 eye, BVector3f64 target, BVector3f64 up, BMatrix4f64 *out);
+static NEXUS_INLINE boolean blaze_matrix4f64_look_at(BVector3f64 eye, BVector3f64 target, BVector3f64 up, BMatrix4f64 *out);
 ```
 
 construct a right-handed view BMatrix4f64 that looks from eye towards target (camera looks along -z, y up).
@@ -14514,7 +14514,7 @@ construct a right-handed view BMatrix4f64 that looks from eye towards target (ca
 ### `blaze_matrix4f64_perspective`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_perspective(real64 fov_y, real64 aspect, real64 near_plane, real64 far_plane, BMatrix4f64 *out);
+static NEXUS_INLINE boolean blaze_matrix4f64_perspective(real64 fov_y, real64 aspect, real64 near_plane, real64 far_plane, BMatrix4f64 *out);
 ```
 
 construct a right-handed perspective BMatrix4f64 mapping view depth -near_plane..-far_plane to clip depth 0..1.
@@ -14530,8 +14530,8 @@ vertical field of view in radians; aspect is width over height; y is up.
 ### `blaze_matrix4f64_orthographic`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_orthographic(real64 left, real64 right, real64 bottom, real64 top, real64 near_plane,
-                                                                real64 far_plane, BMatrix4f64 *out);
+static NEXUS_INLINE boolean blaze_matrix4f64_orthographic(real64 left, real64 right, real64 bottom, real64 top, real64 near_plane, real64 far_plane,
+                                                          BMatrix4f64 *out);
 ```
 
 construct a right-handed orthographic BMatrix4f64 mapping view depth -near_plane..-far_plane to clip depth 0..1.
@@ -14560,7 +14560,7 @@ the direction.
 ### `blaze_aabb3f_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_make(BVector3f minimum, BVector3f maximum);
+static NEXUS_INLINE BAabb3f blaze_aabb3f_make(BVector3f minimum, BVector3f maximum);
 ```
 
 construct a BAabb3f from its corners.
@@ -14570,7 +14570,7 @@ the box is valid when minimum \<= maximum on every axis.
 ### `blaze_aabb3f_empty_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_empty_make(void);
+static NEXUS_INLINE BAabb3f blaze_aabb3f_empty_make(void);
 ```
 
 construct the empty BAabb3f, which expanding by a point turns into that point's box.
@@ -14578,7 +14578,7 @@ construct the empty BAabb3f, which expanding by a point turns into that point's 
 ### `blaze_aabb3f_is_valid`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f_is_valid(BAabb3f box);
+static NEXUS_INLINE boolean blaze_aabb3f_is_valid(BAabb3f box);
 ```
 
 whether a BAabb3f has minimum \<= maximum on every axis (NaN is invalid).
@@ -14586,7 +14586,7 @@ whether a BAabb3f has minimum \<= maximum on every axis (NaN is invalid).
 ### `blaze_aabb3f_expand_point`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_expand_point(BAabb3f box, BVector3f point);
+static NEXUS_INLINE BAabb3f blaze_aabb3f_expand_point(BAabb3f box, BVector3f point);
 ```
 
 the smallest BAabb3f containing a box and a point.
@@ -14594,7 +14594,7 @@ the smallest BAabb3f containing a box and a point.
 ### `blaze_aabb3f_union`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_union(BAabb3f a, BAabb3f b);
+static NEXUS_INLINE BAabb3f blaze_aabb3f_union(BAabb3f a, BAabb3f b);
 ```
 
 the smallest BAabb3f containing both boxes.
@@ -14602,7 +14602,7 @@ the smallest BAabb3f containing both boxes.
 ### `blaze_aabb3f_center_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_aabb3f_center_get(BAabb3f box);
+static NEXUS_INLINE BVector3f blaze_aabb3f_center_get(BAabb3f box);
 ```
 
 the centre of a valid BAabb3f.
@@ -14610,7 +14610,7 @@ the centre of a valid BAabb3f.
 ### `blaze_aabb3f_extent_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_aabb3f_extent_get(BAabb3f box);
+static NEXUS_INLINE BVector3f blaze_aabb3f_extent_get(BAabb3f box);
 ```
 
 the size (maximum minus minimum) of a valid BAabb3f.
@@ -14618,7 +14618,7 @@ the size (maximum minus minimum) of a valid BAabb3f.
 ### `blaze_aabb3f_surface_area_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_aabb3f_surface_area_get(BAabb3f box);
+static NEXUS_INLINE f_real blaze_aabb3f_surface_area_get(BAabb3f box);
 ```
 
 the surface area of a BAabb3f, zero for an invalid or empty box.
@@ -14626,7 +14626,7 @@ the surface area of a BAabb3f, zero for an invalid or empty box.
 ### `blaze_aabb3f_contains_point`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f_contains_point(BAabb3f box, BVector3f point);
+static NEXUS_INLINE boolean blaze_aabb3f_contains_point(BAabb3f box, BVector3f point);
 ```
 
 whether a BAabb3f contains a point, boundary included.
@@ -14634,7 +14634,7 @@ whether a BAabb3f contains a point, boundary included.
 ### `blaze_aabb3f_overlaps`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f_overlaps(BAabb3f a, BAabb3f b);
+static NEXUS_INLINE boolean blaze_aabb3f_overlaps(BAabb3f a, BAabb3f b);
 ```
 
 whether two BAabb3f boxes share at least a boundary point.
@@ -14642,7 +14642,7 @@ whether two BAabb3f boxes share at least a boundary point.
 ### `blaze_aabb3f_transform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_transform(BAabb3f box, const BMatrix4f *matrix);
+static NEXUS_INLINE BAabb3f blaze_aabb3f_transform(BAabb3f box, const BMatrix4f *matrix);
 ```
 
 the BAabb3f bounding a valid box after an affine BMatrix4f transform (Arvo's method, exact for affine matrices).
@@ -14652,7 +14652,7 @@ the BAabb3f bounding a valid box after an affine BMatrix4f transform (Arvo's met
 ### `blaze_ray3f_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BRay3f blaze_ray3f_make(BVector3f origin, BVector3f direction);
+static NEXUS_INLINE BRay3f blaze_ray3f_make(BVector3f origin, BVector3f direction);
 ```
 
 construct a BRay3f from an origin and a direction (not required to be unit length).
@@ -14660,7 +14660,7 @@ construct a BRay3f from an origin and a direction (not required to be unit lengt
 ### `blaze_ray3f_point_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_ray3f_point_get(BRay3f ray, f_real distance);
+static NEXUS_INLINE BVector3f blaze_ray3f_point_get(BRay3f ray, f_real distance);
 ```
 
 the point origin + direction \* distance along a BRay3f.
@@ -14668,7 +14668,7 @@ the point origin + direction \* distance along a BRay3f.
 ### `blaze_ray3f_aabb3_intersect`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f_aabb3_intersect(BRay3f ray, BAabb3f box, f_real t_min, f_real t_max, f_real *out_t_near);
+static NEXUS_INLINE boolean blaze_ray3f_aabb3_intersect(BRay3f ray, BAabb3f box, f_real t_min, f_real t_max, f_real *out_t_near);
 ```
 
 intersect a BRay3f with a BAabb3f over the interval \[t_min, t_max\] (slab test).
@@ -14684,8 +14684,8 @@ a zero direction component is handled through IEEE infinities; an origin exactly
 ### `blaze_ray3f_triangle_intersect`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f_triangle_intersect(BRay3f ray, BVector3f a, BVector3f b, BVector3f c, f_real t_min, f_real t_max,
-                                                                 f_real *out_t, f_real *out_u, f_real *out_v);
+static NEXUS_INLINE boolean blaze_ray3f_triangle_intersect(BRay3f ray, BVector3f a, BVector3f b, BVector3f c, f_real t_min, f_real t_max,
+                                                           f_real *out_t, f_real *out_u, f_real *out_v);
 ```
 
 intersect a BRay3f with the triangle a, b, c (Moller-Trumbore, both sides) over \[t_min, t_max\].
@@ -14701,8 +14701,7 @@ out_u and out_v are the barycentric weights of b and c; the hit point is a + u (
 ### `blaze_ray3f_sphere_intersect`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f_sphere_intersect(BRay3f ray, BVector3f center, f_real radius, f_real t_min, f_real t_max,
-                                                               f_real *out_t);
+static NEXUS_INLINE boolean blaze_ray3f_sphere_intersect(BRay3f ray, BVector3f center, f_real radius, f_real t_min, f_real t_max, f_real *out_t);
 ```
 
 intersect a BRay3f with a sphere over \[t_min, t_max\], returning the nearest hit inside the interval.
@@ -14716,7 +14715,7 @@ intersect a BRay3f with a sphere over \[t_min, t_max\], returning the nearest hi
 ### `blaze_triangle3f_normal_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_triangle3f_normal_get(BVector3f a, BVector3f b, BVector3f c);
+static NEXUS_INLINE BVector3f blaze_triangle3f_normal_get(BVector3f a, BVector3f b, BVector3f c);
 ```
 
 the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the area.
@@ -14724,7 +14723,7 @@ the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the
 ### `blaze_triangle3f_area_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_triangle3f_area_get(BVector3f a, BVector3f b, BVector3f c);
+static NEXUS_INLINE f_real blaze_triangle3f_area_get(BVector3f a, BVector3f b, BVector3f c);
 ```
 
 the area of a triangle.
@@ -14732,8 +14731,8 @@ the area of a triangle.
 ### `blaze_triangle3f_barycentric_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f_barycentric_get(BVector3f point, BVector3f a, BVector3f b, BVector3f c, f_real *out_u,
-                                                                   f_real *out_v, f_real *out_w);
+static NEXUS_INLINE boolean blaze_triangle3f_barycentric_get(BVector3f point, BVector3f a, BVector3f b, BVector3f c, f_real *out_u, f_real *out_v,
+                                                             f_real *out_w);
 ```
 
 the barycentric weights of the projection of a point onto the plane of triangle a, b, c.
@@ -14749,7 +14748,7 @@ point = u a + v b + w c with u + v + w = 1.
 ### `blaze_triangle3f_closest_point_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_triangle3f_closest_point_get(BVector3f point, BVector3f a, BVector3f b, BVector3f c);
+static NEXUS_INLINE BVector3f blaze_triangle3f_closest_point_get(BVector3f point, BVector3f a, BVector3f b, BVector3f c);
 ```
 
 the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision Detection 5.1.5).
@@ -14757,7 +14756,7 @@ the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision D
 ### `blaze_segment3f_closest_point_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_segment3f_closest_point_get(BVector3f point, BVector3f a, BVector3f b);
+static NEXUS_INLINE BVector3f blaze_segment3f_closest_point_get(BVector3f point, BVector3f a, BVector3f b);
 ```
 
 the point of segment a, b closest to a point; a degenerate segment yields a.
@@ -14765,7 +14764,7 @@ the point of segment a, b closest to a point; a degenerate segment yields a.
 ### `blaze_aabb3f32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_make(BVector3f32 minimum, BVector3f32 maximum);
+static NEXUS_INLINE BAabb3f32 blaze_aabb3f32_make(BVector3f32 minimum, BVector3f32 maximum);
 ```
 
 construct a BAabb3f32 from its corners.
@@ -14775,7 +14774,7 @@ the box is valid when minimum \<= maximum on every axis.
 ### `blaze_aabb3f32_empty_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_empty_make(void);
+static NEXUS_INLINE BAabb3f32 blaze_aabb3f32_empty_make(void);
 ```
 
 construct the empty BAabb3f32, which expanding by a point turns into that point's box.
@@ -14783,7 +14782,7 @@ construct the empty BAabb3f32, which expanding by a point turns into that point'
 ### `blaze_aabb3f32_is_valid`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f32_is_valid(BAabb3f32 box);
+static NEXUS_INLINE boolean blaze_aabb3f32_is_valid(BAabb3f32 box);
 ```
 
 whether a BAabb3f32 has minimum \<= maximum on every axis (NaN is invalid).
@@ -14791,7 +14790,7 @@ whether a BAabb3f32 has minimum \<= maximum on every axis (NaN is invalid).
 ### `blaze_aabb3f32_expand_point`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_expand_point(BAabb3f32 box, BVector3f32 point);
+static NEXUS_INLINE BAabb3f32 blaze_aabb3f32_expand_point(BAabb3f32 box, BVector3f32 point);
 ```
 
 the smallest BAabb3f32 containing a box and a point.
@@ -14799,7 +14798,7 @@ the smallest BAabb3f32 containing a box and a point.
 ### `blaze_aabb3f32_union`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_union(BAabb3f32 a, BAabb3f32 b);
+static NEXUS_INLINE BAabb3f32 blaze_aabb3f32_union(BAabb3f32 a, BAabb3f32 b);
 ```
 
 the smallest BAabb3f32 containing both boxes.
@@ -14807,7 +14806,7 @@ the smallest BAabb3f32 containing both boxes.
 ### `blaze_aabb3f32_center_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_aabb3f32_center_get(BAabb3f32 box);
+static NEXUS_INLINE BVector3f32 blaze_aabb3f32_center_get(BAabb3f32 box);
 ```
 
 the centre of a valid BAabb3f32.
@@ -14815,7 +14814,7 @@ the centre of a valid BAabb3f32.
 ### `blaze_aabb3f32_extent_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_aabb3f32_extent_get(BAabb3f32 box);
+static NEXUS_INLINE BVector3f32 blaze_aabb3f32_extent_get(BAabb3f32 box);
 ```
 
 the size (maximum minus minimum) of a valid BAabb3f32.
@@ -14823,7 +14822,7 @@ the size (maximum minus minimum) of a valid BAabb3f32.
 ### `blaze_aabb3f32_surface_area_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_aabb3f32_surface_area_get(BAabb3f32 box);
+static NEXUS_INLINE real32 blaze_aabb3f32_surface_area_get(BAabb3f32 box);
 ```
 
 the surface area of a BAabb3f32, zero for an invalid or empty box.
@@ -14831,7 +14830,7 @@ the surface area of a BAabb3f32, zero for an invalid or empty box.
 ### `blaze_aabb3f32_contains_point`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f32_contains_point(BAabb3f32 box, BVector3f32 point);
+static NEXUS_INLINE boolean blaze_aabb3f32_contains_point(BAabb3f32 box, BVector3f32 point);
 ```
 
 whether a BAabb3f32 contains a point, boundary included.
@@ -14839,7 +14838,7 @@ whether a BAabb3f32 contains a point, boundary included.
 ### `blaze_aabb3f32_overlaps`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f32_overlaps(BAabb3f32 a, BAabb3f32 b);
+static NEXUS_INLINE boolean blaze_aabb3f32_overlaps(BAabb3f32 a, BAabb3f32 b);
 ```
 
 whether two BAabb3f32 boxes share at least a boundary point.
@@ -14847,7 +14846,7 @@ whether two BAabb3f32 boxes share at least a boundary point.
 ### `blaze_aabb3f32_transform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_transform(BAabb3f32 box, const BMatrix4f32 *matrix);
+static NEXUS_INLINE BAabb3f32 blaze_aabb3f32_transform(BAabb3f32 box, const BMatrix4f32 *matrix);
 ```
 
 the BAabb3f32 bounding a valid box after an affine BMatrix4f32 transform (Arvo's method, exact for affine matrices).
@@ -14857,7 +14856,7 @@ the BAabb3f32 bounding a valid box after an affine BMatrix4f32 transform (Arvo's
 ### `blaze_ray3f32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BRay3f32 blaze_ray3f32_make(BVector3f32 origin, BVector3f32 direction);
+static NEXUS_INLINE BRay3f32 blaze_ray3f32_make(BVector3f32 origin, BVector3f32 direction);
 ```
 
 construct a BRay3f32 from an origin and a direction (not required to be unit length).
@@ -14865,7 +14864,7 @@ construct a BRay3f32 from an origin and a direction (not required to be unit len
 ### `blaze_ray3f32_point_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_ray3f32_point_get(BRay3f32 ray, real32 distance);
+static NEXUS_INLINE BVector3f32 blaze_ray3f32_point_get(BRay3f32 ray, real32 distance);
 ```
 
 the point origin + direction \* distance along a BRay3f32.
@@ -14873,7 +14872,7 @@ the point origin + direction \* distance along a BRay3f32.
 ### `blaze_ray3f32_aabb3_intersect`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f32_aabb3_intersect(BRay3f32 ray, BAabb3f32 box, real32 t_min, real32 t_max, real32 *out_t_near);
+static NEXUS_INLINE boolean blaze_ray3f32_aabb3_intersect(BRay3f32 ray, BAabb3f32 box, real32 t_min, real32 t_max, real32 *out_t_near);
 ```
 
 intersect a BRay3f32 with a BAabb3f32 over the interval \[t_min, t_max\] (slab test).
@@ -14889,8 +14888,8 @@ a zero direction component is handled through IEEE infinities; an origin exactly
 ### `blaze_ray3f32_triangle_intersect`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f32_triangle_intersect(BRay3f32 ray, BVector3f32 a, BVector3f32 b, BVector3f32 c, real32 t_min,
-                                                                   real32 t_max, real32 *out_t, real32 *out_u, real32 *out_v);
+static NEXUS_INLINE boolean blaze_ray3f32_triangle_intersect(BRay3f32 ray, BVector3f32 a, BVector3f32 b, BVector3f32 c, real32 t_min, real32 t_max,
+                                                             real32 *out_t, real32 *out_u, real32 *out_v);
 ```
 
 intersect a BRay3f32 with the triangle a, b, c (Moller-Trumbore, both sides) over \[t_min, t_max\].
@@ -14906,8 +14905,8 @@ out_u and out_v are the barycentric weights of b and c; the hit point is a + u (
 ### `blaze_ray3f32_sphere_intersect`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f32_sphere_intersect(BRay3f32 ray, BVector3f32 center, real32 radius, real32 t_min, real32 t_max,
-                                                                 real32 *out_t);
+static NEXUS_INLINE boolean blaze_ray3f32_sphere_intersect(BRay3f32 ray, BVector3f32 center, real32 radius, real32 t_min, real32 t_max,
+                                                           real32 *out_t);
 ```
 
 intersect a BRay3f32 with a sphere over \[t_min, t_max\], returning the nearest hit inside the interval.
@@ -14921,7 +14920,7 @@ intersect a BRay3f32 with a sphere over \[t_min, t_max\], returning the nearest 
 ### `blaze_triangle3f32_normal_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_triangle3f32_normal_get(BVector3f32 a, BVector3f32 b, BVector3f32 c);
+static NEXUS_INLINE BVector3f32 blaze_triangle3f32_normal_get(BVector3f32 a, BVector3f32 b, BVector3f32 c);
 ```
 
 the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the area.
@@ -14929,7 +14928,7 @@ the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the
 ### `blaze_triangle3f32_area_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_triangle3f32_area_get(BVector3f32 a, BVector3f32 b, BVector3f32 c);
+static NEXUS_INLINE real32 blaze_triangle3f32_area_get(BVector3f32 a, BVector3f32 b, BVector3f32 c);
 ```
 
 the area of a triangle.
@@ -14937,8 +14936,8 @@ the area of a triangle.
 ### `blaze_triangle3f32_barycentric_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f32_barycentric_get(BVector3f32 point, BVector3f32 a, BVector3f32 b, BVector3f32 c, real32 *out_u,
-                                                                     real32 *out_v, real32 *out_w);
+static NEXUS_INLINE boolean blaze_triangle3f32_barycentric_get(BVector3f32 point, BVector3f32 a, BVector3f32 b, BVector3f32 c, real32 *out_u,
+                                                               real32 *out_v, real32 *out_w);
 ```
 
 the barycentric weights of the projection of a point onto the plane of triangle a, b, c.
@@ -14954,7 +14953,7 @@ point = u a + v b + w c with u + v + w = 1.
 ### `blaze_triangle3f32_closest_point_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_triangle3f32_closest_point_get(BVector3f32 point, BVector3f32 a, BVector3f32 b, BVector3f32 c);
+static NEXUS_INLINE BVector3f32 blaze_triangle3f32_closest_point_get(BVector3f32 point, BVector3f32 a, BVector3f32 b, BVector3f32 c);
 ```
 
 the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision Detection 5.1.5).
@@ -14962,7 +14961,7 @@ the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision D
 ### `blaze_segment3f32_closest_point_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_segment3f32_closest_point_get(BVector3f32 point, BVector3f32 a, BVector3f32 b);
+static NEXUS_INLINE BVector3f32 blaze_segment3f32_closest_point_get(BVector3f32 point, BVector3f32 a, BVector3f32 b);
 ```
 
 the point of segment a, b closest to a point; a degenerate segment yields a.
@@ -14970,7 +14969,7 @@ the point of segment a, b closest to a point; a degenerate segment yields a.
 ### `blaze_aabb3f64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_make(BVector3f64 minimum, BVector3f64 maximum);
+static NEXUS_INLINE BAabb3f64 blaze_aabb3f64_make(BVector3f64 minimum, BVector3f64 maximum);
 ```
 
 construct a BAabb3f64 from its corners.
@@ -14980,7 +14979,7 @@ the box is valid when minimum \<= maximum on every axis.
 ### `blaze_aabb3f64_empty_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_empty_make(void);
+static NEXUS_INLINE BAabb3f64 blaze_aabb3f64_empty_make(void);
 ```
 
 construct the empty BAabb3f64, which expanding by a point turns into that point's box.
@@ -14988,7 +14987,7 @@ construct the empty BAabb3f64, which expanding by a point turns into that point'
 ### `blaze_aabb3f64_is_valid`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f64_is_valid(BAabb3f64 box);
+static NEXUS_INLINE boolean blaze_aabb3f64_is_valid(BAabb3f64 box);
 ```
 
 whether a BAabb3f64 has minimum \<= maximum on every axis (NaN is invalid).
@@ -14996,7 +14995,7 @@ whether a BAabb3f64 has minimum \<= maximum on every axis (NaN is invalid).
 ### `blaze_aabb3f64_expand_point`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_expand_point(BAabb3f64 box, BVector3f64 point);
+static NEXUS_INLINE BAabb3f64 blaze_aabb3f64_expand_point(BAabb3f64 box, BVector3f64 point);
 ```
 
 the smallest BAabb3f64 containing a box and a point.
@@ -15004,7 +15003,7 @@ the smallest BAabb3f64 containing a box and a point.
 ### `blaze_aabb3f64_union`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_union(BAabb3f64 a, BAabb3f64 b);
+static NEXUS_INLINE BAabb3f64 blaze_aabb3f64_union(BAabb3f64 a, BAabb3f64 b);
 ```
 
 the smallest BAabb3f64 containing both boxes.
@@ -15012,7 +15011,7 @@ the smallest BAabb3f64 containing both boxes.
 ### `blaze_aabb3f64_center_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_aabb3f64_center_get(BAabb3f64 box);
+static NEXUS_INLINE BVector3f64 blaze_aabb3f64_center_get(BAabb3f64 box);
 ```
 
 the centre of a valid BAabb3f64.
@@ -15020,7 +15019,7 @@ the centre of a valid BAabb3f64.
 ### `blaze_aabb3f64_extent_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_aabb3f64_extent_get(BAabb3f64 box);
+static NEXUS_INLINE BVector3f64 blaze_aabb3f64_extent_get(BAabb3f64 box);
 ```
 
 the size (maximum minus minimum) of a valid BAabb3f64.
@@ -15028,7 +15027,7 @@ the size (maximum minus minimum) of a valid BAabb3f64.
 ### `blaze_aabb3f64_surface_area_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_aabb3f64_surface_area_get(BAabb3f64 box);
+static NEXUS_INLINE real64 blaze_aabb3f64_surface_area_get(BAabb3f64 box);
 ```
 
 the surface area of a BAabb3f64, zero for an invalid or empty box.
@@ -15036,7 +15035,7 @@ the surface area of a BAabb3f64, zero for an invalid or empty box.
 ### `blaze_aabb3f64_contains_point`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f64_contains_point(BAabb3f64 box, BVector3f64 point);
+static NEXUS_INLINE boolean blaze_aabb3f64_contains_point(BAabb3f64 box, BVector3f64 point);
 ```
 
 whether a BAabb3f64 contains a point, boundary included.
@@ -15044,7 +15043,7 @@ whether a BAabb3f64 contains a point, boundary included.
 ### `blaze_aabb3f64_overlaps`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f64_overlaps(BAabb3f64 a, BAabb3f64 b);
+static NEXUS_INLINE boolean blaze_aabb3f64_overlaps(BAabb3f64 a, BAabb3f64 b);
 ```
 
 whether two BAabb3f64 boxes share at least a boundary point.
@@ -15052,7 +15051,7 @@ whether two BAabb3f64 boxes share at least a boundary point.
 ### `blaze_aabb3f64_transform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_transform(BAabb3f64 box, const BMatrix4f64 *matrix);
+static NEXUS_INLINE BAabb3f64 blaze_aabb3f64_transform(BAabb3f64 box, const BMatrix4f64 *matrix);
 ```
 
 the BAabb3f64 bounding a valid box after an affine BMatrix4f64 transform (Arvo's method, exact for affine matrices).
@@ -15062,7 +15061,7 @@ the BAabb3f64 bounding a valid box after an affine BMatrix4f64 transform (Arvo's
 ### `blaze_ray3f64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BRay3f64 blaze_ray3f64_make(BVector3f64 origin, BVector3f64 direction);
+static NEXUS_INLINE BRay3f64 blaze_ray3f64_make(BVector3f64 origin, BVector3f64 direction);
 ```
 
 construct a BRay3f64 from an origin and a direction (not required to be unit length).
@@ -15070,7 +15069,7 @@ construct a BRay3f64 from an origin and a direction (not required to be unit len
 ### `blaze_ray3f64_point_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_ray3f64_point_get(BRay3f64 ray, real64 distance);
+static NEXUS_INLINE BVector3f64 blaze_ray3f64_point_get(BRay3f64 ray, real64 distance);
 ```
 
 the point origin + direction \* distance along a BRay3f64.
@@ -15078,7 +15077,7 @@ the point origin + direction \* distance along a BRay3f64.
 ### `blaze_ray3f64_aabb3_intersect`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f64_aabb3_intersect(BRay3f64 ray, BAabb3f64 box, real64 t_min, real64 t_max, real64 *out_t_near);
+static NEXUS_INLINE boolean blaze_ray3f64_aabb3_intersect(BRay3f64 ray, BAabb3f64 box, real64 t_min, real64 t_max, real64 *out_t_near);
 ```
 
 intersect a BRay3f64 with a BAabb3f64 over the interval \[t_min, t_max\] (slab test).
@@ -15094,8 +15093,8 @@ a zero direction component is handled through IEEE infinities; an origin exactly
 ### `blaze_ray3f64_triangle_intersect`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f64_triangle_intersect(BRay3f64 ray, BVector3f64 a, BVector3f64 b, BVector3f64 c, real64 t_min,
-                                                                   real64 t_max, real64 *out_t, real64 *out_u, real64 *out_v);
+static NEXUS_INLINE boolean blaze_ray3f64_triangle_intersect(BRay3f64 ray, BVector3f64 a, BVector3f64 b, BVector3f64 c, real64 t_min, real64 t_max,
+                                                             real64 *out_t, real64 *out_u, real64 *out_v);
 ```
 
 intersect a BRay3f64 with the triangle a, b, c (Moller-Trumbore, both sides) over \[t_min, t_max\].
@@ -15111,8 +15110,8 @@ out_u and out_v are the barycentric weights of b and c; the hit point is a + u (
 ### `blaze_ray3f64_sphere_intersect`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f64_sphere_intersect(BRay3f64 ray, BVector3f64 center, real64 radius, real64 t_min, real64 t_max,
-                                                                 real64 *out_t);
+static NEXUS_INLINE boolean blaze_ray3f64_sphere_intersect(BRay3f64 ray, BVector3f64 center, real64 radius, real64 t_min, real64 t_max,
+                                                           real64 *out_t);
 ```
 
 intersect a BRay3f64 with a sphere over \[t_min, t_max\], returning the nearest hit inside the interval.
@@ -15126,7 +15125,7 @@ intersect a BRay3f64 with a sphere over \[t_min, t_max\], returning the nearest 
 ### `blaze_triangle3f64_normal_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_triangle3f64_normal_get(BVector3f64 a, BVector3f64 b, BVector3f64 c);
+static NEXUS_INLINE BVector3f64 blaze_triangle3f64_normal_get(BVector3f64 a, BVector3f64 b, BVector3f64 c);
 ```
 
 the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the area.
@@ -15134,7 +15133,7 @@ the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the
 ### `blaze_triangle3f64_area_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_triangle3f64_area_get(BVector3f64 a, BVector3f64 b, BVector3f64 c);
+static NEXUS_INLINE real64 blaze_triangle3f64_area_get(BVector3f64 a, BVector3f64 b, BVector3f64 c);
 ```
 
 the area of a triangle.
@@ -15142,8 +15141,8 @@ the area of a triangle.
 ### `blaze_triangle3f64_barycentric_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f64_barycentric_get(BVector3f64 point, BVector3f64 a, BVector3f64 b, BVector3f64 c, real64 *out_u,
-                                                                     real64 *out_v, real64 *out_w);
+static NEXUS_INLINE boolean blaze_triangle3f64_barycentric_get(BVector3f64 point, BVector3f64 a, BVector3f64 b, BVector3f64 c, real64 *out_u,
+                                                               real64 *out_v, real64 *out_w);
 ```
 
 the barycentric weights of the projection of a point onto the plane of triangle a, b, c.
@@ -15159,7 +15158,7 @@ point = u a + v b + w c with u + v + w = 1.
 ### `blaze_triangle3f64_closest_point_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_triangle3f64_closest_point_get(BVector3f64 point, BVector3f64 a, BVector3f64 b, BVector3f64 c);
+static NEXUS_INLINE BVector3f64 blaze_triangle3f64_closest_point_get(BVector3f64 point, BVector3f64 a, BVector3f64 b, BVector3f64 c);
 ```
 
 the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision Detection 5.1.5).
@@ -15167,7 +15166,7 @@ the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision D
 ### `blaze_segment3f64_closest_point_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_segment3f64_closest_point_get(BVector3f64 point, BVector3f64 a, BVector3f64 b);
+static NEXUS_INLINE BVector3f64 blaze_segment3f64_closest_point_get(BVector3f64 point, BVector3f64 a, BVector3f64 b);
 ```
 
 the point of segment a, b closest to a point; a degenerate segment yields a.
@@ -15177,7 +15176,7 @@ the point of segment a, b closest to a point; a degenerate segment yields a.
 ### `blaze_samplingf_disk_concentric`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f blaze_samplingf_disk_concentric(f_real u, f_real v);
+static NEXUS_INLINE BVector2f blaze_samplingf_disk_concentric(f_real u, f_real v);
 ```
 
 map two uniform numbers in \[0, 1) to a point of the unit disk with Shirley-Chiu concentric mapping.
@@ -15187,7 +15186,7 @@ keeps neighbouring samples neighbouring, which suits stratified and low-discrepa
 ### `blaze_samplingf_sphere_uniform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_sphere_uniform(f_real u, f_real v);
+static NEXUS_INLINE BVector3f blaze_samplingf_sphere_uniform(f_real u, f_real v);
 ```
 
 map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the sphere.
@@ -15195,7 +15194,7 @@ map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the
 ### `blaze_samplingf_hemisphere_uniform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_hemisphere_uniform(f_real u, f_real v);
+static NEXUS_INLINE BVector3f blaze_samplingf_hemisphere_uniform(f_real u, f_real v);
 ```
 
 map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the hemisphere around +z.
@@ -15203,7 +15202,7 @@ map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the
 ### `blaze_samplingf_hemisphere_cosine`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_hemisphere_cosine(f_real u, f_real v);
+static NEXUS_INLINE BVector3f blaze_samplingf_hemisphere_cosine(f_real u, f_real v);
 ```
 
 map two uniform numbers in \[0, 1) to a cosine-weighted unit vector on the hemisphere around +z.
@@ -15213,7 +15212,7 @@ the density is cos(theta) / pi, so the z component is the cosine of the angle to
 ### `blaze_samplingf_cone_uniform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_cone_uniform(f_real u, f_real v, f_real cos_theta_max);
+static NEXUS_INLINE BVector3f blaze_samplingf_cone_uniform(f_real u, f_real v, f_real cos_theta_max);
 ```
 
 map two uniform numbers in \[0, 1) to a uniformly distributed unit vector inside the cone around +z whose half-angle has cosine cos_theta_max.
@@ -15223,7 +15222,7 @@ cos_theta_max in \[-1, 1\]; 1 yields +z and -1 the whole sphere.
 ### `blaze_samplingf_orthonormal_basis`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_samplingf_orthonormal_basis(BVector3f normal, BVector3f *out_tangent, BVector3f *out_bitangent);
+static NEXUS_INLINE void blaze_samplingf_orthonormal_basis(BVector3f normal, BVector3f *out_tangent, BVector3f *out_bitangent);
 ```
 
 build two unit vectors that with a unit normal form a right-handed orthonormal basis (Duff et al., branchless).
@@ -15235,7 +15234,7 @@ build two unit vectors that with a unit normal form a right-handed orthonormal b
 ### `blaze_samplingf_power_heuristic`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_samplingf_power_heuristic(f_real pdf_a, f_real pdf_b);
+static NEXUS_INLINE f_real blaze_samplingf_power_heuristic(f_real pdf_a, f_real pdf_b);
 ```
 
 Veach's power heuristic (exponent 2) weight of sampling strategy a against b for multiple importance sampling.
@@ -15245,7 +15244,7 @@ returns 0 when both densities are zero.
 ### `blaze_samplingf32_disk_concentric`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_samplingf32_disk_concentric(real32 u, real32 v);
+static NEXUS_INLINE BVector2f32 blaze_samplingf32_disk_concentric(real32 u, real32 v);
 ```
 
 map two uniform numbers in \[0, 1) to a point of the unit disk with Shirley-Chiu concentric mapping.
@@ -15255,7 +15254,7 @@ keeps neighbouring samples neighbouring, which suits stratified and low-discrepa
 ### `blaze_samplingf32_sphere_uniform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_sphere_uniform(real32 u, real32 v);
+static NEXUS_INLINE BVector3f32 blaze_samplingf32_sphere_uniform(real32 u, real32 v);
 ```
 
 map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the sphere.
@@ -15263,7 +15262,7 @@ map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the
 ### `blaze_samplingf32_hemisphere_uniform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_hemisphere_uniform(real32 u, real32 v);
+static NEXUS_INLINE BVector3f32 blaze_samplingf32_hemisphere_uniform(real32 u, real32 v);
 ```
 
 map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the hemisphere around +z.
@@ -15271,7 +15270,7 @@ map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the
 ### `blaze_samplingf32_hemisphere_cosine`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_hemisphere_cosine(real32 u, real32 v);
+static NEXUS_INLINE BVector3f32 blaze_samplingf32_hemisphere_cosine(real32 u, real32 v);
 ```
 
 map two uniform numbers in \[0, 1) to a cosine-weighted unit vector on the hemisphere around +z.
@@ -15281,7 +15280,7 @@ the density is cos(theta) / pi, so the z component is the cosine of the angle to
 ### `blaze_samplingf32_cone_uniform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_cone_uniform(real32 u, real32 v, real32 cos_theta_max);
+static NEXUS_INLINE BVector3f32 blaze_samplingf32_cone_uniform(real32 u, real32 v, real32 cos_theta_max);
 ```
 
 map two uniform numbers in \[0, 1) to a uniformly distributed unit vector inside the cone around +z whose half-angle has cosine cos_theta_max.
@@ -15291,7 +15290,7 @@ cos_theta_max in \[-1, 1\]; 1 yields +z and -1 the whole sphere.
 ### `blaze_samplingf32_orthonormal_basis`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_samplingf32_orthonormal_basis(BVector3f32 normal, BVector3f32 *out_tangent, BVector3f32 *out_bitangent);
+static NEXUS_INLINE void blaze_samplingf32_orthonormal_basis(BVector3f32 normal, BVector3f32 *out_tangent, BVector3f32 *out_bitangent);
 ```
 
 build two unit vectors that with a unit normal form a right-handed orthonormal basis (Duff et al., branchless).
@@ -15303,7 +15302,7 @@ build two unit vectors that with a unit normal form a right-handed orthonormal b
 ### `blaze_samplingf32_power_heuristic`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_samplingf32_power_heuristic(real32 pdf_a, real32 pdf_b);
+static NEXUS_INLINE real32 blaze_samplingf32_power_heuristic(real32 pdf_a, real32 pdf_b);
 ```
 
 Veach's power heuristic (exponent 2) weight of sampling strategy a against b for multiple importance sampling.
@@ -15313,7 +15312,7 @@ returns 0 when both densities are zero.
 ### `blaze_samplingf64_disk_concentric`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_samplingf64_disk_concentric(real64 u, real64 v);
+static NEXUS_INLINE BVector2f64 blaze_samplingf64_disk_concentric(real64 u, real64 v);
 ```
 
 map two uniform numbers in \[0, 1) to a point of the unit disk with Shirley-Chiu concentric mapping.
@@ -15323,7 +15322,7 @@ keeps neighbouring samples neighbouring, which suits stratified and low-discrepa
 ### `blaze_samplingf64_sphere_uniform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_sphere_uniform(real64 u, real64 v);
+static NEXUS_INLINE BVector3f64 blaze_samplingf64_sphere_uniform(real64 u, real64 v);
 ```
 
 map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the sphere.
@@ -15331,7 +15330,7 @@ map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the
 ### `blaze_samplingf64_hemisphere_uniform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_hemisphere_uniform(real64 u, real64 v);
+static NEXUS_INLINE BVector3f64 blaze_samplingf64_hemisphere_uniform(real64 u, real64 v);
 ```
 
 map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the hemisphere around +z.
@@ -15339,7 +15338,7 @@ map two uniform numbers in \[0, 1) to a uniformly distributed unit vector on the
 ### `blaze_samplingf64_hemisphere_cosine`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_hemisphere_cosine(real64 u, real64 v);
+static NEXUS_INLINE BVector3f64 blaze_samplingf64_hemisphere_cosine(real64 u, real64 v);
 ```
 
 map two uniform numbers in \[0, 1) to a cosine-weighted unit vector on the hemisphere around +z.
@@ -15349,7 +15348,7 @@ the density is cos(theta) / pi, so the z component is the cosine of the angle to
 ### `blaze_samplingf64_cone_uniform`
 
 ```c
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_cone_uniform(real64 u, real64 v, real64 cos_theta_max);
+static NEXUS_INLINE BVector3f64 blaze_samplingf64_cone_uniform(real64 u, real64 v, real64 cos_theta_max);
 ```
 
 map two uniform numbers in \[0, 1) to a uniformly distributed unit vector inside the cone around +z whose half-angle has cosine cos_theta_max.
@@ -15359,7 +15358,7 @@ cos_theta_max in \[-1, 1\]; 1 yields +z and -1 the whole sphere.
 ### `blaze_samplingf64_orthonormal_basis`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_samplingf64_orthonormal_basis(BVector3f64 normal, BVector3f64 *out_tangent, BVector3f64 *out_bitangent);
+static NEXUS_INLINE void blaze_samplingf64_orthonormal_basis(BVector3f64 normal, BVector3f64 *out_tangent, BVector3f64 *out_bitangent);
 ```
 
 build two unit vectors that with a unit normal form a right-handed orthonormal basis (Duff et al., branchless).
@@ -15371,7 +15370,7 @@ build two unit vectors that with a unit normal form a right-handed orthonormal b
 ### `blaze_samplingf64_power_heuristic`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_samplingf64_power_heuristic(real64 pdf_a, real64 pdf_b);
+static NEXUS_INLINE real64 blaze_samplingf64_power_heuristic(real64 pdf_a, real64 pdf_b);
 ```
 
 Veach's power heuristic (exponent 2) weight of sampling strategy a against b for multiple importance sampling.
@@ -15383,7 +15382,7 @@ returns 0 when both densities are zero.
 ### `blaze_numerics_sinc`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sinc(f_real x);
+static NEXUS_INLINE f_real blaze_numerics_sinc(f_real x);
 ```
 
 the normalized sinc function, sin(pi \* x) / (pi \* x), equal to 1 at 0.
@@ -15395,7 +15394,7 @@ argument is scaled by pi inside. A NaN argument yields NaN.
 ### `blaze_numerics_bessel_i0`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_bessel_i0(f_real x);
+static NEXUS_INLINE f_real blaze_numerics_bessel_i0(f_real x);
 ```
 
 the modified Bessel function of the first kind of order zero, I0(x).
@@ -15408,7 +15407,7 @@ built from it. A NaN argument yields NaN. Accuracy is a few ulps.
 ### `blaze_numerics_sincf32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_sincf32(real32 x);
+static NEXUS_INLINE real32 blaze_numerics_sincf32(real32 x);
 ```
 
 the normalized sinc function, sin(pi \* x) / (pi \* x), equal to 1 at 0.
@@ -15420,7 +15419,7 @@ argument is scaled by pi inside. A NaN argument yields NaN.
 ### `blaze_numerics_bessel_i0f32`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_bessel_i0f32(real32 x);
+static NEXUS_INLINE real32 blaze_numerics_bessel_i0f32(real32 x);
 ```
 
 the modified Bessel function of the first kind of order zero, I0(x).
@@ -15433,7 +15432,7 @@ built from it. A NaN argument yields NaN. Accuracy is a few ulps.
 ### `blaze_numerics_sincf64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_sincf64(real64 x);
+static NEXUS_INLINE real64 blaze_numerics_sincf64(real64 x);
 ```
 
 the normalized sinc function, sin(pi \* x) / (pi \* x), equal to 1 at 0.
@@ -15445,7 +15444,7 @@ argument is scaled by pi inside. A NaN argument yields NaN.
 ### `blaze_numerics_bessel_i0f64`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_bessel_i0f64(real64 x);
+static NEXUS_INLINE real64 blaze_numerics_bessel_i0f64(real64 x);
 ```
 
 the modified Bessel function of the first kind of order zero, I0(x).
@@ -15458,7 +15457,7 @@ built from it. A NaN argument yields NaN. Accuracy is a few ulps.
 ### `blaze_numerics_is_finite`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_finite(f_real value);
+static NEXUS_INLINE boolean blaze_numerics_is_finite(f_real value);
 ```
 
 whether a value is a finite number: neither NaN nor an infinity.
@@ -15466,7 +15465,7 @@ whether a value is a finite number: neither NaN nor an infinity.
 ### `blaze_numerics_is_finitef32`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_finitef32(real32 value);
+static NEXUS_INLINE boolean blaze_numerics_is_finitef32(real32 value);
 ```
 
 whether a value is a finite number: neither NaN nor an infinity.
@@ -15474,19 +15473,29 @@ whether a value is a finite number: neither NaN nor an infinity.
 ### `blaze_numerics_is_finitef64`
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_finitef64(real64 value);
+static NEXUS_INLINE boolean blaze_numerics_is_finitef64(real64 value);
 ```
 
 whether a value is a finite number: neither NaN nor an infinity.
 
-### `blaze_numerics_is_nan`, `blaze_numerics_is_nanf32`, `blaze_numerics_is_nanf64`
+### `blaze_numerics_is_nan`
 
 Summary: classify NaN without rejecting extended-real infinities.
 
 ```c
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_nan(f_real value);
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_nanf32(real32 value);
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_nanf64(real64 value);
+static NEXUS_INLINE boolean blaze_numerics_is_nan(f_real value);
+```
+
+### `blaze_numerics_is_nanf32`
+
+```c
+static NEXUS_INLINE boolean blaze_numerics_is_nanf32(real32 value);
+```
+
+### `blaze_numerics_is_nanf64`
+
+```c
+static NEXUS_INLINE boolean blaze_numerics_is_nanf64(real64 value);
 ```
 
 ## POLYNOMIALS
@@ -15662,7 +15671,7 @@ evaluate a polynomial definite integral.
 ### `blaze_polynomial_evaluate`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_polynomial_evaluate(const f_real *coefficients, uint32 count, f_real x);
+static NEXUS_INLINE f_real blaze_polynomial_evaluate(const f_real *coefficients, uint32 count, f_real x);
 ```
 
 evaluate a polynomial with Horner recurrence.
@@ -15678,7 +15687,7 @@ evaluate a polynomial with Horner recurrence.
 ### `blaze_polynomial_derivative_evaluate`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_polynomial_derivative_evaluate(const f_real *coefficients, uint32 count, f_real x);
+static NEXUS_INLINE f_real blaze_polynomial_derivative_evaluate(const f_real *coefficients, uint32 count, f_real x);
 ```
 
 evaluate the first derivative without a coefficient buffer.
@@ -15694,7 +15703,7 @@ evaluate the first derivative without a coefficient buffer.
 ### `blaze_polynomial_derivative_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_polynomial_derivative_get(const f_real *coefficients, uint32 count, f_real *out);
+static NEXUS_INLINE void blaze_polynomial_derivative_get(const f_real *coefficients, uint32 count, f_real *out);
 ```
 
 differentiate polynomial coefficients.
@@ -15708,7 +15717,7 @@ differentiate polynomial coefficients.
 ### `blaze_polynomial_antiderivative_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_polynomial_antiderivative_get(const f_real *coefficients, uint32 count, f_real constant, f_real *out);
+static NEXUS_INLINE void blaze_polynomial_antiderivative_get(const f_real *coefficients, uint32 count, f_real constant, f_real *out);
 ```
 
 integrate polynomial coefficients.
@@ -15722,7 +15731,7 @@ integrate polynomial coefficients.
 ### `blaze_polynomial_integral_between`
 
 ```c
-static NEXUS_MAYBE_UNUSED f_real blaze_polynomial_integral_between(const f_real *coefficients, uint32 count, f_real left, f_real right);
+static NEXUS_INLINE f_real blaze_polynomial_integral_between(const f_real *coefficients, uint32 count, f_real left, f_real right);
 ```
 
 evaluate a polynomial definite integral.
@@ -16012,85 +16021,85 @@ typedef struct BComplexf32 {
 ### `blaze_complexf32_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_make(real32 real, real32 imaginary);
+static NEXUS_INLINE BComplexf32 blaze_complexf32_make(real32 real, real32 imaginary);
 ```
 
 ### `blaze_complexf32_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_add(BComplexf32 left, BComplexf32 right);
+static NEXUS_INLINE BComplexf32 blaze_complexf32_add(BComplexf32 left, BComplexf32 right);
 ```
 
 ### `blaze_complexf32_sub`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_sub(BComplexf32 left, BComplexf32 right);
+static NEXUS_INLINE BComplexf32 blaze_complexf32_sub(BComplexf32 left, BComplexf32 right);
 ```
 
 ### `blaze_complexf32_mul`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_mul(BComplexf32 left, BComplexf32 right);
+static NEXUS_INLINE BComplexf32 blaze_complexf32_mul(BComplexf32 left, BComplexf32 right);
 ```
 
 ### `blaze_complexf32_div`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_div(BComplexf32 left, BComplexf32 right);
+static NEXUS_INLINE BComplexf32 blaze_complexf32_div(BComplexf32 left, BComplexf32 right);
 ```
 
 ### `blaze_complexf32_scale`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_scale(BComplexf32 value, real32 factor);
+static NEXUS_INLINE BComplexf32 blaze_complexf32_scale(BComplexf32 value, real32 factor);
 ```
 
 ### `blaze_complexf32_conjugate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_conjugate(BComplexf32 value);
+static NEXUS_INLINE BComplexf32 blaze_complexf32_conjugate(BComplexf32 value);
 ```
 
 ### `blaze_complexf32_abs`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_complexf32_abs(BComplexf32 value);
+static NEXUS_INLINE real32 blaze_complexf32_abs(BComplexf32 value);
 ```
 
 ### `blaze_complexf32_abs_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_complexf32_abs_squared(BComplexf32 value);
+static NEXUS_INLINE real32 blaze_complexf32_abs_squared(BComplexf32 value);
 ```
 
 ### `blaze_complexf32_argument`
 
 ```c
-static NEXUS_MAYBE_UNUSED real32 blaze_complexf32_argument(BComplexf32 value);
+static NEXUS_INLINE real32 blaze_complexf32_argument(BComplexf32 value);
 ```
 
 ### `blaze_complexf32_polar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_polar(real32 magnitude, real32 angle);
+static NEXUS_INLINE BComplexf32 blaze_complexf32_polar(real32 magnitude, real32 angle);
 ```
 
 ### `blaze_complexf32_exp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_exp(BComplexf32 value);
+static NEXUS_INLINE BComplexf32 blaze_complexf32_exp(BComplexf32 value);
 ```
 
 ### `blaze_complexf32_log`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_log(BComplexf32 value);
+static NEXUS_INLINE BComplexf32 blaze_complexf32_log(BComplexf32 value);
 ```
 
 ### `blaze_complexf32_sqrt`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_sqrt(BComplexf32 value);
+static NEXUS_INLINE BComplexf32 blaze_complexf32_sqrt(BComplexf32 value);
 ```
 
 ### `BComplexf64`
@@ -16105,85 +16114,85 @@ typedef struct BComplexf64 {
 ### `blaze_complexf64_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_make(real64 real, real64 imaginary);
+static NEXUS_INLINE BComplexf64 blaze_complexf64_make(real64 real, real64 imaginary);
 ```
 
 ### `blaze_complexf64_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_add(BComplexf64 left, BComplexf64 right);
+static NEXUS_INLINE BComplexf64 blaze_complexf64_add(BComplexf64 left, BComplexf64 right);
 ```
 
 ### `blaze_complexf64_sub`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_sub(BComplexf64 left, BComplexf64 right);
+static NEXUS_INLINE BComplexf64 blaze_complexf64_sub(BComplexf64 left, BComplexf64 right);
 ```
 
 ### `blaze_complexf64_mul`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_mul(BComplexf64 left, BComplexf64 right);
+static NEXUS_INLINE BComplexf64 blaze_complexf64_mul(BComplexf64 left, BComplexf64 right);
 ```
 
 ### `blaze_complexf64_div`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_div(BComplexf64 left, BComplexf64 right);
+static NEXUS_INLINE BComplexf64 blaze_complexf64_div(BComplexf64 left, BComplexf64 right);
 ```
 
 ### `blaze_complexf64_scale`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_scale(BComplexf64 value, real64 factor);
+static NEXUS_INLINE BComplexf64 blaze_complexf64_scale(BComplexf64 value, real64 factor);
 ```
 
 ### `blaze_complexf64_conjugate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_conjugate(BComplexf64 value);
+static NEXUS_INLINE BComplexf64 blaze_complexf64_conjugate(BComplexf64 value);
 ```
 
 ### `blaze_complexf64_abs`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_complexf64_abs(BComplexf64 value);
+static NEXUS_INLINE real64 blaze_complexf64_abs(BComplexf64 value);
 ```
 
 ### `blaze_complexf64_abs_squared`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_complexf64_abs_squared(BComplexf64 value);
+static NEXUS_INLINE real64 blaze_complexf64_abs_squared(BComplexf64 value);
 ```
 
 ### `blaze_complexf64_argument`
 
 ```c
-static NEXUS_MAYBE_UNUSED real64 blaze_complexf64_argument(BComplexf64 value);
+static NEXUS_INLINE real64 blaze_complexf64_argument(BComplexf64 value);
 ```
 
 ### `blaze_complexf64_polar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_polar(real64 magnitude, real64 angle);
+static NEXUS_INLINE BComplexf64 blaze_complexf64_polar(real64 magnitude, real64 angle);
 ```
 
 ### `blaze_complexf64_exp`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_exp(BComplexf64 value);
+static NEXUS_INLINE BComplexf64 blaze_complexf64_exp(BComplexf64 value);
 ```
 
 ### `blaze_complexf64_log`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_log(BComplexf64 value);
+static NEXUS_INLINE BComplexf64 blaze_complexf64_log(BComplexf64 value);
 ```
 
 ### `blaze_complexf64_sqrt`
 
 ```c
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_sqrt(BComplexf64 value);
+static NEXUS_INLINE BComplexf64 blaze_complexf64_sqrt(BComplexf64 value);
 ```
 
 ## ARRAY KERNELS
@@ -16338,7 +16347,7 @@ construct a checked BMatrixNdConstf32 without allocating.
 ### `blaze_matrixndf32_read_view_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrixndf32_read_view_get(const BMatrixNdf32 *matrix, BMatrixNdConstf32 *out);
+static NEXUS_INLINE void blaze_matrixndf32_read_view_get(const BMatrixNdf32 *matrix, BMatrixNdConstf32 *out);
 ```
 
 borrow a read-only descriptor from a BMatrixNdf32.
@@ -16552,7 +16561,7 @@ construct a checked BMatrixNdConstf64 without allocating.
 ### `blaze_matrixndf64_read_view_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrixndf64_read_view_get(const BMatrixNdf64 *matrix, BMatrixNdConstf64 *out);
+static NEXUS_INLINE void blaze_matrixndf64_read_view_get(const BMatrixNdf64 *matrix, BMatrixNdConstf64 *out);
 ```
 
 borrow a read-only descriptor from a BMatrixNdf64.
@@ -16766,7 +16775,7 @@ construct a checked BMatrixNdConsti8 without allocating.
 ### `blaze_matrixndi8_read_view_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrixndi8_read_view_get(const BMatrixNdi8 *matrix, BMatrixNdConsti8 *out);
+static NEXUS_INLINE void blaze_matrixndi8_read_view_get(const BMatrixNdi8 *matrix, BMatrixNdConsti8 *out);
 ```
 
 borrow a read-only descriptor from a BMatrixNdi8.
@@ -16959,7 +16968,7 @@ construct a checked BMatrixNdConsti16 without allocating.
 ### `blaze_matrixndi16_read_view_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrixndi16_read_view_get(const BMatrixNdi16 *matrix, BMatrixNdConsti16 *out);
+static NEXUS_INLINE void blaze_matrixndi16_read_view_get(const BMatrixNdi16 *matrix, BMatrixNdConsti16 *out);
 ```
 
 borrow a read-only descriptor from a BMatrixNdi16.
@@ -17152,7 +17161,7 @@ construct a checked BMatrixNdConsti32 without allocating.
 ### `blaze_matrixndi32_read_view_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrixndi32_read_view_get(const BMatrixNdi32 *matrix, BMatrixNdConsti32 *out);
+static NEXUS_INLINE void blaze_matrixndi32_read_view_get(const BMatrixNdi32 *matrix, BMatrixNdConsti32 *out);
 ```
 
 borrow a read-only descriptor from a BMatrixNdi32.
@@ -17345,7 +17354,7 @@ construct a checked BMatrixNdConsti64 without allocating.
 ### `blaze_matrixndi64_read_view_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrixndi64_read_view_get(const BMatrixNdi64 *matrix, BMatrixNdConsti64 *out);
+static NEXUS_INLINE void blaze_matrixndi64_read_view_get(const BMatrixNdi64 *matrix, BMatrixNdConsti64 *out);
 ```
 
 borrow a read-only descriptor from a BMatrixNdi64.
@@ -17538,7 +17547,7 @@ construct a checked BMatrixNdConstu8 without allocating.
 ### `blaze_matrixndu8_read_view_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrixndu8_read_view_get(const BMatrixNdu8 *matrix, BMatrixNdConstu8 *out);
+static NEXUS_INLINE void blaze_matrixndu8_read_view_get(const BMatrixNdu8 *matrix, BMatrixNdConstu8 *out);
 ```
 
 borrow a read-only descriptor from a BMatrixNdu8.
@@ -17731,7 +17740,7 @@ construct a checked BMatrixNdConstu16 without allocating.
 ### `blaze_matrixndu16_read_view_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrixndu16_read_view_get(const BMatrixNdu16 *matrix, BMatrixNdConstu16 *out);
+static NEXUS_INLINE void blaze_matrixndu16_read_view_get(const BMatrixNdu16 *matrix, BMatrixNdConstu16 *out);
 ```
 
 borrow a read-only descriptor from a BMatrixNdu16.
@@ -17924,7 +17933,7 @@ construct a checked BMatrixNdConstu32 without allocating.
 ### `blaze_matrixndu32_read_view_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrixndu32_read_view_get(const BMatrixNdu32 *matrix, BMatrixNdConstu32 *out);
+static NEXUS_INLINE void blaze_matrixndu32_read_view_get(const BMatrixNdu32 *matrix, BMatrixNdConstu32 *out);
 ```
 
 borrow a read-only descriptor from a BMatrixNdu32.
@@ -18117,7 +18126,7 @@ construct a checked BMatrixNdConstu64 without allocating.
 ### `blaze_matrixndu64_read_view_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrixndu64_read_view_get(const BMatrixNdu64 *matrix, BMatrixNdConstu64 *out);
+static NEXUS_INLINE void blaze_matrixndu64_read_view_get(const BMatrixNdu64 *matrix, BMatrixNdConstu64 *out);
 ```
 
 borrow a read-only descriptor from a BMatrixNdu64.
@@ -18485,8 +18494,8 @@ capacity is supplied by workspace_count_get; no allocation or recursion.
 ### `blaze_matrixndf_view_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_view_make(f_real *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
-                                                                BMatrixNdf *out);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_view_make(f_real *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                          BMatrixNdf *out);
 ```
 
 dispatch blaze_matrixndf_view_make in the configured floating precision.
@@ -18500,8 +18509,8 @@ dispatch blaze_matrixndf_view_make in the configured floating precision.
 ### `blaze_matrixndf_const_view_make`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_const_view_make(const f_real *elements, uint32 rows, uint32 columns, size_t row_stride,
-                                                                      size_t capacity, BMatrixNdConstf *out);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_const_view_make(const f_real *elements, uint32 rows, uint32 columns, size_t row_stride,
+                                                                size_t capacity, BMatrixNdConstf *out);
 ```
 
 dispatch blaze_matrixndf_const_view_make in the configured floating precision.
@@ -18515,7 +18524,7 @@ dispatch blaze_matrixndf_const_view_make in the configured floating precision.
 ### `blaze_matrixndf_fill`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_fill(BMatrixNdf *out, f_real value);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_fill(BMatrixNdf *out, f_real value);
 ```
 
 dispatch blaze_matrixndf_fill in the configured floating precision.
@@ -18529,7 +18538,7 @@ dispatch blaze_matrixndf_fill in the configured floating precision.
 ### `blaze_matrixndf_identity_set`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_identity_set(BMatrixNdf *out);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_identity_set(BMatrixNdf *out);
 ```
 
 dispatch blaze_matrixndf_identity_set in the configured floating precision.
@@ -18543,7 +18552,7 @@ dispatch blaze_matrixndf_identity_set in the configured floating precision.
 ### `blaze_matrixndf_add`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_add(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_add(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out);
 ```
 
 dispatch blaze_matrixndf_add in the configured floating precision.
@@ -18557,7 +18566,7 @@ dispatch blaze_matrixndf_add in the configured floating precision.
 ### `blaze_matrixndf_subtract`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_subtract(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_subtract(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out);
 ```
 
 dispatch blaze_matrixndf_subtract in the configured floating precision.
@@ -18571,7 +18580,7 @@ dispatch blaze_matrixndf_subtract in the configured floating precision.
 ### `blaze_matrixndf_multiply_scalar`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_multiply_scalar(const BMatrixNdConstf *a, f_real scalar, BMatrixNdf *out);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_multiply_scalar(const BMatrixNdConstf *a, f_real scalar, BMatrixNdf *out);
 ```
 
 dispatch blaze_matrixndf_multiply_scalar in the configured floating precision.
@@ -18585,7 +18594,7 @@ dispatch blaze_matrixndf_multiply_scalar in the configured floating precision.
 ### `blaze_matrixndf_multiply`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_multiply(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_multiply(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out);
 ```
 
 dispatch blaze_matrixndf_multiply in the configured floating precision.
@@ -18601,13 +18610,13 @@ dispatch blaze_matrixndf_multiply in the configured floating precision.
 Summary: dispatch blaze_matrixndf_multiply_fused in the configured floating precision.
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_multiply_fused(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_multiply_fused(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out);
 ```
 
 ### `blaze_matrixndf_transpose`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_transpose(const BMatrixNdConstf *a, BMatrixNdf *out);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_transpose(const BMatrixNdConstf *a, BMatrixNdf *out);
 ```
 
 dispatch blaze_matrixndf_transpose in the configured floating precision.
@@ -18621,7 +18630,7 @@ dispatch blaze_matrixndf_transpose in the configured floating precision.
 ### `blaze_matrixndf_trace_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_trace_get(const BMatrixNdConstf *a, f_real *out);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_trace_get(const BMatrixNdConstf *a, f_real *out);
 ```
 
 dispatch blaze_matrixndf_trace_get in the configured floating precision.
@@ -18635,7 +18644,7 @@ dispatch blaze_matrixndf_trace_get in the configured floating precision.
 ### `blaze_matrixndf_workspace_count_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_workspace_count_get(uint32 dimension, uint32 right_columns, size_t *out_count);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_workspace_count_get(uint32 dimension, uint32 right_columns, size_t *out_count);
 ```
 
 dispatch blaze_matrixndf_workspace_count_get in the configured floating precision.
@@ -18649,8 +18658,8 @@ dispatch blaze_matrixndf_workspace_count_get in the configured floating precisio
 ### `blaze_matrixndf_solve`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_solve(const BMatrixNdConstf *matrix, const BMatrixNdConstf *right, BMatrixNdf *out,
-                                                            f_real *workspace, size_t workspace_count);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_solve(const BMatrixNdConstf *matrix, const BMatrixNdConstf *right, BMatrixNdf *out, f_real *workspace,
+                                                      size_t workspace_count);
 ```
 
 dispatch blaze_matrixndf_solve in the configured floating precision.
@@ -18664,8 +18673,7 @@ dispatch blaze_matrixndf_solve in the configured floating precision.
 ### `blaze_matrixndf_invert`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_invert(const BMatrixNdConstf *matrix, BMatrixNdf *out, f_real *workspace,
-                                                             size_t workspace_count);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_invert(const BMatrixNdConstf *matrix, BMatrixNdf *out, f_real *workspace, size_t workspace_count);
 ```
 
 dispatch blaze_matrixndf_invert in the configured floating precision.
@@ -18679,8 +18687,8 @@ dispatch blaze_matrixndf_invert in the configured floating precision.
 ### `blaze_matrixndf_determinant_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_determinant_get(const BMatrixNdConstf *matrix, f_real *out, f_real *workspace,
-                                                                      size_t workspace_count);
+static NEXUS_INLINE BMathStatus blaze_matrixndf_determinant_get(const BMatrixNdConstf *matrix, f_real *out, f_real *workspace,
+                                                                size_t workspace_count);
 ```
 
 dispatch blaze_matrixndf_determinant_get in the configured floating precision.
@@ -18694,7 +18702,7 @@ dispatch blaze_matrixndf_determinant_get in the configured floating precision.
 ### `blaze_matrixndf_read_view_get`
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_matrixndf_read_view_get(const BMatrixNdf *matrix, BMatrixNdConstf *out);
+static NEXUS_INLINE void blaze_matrixndf_read_view_get(const BMatrixNdf *matrix, BMatrixNdConstf *out);
 ```
 
 borrow a read-only descriptor in the configured precision.
@@ -18716,9 +18724,9 @@ typedef BCalculusIntervalf64 BCalculusIntervalf;
 ### `blaze_calculus_differentiate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_calculus_differentiate(BFunctionf *function, const void *context, f_real x, f_real step, uint32 order,
-                                                                   f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
-                                                                   BCalculusResultf *out);
+static NEXUS_INLINE BMathStatus blaze_calculus_differentiate(BFunctionf *function, const void *context, f_real x, f_real step, uint32 order,
+                                                             f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
+                                                             BCalculusResultf *out);
 ```
 
 estimate a first or second derivative with Richardson refinement.
@@ -18736,9 +18744,9 @@ Refinement stops at the requested tolerance, evaluation budget, or roundoff.
 ### `blaze_calculus_integrate`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_calculus_integrate(BFunctionf *function, const void *context, f_real left, f_real right,
-                                                               f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
-                                                               BCalculusResultf *out, BCalculusIntervalf *workspace, uint32 workspace_count);
+static NEXUS_INLINE BMathStatus blaze_calculus_integrate(BFunctionf *function, const void *context, f_real left, f_real right,
+                                                         f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
+                                                         BCalculusResultf *out, BCalculusIntervalf *workspace, uint32 workspace_count);
 ```
 
 integrate over finite bounds with adaptive Gauss-Kronrod 7/15.
@@ -18759,9 +18767,9 @@ This is a finite-interval quadrature, not a singularity certification.
 ### `blaze_calculus_root_find`
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_calculus_root_find(BFunctionf *function, const void *context, f_real left, f_real right,
-                                                               f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
-                                                               BCalculusResultf *out);
+static NEXUS_INLINE BMathStatus blaze_calculus_root_find(BFunctionf *function, const void *context, f_real left, f_real right,
+                                                         f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
+                                                         BCalculusResultf *out);
 ```
 
 find a bracketed real root with safeguarded secant and bisection.
@@ -19433,8 +19441,8 @@ or BMS_SINGULAR for a diagonal at/below the selected rank cutoff.
 Summary: dispatches blaze_matrixnd_triangular_solve in the caller's floating precision.
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_triangular_solve(const BMatrixNdConstf *factor, boolean lower, boolean transpose,
-                                                                      boolean unit_diagonal, BMatrixNdf *right);
+static NEXUS_INLINE BMathStatus blaze_matrixnd_triangular_solve(const BMatrixNdConstf *factor, boolean lower, boolean transpose,
+                                                                boolean unit_diagonal, BMatrixNdf *right);
 ```
 
 ### `blaze_matrixnd_lu_factor`
@@ -19442,7 +19450,7 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_triangular_solve(const BMat
 Summary: dispatches blaze_matrixnd_lu_factor in the caller's floating precision.
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_lu_factor(BMatrixNdf *matrix, uint32 *pivots, size_t pivot_capacity);
+static NEXUS_INLINE BMathStatus blaze_matrixnd_lu_factor(BMatrixNdf *matrix, uint32 *pivots, size_t pivot_capacity);
 ```
 
 ### `blaze_matrixnd_lu_solve`
@@ -19450,8 +19458,8 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_lu_factor(BMatrixNdf *matri
 Summary: dispatches blaze_matrixnd_lu_solve in the caller's floating precision.
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_lu_solve(const BMatrixNdConstf *factor, const uint32 *pivots, size_t pivot_capacity,
-                                                              BMatrixNdf *right);
+static NEXUS_INLINE BMathStatus blaze_matrixnd_lu_solve(const BMatrixNdConstf *factor, const uint32 *pivots, size_t pivot_capacity,
+                                                        BMatrixNdf *right);
 ```
 
 ### `blaze_matrixnd_cholesky_factor`
@@ -19459,7 +19467,7 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_lu_solve(const BMatrixNdCon
 Summary: dispatches blaze_matrixnd_cholesky_factor in the caller's floating precision.
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_factor(BMatrixNdf *matrix, f_real relative_symmetry_tolerance);
+static NEXUS_INLINE BMathStatus blaze_matrixnd_cholesky_factor(BMatrixNdf *matrix, f_real relative_symmetry_tolerance);
 ```
 
 ### `blaze_matrixnd_cholesky_solve`
@@ -19467,7 +19475,7 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_factor(BMatrixNdf 
 Summary: dispatches blaze_matrixnd_cholesky_solve in the caller's floating precision.
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_solve(const BMatrixNdConstf *factor, BMatrixNdf *right);
+static NEXUS_INLINE BMathStatus blaze_matrixnd_cholesky_solve(const BMatrixNdConstf *factor, BMatrixNdf *right);
 ```
 
 ### `blaze_matrixnd_cholesky_log_determinant`
@@ -19475,7 +19483,7 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_solve(const BMatri
 Summary: dispatches blaze_matrixnd_cholesky_log_determinant in the caller's floating precision.
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_log_determinant(const BMatrixNdConstf *factor, f_real *out_value);
+static NEXUS_INLINE BMathStatus blaze_matrixnd_cholesky_log_determinant(const BMatrixNdConstf *factor, f_real *out_value);
 ```
 
 ### `blaze_matrixnd_qr_factor`
@@ -19483,8 +19491,8 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_log_determinant(co
 Summary: dispatches blaze_matrixnd_qr_factor in the caller's floating precision.
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_factor(BMatrixNdf *matrix, f_real *tau, size_t tau_capacity, uint32 *permutation,
-                                                               size_t permutation_capacity, f_real relative_rank_cutoff, uint32 *out_rank);
+static NEXUS_INLINE BMathStatus blaze_matrixnd_qr_factor(BMatrixNdf *matrix, f_real *tau, size_t tau_capacity, uint32 *permutation,
+                                                         size_t permutation_capacity, f_real relative_rank_cutoff, uint32 *out_rank);
 ```
 
 ### `blaze_matrixnd_qr_apply`
@@ -19492,8 +19500,8 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_factor(BMatrixNdf *matri
 Summary: dispatches blaze_matrixnd_qr_apply in the caller's floating precision.
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_apply(const BMatrixNdConstf *factor, const f_real *tau, size_t tau_capacity,
-                                                              boolean transpose, BMatrixNdf *right);
+static NEXUS_INLINE BMathStatus blaze_matrixnd_qr_apply(const BMatrixNdConstf *factor, const f_real *tau, size_t tau_capacity, boolean transpose,
+                                                        BMatrixNdf *right);
 ```
 
 ### `blaze_matrixnd_qr_solve`
@@ -19501,10 +19509,9 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_apply(const BMatrixNdCon
 Summary: dispatches blaze_matrixnd_qr_solve in the caller's floating precision.
 
 ```c
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_solve(const BMatrixNdConstf *factor, const f_real *tau, size_t tau_capacity,
-                                                              const uint32 *permutation, size_t permutation_capacity, f_real relative_rank_cutoff,
-                                                              const BMatrixNdConstf *right, BMatrixNdf *out, f_real *workspace,
-                                                              size_t workspace_count);
+static NEXUS_INLINE BMathStatus blaze_matrixnd_qr_solve(const BMatrixNdConstf *factor, const f_real *tau, size_t tau_capacity,
+                                                        const uint32 *permutation, size_t permutation_capacity, f_real relative_rank_cutoff,
+                                                        const BMatrixNdConstf *right, BMatrixNdf *out, f_real *workspace, size_t workspace_count);
 ```
 
 ## REAL SPECTRAL DECOMPOSITIONS
@@ -19927,11 +19934,10 @@ Summary: dispatches blaze_matrixnd_eigen_symmetric_tridiagonal in the
 \* caller's floating precision. 
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetric_tridiagonalf(const BMatrixNdConstf *matrix,
-                                                                                                  f_real symmetry_tolerance, f_real *eigenvalues,
-                                                                                                  size_t      eigenvalue_capacity,
-                                                                                                  BMatrixNdf *eigenvectors, f_real *workspace,
-                                                                                                  size_t workspace_count);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetric_tridiagonalf(const BMatrixNdConstf *matrix, f_real symmetry_tolerance,
+                                                                                            f_real *eigenvalues, size_t eigenvalue_capacity,
+                                                                                            BMatrixNdf *eigenvectors, f_real *workspace,
+                                                                                            size_t workspace_count);
 ```
 
 ### `blaze_matrixnd_svd_bidiagonalf`
@@ -19940,10 +19946,10 @@ Summary: dispatches blaze_matrixnd_svd_bidiagonal in the caller's floating
 \* precision. 
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_svd_bidiagonalf(const BMatrixNdConstf *matrix, BMatrixNdf *left_vectors,
-                                                                                     f_real *singular_values, size_t singular_capacity,
-                                                                                     BMatrixNdf *right_transpose, f_real *workspace,
-                                                                                     size_t workspace_count);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_svd_bidiagonalf(const BMatrixNdConstf *matrix, BMatrixNdf *left_vectors,
+                                                                               f_real *singular_values, size_t singular_capacity,
+                                                                               BMatrixNdf *right_transpose, f_real *workspace,
+                                                                               size_t workspace_count);
 ```
 
 ### `blaze_matrixnd_pseudoinverse_bidiagonalf`
@@ -19952,37 +19958,35 @@ Summary: dispatches blaze_matrixnd_pseudoinverse_bidiagonal in the caller's
 \* floating precision. 
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinverse_bidiagonalf(const BMatrixNdConstf *matrix, f_real relative_cutoff,
-                                                                                               BMatrixNdf *out, f_real *workspace,
-                                                                                               size_t workspace_count);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinverse_bidiagonalf(const BMatrixNdConstf *matrix, f_real relative_cutoff,
+                                                                                         BMatrixNdf *out, f_real *workspace, size_t workspace_count);
 ```
 
 ### `blaze_matrixnd_eigen_symmetricf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetricf(const BMatrixNdConstf *matrix, f_real symmetry_tolerance,
-                                                                                      f_real tolerance, uint32 maximum_sweeps, f_real *eigenvalues,
-                                                                                      size_t eigenvalue_capacity, BMatrixNdf *eigenvectors,
-                                                                                      f_real *workspace, size_t workspace_count,
-                                                                                      BMatrixSpectralResult *result);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetricf(const BMatrixNdConstf *matrix, f_real symmetry_tolerance,
+                                                                                f_real tolerance, uint32 maximum_sweeps, f_real *eigenvalues,
+                                                                                size_t eigenvalue_capacity, BMatrixNdf *eigenvectors,
+                                                                                f_real *workspace, size_t workspace_count,
+                                                                                BMatrixSpectralResult *result);
 ```
 
 ### `blaze_matrixnd_svdf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_svdf(const BMatrixNdConstf *matrix, f_real tolerance, uint32 maximum_sweeps,
-                                                                          BMatrixNdf *left_vectors, f_real *singular_values, size_t singular_capacity,
-                                                                          BMatrixNdf *right_transpose, f_real *workspace, size_t workspace_count,
-                                                                          BMatrixSpectralResult *result);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_svdf(const BMatrixNdConstf *matrix, f_real tolerance, uint32 maximum_sweeps,
+                                                                    BMatrixNdf *left_vectors, f_real *singular_values, size_t singular_capacity,
+                                                                    BMatrixNdf *right_transpose, f_real *workspace, size_t workspace_count,
+                                                                    BMatrixSpectralResult *result);
 ```
 
 ### `blaze_matrixnd_pseudoinversef`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinversef(const BMatrixNdConstf *matrix, f_real relative_cutoff,
-                                                                                    f_real tolerance, uint32 maximum_sweeps, BMatrixNdf *out,
-                                                                                    f_real *workspace, size_t workspace_count,
-                                                                                    BMatrixSpectralResult *result);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinversef(const BMatrixNdConstf *matrix, f_real relative_cutoff, f_real tolerance,
+                                                                              uint32 maximum_sweeps, BMatrixNdf *out, f_real *workspace,
+                                                                              size_t workspace_count, BMatrixSpectralResult *result);
 ```
 
 ## SPARSE REAL LINEAR ALGEBRA
@@ -20422,40 +20426,38 @@ typedef BSparseCsrConstf64 BSparseCsrConstf;
 ### `blaze_sparse_csr_validatef`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_validatef(const BSparseCsrConstf *matrix);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_sparse_csr_validatef(const BSparseCsrConstf *matrix);
 ```
 
 ### `blaze_sparse_csr_multiplyf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_multiplyf(const BSparseCsrConstf *matrix, boolean transpose,
-                                                                                 const BMatrixNdConstf *right, BMatrixNdf *out);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_sparse_csr_multiplyf(const BSparseCsrConstf *matrix, boolean transpose,
+                                                                           const BMatrixNdConstf *right, BMatrixNdf *out);
 ```
 
 ### `blaze_sparse_csr_product_size_getf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_product_size_getf(const BSparseCsrConstf *left, const BSparseCsrConstf *right,
-                                                                                         uint32 *markers, size_t marker_capacity,
-                                                                                         size_t *out_entries);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_sparse_csr_product_size_getf(const BSparseCsrConstf *left, const BSparseCsrConstf *right,
+                                                                                   uint32 *markers, size_t marker_capacity, size_t *out_entries);
 ```
 
 ### `blaze_sparse_csr_productf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_productf(const BSparseCsrConstf *left, const BSparseCsrConstf *right,
-                                                                                BSparseCsrf *out, f_real *accumulator, size_t accumulator_capacity,
-                                                                                uint32 *index_workspace, size_t index_capacity);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_sparse_csr_productf(const BSparseCsrConstf *left, const BSparseCsrConstf *right,
+                                                                          BSparseCsrf *out, f_real *accumulator, size_t accumulator_capacity,
+                                                                          uint32 *index_workspace, size_t index_capacity);
 ```
 
 ### `blaze_sparse_csr_solvef`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_solvef(const BSparseCsrConstf *matrix, BIterativeMethod method,
-                                                                              const f_real *right, size_t right_capacity, f_real relative_tolerance,
-                                                                              f_real absolute_tolerance, uint32 maximum_iterations, f_real *solution,
-                                                                              size_t solution_capacity, f_real *workspace, size_t workspace_count,
-                                                                              BLinearIterationResult *result);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_sparse_csr_solvef(const BSparseCsrConstf *matrix, BIterativeMethod method, const f_real *right,
+                                                                        size_t right_capacity, f_real relative_tolerance, f_real absolute_tolerance,
+                                                                        uint32 maximum_iterations, f_real *solution, size_t solution_capacity,
+                                                                        f_real *workspace, size_t workspace_count, BLinearIterationResult *result);
 ```
 
 ## BOUNDED SPECIAL FUNCTIONS AND LOG-DOMAIN ARITHMETIC
@@ -20729,36 +20731,36 @@ time, O(1) scratch; no allocation.
 ### `blaze_numerics_log_betaf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log_betaf(f_real first_shape, f_real second_shape, f_real *out);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_log_betaf(f_real first_shape, f_real second_shape, f_real *out);
 ```
 
 ### `blaze_numerics_log1p_minus_xf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log1p_minus_xf(f_real value, f_real tolerance, uint32 maximum_iterations,
-                                                                                    f_real *out, BSpecialFunctionResult *result);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_log1p_minus_xf(f_real value, f_real tolerance, uint32 maximum_iterations, f_real *out,
+                                                                              BSpecialFunctionResult *result);
 ```
 
 ### `blaze_numerics_gamma_regularizedf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_regularizedf(f_real shape, f_real value, f_real tolerance,
-                                                                                        uint32 maximum_iterations, f_real *out_lower,
-                                                                                        f_real *out_upper, BSpecialFunctionResult *result);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_regularizedf(f_real shape, f_real value, f_real tolerance,
+                                                                                  uint32 maximum_iterations, f_real *out_lower, f_real *out_upper,
+                                                                                  BSpecialFunctionResult *result);
 ```
 
 ### `blaze_numerics_beta_regularizedf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_beta_regularizedf(f_real first_shape, f_real second_shape, f_real value,
-                                                                                       f_real tolerance, uint32 maximum_iterations, f_real *out_lower,
-                                                                                       f_real *out_upper, BSpecialFunctionResult *result);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_beta_regularizedf(f_real first_shape, f_real second_shape, f_real value,
+                                                                                 f_real tolerance, uint32 maximum_iterations, f_real *out_lower,
+                                                                                 f_real *out_upper, BSpecialFunctionResult *result);
 ```
 
 ### `blaze_numerics_log_sum_expf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log_sum_expf(const f_real *values, size_t count, f_real *out);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_log_sum_expf(const f_real *values, size_t count, f_real *out);
 ```
 
 ### `blaze_numerics_gamma_log_kernelf32`
@@ -20862,15 +20864,15 @@ O(1) scratch; no allocation.
 ### `blaze_numerics_gamma_log_kernelf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_log_kernelf(f_real shape, f_real value, f_real tolerance,
-                                                                                       uint32 maximum_iterations, f_real *out);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_log_kernelf(f_real shape, f_real value, f_real tolerance,
+                                                                                 uint32 maximum_iterations, f_real *out);
 ```
 
 ### `blaze_numerics_beta_log_kernelf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_beta_log_kernelf(f_real first_shape, f_real second_shape, f_real value,
-                                                                                      f_real tolerance, uint32 maximum_iterations, f_real *out);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_beta_log_kernelf(f_real first_shape, f_real second_shape, f_real value,
+                                                                                f_real tolerance, uint32 maximum_iterations, f_real *out);
 ```
 
 ### `blaze_numerics_log_ratiof32`
@@ -20906,5 +20908,5 @@ logarithms so the quotient can overflow/underflow without losing the log ratio.
 ### `blaze_numerics_log_ratiof`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log_ratiof(f_real numerator, f_real denominator, f_real *out);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_log_ratiof(f_real numerator, f_real denominator, f_real *out);
 ```

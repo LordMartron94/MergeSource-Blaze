@@ -136,7 +136,7 @@ names would call libm in C89 mode.
 
 /* --- Unary functions --- */
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fabs(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_fabs(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return BLAZE_NUMERICS_MATH(fabs)(value);
 #else
@@ -144,15 +144,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fabs(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fabsf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_fabsf32(real32 value) {
   return BLAZE_NUMERICS_MATH(fabsf)(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fabsf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_fabsf64(real64 value) {
   return BLAZE_NUMERICS_MATH(fabs)(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sqrt(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_sqrt(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return BLAZE_NUMERICS_MATH(sqrt)(value);
 #else
@@ -160,15 +160,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sqrt(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_sqrtf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_sqrtf32(real32 value) {
   return BLAZE_NUMERICS_MATH(sqrtf)(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_sqrtf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_sqrtf64(real64 value) {
   return BLAZE_NUMERICS_MATH(sqrt)(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_cbrt(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_cbrt(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return cbrt(value);
 #else
@@ -176,15 +176,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_cbrt(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_cbrtf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_cbrtf32(real32 value) {
   return cbrtf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_cbrtf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_cbrtf64(real64 value) {
   return cbrt(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_ceil(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_ceil(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return BLAZE_NUMERICS_MATH(ceil)(value);
 #else
@@ -192,15 +192,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_ceil(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_ceilf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_ceilf32(real32 value) {
   return BLAZE_NUMERICS_MATH(ceilf)(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_ceilf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_ceilf64(real64 value) {
   return BLAZE_NUMERICS_MATH(ceil)(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_floor(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_floor(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return BLAZE_NUMERICS_MATH(floor)(value);
 #else
@@ -208,15 +208,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_floor(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_floorf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_floorf32(real32 value) {
   return BLAZE_NUMERICS_MATH(floorf)(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_floorf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_floorf64(real64 value) {
   return BLAZE_NUMERICS_MATH(floor)(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_trunc(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_trunc(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return BLAZE_NUMERICS_MATH(trunc)(value);
 #else
@@ -224,15 +224,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_trunc(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_truncf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_truncf32(real32 value) {
   return BLAZE_NUMERICS_MATH(truncf)(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_truncf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_truncf64(real64 value) {
   return BLAZE_NUMERICS_MATH(trunc)(value);
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_roundf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_roundf32(real32 value) {
 #if defined(__GNUC__) && __FLT_EVAL_METHOD__ == 0
   /* Adding the largest value below a half, away from zero, then truncating rounds halves away from zero. */
   return __builtin_truncf(value + __builtin_copysignf(0.49999997F, value));
@@ -241,7 +241,7 @@ static NEXUS_MAYBE_UNUSED real32 blaze_numerics_roundf32(real32 value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_roundf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_roundf64(real64 value) {
 #if defined(__GNUC__) && __FLT_EVAL_METHOD__ == 0
   return __builtin_trunc(value + __builtin_copysign(0.49999999999999994, value));
 #else
@@ -249,7 +249,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_roundf64(real64 value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_round(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_round(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_numerics_roundf64(value);
 #else
@@ -257,7 +257,7 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_round(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_nearbyint(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_nearbyint(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return BLAZE_NUMERICS_MATH(nearbyint)(value);
 #else
@@ -265,15 +265,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_nearbyint(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_nearbyintf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_nearbyintf32(real32 value) {
   return BLAZE_NUMERICS_MATH(nearbyintf)(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_nearbyintf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_nearbyintf64(real64 value) {
   return BLAZE_NUMERICS_MATH(nearbyint)(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_rint(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_rint(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return BLAZE_NUMERICS_MATH(rint)(value);
 #else
@@ -281,15 +281,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_rint(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_rintf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_rintf32(real32 value) {
   return BLAZE_NUMERICS_MATH(rintf)(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_rintf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_rintf64(real64 value) {
   return BLAZE_NUMERICS_MATH(rint)(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_exp(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_exp(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return exp(value);
 #else
@@ -297,15 +297,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_exp(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_expf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_expf32(real32 value) {
   return expf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_expf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_expf64(real64 value) {
   return exp(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_exp2(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_exp2(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return exp2(value);
 #else
@@ -313,15 +313,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_exp2(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_exp2f32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_exp2f32(real32 value) {
   return exp2f(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_exp2f64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_exp2f64(real64 value) {
   return exp2(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_expm1(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_expm1(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return expm1(value);
 #else
@@ -329,15 +329,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_expm1(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_expm1f32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_expm1f32(real32 value) {
   return expm1f(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_expm1f64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_expm1f64(real64 value) {
   return expm1(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_log(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return log(value);
 #else
@@ -345,15 +345,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_logf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_logf32(real32 value) {
   return logf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_logf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_logf64(real64 value) {
   return log(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log2(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_log2(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return log2(value);
 #else
@@ -361,15 +361,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log2(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_log2f32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_log2f32(real32 value) {
   return log2f(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_log2f64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_log2f64(real64 value) {
   return log2(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log10(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_log10(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return log10(value);
 #else
@@ -377,15 +377,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log10(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_log10f32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_log10f32(real32 value) {
   return log10f(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_log10f64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_log10f64(real64 value) {
   return log10(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log1p(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_log1p(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return log1p(value);
 #else
@@ -393,15 +393,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_log1p(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_log1pf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_log1pf32(real32 value) {
   return log1pf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_log1pf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_log1pf64(real64 value) {
   return log1p(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sin(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_sin(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return sin(value);
 #else
@@ -409,15 +409,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sin(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_sinf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_sinf32(real32 value) {
   return sinf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_sinf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_sinf64(real64 value) {
   return sin(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_cos(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_cos(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return cos(value);
 #else
@@ -425,15 +425,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_cos(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_cosf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_cosf32(real32 value) {
   return cosf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_cosf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_cosf64(real64 value) {
   return cos(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_tan(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_tan(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return tan(value);
 #else
@@ -441,15 +441,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_tan(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_tanf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_tanf32(real32 value) {
   return tanf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_tanf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_tanf64(real64 value) {
   return tan(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_asin(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_asin(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return asin(value);
 #else
@@ -457,15 +457,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_asin(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_asinf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_asinf32(real32 value) {
   return asinf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_asinf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_asinf64(real64 value) {
   return asin(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_acos(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_acos(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return acos(value);
 #else
@@ -473,15 +473,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_acos(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_acosf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_acosf32(real32 value) {
   return acosf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_acosf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_acosf64(real64 value) {
   return acos(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_atan(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_atan(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return atan(value);
 #else
@@ -489,15 +489,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_atan(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_atanf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_atanf32(real32 value) {
   return atanf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_atanf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_atanf64(real64 value) {
   return atan(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sinh(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_sinh(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return sinh(value);
 #else
@@ -505,15 +505,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sinh(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_sinhf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_sinhf32(real32 value) {
   return sinhf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_sinhf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_sinhf64(real64 value) {
   return sinh(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_cosh(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_cosh(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return cosh(value);
 #else
@@ -521,15 +521,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_cosh(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_coshf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_coshf32(real32 value) {
   return coshf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_coshf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_coshf64(real64 value) {
   return cosh(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_tanh(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_tanh(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return tanh(value);
 #else
@@ -537,15 +537,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_tanh(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_tanhf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_tanhf32(real32 value) {
   return tanhf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_tanhf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_tanhf64(real64 value) {
   return tanh(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_asinh(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_asinh(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return asinh(value);
 #else
@@ -553,15 +553,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_asinh(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_asinhf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_asinhf32(real32 value) {
   return asinhf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_asinhf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_asinhf64(real64 value) {
   return asinh(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_acosh(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_acosh(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return acosh(value);
 #else
@@ -569,15 +569,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_acosh(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_acoshf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_acoshf32(real32 value) {
   return acoshf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_acoshf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_acoshf64(real64 value) {
   return acosh(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_atanh(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_atanh(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return atanh(value);
 #else
@@ -585,15 +585,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_atanh(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_atanhf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_atanhf32(real32 value) {
   return atanhf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_atanhf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_atanhf64(real64 value) {
   return atanh(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_erf(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_erf(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return erf(value);
 #else
@@ -601,15 +601,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_erf(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_erff32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_erff32(real32 value) {
   return erff(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_erff64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_erff64(real64 value) {
   return erf(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_erfc(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_erfc(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return erfc(value);
 #else
@@ -617,15 +617,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_erfc(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_erfcf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_erfcf32(real32 value) {
   return erfcf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_erfcf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_erfcf64(real64 value) {
   return erfc(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_tgamma(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_tgamma(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return tgamma(value);
 #else
@@ -633,15 +633,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_tgamma(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_tgammaf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_tgammaf32(real32 value) {
   return tgammaf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_tgammaf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_tgammaf64(real64 value) {
   return tgamma(value);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_lgamma(f_real value) {
+static NEXUS_INLINE f_real blaze_numerics_lgamma(f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return lgamma(value);
 #else
@@ -649,17 +649,17 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_lgamma(f_real value) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_lgammaf32(real32 value) {
+static NEXUS_INLINE real32 blaze_numerics_lgammaf32(real32 value) {
   return lgammaf(value);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lgammaf64(real64 value) {
+static NEXUS_INLINE real64 blaze_numerics_lgammaf64(real64 value) {
   return lgamma(value);
 }
 
 /* --- Binary functions --- */
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_atan2(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_atan2(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return atan2(left, right);
 #else
@@ -667,15 +667,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_atan2(f_real left, f_real right)
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_atan2f32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_atan2f32(real32 left, real32 right) {
   return atan2f(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_atan2f64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_atan2f64(real64 left, real64 right) {
   return atan2(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_pow(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_pow(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return pow(left, right);
 #else
@@ -683,15 +683,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_pow(f_real left, f_real right) {
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_powf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_powf32(real32 left, real32 right) {
   return powf(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_powf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_powf64(real64 left, real64 right) {
   return pow(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_hypot(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_hypot(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return hypot(left, right);
 #else
@@ -699,15 +699,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_hypot(f_real left, f_real right)
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_hypotf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_hypotf32(real32 left, real32 right) {
   return hypotf(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_hypotf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_hypotf64(real64 left, real64 right) {
   return hypot(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmod(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_fmod(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return fmod(left, right);
 #else
@@ -715,15 +715,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmod(f_real left, f_real right) 
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fmodf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_fmodf32(real32 left, real32 right) {
   return fmodf(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fmodf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_fmodf64(real64 left, real64 right) {
   return fmod(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_remainder(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_remainder(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return remainder(left, right);
 #else
@@ -731,15 +731,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_remainder(f_real left, f_real ri
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_remainderf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_remainderf32(real32 left, real32 right) {
   return remainderf(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_remainderf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_remainderf64(real64 left, real64 right) {
   return remainder(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fminf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_fminf32(real32 left, real32 right) {
 #ifdef __GNUC__
   /* NaN stands for a missing operand, and equal operands give the second, as in glibc. */
   return left < right || __builtin_isnan(right) ? left : right;
@@ -748,7 +748,7 @@ static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fminf32(real32 left, real32 righ
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fminf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_fminf64(real64 left, real64 right) {
 #ifdef __GNUC__
   return left < right || __builtin_isnan(right) ? left : right;
 #else
@@ -756,7 +756,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fminf64(real64 left, real64 righ
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmin(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_fmin(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_numerics_fminf64(left, right);
 #else
@@ -764,7 +764,7 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmin(f_real left, f_real right) 
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fmaxf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_fmaxf32(real32 left, real32 right) {
 #ifdef __GNUC__
   return left > right || __builtin_isnan(right) ? left : right;
 #else
@@ -772,7 +772,7 @@ static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fmaxf32(real32 left, real32 righ
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fmaxf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_fmaxf64(real64 left, real64 right) {
 #ifdef __GNUC__
   return left > right || __builtin_isnan(right) ? left : right;
 #else
@@ -780,7 +780,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fmaxf64(real64 left, real64 righ
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmax(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_fmax(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_numerics_fmaxf64(left, right);
 #else
@@ -788,7 +788,7 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fmax(f_real left, f_real right) 
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fdim(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_fdim(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return fdim(left, right);
 #else
@@ -796,15 +796,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fdim(f_real left, f_real right) 
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fdimf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_fdimf32(real32 left, real32 right) {
   return fdimf(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fdimf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_fdimf64(real64 left, real64 right) {
   return fdim(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_copysign(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_copysign(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return BLAZE_NUMERICS_MATH(copysign)(left, right);
 #else
@@ -812,15 +812,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_copysign(f_real left, f_real rig
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_copysignf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_copysignf32(real32 left, real32 right) {
   return BLAZE_NUMERICS_MATH(copysignf)(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_copysignf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_copysignf64(real64 left, real64 right) {
   return BLAZE_NUMERICS_MATH(copysign)(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_nextafter(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_nextafter(f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return nextafter(left, right);
 #else
@@ -828,17 +828,17 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_nextafter(f_real left, f_real ri
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_nextafterf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_nextafterf32(real32 left, real32 right) {
   return nextafterf(left, right);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_nextafterf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_nextafterf64(real64 left, real64 right) {
   return nextafter(left, right);
 }
 
 /* --- Ternary functions --- */
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fma(f_real a, f_real b, f_real c) {
+static NEXUS_INLINE f_real blaze_numerics_fma(f_real a, f_real b, f_real c) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return BLAZE_NUMERICS_MATH(fma)(a, b, c);
 #else
@@ -846,11 +846,11 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_fma(f_real a, f_real b, f_real c
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_fmaf32(real32 a, real32 b, real32 c) {
+static NEXUS_INLINE real32 blaze_numerics_fmaf32(real32 a, real32 b, real32 c) {
   return BLAZE_NUMERICS_MATH(fmaf)(a, b, c);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fmaf64(real64 a, real64 b, real64 c) {
+static NEXUS_INLINE real64 blaze_numerics_fmaf64(real64 a, real64 b, real64 c) {
   return BLAZE_NUMERICS_MATH(fma)(a, b, c);
 }
 
@@ -859,14 +859,14 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_fmaf64(real64 a, real64 b, real6
 /*
 Summary: blaze_numerics_min returns the floating minimum with fmin semantics.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_min(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_min(f_real left, f_real right) {
   return blaze_numerics_fmin(left, right);
 }
 
 /*
 Summary: blaze_numerics_max returns the floating maximum with fmax semantics.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_max(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_max(f_real left, f_real right) {
   return blaze_numerics_fmax(left, right);
 }
 
@@ -874,7 +874,7 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_max(f_real left, f_real right) {
 Summary: blaze_numerics_clamp bounds a value inclusively, preserving NaN and signed zero.
 Errors: unordered or NaN bounds are programmer errors (asserts).
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_clamp(f_real value, f_real minimum, f_real maximum) {
+static NEXUS_INLINE f_real blaze_numerics_clamp(f_real value, f_real minimum, f_real maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered and not NaN");
 
   if (value < minimum) {
@@ -891,14 +891,14 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_clamp(f_real value, f_real minim
 /*
 Summary: blaze_numerics_minf32 returns the floating minimum with fmin semantics.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_minf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_minf32(real32 left, real32 right) {
   return blaze_numerics_fminf32(left, right);
 }
 
 /*
 Summary: blaze_numerics_maxf32 returns the floating maximum with fmax semantics.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_maxf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_maxf32(real32 left, real32 right) {
   return blaze_numerics_fmaxf32(left, right);
 }
 
@@ -906,7 +906,7 @@ static NEXUS_MAYBE_UNUSED real32 blaze_numerics_maxf32(real32 left, real32 right
 Summary: blaze_numerics_clampf32 bounds a value inclusively, preserving NaN and signed zero.
 Errors: unordered or NaN bounds are programmer errors (asserts).
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_clampf32(real32 value, real32 minimum, real32 maximum) {
+static NEXUS_INLINE real32 blaze_numerics_clampf32(real32 value, real32 minimum, real32 maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered and not NaN");
 
   if (value < minimum) {
@@ -923,14 +923,14 @@ static NEXUS_MAYBE_UNUSED real32 blaze_numerics_clampf32(real32 value, real32 mi
 /*
 Summary: blaze_numerics_minf64 returns the floating minimum with fmin semantics.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_minf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_minf64(real64 left, real64 right) {
   return blaze_numerics_fminf64(left, right);
 }
 
 /*
 Summary: blaze_numerics_maxf64 returns the floating maximum with fmax semantics.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_maxf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_maxf64(real64 left, real64 right) {
   return blaze_numerics_fmaxf64(left, right);
 }
 
@@ -938,7 +938,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_maxf64(real64 left, real64 right
 Summary: blaze_numerics_clampf64 bounds a value inclusively, preserving NaN and signed zero.
 Errors: unordered or NaN bounds are programmer errors (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_clampf64(real64 value, real64 minimum, real64 maximum) {
+static NEXUS_INLINE real64 blaze_numerics_clampf64(real64 value, real64 minimum, real64 maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered and not NaN");
 
   if (value < minimum) {
@@ -955,7 +955,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_clampf64(real64 value, real64 mi
 /*
 Summary: blaze_numerics_mini8 returns the smaller integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_numerics_mini8(int8 left, int8 right) {
+static NEXUS_INLINE int8 blaze_numerics_mini8(int8 left, int8 right) {
   if (left < right) {
     return left;
   }
@@ -966,7 +966,7 @@ static NEXUS_MAYBE_UNUSED int8 blaze_numerics_mini8(int8 left, int8 right) {
 /*
 Summary: blaze_numerics_maxi8 returns the larger integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_numerics_maxi8(int8 left, int8 right) {
+static NEXUS_INLINE int8 blaze_numerics_maxi8(int8 left, int8 right) {
   if (left > right) {
     return left;
   }
@@ -978,7 +978,7 @@ static NEXUS_MAYBE_UNUSED int8 blaze_numerics_maxi8(int8 left, int8 right) {
 Summary: blaze_numerics_clampi8 bounds an integer inclusively.
 Errors: minimum greater than maximum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_numerics_clampi8(int8 value, int8 minimum, int8 maximum) {
+static NEXUS_INLINE int8 blaze_numerics_clampi8(int8 value, int8 minimum, int8 maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered");
 
   if (value < minimum) {
@@ -995,7 +995,7 @@ static NEXUS_MAYBE_UNUSED int8 blaze_numerics_clampi8(int8 value, int8 minimum, 
 /*
 Summary: blaze_numerics_mini16 returns the smaller integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_numerics_mini16(int16 left, int16 right) {
+static NEXUS_INLINE int16 blaze_numerics_mini16(int16 left, int16 right) {
   if (left < right) {
     return left;
   }
@@ -1006,7 +1006,7 @@ static NEXUS_MAYBE_UNUSED int16 blaze_numerics_mini16(int16 left, int16 right) {
 /*
 Summary: blaze_numerics_maxi16 returns the larger integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_numerics_maxi16(int16 left, int16 right) {
+static NEXUS_INLINE int16 blaze_numerics_maxi16(int16 left, int16 right) {
   if (left > right) {
     return left;
   }
@@ -1018,7 +1018,7 @@ static NEXUS_MAYBE_UNUSED int16 blaze_numerics_maxi16(int16 left, int16 right) {
 Summary: blaze_numerics_clampi16 bounds an integer inclusively.
 Errors: minimum greater than maximum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_numerics_clampi16(int16 value, int16 minimum, int16 maximum) {
+static NEXUS_INLINE int16 blaze_numerics_clampi16(int16 value, int16 minimum, int16 maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered");
 
   if (value < minimum) {
@@ -1035,7 +1035,7 @@ static NEXUS_MAYBE_UNUSED int16 blaze_numerics_clampi16(int16 value, int16 minim
 /*
 Summary: blaze_numerics_mini32 returns the smaller integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_numerics_mini32(int32 left, int32 right) {
+static NEXUS_INLINE int32 blaze_numerics_mini32(int32 left, int32 right) {
   if (left < right) {
     return left;
   }
@@ -1046,7 +1046,7 @@ static NEXUS_MAYBE_UNUSED int32 blaze_numerics_mini32(int32 left, int32 right) {
 /*
 Summary: blaze_numerics_maxi32 returns the larger integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_numerics_maxi32(int32 left, int32 right) {
+static NEXUS_INLINE int32 blaze_numerics_maxi32(int32 left, int32 right) {
   if (left > right) {
     return left;
   }
@@ -1058,7 +1058,7 @@ static NEXUS_MAYBE_UNUSED int32 blaze_numerics_maxi32(int32 left, int32 right) {
 Summary: blaze_numerics_clampi32 bounds an integer inclusively.
 Errors: minimum greater than maximum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_numerics_clampi32(int32 value, int32 minimum, int32 maximum) {
+static NEXUS_INLINE int32 blaze_numerics_clampi32(int32 value, int32 minimum, int32 maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered");
 
   if (value < minimum) {
@@ -1075,7 +1075,7 @@ static NEXUS_MAYBE_UNUSED int32 blaze_numerics_clampi32(int32 value, int32 minim
 /*
 Summary: blaze_numerics_mini64 returns the smaller integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_numerics_mini64(int64 left, int64 right) {
+static NEXUS_INLINE int64 blaze_numerics_mini64(int64 left, int64 right) {
   if (left < right) {
     return left;
   }
@@ -1086,7 +1086,7 @@ static NEXUS_MAYBE_UNUSED int64 blaze_numerics_mini64(int64 left, int64 right) {
 /*
 Summary: blaze_numerics_maxi64 returns the larger integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_numerics_maxi64(int64 left, int64 right) {
+static NEXUS_INLINE int64 blaze_numerics_maxi64(int64 left, int64 right) {
   if (left > right) {
     return left;
   }
@@ -1098,7 +1098,7 @@ static NEXUS_MAYBE_UNUSED int64 blaze_numerics_maxi64(int64 left, int64 right) {
 Summary: blaze_numerics_clampi64 bounds an integer inclusively.
 Errors: minimum greater than maximum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_numerics_clampi64(int64 value, int64 minimum, int64 maximum) {
+static NEXUS_INLINE int64 blaze_numerics_clampi64(int64 value, int64 minimum, int64 maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered");
 
   if (value < minimum) {
@@ -1115,7 +1115,7 @@ static NEXUS_MAYBE_UNUSED int64 blaze_numerics_clampi64(int64 value, int64 minim
 /*
 Summary: blaze_numerics_minu8 returns the smaller integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_numerics_minu8(uint8 left, uint8 right) {
+static NEXUS_INLINE uint8 blaze_numerics_minu8(uint8 left, uint8 right) {
   if (left < right) {
     return left;
   }
@@ -1126,7 +1126,7 @@ static NEXUS_MAYBE_UNUSED uint8 blaze_numerics_minu8(uint8 left, uint8 right) {
 /*
 Summary: blaze_numerics_maxu8 returns the larger integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_numerics_maxu8(uint8 left, uint8 right) {
+static NEXUS_INLINE uint8 blaze_numerics_maxu8(uint8 left, uint8 right) {
   if (left > right) {
     return left;
   }
@@ -1138,7 +1138,7 @@ static NEXUS_MAYBE_UNUSED uint8 blaze_numerics_maxu8(uint8 left, uint8 right) {
 Summary: blaze_numerics_clampu8 bounds an integer inclusively.
 Errors: minimum greater than maximum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_numerics_clampu8(uint8 value, uint8 minimum, uint8 maximum) {
+static NEXUS_INLINE uint8 blaze_numerics_clampu8(uint8 value, uint8 minimum, uint8 maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered");
 
   if (value < minimum) {
@@ -1155,7 +1155,7 @@ static NEXUS_MAYBE_UNUSED uint8 blaze_numerics_clampu8(uint8 value, uint8 minimu
 /*
 Summary: blaze_numerics_minu16 returns the smaller integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_numerics_minu16(uint16 left, uint16 right) {
+static NEXUS_INLINE uint16 blaze_numerics_minu16(uint16 left, uint16 right) {
   if (left < right) {
     return left;
   }
@@ -1166,7 +1166,7 @@ static NEXUS_MAYBE_UNUSED uint16 blaze_numerics_minu16(uint16 left, uint16 right
 /*
 Summary: blaze_numerics_maxu16 returns the larger integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_numerics_maxu16(uint16 left, uint16 right) {
+static NEXUS_INLINE uint16 blaze_numerics_maxu16(uint16 left, uint16 right) {
   if (left > right) {
     return left;
   }
@@ -1178,7 +1178,7 @@ static NEXUS_MAYBE_UNUSED uint16 blaze_numerics_maxu16(uint16 left, uint16 right
 Summary: blaze_numerics_clampu16 bounds an integer inclusively.
 Errors: minimum greater than maximum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_numerics_clampu16(uint16 value, uint16 minimum, uint16 maximum) {
+static NEXUS_INLINE uint16 blaze_numerics_clampu16(uint16 value, uint16 minimum, uint16 maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered");
 
   if (value < minimum) {
@@ -1195,7 +1195,7 @@ static NEXUS_MAYBE_UNUSED uint16 blaze_numerics_clampu16(uint16 value, uint16 mi
 /*
 Summary: blaze_numerics_minu32 returns the smaller integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_numerics_minu32(uint32 left, uint32 right) {
+static NEXUS_INLINE uint32 blaze_numerics_minu32(uint32 left, uint32 right) {
   if (left < right) {
     return left;
   }
@@ -1206,7 +1206,7 @@ static NEXUS_MAYBE_UNUSED uint32 blaze_numerics_minu32(uint32 left, uint32 right
 /*
 Summary: blaze_numerics_maxu32 returns the larger integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_numerics_maxu32(uint32 left, uint32 right) {
+static NEXUS_INLINE uint32 blaze_numerics_maxu32(uint32 left, uint32 right) {
   if (left > right) {
     return left;
   }
@@ -1218,7 +1218,7 @@ static NEXUS_MAYBE_UNUSED uint32 blaze_numerics_maxu32(uint32 left, uint32 right
 Summary: blaze_numerics_clampu32 bounds an integer inclusively.
 Errors: minimum greater than maximum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_numerics_clampu32(uint32 value, uint32 minimum, uint32 maximum) {
+static NEXUS_INLINE uint32 blaze_numerics_clampu32(uint32 value, uint32 minimum, uint32 maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered");
 
   if (value < minimum) {
@@ -1235,7 +1235,7 @@ static NEXUS_MAYBE_UNUSED uint32 blaze_numerics_clampu32(uint32 value, uint32 mi
 /*
 Summary: blaze_numerics_minu64 returns the smaller integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_numerics_minu64(uint64 left, uint64 right) {
+static NEXUS_INLINE uint64 blaze_numerics_minu64(uint64 left, uint64 right) {
   if (left < right) {
     return left;
   }
@@ -1246,7 +1246,7 @@ static NEXUS_MAYBE_UNUSED uint64 blaze_numerics_minu64(uint64 left, uint64 right
 /*
 Summary: blaze_numerics_maxu64 returns the larger integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_numerics_maxu64(uint64 left, uint64 right) {
+static NEXUS_INLINE uint64 blaze_numerics_maxu64(uint64 left, uint64 right) {
   if (left > right) {
     return left;
   }
@@ -1258,7 +1258,7 @@ static NEXUS_MAYBE_UNUSED uint64 blaze_numerics_maxu64(uint64 left, uint64 right
 Summary: blaze_numerics_clampu64 bounds an integer inclusively.
 Errors: minimum greater than maximum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_numerics_clampu64(uint64 value, uint64 minimum, uint64 maximum) {
+static NEXUS_INLINE uint64 blaze_numerics_clampu64(uint64 value, uint64 minimum, uint64 maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered");
 
   if (value < minimum) {
@@ -1275,7 +1275,7 @@ static NEXUS_MAYBE_UNUSED uint64 blaze_numerics_clampu64(uint64 value, uint64 mi
 /*
 Summary: blaze_numerics_minilarge returns the smaller integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED int_large blaze_numerics_minilarge(int_large left, int_large right) {
+static NEXUS_INLINE int_large blaze_numerics_minilarge(int_large left, int_large right) {
   if (left < right) {
     return left;
   }
@@ -1286,7 +1286,7 @@ static NEXUS_MAYBE_UNUSED int_large blaze_numerics_minilarge(int_large left, int
 /*
 Summary: blaze_numerics_maxilarge returns the larger integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED int_large blaze_numerics_maxilarge(int_large left, int_large right) {
+static NEXUS_INLINE int_large blaze_numerics_maxilarge(int_large left, int_large right) {
   if (left > right) {
     return left;
   }
@@ -1298,7 +1298,7 @@ static NEXUS_MAYBE_UNUSED int_large blaze_numerics_maxilarge(int_large left, int
 Summary: blaze_numerics_clampilarge bounds an integer inclusively.
 Errors: minimum greater than maximum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED int_large blaze_numerics_clampilarge(int_large value, int_large minimum, int_large maximum) {
+static NEXUS_INLINE int_large blaze_numerics_clampilarge(int_large value, int_large minimum, int_large maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered");
 
   if (value < minimum) {
@@ -1315,7 +1315,7 @@ static NEXUS_MAYBE_UNUSED int_large blaze_numerics_clampilarge(int_large value, 
 /*
 Summary: blaze_numerics_minularge returns the smaller integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED uint_large blaze_numerics_minularge(uint_large left, uint_large right) {
+static NEXUS_INLINE uint_large blaze_numerics_minularge(uint_large left, uint_large right) {
   if (left < right) {
     return left;
   }
@@ -1326,7 +1326,7 @@ static NEXUS_MAYBE_UNUSED uint_large blaze_numerics_minularge(uint_large left, u
 /*
 Summary: blaze_numerics_maxularge returns the larger integer without conversion.
 */
-static NEXUS_MAYBE_UNUSED uint_large blaze_numerics_maxularge(uint_large left, uint_large right) {
+static NEXUS_INLINE uint_large blaze_numerics_maxularge(uint_large left, uint_large right) {
   if (left > right) {
     return left;
   }
@@ -1338,7 +1338,7 @@ static NEXUS_MAYBE_UNUSED uint_large blaze_numerics_maxularge(uint_large left, u
 Summary: blaze_numerics_clampularge bounds an integer inclusively.
 Errors: minimum greater than maximum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED uint_large blaze_numerics_clampularge(uint_large value, uint_large minimum, uint_large maximum) {
+static NEXUS_INLINE uint_large blaze_numerics_clampularge(uint_large value, uint_large minimum, uint_large maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum <= maximum, "Clamp bounds must be ordered");
 
   if (value < minimum) {
@@ -1355,14 +1355,14 @@ static NEXUS_MAYBE_UNUSED uint_large blaze_numerics_clampularge(uint_large value
 /*
 Summary: blaze_numerics_minu128 returns the smaller unsigned 128-bit integer.
 */
-static NEXUS_MAYBE_UNUSED uint128 blaze_numerics_minu128(uint128 left, uint128 right) {
+static NEXUS_INLINE uint128 blaze_numerics_minu128(uint128 left, uint128 right) {
   return left.hi < right.hi || (left.hi == right.hi && left.lo < right.lo) ? left : right;
 }
 
 /*
 Summary: blaze_numerics_maxu128 returns the larger unsigned 128-bit integer.
 */
-static NEXUS_MAYBE_UNUSED uint128 blaze_numerics_maxu128(uint128 left, uint128 right) {
+static NEXUS_INLINE uint128 blaze_numerics_maxu128(uint128 left, uint128 right) {
   return left.hi > right.hi || (left.hi == right.hi && left.lo > right.lo) ? left : right;
 }
 
@@ -1370,7 +1370,7 @@ static NEXUS_MAYBE_UNUSED uint128 blaze_numerics_maxu128(uint128 left, uint128 r
 Summary: blaze_numerics_clampu128 bounds an unsigned 128-bit integer inclusively.
 Errors: minimum greater than maximum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED uint128 blaze_numerics_clampu128(uint128 value, uint128 minimum, uint128 maximum) {
+static NEXUS_INLINE uint128 blaze_numerics_clampu128(uint128 value, uint128 minimum, uint128 maximum) {
   NEXUS_PROGRAM_PRECONDITION(minimum.hi < maximum.hi || (minimum.hi == maximum.hi && minimum.lo <= maximum.lo), "Clamp bounds must be ordered");
 
   if (value.hi < minimum.hi || (value.hi == minimum.hi && value.lo < minimum.lo)) {
@@ -1392,7 +1392,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi8(int8 left, int8 right, int8 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_checkedi8(int8 left, int8 right, int8 *out_sum) {
   const boolean above = right > 0 && left > INT8_MAX_VAL - right ? TRUE : FALSE;
   const boolean below = right < 0 && left < INT8_MIN_VAL - right ? TRUE : FALSE;
 
@@ -1413,7 +1413,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi16(int16 left, int16 right, int16 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_checkedi16(int16 left, int16 right, int16 *out_sum) {
   const boolean above = right > 0 && left > INT16_MAX_VAL - right ? TRUE : FALSE;
   const boolean below = right < 0 && left < INT16_MIN_VAL - right ? TRUE : FALSE;
 
@@ -1434,7 +1434,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi32(int32 left, int32 right, int32 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_checkedi32(int32 left, int32 right, int32 *out_sum) {
   const boolean above = right > 0 && left > INT32_MAX_VAL - right ? TRUE : FALSE;
   const boolean below = right < 0 && left < INT32_MIN_VAL - right ? TRUE : FALSE;
 
@@ -1455,7 +1455,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedi64(int64 left, int64 right, int64 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_checkedi64(int64 left, int64 right, int64 *out_sum) {
   const int64   largest  = (int64)(~(uint64)0U >> 1U);
   const int64   smallest = -largest - 1;
   const boolean above    = right > 0 && left > largest - right ? TRUE : FALSE;
@@ -1478,7 +1478,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu8(uint8 left, uint8 right, uint8 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_checkedu8(uint8 left, uint8 right, uint8 *out_sum) {
   const boolean above = left > (uint8)~0U - right ? TRUE : FALSE;
 
   NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
@@ -1498,7 +1498,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu16(uint16 left, uint16 right, uint16 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_checkedu16(uint16 left, uint16 right, uint16 *out_sum) {
   const boolean above = left > (uint16)~0U - right ? TRUE : FALSE;
 
   NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
@@ -1518,7 +1518,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu32(uint32 left, uint32 right, uint32 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_checkedu32(uint32 left, uint32 right, uint32 *out_sum) {
   const boolean above = left > ~(uint32)0U - right ? TRUE : FALSE;
 
   NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
@@ -1538,7 +1538,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_checkedu64(uint64 left, uint64 right, uint64 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_checkedu64(uint64 left, uint64 right, uint64 *out_sum) {
   const boolean above = left > ~(uint64)0U - right ? TRUE : FALSE;
 
   NEXUS_PROGRAM_PRECONDITION(out_sum != NULL, "Checked addition needs somewhere to write");
@@ -1558,7 +1558,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the result would be below 0 or above the largest uint8.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu8(uint8 value, int8 offset, uint8 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_signed_checkedu8(uint8 value, int8 offset, uint8 *out_sum) {
   const uint8   magnitude = offset < 0 ? (uint8)(0U - (uint8)offset) : (uint8)offset;
   const boolean above     = offset > 0 && value > (uint8)~0U - magnitude ? TRUE : FALSE;
   const boolean below     = offset < 0 && value < magnitude ? TRUE : FALSE;
@@ -1580,7 +1580,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the result would be below 0 or above the largest uint16.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu16(uint16 value, int16 offset, uint16 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_signed_checkedu16(uint16 value, int16 offset, uint16 *out_sum) {
   const uint16  magnitude = offset < 0 ? (uint16)(0U - (uint16)offset) : (uint16)offset;
   const boolean above     = offset > 0 && value > (uint16)~0U - magnitude ? TRUE : FALSE;
   const boolean below     = offset < 0 && value < magnitude ? TRUE : FALSE;
@@ -1602,7 +1602,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the result would be below 0 or above the largest uint32.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu32(uint32 value, int32 offset, uint32 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_signed_checkedu32(uint32 value, int32 offset, uint32 *out_sum) {
   const uint32  magnitude = offset < 0 ? (uint32)0U - (uint32)offset : (uint32)offset;
   const boolean above     = offset > 0 && value > ~(uint32)0U - magnitude ? TRUE : FALSE;
   const boolean below     = offset < 0 && value < magnitude ? TRUE : FALSE;
@@ -1624,7 +1624,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when the result would be below 0 or above the largest uint64.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_add_signed_checkedu64(uint64 value, int64 offset, uint64 *out_sum) {
+static NEXUS_INLINE boolean blaze_numerics_add_signed_checkedu64(uint64 value, int64 offset, uint64 *out_sum) {
   const uint64  magnitude = offset < 0 ? (uint64)0U - (uint64)offset : (uint64)offset;
   const boolean above     = offset > 0 && value > ~(uint64)0U - magnitude ? TRUE : FALSE;
   const boolean below     = offset < 0 && value < magnitude ? TRUE : FALSE;
@@ -1654,7 +1654,7 @@ Description:
 Returns: an approximation to left + weight * (right - left).
 Errors: non-finite endpoints or weight are programmer errors (asserts).
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_lerp(f_real left, f_real right, f_real weight) {
+static NEXUS_INLINE f_real blaze_numerics_lerp(f_real left, f_real right, f_real weight) {
   f_real value;
 
   NEXUS_PROGRAM_PRECONDITION(left >= -F_REAL_MAX && left <= F_REAL_MAX, "Lerp left endpoint must be finite");
@@ -1700,7 +1700,7 @@ Description:
 Returns: an approximation to left + weight * (right - left).
 Errors: non-finite endpoints or weight are programmer errors (asserts).
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_lerpf32(real32 left, real32 right, real32 weight) {
+static NEXUS_INLINE real32 blaze_numerics_lerpf32(real32 left, real32 right, real32 weight) {
   real32 value;
 
   NEXUS_PROGRAM_PRECONDITION(left >= -REAL32_MAX_VAL && left <= REAL32_MAX_VAL, "Lerp left endpoint must be finite");
@@ -1746,7 +1746,7 @@ Description:
 Returns: an approximation to left + weight * (right - left).
 Errors: non-finite endpoints or weight are programmer errors (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpf64(real64 left, real64 right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpf64(real64 left, real64 right, real64 weight) {
   real64 value;
 
   NEXUS_PROGRAM_PRECONDITION(left >= -REAL64_MAX_VAL && left <= REAL64_MAX_VAL, "Lerp left endpoint must be finite");
@@ -1788,7 +1788,7 @@ Description:
 Returns: a real64 result retaining fractional interpolation.
 Errors: a non-finite weight is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi8(int8 left, int8 right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpi8(int8 left, int8 right, real64 weight) {
   return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
 }
 
@@ -1800,7 +1800,7 @@ Description:
 Returns: a real64 result retaining fractional interpolation.
 Errors: a non-finite weight is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi16(int16 left, int16 right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpi16(int16 left, int16 right, real64 weight) {
   return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
 }
 
@@ -1812,7 +1812,7 @@ Description:
 Returns: a real64 result retaining fractional interpolation.
 Errors: a non-finite weight is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi32(int32 left, int32 right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpi32(int32 left, int32 right, real64 weight) {
   return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
 }
 
@@ -1826,7 +1826,7 @@ Description:
 Returns: a real64 result retaining fractional interpolation.
 Errors: a non-finite weight is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpi64(int64 left, int64 right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpi64(int64 left, int64 right, real64 weight) {
   return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
 }
 
@@ -1838,7 +1838,7 @@ Description:
 Returns: a real64 result retaining fractional interpolation.
 Errors: a non-finite weight is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu8(uint8 left, uint8 right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpu8(uint8 left, uint8 right, real64 weight) {
   return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
 }
 
@@ -1850,7 +1850,7 @@ Description:
 Returns: a real64 result retaining fractional interpolation.
 Errors: a non-finite weight is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu16(uint16 left, uint16 right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpu16(uint16 left, uint16 right, real64 weight) {
   return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
 }
 
@@ -1862,7 +1862,7 @@ Description:
 Returns: a real64 result retaining fractional interpolation.
 Errors: a non-finite weight is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu32(uint32 left, uint32 right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpu32(uint32 left, uint32 right, real64 weight) {
   return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
 }
 
@@ -1876,7 +1876,7 @@ Description:
 Returns: a real64 result retaining fractional interpolation.
 Errors: a non-finite weight is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu64(uint64 left, uint64 right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpu64(uint64 left, uint64 right, real64 weight) {
   return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
 }
 
@@ -1890,7 +1890,7 @@ Description:
 Returns: a real64 result retaining fractional interpolation.
 Errors: a non-finite weight is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpilarge(int_large left, int_large right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpilarge(int_large left, int_large right, real64 weight) {
   return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
 }
 
@@ -1904,7 +1904,7 @@ Description:
 Returns: a real64 result retaining fractional interpolation.
 Errors: a non-finite weight is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpularge(uint_large left, uint_large right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpularge(uint_large left, uint_large right, real64 weight) {
   return blaze_numerics_lerpf64((real64)left, (real64)right, weight);
 }
 
@@ -1918,7 +1918,7 @@ Description:
 Returns: a real64 result retaining fractional interpolation.
 Errors: a non-finite weight is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu128(uint128 left, uint128 right, real64 weight) {
+static NEXUS_INLINE real64 blaze_numerics_lerpu128(uint128 left, uint128 right, real64 weight) {
   real64 left_real;
   real64 right_real;
 
@@ -1930,7 +1930,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_lerpu128(uint128 left, uint128 r
 
 /* --- Integer exponent functions --- */
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_ldexp(f_real value, int32 exponent) {
+static NEXUS_INLINE f_real blaze_numerics_ldexp(f_real value, int32 exponent) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return ldexp(value, exponent);
 #else
@@ -1938,15 +1938,15 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_ldexp(f_real value, int32 expone
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_ldexpf32(real32 value, int32 exponent) {
+static NEXUS_INLINE real32 blaze_numerics_ldexpf32(real32 value, int32 exponent) {
   return ldexpf(value, exponent);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_ldexpf64(real64 value, int32 exponent) {
+static NEXUS_INLINE real64 blaze_numerics_ldexpf64(real64 value, int32 exponent) {
   return ldexp(value, exponent);
 }
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_scalbn(f_real value, int32 exponent) {
+static NEXUS_INLINE f_real blaze_numerics_scalbn(f_real value, int32 exponent) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return scalbn(value, exponent);
 #else
@@ -1954,17 +1954,17 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_scalbn(f_real value, int32 expon
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_scalbnf32(real32 value, int32 exponent) {
+static NEXUS_INLINE real32 blaze_numerics_scalbnf32(real32 value, int32 exponent) {
   return scalbnf(value, exponent);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_scalbnf64(real64 value, int32 exponent) {
+static NEXUS_INLINE real64 blaze_numerics_scalbnf64(real64 value, int32 exponent) {
   return scalbn(value, exponent);
 }
 
 /* --- Long integer exponent functions --- */
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_scalbln(f_real value, long exponent) {
+static NEXUS_INLINE f_real blaze_numerics_scalbln(f_real value, long exponent) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return scalbln(value, exponent);
 #else
@@ -1972,17 +1972,17 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_scalbln(f_real value, long expon
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_scalblnf32(real32 value, long exponent) {
+static NEXUS_INLINE real32 blaze_numerics_scalblnf32(real32 value, long exponent) {
   return scalblnf(value, exponent);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_scalblnf64(real64 value, long exponent) {
+static NEXUS_INLINE real64 blaze_numerics_scalblnf64(real64 value, long exponent) {
   return scalbln(value, exponent);
 }
 
 /* --- Decomposition functions --- */
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_frexp(f_real value, int32 *exponent) {
+static NEXUS_INLINE f_real blaze_numerics_frexp(f_real value, int32 *exponent) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return frexp(value, exponent);
 #else
@@ -1990,17 +1990,17 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_frexp(f_real value, int32 *expon
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_frexpf32(real32 value, int32 *exponent) {
+static NEXUS_INLINE real32 blaze_numerics_frexpf32(real32 value, int32 *exponent) {
   return frexpf(value, exponent);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_frexpf64(real64 value, int32 *exponent) {
+static NEXUS_INLINE real64 blaze_numerics_frexpf64(real64 value, int32 *exponent) {
   return frexp(value, exponent);
 }
 
 /* --- Fraction decomposition functions --- */
 
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_modf(f_real value, f_real *integer_part) {
+static NEXUS_INLINE f_real blaze_numerics_modf(f_real value, f_real *integer_part) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return modf(value, integer_part);
 #else
@@ -2008,11 +2008,11 @@ static NEXUS_MAYBE_UNUSED f_real blaze_numerics_modf(f_real value, f_real *integ
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_modff32(real32 value, real32 *integer_part) {
+static NEXUS_INLINE real32 blaze_numerics_modff32(real32 value, real32 *integer_part) {
   return modff(value, integer_part);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_modff64(real64 value, real64 *integer_part) {
+static NEXUS_INLINE real64 blaze_numerics_modff64(real64 value, real64 *integer_part) {
   return modf(value, integer_part);
 }
 
@@ -2322,7 +2322,7 @@ Summary: average two finite f_real values without premature overflow or underflo
 Returns: their floating midpoint, within the closed endpoint interval.
 Errors: non-finite endpoints assert.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_midpoint(f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_numerics_midpoint(f_real left, f_real right) {
   NEXUS_PROGRAM_PRECONDITION(left >= -F_REAL_MAX && left <= F_REAL_MAX && right >= -F_REAL_MAX && right <= F_REAL_MAX,
                              "Midpoint endpoints must be finite");
 
@@ -2338,7 +2338,7 @@ Summary: average two finite real32 values without premature overflow or underflo
 Returns: their floating midpoint, within the closed endpoint interval.
 Errors: non-finite endpoints assert.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_midpointf32(real32 left, real32 right) {
+static NEXUS_INLINE real32 blaze_numerics_midpointf32(real32 left, real32 right) {
   NEXUS_PROGRAM_PRECONDITION(left >= -REAL32_MAX_VAL && left <= REAL32_MAX_VAL && right >= -REAL32_MAX_VAL && right <= REAL32_MAX_VAL,
                              "Midpoint endpoints must be finite");
 
@@ -2354,7 +2354,7 @@ Summary: average two finite real64 values without premature overflow or underflo
 Returns: their floating midpoint, within the closed endpoint interval.
 Errors: non-finite endpoints assert.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_midpointf64(real64 left, real64 right) {
+static NEXUS_INLINE real64 blaze_numerics_midpointf64(real64 left, real64 right) {
   NEXUS_PROGRAM_PRECONDITION(left >= -REAL64_MAX_VAL && left <= REAL64_MAX_VAL && right >= -REAL64_MAX_VAL && right <= REAL64_MAX_VAL,
                              "Midpoint endpoints must be finite");
 
@@ -2381,26 +2381,26 @@ typedef struct BComplex64 {
 
 /* --- 32-bit Complex Arithmetic --- */
 
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_make(real32 real, real32 imaginary) {
+static NEXUS_INLINE BComplex32 blaze_complex32_make(real32 real, real32 imaginary) {
   BComplex32 result;
   result.real      = real;
   result.imaginary = imaginary;
   return result;
 }
 
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_add(BComplex32 a, BComplex32 b) {
+static NEXUS_INLINE BComplex32 blaze_complex32_add(BComplex32 a, BComplex32 b) {
   return blaze_complex32_make(a.real + b.real, a.imaginary + b.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_subtract(BComplex32 a, BComplex32 b) {
+static NEXUS_INLINE BComplex32 blaze_complex32_subtract(BComplex32 a, BComplex32 b) {
   return blaze_complex32_make(a.real - b.real, a.imaginary - b.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_multiply(BComplex32 a, BComplex32 b) {
+static NEXUS_INLINE BComplex32 blaze_complex32_multiply(BComplex32 a, BComplex32 b) {
   return blaze_complex32_make((a.real * b.real) - (a.imaginary * b.imaginary), (a.real * b.imaginary) + (a.imaginary * b.real));
 }
 
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_divide(BComplex32 a, BComplex32 b) {
+static NEXUS_INLINE BComplex32 blaze_complex32_divide(BComplex32 a, BComplex32 b) {
   real64 denominator;
 
   denominator = ((real64)b.real * b.real) + ((real64)b.imaginary * b.imaginary);
@@ -2410,60 +2410,60 @@ static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_divide(BComplex32 a, BCompl
                               (real32)((((real64)a.imaginary * b.real) - ((real64)a.real * b.imaginary)) / denominator));
 }
 
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_scale(BComplex32 value, real32 scalar) {
+static NEXUS_INLINE BComplex32 blaze_complex32_scale(BComplex32 value, real32 scalar) {
   return blaze_complex32_make(value.real * scalar, value.imaginary * scalar);
 }
 
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_negate(BComplex32 value) {
+static NEXUS_INLINE BComplex32 blaze_complex32_negate(BComplex32 value) {
   return blaze_complex32_make(-value.real, -value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_conjugate(BComplex32 value) {
+static NEXUS_INLINE BComplex32 blaze_complex32_conjugate(BComplex32 value) {
   return blaze_complex32_make(value.real, -value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_complex32_magnitude_squared(BComplex32 value) {
+static NEXUS_INLINE real32 blaze_complex32_magnitude_squared(BComplex32 value) {
   return (value.real * value.real) + (value.imaginary * value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_complex32_magnitude(BComplex32 value) {
+static NEXUS_INLINE real32 blaze_complex32_magnitude(BComplex32 value) {
   return (real32)hypot((real64)value.real, (real64)value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_complex32_phase(BComplex32 value) {
+static NEXUS_INLINE real32 blaze_complex32_phase(BComplex32 value) {
   return (real32)atan2((real64)value.imaginary, (real64)value.real);
 }
 
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_from_polar(real32 magnitude, real32 angle) {
+static NEXUS_INLINE BComplex32 blaze_complex32_from_polar(real32 magnitude, real32 angle) {
   return blaze_complex32_make(magnitude * (real32)cos((real64)angle), magnitude * (real32)sin((real64)angle));
 }
 
-static NEXUS_MAYBE_UNUSED BComplex32 blaze_complex32_from_angle(real32 angle) {
+static NEXUS_INLINE BComplex32 blaze_complex32_from_angle(real32 angle) {
   return blaze_complex32_from_polar(1.0f, angle);
 }
 
 /* --- 64-bit Complex Arithmetic --- */
 
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_make(real64 real, real64 imaginary) {
+static NEXUS_INLINE BComplex64 blaze_complex64_make(real64 real, real64 imaginary) {
   BComplex64 result;
   result.real      = real;
   result.imaginary = imaginary;
   return result;
 }
 
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_add(BComplex64 a, BComplex64 b) {
+static NEXUS_INLINE BComplex64 blaze_complex64_add(BComplex64 a, BComplex64 b) {
   return blaze_complex64_make(a.real + b.real, a.imaginary + b.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_subtract(BComplex64 a, BComplex64 b) {
+static NEXUS_INLINE BComplex64 blaze_complex64_subtract(BComplex64 a, BComplex64 b) {
   return blaze_complex64_make(a.real - b.real, a.imaginary - b.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_multiply(BComplex64 a, BComplex64 b) {
+static NEXUS_INLINE BComplex64 blaze_complex64_multiply(BComplex64 a, BComplex64 b) {
   return blaze_complex64_make((a.real * b.real) - (a.imaginary * b.imaginary), (a.real * b.imaginary) + (a.imaginary * b.real));
 }
 
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_divide(BComplex64 a, BComplex64 b) {
+static NEXUS_INLINE BComplex64 blaze_complex64_divide(BComplex64 a, BComplex64 b) {
   real64 ratio;
   real64 denominator;
 
@@ -2482,35 +2482,35 @@ static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_divide(BComplex64 a, BCompl
   return blaze_complex64_make(((a.real * ratio) + a.imaginary) / denominator, ((a.imaginary * ratio) - a.real) / denominator);
 }
 
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_scale(BComplex64 value, real64 scalar) {
+static NEXUS_INLINE BComplex64 blaze_complex64_scale(BComplex64 value, real64 scalar) {
   return blaze_complex64_make(value.real * scalar, value.imaginary * scalar);
 }
 
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_negate(BComplex64 value) {
+static NEXUS_INLINE BComplex64 blaze_complex64_negate(BComplex64 value) {
   return blaze_complex64_make(-value.real, -value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_conjugate(BComplex64 value) {
+static NEXUS_INLINE BComplex64 blaze_complex64_conjugate(BComplex64 value) {
   return blaze_complex64_make(value.real, -value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_complex64_magnitude_squared(BComplex64 value) {
+static NEXUS_INLINE real64 blaze_complex64_magnitude_squared(BComplex64 value) {
   return (value.real * value.real) + (value.imaginary * value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_complex64_magnitude(BComplex64 value) {
+static NEXUS_INLINE real64 blaze_complex64_magnitude(BComplex64 value) {
   return hypot(value.real, value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_complex64_phase(BComplex64 value) {
+static NEXUS_INLINE real64 blaze_complex64_phase(BComplex64 value) {
   return atan2(value.imaginary, value.real);
 }
 
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_from_polar(real64 magnitude, real64 angle) {
+static NEXUS_INLINE BComplex64 blaze_complex64_from_polar(real64 magnitude, real64 angle) {
   return blaze_complex64_make(magnitude * cos(angle), magnitude * sin(angle));
 }
 
-static NEXUS_MAYBE_UNUSED BComplex64 blaze_complex64_from_angle(real64 angle) {
+static NEXUS_INLINE BComplex64 blaze_complex64_from_angle(real64 angle) {
   return blaze_complex64_from_polar(1.0, angle);
 }
 
@@ -2562,7 +2562,7 @@ B_VECTOR2(uint64, u64)
 /*
 Summary: construct a BVector2f from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_make(f_real x_value, f_real y_value) {
+static NEXUS_INLINE BVector2f blaze_vector2f_make(f_real x_value, f_real y_value) {
   BVector2f result;
 
   result.x = x_value;
@@ -2574,7 +2574,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_make(f_real x_value, f_real y
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_add(BVector2f a, BVector2f b) {
+static NEXUS_INLINE BVector2f blaze_vector2f_add(BVector2f a, BVector2f b) {
   BVector2f result;
 
   result.x = a.x + b.x;
@@ -2586,7 +2586,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_add(BVector2f a, BVector2f b)
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_subtract(BVector2f a, BVector2f b) {
+static NEXUS_INLINE BVector2f blaze_vector2f_subtract(BVector2f a, BVector2f b) {
   BVector2f result;
 
   result.x = a.x - b.x;
@@ -2598,7 +2598,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_subtract(BVector2f a, BVector
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_multiply(BVector2f a, BVector2f b) {
+static NEXUS_INLINE BVector2f blaze_vector2f_multiply(BVector2f a, BVector2f b) {
   BVector2f result;
 
   result.x = a.x * b.x;
@@ -2611,7 +2611,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_multiply(BVector2f a, BVector
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_divide(BVector2f a, BVector2f b) {
+static NEXUS_INLINE BVector2f blaze_vector2f_divide(BVector2f a, BVector2f b) {
   BVector2f result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
@@ -2625,7 +2625,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_divide(BVector2f a, BVector2f
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_add_scalar(BVector2f vector, f_real scalar) {
+static NEXUS_INLINE BVector2f blaze_vector2f_add_scalar(BVector2f vector, f_real scalar) {
   BVector2f result;
 
   result.x = vector.x + scalar;
@@ -2637,7 +2637,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_add_scalar(BVector2f vector, 
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_subtract_scalar(BVector2f vector, f_real scalar) {
+static NEXUS_INLINE BVector2f blaze_vector2f_subtract_scalar(BVector2f vector, f_real scalar) {
   BVector2f result;
 
   result.x = vector.x - scalar;
@@ -2649,7 +2649,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_subtract_scalar(BVector2f vec
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_multiply_scalar(BVector2f vector, f_real scalar) {
+static NEXUS_INLINE BVector2f blaze_vector2f_multiply_scalar(BVector2f vector, f_real scalar) {
   BVector2f result;
 
   result.x = vector.x * scalar;
@@ -2662,7 +2662,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_multiply_scalar(BVector2f vec
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_divide_scalar(BVector2f vector, f_real scalar) {
+static NEXUS_INLINE BVector2f blaze_vector2f_divide_scalar(BVector2f vector, f_real scalar) {
   BVector2f result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -2676,21 +2676,21 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_divide_scalar(BVector2f vecto
 /*
 Summary: compute the scalar dot product of two BVector2f values.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_dot(BVector2f a, BVector2f b) {
+static NEXUS_INLINE f_real blaze_vector2f_dot(BVector2f a, BVector2f b) {
   return (a.x * b.x) + (a.y * b.y);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector2f.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_magnitude(BVector2f vector) {
+static NEXUS_INLINE f_real blaze_vector2f_magnitude(BVector2f vector) {
   return blaze_numerics_hypot(vector.x, vector.y);
 }
 
 /*
 Summary: construct a BVector2f32 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_make(real32 x_value, real32 y_value) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_make(real32 x_value, real32 y_value) {
   BVector2f32 result;
 
   result.x = x_value;
@@ -2702,7 +2702,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_make(real32 x_value, real
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_add(BVector2f32 a, BVector2f32 b) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_add(BVector2f32 a, BVector2f32 b) {
   BVector2f32 result;
 
   result.x = a.x + b.x;
@@ -2714,7 +2714,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_add(BVector2f32 a, BVecto
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_subtract(BVector2f32 a, BVector2f32 b) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_subtract(BVector2f32 a, BVector2f32 b) {
   BVector2f32 result;
 
   result.x = a.x - b.x;
@@ -2726,7 +2726,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_subtract(BVector2f32 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_multiply(BVector2f32 a, BVector2f32 b) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_multiply(BVector2f32 a, BVector2f32 b) {
   BVector2f32 result;
 
   result.x = a.x * b.x;
@@ -2739,7 +2739,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_multiply(BVector2f32 a, B
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_divide(BVector2f32 a, BVector2f32 b) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_divide(BVector2f32 a, BVector2f32 b) {
   BVector2f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
@@ -2753,7 +2753,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_divide(BVector2f32 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_add_scalar(BVector2f32 vector, real32 scalar) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_add_scalar(BVector2f32 vector, real32 scalar) {
   BVector2f32 result;
 
   result.x = vector.x + scalar;
@@ -2765,7 +2765,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_add_scalar(BVector2f32 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_subtract_scalar(BVector2f32 vector, real32 scalar) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_subtract_scalar(BVector2f32 vector, real32 scalar) {
   BVector2f32 result;
 
   result.x = vector.x - scalar;
@@ -2777,7 +2777,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_subtract_scalar(BVector2f
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_multiply_scalar(BVector2f32 vector, real32 scalar) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_multiply_scalar(BVector2f32 vector, real32 scalar) {
   BVector2f32 result;
 
   result.x = vector.x * scalar;
@@ -2790,7 +2790,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_multiply_scalar(BVector2f
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_divide_scalar(BVector2f32 vector, real32 scalar) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_divide_scalar(BVector2f32 vector, real32 scalar) {
   BVector2f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -2804,21 +2804,21 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_divide_scalar(BVector2f32
 /*
 Summary: compute the scalar dot product of two BVector2f32 values.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_dot(BVector2f32 a, BVector2f32 b) {
+static NEXUS_INLINE real32 blaze_vector2f32_dot(BVector2f32 a, BVector2f32 b) {
   return (a.x * b.x) + (a.y * b.y);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector2f32.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_magnitude(BVector2f32 vector) {
+static NEXUS_INLINE real32 blaze_vector2f32_magnitude(BVector2f32 vector) {
   return blaze_numerics_hypotf32(vector.x, vector.y);
 }
 
 /*
 Summary: construct a BVector2f64 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_make(real64 x_value, real64 y_value) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_make(real64 x_value, real64 y_value) {
   BVector2f64 result;
 
   result.x = x_value;
@@ -2830,7 +2830,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_make(real64 x_value, real
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_add(BVector2f64 a, BVector2f64 b) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_add(BVector2f64 a, BVector2f64 b) {
   BVector2f64 result;
 
   result.x = a.x + b.x;
@@ -2842,7 +2842,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_add(BVector2f64 a, BVecto
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_subtract(BVector2f64 a, BVector2f64 b) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_subtract(BVector2f64 a, BVector2f64 b) {
   BVector2f64 result;
 
   result.x = a.x - b.x;
@@ -2854,7 +2854,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_subtract(BVector2f64 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_multiply(BVector2f64 a, BVector2f64 b) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_multiply(BVector2f64 a, BVector2f64 b) {
   BVector2f64 result;
 
   result.x = a.x * b.x;
@@ -2867,7 +2867,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_multiply(BVector2f64 a, B
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_divide(BVector2f64 a, BVector2f64 b) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_divide(BVector2f64 a, BVector2f64 b) {
   BVector2f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
@@ -2881,7 +2881,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_divide(BVector2f64 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_add_scalar(BVector2f64 vector, real64 scalar) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_add_scalar(BVector2f64 vector, real64 scalar) {
   BVector2f64 result;
 
   result.x = vector.x + scalar;
@@ -2893,7 +2893,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_add_scalar(BVector2f64 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_subtract_scalar(BVector2f64 vector, real64 scalar) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_subtract_scalar(BVector2f64 vector, real64 scalar) {
   BVector2f64 result;
 
   result.x = vector.x - scalar;
@@ -2905,7 +2905,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_subtract_scalar(BVector2f
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_multiply_scalar(BVector2f64 vector, real64 scalar) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_multiply_scalar(BVector2f64 vector, real64 scalar) {
   BVector2f64 result;
 
   result.x = vector.x * scalar;
@@ -2918,7 +2918,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_multiply_scalar(BVector2f
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_divide_scalar(BVector2f64 vector, real64 scalar) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_divide_scalar(BVector2f64 vector, real64 scalar) {
   BVector2f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -2932,21 +2932,21 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_divide_scalar(BVector2f64
 /*
 Summary: compute the scalar dot product of two BVector2f64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_dot(BVector2f64 a, BVector2f64 b) {
+static NEXUS_INLINE real64 blaze_vector2f64_dot(BVector2f64 a, BVector2f64 b) {
   return (a.x * b.x) + (a.y * b.y);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector2f64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_magnitude(BVector2f64 vector) {
+static NEXUS_INLINE real64 blaze_vector2f64_magnitude(BVector2f64 vector) {
   return blaze_numerics_hypotf64(vector.x, vector.y);
 }
 
 /*
 Summary: construct a BVector2i8 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_make(int8 x_value, int8 y_value) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_make(int8 x_value, int8 y_value) {
   BVector2i8 result;
 
   result.x = x_value;
@@ -2958,7 +2958,7 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_make(int8 x_value, int8 y_v
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_add(BVector2i8 a, BVector2i8 b) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_add(BVector2i8 a, BVector2i8 b) {
   BVector2i8 result;
 
   result.x = (int8)((int32)a.x + (int32)b.x);
@@ -2973,7 +2973,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2i8_add_checked(BVector2i8 a, BVector2i8 b, BVector2i8 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2i8_add_checked(BVector2i8 a, BVector2i8 b, BVector2i8 *out_sum) {
   BVector2i8 sum;
   boolean    x_fits;
   boolean    y_fits;
@@ -2995,7 +2995,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector2i8_add_checked(BVector2i8 a, BVec
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_subtract(BVector2i8 a, BVector2i8 b) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_subtract(BVector2i8 a, BVector2i8 b) {
   BVector2i8 result;
 
   result.x = (int8)((int32)a.x - (int32)b.x);
@@ -3007,7 +3007,7 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_subtract(BVector2i8 a, BVec
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_multiply(BVector2i8 a, BVector2i8 b) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_multiply(BVector2i8 a, BVector2i8 b) {
   BVector2i8 result;
 
   result.x = (int8)((int32)a.x * (int32)b.x);
@@ -3021,7 +3021,7 @@ Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_divide(BVector2i8 a, BVector2i8 b) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_divide(BVector2i8 a, BVector2i8 b) {
   BVector2i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
@@ -3036,7 +3036,7 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_divide(BVector2i8 a, BVecto
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_add_scalar(BVector2i8 vector, int8 scalar) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_add_scalar(BVector2i8 vector, int8 scalar) {
   BVector2i8 result;
 
   result.x = (int8)((int32)vector.x + (int32)scalar);
@@ -3048,7 +3048,7 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_add_scalar(BVector2i8 vecto
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_subtract_scalar(BVector2i8 vector, int8 scalar) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_subtract_scalar(BVector2i8 vector, int8 scalar) {
   BVector2i8 result;
 
   result.x = (int8)((int32)vector.x - (int32)scalar);
@@ -3060,7 +3060,7 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_subtract_scalar(BVector2i8 
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_multiply_scalar(BVector2i8 vector, int8 scalar) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_multiply_scalar(BVector2i8 vector, int8 scalar) {
   BVector2i8 result;
 
   result.x = (int8)((int32)vector.x * (int32)scalar);
@@ -3074,7 +3074,7 @@ Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_divide_scalar(BVector2i8 vector, int8 scalar) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_divide_scalar(BVector2i8 vector, int8 scalar) {
   BVector2i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -3090,21 +3090,21 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_divide_scalar(BVector2i8 ve
 /*
 Summary: compute the scalar dot product of two BVector2i8 values.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_vector2i8_dot(BVector2i8 a, BVector2i8 b) {
+static NEXUS_INLINE int8 blaze_vector2i8_dot(BVector2i8 a, BVector2i8 b) {
   return (int8)(((int32)a.x * (int32)b.x) + ((int32)a.y * (int32)b.y));
 }
 
 /*
 Summary: compute the Euclidean length of a BVector2i8.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i8_magnitude(BVector2i8 vector) {
+static NEXUS_INLINE real64 blaze_vector2i8_magnitude(BVector2i8 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
 
 /*
 Summary: construct a BVector2i16 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_make(int16 x_value, int16 y_value) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_make(int16 x_value, int16 y_value) {
   BVector2i16 result;
 
   result.x = x_value;
@@ -3116,7 +3116,7 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_make(int16 x_value, int16
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_add(BVector2i16 a, BVector2i16 b) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_add(BVector2i16 a, BVector2i16 b) {
   BVector2i16 result;
 
   result.x = (int16)((int32)a.x + (int32)b.x);
@@ -3131,7 +3131,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2i16_add_checked(BVector2i16 a, BVector2i16 b, BVector2i16 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2i16_add_checked(BVector2i16 a, BVector2i16 b, BVector2i16 *out_sum) {
   BVector2i16 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -3153,7 +3153,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector2i16_add_checked(BVector2i16 a, BV
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_subtract(BVector2i16 a, BVector2i16 b) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_subtract(BVector2i16 a, BVector2i16 b) {
   BVector2i16 result;
 
   result.x = (int16)((int32)a.x - (int32)b.x);
@@ -3165,7 +3165,7 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_subtract(BVector2i16 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_multiply(BVector2i16 a, BVector2i16 b) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_multiply(BVector2i16 a, BVector2i16 b) {
   BVector2i16 result;
 
   result.x = (int16)((int32)a.x * (int32)b.x);
@@ -3179,7 +3179,7 @@ Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_divide(BVector2i16 a, BVector2i16 b) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_divide(BVector2i16 a, BVector2i16 b) {
   BVector2i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
@@ -3194,7 +3194,7 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_divide(BVector2i16 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_add_scalar(BVector2i16 vector, int16 scalar) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_add_scalar(BVector2i16 vector, int16 scalar) {
   BVector2i16 result;
 
   result.x = (int16)((int32)vector.x + (int32)scalar);
@@ -3206,7 +3206,7 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_add_scalar(BVector2i16 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_subtract_scalar(BVector2i16 vector, int16 scalar) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_subtract_scalar(BVector2i16 vector, int16 scalar) {
   BVector2i16 result;
 
   result.x = (int16)((int32)vector.x - (int32)scalar);
@@ -3218,7 +3218,7 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_subtract_scalar(BVector2i
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_multiply_scalar(BVector2i16 vector, int16 scalar) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_multiply_scalar(BVector2i16 vector, int16 scalar) {
   BVector2i16 result;
 
   result.x = (int16)((int32)vector.x * (int32)scalar);
@@ -3232,7 +3232,7 @@ Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_divide_scalar(BVector2i16 vector, int16 scalar) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_divide_scalar(BVector2i16 vector, int16 scalar) {
   BVector2i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -3248,21 +3248,21 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_divide_scalar(BVector2i16
 /*
 Summary: compute the scalar dot product of two BVector2i16 values.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_vector2i16_dot(BVector2i16 a, BVector2i16 b) {
+static NEXUS_INLINE int16 blaze_vector2i16_dot(BVector2i16 a, BVector2i16 b) {
   return (int16)(((int32)a.x * (int32)b.x) + ((int32)a.y * (int32)b.y));
 }
 
 /*
 Summary: compute the Euclidean length of a BVector2i16.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i16_magnitude(BVector2i16 vector) {
+static NEXUS_INLINE real64 blaze_vector2i16_magnitude(BVector2i16 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
 
 /*
 Summary: construct a BVector2i32 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_make(int32 x_value, int32 y_value) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_make(int32 x_value, int32 y_value) {
   BVector2i32 result;
 
   result.x = x_value;
@@ -3274,7 +3274,7 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_make(int32 x_value, int32
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_add(BVector2i32 a, BVector2i32 b) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_add(BVector2i32 a, BVector2i32 b) {
   BVector2i32 result;
 
   result.x = a.x + b.x;
@@ -3289,7 +3289,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2i32_add_checked(BVector2i32 a, BVector2i32 b, BVector2i32 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2i32_add_checked(BVector2i32 a, BVector2i32 b, BVector2i32 *out_sum) {
   BVector2i32 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -3311,7 +3311,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector2i32_add_checked(BVector2i32 a, BV
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_subtract(BVector2i32 a, BVector2i32 b) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_subtract(BVector2i32 a, BVector2i32 b) {
   BVector2i32 result;
 
   result.x = a.x - b.x;
@@ -3323,7 +3323,7 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_subtract(BVector2i32 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_multiply(BVector2i32 a, BVector2i32 b) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_multiply(BVector2i32 a, BVector2i32 b) {
   BVector2i32 result;
 
   result.x = a.x * b.x;
@@ -3337,7 +3337,7 @@ Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_divide(BVector2i32 a, BVector2i32 b) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_divide(BVector2i32 a, BVector2i32 b) {
   BVector2i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
@@ -3352,7 +3352,7 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_divide(BVector2i32 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_add_scalar(BVector2i32 vector, int32 scalar) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_add_scalar(BVector2i32 vector, int32 scalar) {
   BVector2i32 result;
 
   result.x = vector.x + scalar;
@@ -3364,7 +3364,7 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_add_scalar(BVector2i32 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_subtract_scalar(BVector2i32 vector, int32 scalar) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_subtract_scalar(BVector2i32 vector, int32 scalar) {
   BVector2i32 result;
 
   result.x = vector.x - scalar;
@@ -3376,7 +3376,7 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_subtract_scalar(BVector2i
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_multiply_scalar(BVector2i32 vector, int32 scalar) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_multiply_scalar(BVector2i32 vector, int32 scalar) {
   BVector2i32 result;
 
   result.x = vector.x * scalar;
@@ -3390,7 +3390,7 @@ Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_divide_scalar(BVector2i32 vector, int32 scalar) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_divide_scalar(BVector2i32 vector, int32 scalar) {
   BVector2i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -3406,21 +3406,21 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_divide_scalar(BVector2i32
 /*
 Summary: compute the scalar dot product of two BVector2i32 values.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_vector2i32_dot(BVector2i32 a, BVector2i32 b) {
+static NEXUS_INLINE int32 blaze_vector2i32_dot(BVector2i32 a, BVector2i32 b) {
   return (a.x * b.x) + (a.y * b.y);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector2i32.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i32_magnitude(BVector2i32 vector) {
+static NEXUS_INLINE real64 blaze_vector2i32_magnitude(BVector2i32 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
 
 /*
 Summary: construct a BVector2i64 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_make(int64 x_value, int64 y_value) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_make(int64 x_value, int64 y_value) {
   BVector2i64 result;
 
   result.x = x_value;
@@ -3432,7 +3432,7 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_make(int64 x_value, int64
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_add(BVector2i64 a, BVector2i64 b) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_add(BVector2i64 a, BVector2i64 b) {
   BVector2i64 result;
 
   result.x = a.x + b.x;
@@ -3447,7 +3447,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2i64_add_checked(BVector2i64 a, BVector2i64 b, BVector2i64 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2i64_add_checked(BVector2i64 a, BVector2i64 b, BVector2i64 *out_sum) {
   BVector2i64 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -3469,7 +3469,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector2i64_add_checked(BVector2i64 a, BV
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_subtract(BVector2i64 a, BVector2i64 b) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_subtract(BVector2i64 a, BVector2i64 b) {
   BVector2i64 result;
 
   result.x = a.x - b.x;
@@ -3481,7 +3481,7 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_subtract(BVector2i64 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_multiply(BVector2i64 a, BVector2i64 b) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_multiply(BVector2i64 a, BVector2i64 b) {
   BVector2i64 result;
 
   result.x = a.x * b.x;
@@ -3495,7 +3495,7 @@ Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_divide(BVector2i64 a, BVector2i64 b) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_divide(BVector2i64 a, BVector2i64 b) {
   BVector2i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
@@ -3510,7 +3510,7 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_divide(BVector2i64 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_add_scalar(BVector2i64 vector, int64 scalar) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_add_scalar(BVector2i64 vector, int64 scalar) {
   BVector2i64 result;
 
   result.x = vector.x + scalar;
@@ -3522,7 +3522,7 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_add_scalar(BVector2i64 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_subtract_scalar(BVector2i64 vector, int64 scalar) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_subtract_scalar(BVector2i64 vector, int64 scalar) {
   BVector2i64 result;
 
   result.x = vector.x - scalar;
@@ -3534,7 +3534,7 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_subtract_scalar(BVector2i
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_multiply_scalar(BVector2i64 vector, int64 scalar) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_multiply_scalar(BVector2i64 vector, int64 scalar) {
   BVector2i64 result;
 
   result.x = vector.x * scalar;
@@ -3548,7 +3548,7 @@ Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_divide_scalar(BVector2i64 vector, int64 scalar) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_divide_scalar(BVector2i64 vector, int64 scalar) {
   BVector2i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -3564,21 +3564,21 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_divide_scalar(BVector2i64
 /*
 Summary: compute the scalar dot product of two BVector2i64 values.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_vector2i64_dot(BVector2i64 a, BVector2i64 b) {
+static NEXUS_INLINE int64 blaze_vector2i64_dot(BVector2i64 a, BVector2i64 b) {
   return (a.x * b.x) + (a.y * b.y);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector2i64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i64_magnitude(BVector2i64 vector) {
+static NEXUS_INLINE real64 blaze_vector2i64_magnitude(BVector2i64 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
 
 /*
 Summary: construct a BVector2u8 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_make(uint8 x_value, uint8 y_value) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_make(uint8 x_value, uint8 y_value) {
   BVector2u8 result;
 
   result.x = x_value;
@@ -3590,7 +3590,7 @@ static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_make(uint8 x_value, uint8 y
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_add(BVector2u8 a, BVector2u8 b) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_add(BVector2u8 a, BVector2u8 b) {
   BVector2u8 result;
 
   result.x = (uint8)((uint32)a.x + (uint32)b.x);
@@ -3605,7 +3605,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u8_add_checked(BVector2u8 a, BVector2u8 b, BVector2u8 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2u8_add_checked(BVector2u8 a, BVector2u8 b, BVector2u8 *out_sum) {
   BVector2u8 sum;
   boolean    x_fits;
   boolean    y_fits;
@@ -3630,7 +3630,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint8.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u8_add_signed_checked(BVector2u8 value, BVector2i8 offset, BVector2u8 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2u8_add_signed_checked(BVector2u8 value, BVector2i8 offset, BVector2u8 *out_sum) {
   BVector2u8 sum;
   boolean    x_fits;
   boolean    y_fits;
@@ -3652,7 +3652,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector2u8_add_signed_checked(BVector2u8 
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_subtract(BVector2u8 a, BVector2u8 b) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_subtract(BVector2u8 a, BVector2u8 b) {
   BVector2u8 result;
 
   result.x = (uint8)((uint32)a.x - (uint32)b.x);
@@ -3664,7 +3664,7 @@ static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_subtract(BVector2u8 a, BVec
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_multiply(BVector2u8 a, BVector2u8 b) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_multiply(BVector2u8 a, BVector2u8 b) {
   BVector2u8 result;
 
   result.x = (uint8)((uint32)a.x * (uint32)b.x);
@@ -3677,7 +3677,7 @@ static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_multiply(BVector2u8 a, BVec
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_divide(BVector2u8 a, BVector2u8 b) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_divide(BVector2u8 a, BVector2u8 b) {
   BVector2u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
@@ -3691,7 +3691,7 @@ static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_divide(BVector2u8 a, BVecto
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_add_scalar(BVector2u8 vector, uint8 scalar) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_add_scalar(BVector2u8 vector, uint8 scalar) {
   BVector2u8 result;
 
   result.x = (uint8)((uint32)vector.x + (uint32)scalar);
@@ -3703,7 +3703,7 @@ static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_add_scalar(BVector2u8 vecto
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_subtract_scalar(BVector2u8 vector, uint8 scalar) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_subtract_scalar(BVector2u8 vector, uint8 scalar) {
   BVector2u8 result;
 
   result.x = (uint8)((uint32)vector.x - (uint32)scalar);
@@ -3715,7 +3715,7 @@ static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_subtract_scalar(BVector2u8 
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_multiply_scalar(BVector2u8 vector, uint8 scalar) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_multiply_scalar(BVector2u8 vector, uint8 scalar) {
   BVector2u8 result;
 
   result.x = (uint8)((uint32)vector.x * (uint32)scalar);
@@ -3728,7 +3728,7 @@ static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_multiply_scalar(BVector2u8 
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_divide_scalar(BVector2u8 vector, uint8 scalar) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_divide_scalar(BVector2u8 vector, uint8 scalar) {
   BVector2u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -3742,21 +3742,21 @@ static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_divide_scalar(BVector2u8 ve
 /*
 Summary: compute the scalar dot product of two BVector2u8 values.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector2u8_dot(BVector2u8 a, BVector2u8 b) {
+static NEXUS_INLINE uint8 blaze_vector2u8_dot(BVector2u8 a, BVector2u8 b) {
   return (uint8)(((uint32)a.x * (uint32)b.x) + ((uint32)a.y * (uint32)b.y));
 }
 
 /*
 Summary: compute the Euclidean length of a BVector2u8.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u8_magnitude(BVector2u8 vector) {
+static NEXUS_INLINE real64 blaze_vector2u8_magnitude(BVector2u8 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
 
 /*
 Summary: construct a BVector2u16 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_make(uint16 x_value, uint16 y_value) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_make(uint16 x_value, uint16 y_value) {
   BVector2u16 result;
 
   result.x = x_value;
@@ -3768,7 +3768,7 @@ static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_make(uint16 x_value, uint
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_add(BVector2u16 a, BVector2u16 b) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_add(BVector2u16 a, BVector2u16 b) {
   BVector2u16 result;
 
   result.x = (uint16)((uint32)a.x + (uint32)b.x);
@@ -3783,7 +3783,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u16_add_checked(BVector2u16 a, BVector2u16 b, BVector2u16 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2u16_add_checked(BVector2u16 a, BVector2u16 b, BVector2u16 *out_sum) {
   BVector2u16 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -3808,7 +3808,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint16.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u16_add_signed_checked(BVector2u16 value, BVector2i16 offset, BVector2u16 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2u16_add_signed_checked(BVector2u16 value, BVector2i16 offset, BVector2u16 *out_sum) {
   BVector2u16 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -3830,7 +3830,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector2u16_add_signed_checked(BVector2u1
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_subtract(BVector2u16 a, BVector2u16 b) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_subtract(BVector2u16 a, BVector2u16 b) {
   BVector2u16 result;
 
   result.x = (uint16)((uint32)a.x - (uint32)b.x);
@@ -3842,7 +3842,7 @@ static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_subtract(BVector2u16 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_multiply(BVector2u16 a, BVector2u16 b) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_multiply(BVector2u16 a, BVector2u16 b) {
   BVector2u16 result;
 
   result.x = (uint16)((uint32)a.x * (uint32)b.x);
@@ -3855,7 +3855,7 @@ static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_multiply(BVector2u16 a, B
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_divide(BVector2u16 a, BVector2u16 b) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_divide(BVector2u16 a, BVector2u16 b) {
   BVector2u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
@@ -3869,7 +3869,7 @@ static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_divide(BVector2u16 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_add_scalar(BVector2u16 vector, uint16 scalar) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_add_scalar(BVector2u16 vector, uint16 scalar) {
   BVector2u16 result;
 
   result.x = (uint16)((uint32)vector.x + (uint32)scalar);
@@ -3881,7 +3881,7 @@ static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_add_scalar(BVector2u16 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_subtract_scalar(BVector2u16 vector, uint16 scalar) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_subtract_scalar(BVector2u16 vector, uint16 scalar) {
   BVector2u16 result;
 
   result.x = (uint16)((uint32)vector.x - (uint32)scalar);
@@ -3893,7 +3893,7 @@ static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_subtract_scalar(BVector2u
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_multiply_scalar(BVector2u16 vector, uint16 scalar) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_multiply_scalar(BVector2u16 vector, uint16 scalar) {
   BVector2u16 result;
 
   result.x = (uint16)((uint32)vector.x * (uint32)scalar);
@@ -3906,7 +3906,7 @@ static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_multiply_scalar(BVector2u
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_divide_scalar(BVector2u16 vector, uint16 scalar) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_divide_scalar(BVector2u16 vector, uint16 scalar) {
   BVector2u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -3920,21 +3920,21 @@ static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_divide_scalar(BVector2u16
 /*
 Summary: compute the scalar dot product of two BVector2u16 values.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector2u16_dot(BVector2u16 a, BVector2u16 b) {
+static NEXUS_INLINE uint16 blaze_vector2u16_dot(BVector2u16 a, BVector2u16 b) {
   return (uint16)(((uint32)a.x * (uint32)b.x) + ((uint32)a.y * (uint32)b.y));
 }
 
 /*
 Summary: compute the Euclidean length of a BVector2u16.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u16_magnitude(BVector2u16 vector) {
+static NEXUS_INLINE real64 blaze_vector2u16_magnitude(BVector2u16 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
 
 /*
 Summary: construct a BVector2u32 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_make(uint32 x_value, uint32 y_value) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_make(uint32 x_value, uint32 y_value) {
   BVector2u32 result;
 
   result.x = x_value;
@@ -3946,7 +3946,7 @@ static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_make(uint32 x_value, uint
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_add(BVector2u32 a, BVector2u32 b) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_add(BVector2u32 a, BVector2u32 b) {
   BVector2u32 result;
 
   result.x = a.x + b.x;
@@ -3961,7 +3961,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u32_add_checked(BVector2u32 a, BVector2u32 b, BVector2u32 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2u32_add_checked(BVector2u32 a, BVector2u32 b, BVector2u32 *out_sum) {
   BVector2u32 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -3986,7 +3986,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint32.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u32_add_signed_checked(BVector2u32 value, BVector2i32 offset, BVector2u32 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2u32_add_signed_checked(BVector2u32 value, BVector2i32 offset, BVector2u32 *out_sum) {
   BVector2u32 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -4008,7 +4008,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector2u32_add_signed_checked(BVector2u3
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_subtract(BVector2u32 a, BVector2u32 b) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_subtract(BVector2u32 a, BVector2u32 b) {
   BVector2u32 result;
 
   result.x = a.x - b.x;
@@ -4020,7 +4020,7 @@ static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_subtract(BVector2u32 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_multiply(BVector2u32 a, BVector2u32 b) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_multiply(BVector2u32 a, BVector2u32 b) {
   BVector2u32 result;
 
   result.x = a.x * b.x;
@@ -4033,7 +4033,7 @@ static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_multiply(BVector2u32 a, B
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_divide(BVector2u32 a, BVector2u32 b) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_divide(BVector2u32 a, BVector2u32 b) {
   BVector2u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
@@ -4047,7 +4047,7 @@ static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_divide(BVector2u32 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_add_scalar(BVector2u32 vector, uint32 scalar) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_add_scalar(BVector2u32 vector, uint32 scalar) {
   BVector2u32 result;
 
   result.x = vector.x + scalar;
@@ -4059,7 +4059,7 @@ static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_add_scalar(BVector2u32 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_subtract_scalar(BVector2u32 vector, uint32 scalar) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_subtract_scalar(BVector2u32 vector, uint32 scalar) {
   BVector2u32 result;
 
   result.x = vector.x - scalar;
@@ -4071,7 +4071,7 @@ static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_subtract_scalar(BVector2u
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_multiply_scalar(BVector2u32 vector, uint32 scalar) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_multiply_scalar(BVector2u32 vector, uint32 scalar) {
   BVector2u32 result;
 
   result.x = vector.x * scalar;
@@ -4084,7 +4084,7 @@ static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_multiply_scalar(BVector2u
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_divide_scalar(BVector2u32 vector, uint32 scalar) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_divide_scalar(BVector2u32 vector, uint32 scalar) {
   BVector2u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -4098,21 +4098,21 @@ static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_divide_scalar(BVector2u32
 /*
 Summary: compute the scalar dot product of two BVector2u32 values.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector2u32_dot(BVector2u32 a, BVector2u32 b) {
+static NEXUS_INLINE uint32 blaze_vector2u32_dot(BVector2u32 a, BVector2u32 b) {
   return (a.x * b.x) + (a.y * b.y);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector2u32.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u32_magnitude(BVector2u32 vector) {
+static NEXUS_INLINE real64 blaze_vector2u32_magnitude(BVector2u32 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
 
 /*
 Summary: construct a BVector2u64 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_make(uint64 x_value, uint64 y_value) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_make(uint64 x_value, uint64 y_value) {
   BVector2u64 result;
 
   result.x = x_value;
@@ -4124,7 +4124,7 @@ static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_make(uint64 x_value, uint
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_add(BVector2u64 a, BVector2u64 b) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_add(BVector2u64 a, BVector2u64 b) {
   BVector2u64 result;
 
   result.x = a.x + b.x;
@@ -4139,7 +4139,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u64_add_checked(BVector2u64 a, BVector2u64 b, BVector2u64 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2u64_add_checked(BVector2u64 a, BVector2u64 b, BVector2u64 *out_sum) {
   BVector2u64 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -4164,7 +4164,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint64.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2u64_add_signed_checked(BVector2u64 value, BVector2i64 offset, BVector2u64 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector2u64_add_signed_checked(BVector2u64 value, BVector2i64 offset, BVector2u64 *out_sum) {
   BVector2u64 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -4186,7 +4186,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector2u64_add_signed_checked(BVector2u6
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_subtract(BVector2u64 a, BVector2u64 b) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_subtract(BVector2u64 a, BVector2u64 b) {
   BVector2u64 result;
 
   result.x = a.x - b.x;
@@ -4198,7 +4198,7 @@ static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_subtract(BVector2u64 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_multiply(BVector2u64 a, BVector2u64 b) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_multiply(BVector2u64 a, BVector2u64 b) {
   BVector2u64 result;
 
   result.x = a.x * b.x;
@@ -4211,7 +4211,7 @@ static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_multiply(BVector2u64 a, B
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_divide(BVector2u64 a, BVector2u64 b) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_divide(BVector2u64 a, BVector2u64 b) {
   BVector2u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0, "Vector division by zero");
@@ -4225,7 +4225,7 @@ static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_divide(BVector2u64 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_add_scalar(BVector2u64 vector, uint64 scalar) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_add_scalar(BVector2u64 vector, uint64 scalar) {
   BVector2u64 result;
 
   result.x = vector.x + scalar;
@@ -4237,7 +4237,7 @@ static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_add_scalar(BVector2u64 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_subtract_scalar(BVector2u64 vector, uint64 scalar) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_subtract_scalar(BVector2u64 vector, uint64 scalar) {
   BVector2u64 result;
 
   result.x = vector.x - scalar;
@@ -4249,7 +4249,7 @@ static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_subtract_scalar(BVector2u
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_multiply_scalar(BVector2u64 vector, uint64 scalar) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_multiply_scalar(BVector2u64 vector, uint64 scalar) {
   BVector2u64 result;
 
   result.x = vector.x * scalar;
@@ -4262,7 +4262,7 @@ static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_multiply_scalar(BVector2u
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_divide_scalar(BVector2u64 vector, uint64 scalar) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_divide_scalar(BVector2u64 vector, uint64 scalar) {
   BVector2u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -4276,14 +4276,14 @@ static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_divide_scalar(BVector2u64
 /*
 Summary: compute the scalar dot product of two BVector2u64 values.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector2u64_dot(BVector2u64 a, BVector2u64 b) {
+static NEXUS_INLINE uint64 blaze_vector2u64_dot(BVector2u64 a, BVector2u64 b) {
   return (a.x * b.x) + (a.y * b.y);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector2u64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u64_magnitude(BVector2u64 vector) {
+static NEXUS_INLINE real64 blaze_vector2u64_magnitude(BVector2u64 vector) {
   return blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y);
 }
 
@@ -4319,7 +4319,7 @@ B_VECTOR3(uint64, u64)
 /*
 Summary: construct a BVector3f from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_make(f_real x_value, f_real y_value, f_real z_value) {
+static NEXUS_INLINE BVector3f blaze_vector3f_make(f_real x_value, f_real y_value, f_real z_value) {
   BVector3f result;
 
   result.x = x_value;
@@ -4332,7 +4332,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_make(f_real x_value, f_real y
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_add(BVector3f a, BVector3f b) {
+static NEXUS_INLINE BVector3f blaze_vector3f_add(BVector3f a, BVector3f b) {
   BVector3f result;
 
   result.x = a.x + b.x;
@@ -4345,7 +4345,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_add(BVector3f a, BVector3f b)
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_subtract(BVector3f a, BVector3f b) {
+static NEXUS_INLINE BVector3f blaze_vector3f_subtract(BVector3f a, BVector3f b) {
   BVector3f result;
 
   result.x = a.x - b.x;
@@ -4358,7 +4358,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_subtract(BVector3f a, BVector
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_multiply(BVector3f a, BVector3f b) {
+static NEXUS_INLINE BVector3f blaze_vector3f_multiply(BVector3f a, BVector3f b) {
   BVector3f result;
 
   result.x = a.x * b.x;
@@ -4372,7 +4372,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_multiply(BVector3f a, BVector
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_divide(BVector3f a, BVector3f b) {
+static NEXUS_INLINE BVector3f blaze_vector3f_divide(BVector3f a, BVector3f b) {
   BVector3f result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
@@ -4387,7 +4387,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_divide(BVector3f a, BVector3f
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_add_scalar(BVector3f vector, f_real scalar) {
+static NEXUS_INLINE BVector3f blaze_vector3f_add_scalar(BVector3f vector, f_real scalar) {
   BVector3f result;
 
   result.x = vector.x + scalar;
@@ -4400,7 +4400,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_add_scalar(BVector3f vector, 
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_subtract_scalar(BVector3f vector, f_real scalar) {
+static NEXUS_INLINE BVector3f blaze_vector3f_subtract_scalar(BVector3f vector, f_real scalar) {
   BVector3f result;
 
   result.x = vector.x - scalar;
@@ -4413,7 +4413,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_subtract_scalar(BVector3f vec
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_multiply_scalar(BVector3f vector, f_real scalar) {
+static NEXUS_INLINE BVector3f blaze_vector3f_multiply_scalar(BVector3f vector, f_real scalar) {
   BVector3f result;
 
   result.x = vector.x * scalar;
@@ -4427,7 +4427,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_multiply_scalar(BVector3f vec
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_divide_scalar(BVector3f vector, f_real scalar) {
+static NEXUS_INLINE BVector3f blaze_vector3f_divide_scalar(BVector3f vector, f_real scalar) {
   BVector3f result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -4442,21 +4442,21 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_divide_scalar(BVector3f vecto
 /*
 Summary: compute the scalar dot product of two BVector3f values.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_dot(BVector3f a, BVector3f b) {
+static NEXUS_INLINE f_real blaze_vector3f_dot(BVector3f a, BVector3f b) {
   return ((a.x * b.x) + (a.y * b.y)) + (a.z * b.z);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector3f.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_magnitude(BVector3f vector) {
+static NEXUS_INLINE f_real blaze_vector3f_magnitude(BVector3f vector) {
   return blaze_numerics_hypot(blaze_numerics_hypot(vector.x, vector.y), vector.z);
 }
 
 /*
 Summary: construct a BVector3f32 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_make(real32 x_value, real32 y_value, real32 z_value) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_make(real32 x_value, real32 y_value, real32 z_value) {
   BVector3f32 result;
 
   result.x = x_value;
@@ -4469,7 +4469,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_make(real32 x_value, real
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_add(BVector3f32 a, BVector3f32 b) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_add(BVector3f32 a, BVector3f32 b) {
   BVector3f32 result;
 
   result.x = a.x + b.x;
@@ -4482,7 +4482,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_add(BVector3f32 a, BVecto
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_subtract(BVector3f32 a, BVector3f32 b) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_subtract(BVector3f32 a, BVector3f32 b) {
   BVector3f32 result;
 
   result.x = a.x - b.x;
@@ -4495,7 +4495,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_subtract(BVector3f32 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_multiply(BVector3f32 a, BVector3f32 b) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_multiply(BVector3f32 a, BVector3f32 b) {
   BVector3f32 result;
 
   result.x = a.x * b.x;
@@ -4509,7 +4509,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_multiply(BVector3f32 a, B
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_divide(BVector3f32 a, BVector3f32 b) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_divide(BVector3f32 a, BVector3f32 b) {
   BVector3f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
@@ -4524,7 +4524,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_divide(BVector3f32 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_add_scalar(BVector3f32 vector, real32 scalar) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_add_scalar(BVector3f32 vector, real32 scalar) {
   BVector3f32 result;
 
   result.x = vector.x + scalar;
@@ -4537,7 +4537,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_add_scalar(BVector3f32 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_subtract_scalar(BVector3f32 vector, real32 scalar) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_subtract_scalar(BVector3f32 vector, real32 scalar) {
   BVector3f32 result;
 
   result.x = vector.x - scalar;
@@ -4550,7 +4550,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_subtract_scalar(BVector3f
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_multiply_scalar(BVector3f32 vector, real32 scalar) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_multiply_scalar(BVector3f32 vector, real32 scalar) {
   BVector3f32 result;
 
   result.x = vector.x * scalar;
@@ -4564,7 +4564,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_multiply_scalar(BVector3f
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_divide_scalar(BVector3f32 vector, real32 scalar) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_divide_scalar(BVector3f32 vector, real32 scalar) {
   BVector3f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -4579,21 +4579,21 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_divide_scalar(BVector3f32
 /*
 Summary: compute the scalar dot product of two BVector3f32 values.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_dot(BVector3f32 a, BVector3f32 b) {
+static NEXUS_INLINE real32 blaze_vector3f32_dot(BVector3f32 a, BVector3f32 b) {
   return ((a.x * b.x) + (a.y * b.y)) + (a.z * b.z);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector3f32.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_magnitude(BVector3f32 vector) {
+static NEXUS_INLINE real32 blaze_vector3f32_magnitude(BVector3f32 vector) {
   return blaze_numerics_hypotf32(blaze_numerics_hypotf32(vector.x, vector.y), vector.z);
 }
 
 /*
 Summary: construct a BVector3f64 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_make(real64 x_value, real64 y_value, real64 z_value) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_make(real64 x_value, real64 y_value, real64 z_value) {
   BVector3f64 result;
 
   result.x = x_value;
@@ -4606,7 +4606,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_make(real64 x_value, real
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_add(BVector3f64 a, BVector3f64 b) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_add(BVector3f64 a, BVector3f64 b) {
   BVector3f64 result;
 
   result.x = a.x + b.x;
@@ -4619,7 +4619,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_add(BVector3f64 a, BVecto
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_subtract(BVector3f64 a, BVector3f64 b) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_subtract(BVector3f64 a, BVector3f64 b) {
   BVector3f64 result;
 
   result.x = a.x - b.x;
@@ -4632,7 +4632,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_subtract(BVector3f64 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_multiply(BVector3f64 a, BVector3f64 b) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_multiply(BVector3f64 a, BVector3f64 b) {
   BVector3f64 result;
 
   result.x = a.x * b.x;
@@ -4646,7 +4646,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_multiply(BVector3f64 a, B
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_divide(BVector3f64 a, BVector3f64 b) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_divide(BVector3f64 a, BVector3f64 b) {
   BVector3f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
@@ -4661,7 +4661,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_divide(BVector3f64 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_add_scalar(BVector3f64 vector, real64 scalar) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_add_scalar(BVector3f64 vector, real64 scalar) {
   BVector3f64 result;
 
   result.x = vector.x + scalar;
@@ -4674,7 +4674,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_add_scalar(BVector3f64 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_subtract_scalar(BVector3f64 vector, real64 scalar) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_subtract_scalar(BVector3f64 vector, real64 scalar) {
   BVector3f64 result;
 
   result.x = vector.x - scalar;
@@ -4687,7 +4687,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_subtract_scalar(BVector3f
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_multiply_scalar(BVector3f64 vector, real64 scalar) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_multiply_scalar(BVector3f64 vector, real64 scalar) {
   BVector3f64 result;
 
   result.x = vector.x * scalar;
@@ -4701,7 +4701,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_multiply_scalar(BVector3f
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_divide_scalar(BVector3f64 vector, real64 scalar) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_divide_scalar(BVector3f64 vector, real64 scalar) {
   BVector3f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -4716,21 +4716,21 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_divide_scalar(BVector3f64
 /*
 Summary: compute the scalar dot product of two BVector3f64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_dot(BVector3f64 a, BVector3f64 b) {
+static NEXUS_INLINE real64 blaze_vector3f64_dot(BVector3f64 a, BVector3f64 b) {
   return ((a.x * b.x) + (a.y * b.y)) + (a.z * b.z);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector3f64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_magnitude(BVector3f64 vector) {
+static NEXUS_INLINE real64 blaze_vector3f64_magnitude(BVector3f64 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(vector.x, vector.y), vector.z);
 }
 
 /*
 Summary: construct a BVector3i8 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_make(int8 x_value, int8 y_value, int8 z_value) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_make(int8 x_value, int8 y_value, int8 z_value) {
   BVector3i8 result;
 
   result.x = x_value;
@@ -4743,7 +4743,7 @@ static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_make(int8 x_value, int8 y_v
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_add(BVector3i8 a, BVector3i8 b) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_add(BVector3i8 a, BVector3i8 b) {
   BVector3i8 result;
 
   result.x = (int8)((int32)a.x + (int32)b.x);
@@ -4759,7 +4759,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3i8_add_checked(BVector3i8 a, BVector3i8 b, BVector3i8 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3i8_add_checked(BVector3i8 a, BVector3i8 b, BVector3i8 *out_sum) {
   BVector3i8 sum;
   boolean    x_fits;
   boolean    y_fits;
@@ -4783,7 +4783,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector3i8_add_checked(BVector3i8 a, BVec
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_subtract(BVector3i8 a, BVector3i8 b) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_subtract(BVector3i8 a, BVector3i8 b) {
   BVector3i8 result;
 
   result.x = (int8)((int32)a.x - (int32)b.x);
@@ -4796,7 +4796,7 @@ static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_subtract(BVector3i8 a, BVec
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_multiply(BVector3i8 a, BVector3i8 b) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_multiply(BVector3i8 a, BVector3i8 b) {
   BVector3i8 result;
 
   result.x = (int8)((int32)a.x * (int32)b.x);
@@ -4811,7 +4811,7 @@ Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_divide(BVector3i8 a, BVector3i8 b) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_divide(BVector3i8 a, BVector3i8 b) {
   BVector3i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
@@ -4828,7 +4828,7 @@ static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_divide(BVector3i8 a, BVecto
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_add_scalar(BVector3i8 vector, int8 scalar) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_add_scalar(BVector3i8 vector, int8 scalar) {
   BVector3i8 result;
 
   result.x = (int8)((int32)vector.x + (int32)scalar);
@@ -4841,7 +4841,7 @@ static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_add_scalar(BVector3i8 vecto
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_subtract_scalar(BVector3i8 vector, int8 scalar) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_subtract_scalar(BVector3i8 vector, int8 scalar) {
   BVector3i8 result;
 
   result.x = (int8)((int32)vector.x - (int32)scalar);
@@ -4854,7 +4854,7 @@ static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_subtract_scalar(BVector3i8 
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_multiply_scalar(BVector3i8 vector, int8 scalar) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_multiply_scalar(BVector3i8 vector, int8 scalar) {
   BVector3i8 result;
 
   result.x = (int8)((int32)vector.x * (int32)scalar);
@@ -4869,7 +4869,7 @@ Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_divide_scalar(BVector3i8 vector, int8 scalar) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_divide_scalar(BVector3i8 vector, int8 scalar) {
   BVector3i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -4887,21 +4887,21 @@ static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_divide_scalar(BVector3i8 ve
 /*
 Summary: compute the scalar dot product of two BVector3i8 values.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_vector3i8_dot(BVector3i8 a, BVector3i8 b) {
+static NEXUS_INLINE int8 blaze_vector3i8_dot(BVector3i8 a, BVector3i8 b) {
   return (int8)((((int32)a.x * (int32)b.x) + ((int32)a.y * (int32)b.y)) + ((int32)a.z * (int32)b.z));
 }
 
 /*
 Summary: compute the Euclidean length of a BVector3i8.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i8_magnitude(BVector3i8 vector) {
+static NEXUS_INLINE real64 blaze_vector3i8_magnitude(BVector3i8 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
 }
 
 /*
 Summary: construct a BVector3i16 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_make(int16 x_value, int16 y_value, int16 z_value) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_make(int16 x_value, int16 y_value, int16 z_value) {
   BVector3i16 result;
 
   result.x = x_value;
@@ -4914,7 +4914,7 @@ static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_make(int16 x_value, int16
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_add(BVector3i16 a, BVector3i16 b) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_add(BVector3i16 a, BVector3i16 b) {
   BVector3i16 result;
 
   result.x = (int16)((int32)a.x + (int32)b.x);
@@ -4930,7 +4930,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3i16_add_checked(BVector3i16 a, BVector3i16 b, BVector3i16 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3i16_add_checked(BVector3i16 a, BVector3i16 b, BVector3i16 *out_sum) {
   BVector3i16 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -4954,7 +4954,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector3i16_add_checked(BVector3i16 a, BV
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_subtract(BVector3i16 a, BVector3i16 b) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_subtract(BVector3i16 a, BVector3i16 b) {
   BVector3i16 result;
 
   result.x = (int16)((int32)a.x - (int32)b.x);
@@ -4967,7 +4967,7 @@ static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_subtract(BVector3i16 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_multiply(BVector3i16 a, BVector3i16 b) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_multiply(BVector3i16 a, BVector3i16 b) {
   BVector3i16 result;
 
   result.x = (int16)((int32)a.x * (int32)b.x);
@@ -4982,7 +4982,7 @@ Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_divide(BVector3i16 a, BVector3i16 b) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_divide(BVector3i16 a, BVector3i16 b) {
   BVector3i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
@@ -4999,7 +4999,7 @@ static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_divide(BVector3i16 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_add_scalar(BVector3i16 vector, int16 scalar) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_add_scalar(BVector3i16 vector, int16 scalar) {
   BVector3i16 result;
 
   result.x = (int16)((int32)vector.x + (int32)scalar);
@@ -5012,7 +5012,7 @@ static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_add_scalar(BVector3i16 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_subtract_scalar(BVector3i16 vector, int16 scalar) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_subtract_scalar(BVector3i16 vector, int16 scalar) {
   BVector3i16 result;
 
   result.x = (int16)((int32)vector.x - (int32)scalar);
@@ -5025,7 +5025,7 @@ static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_subtract_scalar(BVector3i
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_multiply_scalar(BVector3i16 vector, int16 scalar) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_multiply_scalar(BVector3i16 vector, int16 scalar) {
   BVector3i16 result;
 
   result.x = (int16)((int32)vector.x * (int32)scalar);
@@ -5040,7 +5040,7 @@ Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_divide_scalar(BVector3i16 vector, int16 scalar) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_divide_scalar(BVector3i16 vector, int16 scalar) {
   BVector3i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -5058,21 +5058,21 @@ static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_divide_scalar(BVector3i16
 /*
 Summary: compute the scalar dot product of two BVector3i16 values.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_vector3i16_dot(BVector3i16 a, BVector3i16 b) {
+static NEXUS_INLINE int16 blaze_vector3i16_dot(BVector3i16 a, BVector3i16 b) {
   return (int16)((((int32)a.x * (int32)b.x) + ((int32)a.y * (int32)b.y)) + ((int32)a.z * (int32)b.z));
 }
 
 /*
 Summary: compute the Euclidean length of a BVector3i16.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i16_magnitude(BVector3i16 vector) {
+static NEXUS_INLINE real64 blaze_vector3i16_magnitude(BVector3i16 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
 }
 
 /*
 Summary: construct a BVector3i32 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_make(int32 x_value, int32 y_value, int32 z_value) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_make(int32 x_value, int32 y_value, int32 z_value) {
   BVector3i32 result;
 
   result.x = x_value;
@@ -5085,7 +5085,7 @@ static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_make(int32 x_value, int32
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_add(BVector3i32 a, BVector3i32 b) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_add(BVector3i32 a, BVector3i32 b) {
   BVector3i32 result;
 
   result.x = a.x + b.x;
@@ -5101,7 +5101,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3i32_add_checked(BVector3i32 a, BVector3i32 b, BVector3i32 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3i32_add_checked(BVector3i32 a, BVector3i32 b, BVector3i32 *out_sum) {
   BVector3i32 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -5125,7 +5125,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector3i32_add_checked(BVector3i32 a, BV
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_subtract(BVector3i32 a, BVector3i32 b) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_subtract(BVector3i32 a, BVector3i32 b) {
   BVector3i32 result;
 
   result.x = a.x - b.x;
@@ -5138,7 +5138,7 @@ static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_subtract(BVector3i32 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_multiply(BVector3i32 a, BVector3i32 b) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_multiply(BVector3i32 a, BVector3i32 b) {
   BVector3i32 result;
 
   result.x = a.x * b.x;
@@ -5153,7 +5153,7 @@ Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_divide(BVector3i32 a, BVector3i32 b) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_divide(BVector3i32 a, BVector3i32 b) {
   BVector3i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
@@ -5170,7 +5170,7 @@ static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_divide(BVector3i32 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_add_scalar(BVector3i32 vector, int32 scalar) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_add_scalar(BVector3i32 vector, int32 scalar) {
   BVector3i32 result;
 
   result.x = vector.x + scalar;
@@ -5183,7 +5183,7 @@ static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_add_scalar(BVector3i32 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_subtract_scalar(BVector3i32 vector, int32 scalar) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_subtract_scalar(BVector3i32 vector, int32 scalar) {
   BVector3i32 result;
 
   result.x = vector.x - scalar;
@@ -5196,7 +5196,7 @@ static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_subtract_scalar(BVector3i
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_multiply_scalar(BVector3i32 vector, int32 scalar) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_multiply_scalar(BVector3i32 vector, int32 scalar) {
   BVector3i32 result;
 
   result.x = vector.x * scalar;
@@ -5211,7 +5211,7 @@ Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_divide_scalar(BVector3i32 vector, int32 scalar) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_divide_scalar(BVector3i32 vector, int32 scalar) {
   BVector3i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -5229,21 +5229,21 @@ static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_divide_scalar(BVector3i32
 /*
 Summary: compute the scalar dot product of two BVector3i32 values.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_vector3i32_dot(BVector3i32 a, BVector3i32 b) {
+static NEXUS_INLINE int32 blaze_vector3i32_dot(BVector3i32 a, BVector3i32 b) {
   return ((a.x * b.x) + (a.y * b.y)) + (a.z * b.z);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector3i32.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i32_magnitude(BVector3i32 vector) {
+static NEXUS_INLINE real64 blaze_vector3i32_magnitude(BVector3i32 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
 }
 
 /*
 Summary: construct a BVector3i64 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_make(int64 x_value, int64 y_value, int64 z_value) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_make(int64 x_value, int64 y_value, int64 z_value) {
   BVector3i64 result;
 
   result.x = x_value;
@@ -5256,7 +5256,7 @@ static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_make(int64 x_value, int64
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_add(BVector3i64 a, BVector3i64 b) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_add(BVector3i64 a, BVector3i64 b) {
   BVector3i64 result;
 
   result.x = a.x + b.x;
@@ -5272,7 +5272,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3i64_add_checked(BVector3i64 a, BVector3i64 b, BVector3i64 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3i64_add_checked(BVector3i64 a, BVector3i64 b, BVector3i64 *out_sum) {
   BVector3i64 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -5296,7 +5296,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector3i64_add_checked(BVector3i64 a, BV
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_subtract(BVector3i64 a, BVector3i64 b) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_subtract(BVector3i64 a, BVector3i64 b) {
   BVector3i64 result;
 
   result.x = a.x - b.x;
@@ -5309,7 +5309,7 @@ static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_subtract(BVector3i64 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_multiply(BVector3i64 a, BVector3i64 b) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_multiply(BVector3i64 a, BVector3i64 b) {
   BVector3i64 result;
 
   result.x = a.x * b.x;
@@ -5324,7 +5324,7 @@ Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_divide(BVector3i64 a, BVector3i64 b) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_divide(BVector3i64 a, BVector3i64 b) {
   BVector3i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
@@ -5341,7 +5341,7 @@ static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_divide(BVector3i64 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_add_scalar(BVector3i64 vector, int64 scalar) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_add_scalar(BVector3i64 vector, int64 scalar) {
   BVector3i64 result;
 
   result.x = vector.x + scalar;
@@ -5354,7 +5354,7 @@ static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_add_scalar(BVector3i64 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_subtract_scalar(BVector3i64 vector, int64 scalar) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_subtract_scalar(BVector3i64 vector, int64 scalar) {
   BVector3i64 result;
 
   result.x = vector.x - scalar;
@@ -5367,7 +5367,7 @@ static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_subtract_scalar(BVector3i
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_multiply_scalar(BVector3i64 vector, int64 scalar) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_multiply_scalar(BVector3i64 vector, int64 scalar) {
   BVector3i64 result;
 
   result.x = vector.x * scalar;
@@ -5382,7 +5382,7 @@ Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
   A minimum signed component divided by -1 also asserts in developer mode.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_divide_scalar(BVector3i64 vector, int64 scalar) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_divide_scalar(BVector3i64 vector, int64 scalar) {
   BVector3i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -5400,21 +5400,21 @@ static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_divide_scalar(BVector3i64
 /*
 Summary: compute the scalar dot product of two BVector3i64 values.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_vector3i64_dot(BVector3i64 a, BVector3i64 b) {
+static NEXUS_INLINE int64 blaze_vector3i64_dot(BVector3i64 a, BVector3i64 b) {
   return ((a.x * b.x) + (a.y * b.y)) + (a.z * b.z);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector3i64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i64_magnitude(BVector3i64 vector) {
+static NEXUS_INLINE real64 blaze_vector3i64_magnitude(BVector3i64 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
 }
 
 /*
 Summary: construct a BVector3u8 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_make(uint8 x_value, uint8 y_value, uint8 z_value) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_make(uint8 x_value, uint8 y_value, uint8 z_value) {
   BVector3u8 result;
 
   result.x = x_value;
@@ -5427,7 +5427,7 @@ static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_make(uint8 x_value, uint8 y
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_add(BVector3u8 a, BVector3u8 b) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_add(BVector3u8 a, BVector3u8 b) {
   BVector3u8 result;
 
   result.x = (uint8)((uint32)a.x + (uint32)b.x);
@@ -5443,7 +5443,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u8_add_checked(BVector3u8 a, BVector3u8 b, BVector3u8 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3u8_add_checked(BVector3u8 a, BVector3u8 b, BVector3u8 *out_sum) {
   BVector3u8 sum;
   boolean    x_fits;
   boolean    y_fits;
@@ -5470,7 +5470,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint8.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u8_add_signed_checked(BVector3u8 value, BVector3i8 offset, BVector3u8 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3u8_add_signed_checked(BVector3u8 value, BVector3i8 offset, BVector3u8 *out_sum) {
   BVector3u8 sum;
   boolean    x_fits;
   boolean    y_fits;
@@ -5494,7 +5494,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector3u8_add_signed_checked(BVector3u8 
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_subtract(BVector3u8 a, BVector3u8 b) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_subtract(BVector3u8 a, BVector3u8 b) {
   BVector3u8 result;
 
   result.x = (uint8)((uint32)a.x - (uint32)b.x);
@@ -5507,7 +5507,7 @@ static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_subtract(BVector3u8 a, BVec
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_multiply(BVector3u8 a, BVector3u8 b) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_multiply(BVector3u8 a, BVector3u8 b) {
   BVector3u8 result;
 
   result.x = (uint8)((uint32)a.x * (uint32)b.x);
@@ -5521,7 +5521,7 @@ static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_multiply(BVector3u8 a, BVec
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_divide(BVector3u8 a, BVector3u8 b) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_divide(BVector3u8 a, BVector3u8 b) {
   BVector3u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
@@ -5536,7 +5536,7 @@ static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_divide(BVector3u8 a, BVecto
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_add_scalar(BVector3u8 vector, uint8 scalar) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_add_scalar(BVector3u8 vector, uint8 scalar) {
   BVector3u8 result;
 
   result.x = (uint8)((uint32)vector.x + (uint32)scalar);
@@ -5549,7 +5549,7 @@ static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_add_scalar(BVector3u8 vecto
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_subtract_scalar(BVector3u8 vector, uint8 scalar) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_subtract_scalar(BVector3u8 vector, uint8 scalar) {
   BVector3u8 result;
 
   result.x = (uint8)((uint32)vector.x - (uint32)scalar);
@@ -5562,7 +5562,7 @@ static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_subtract_scalar(BVector3u8 
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_multiply_scalar(BVector3u8 vector, uint8 scalar) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_multiply_scalar(BVector3u8 vector, uint8 scalar) {
   BVector3u8 result;
 
   result.x = (uint8)((uint32)vector.x * (uint32)scalar);
@@ -5576,7 +5576,7 @@ static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_multiply_scalar(BVector3u8 
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_divide_scalar(BVector3u8 vector, uint8 scalar) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_divide_scalar(BVector3u8 vector, uint8 scalar) {
   BVector3u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -5591,21 +5591,21 @@ static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_divide_scalar(BVector3u8 ve
 /*
 Summary: compute the scalar dot product of two BVector3u8 values.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector3u8_dot(BVector3u8 a, BVector3u8 b) {
+static NEXUS_INLINE uint8 blaze_vector3u8_dot(BVector3u8 a, BVector3u8 b) {
   return (uint8)((((uint32)a.x * (uint32)b.x) + ((uint32)a.y * (uint32)b.y)) + ((uint32)a.z * (uint32)b.z));
 }
 
 /*
 Summary: compute the Euclidean length of a BVector3u8.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u8_magnitude(BVector3u8 vector) {
+static NEXUS_INLINE real64 blaze_vector3u8_magnitude(BVector3u8 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
 }
 
 /*
 Summary: construct a BVector3u16 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_make(uint16 x_value, uint16 y_value, uint16 z_value) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_make(uint16 x_value, uint16 y_value, uint16 z_value) {
   BVector3u16 result;
 
   result.x = x_value;
@@ -5618,7 +5618,7 @@ static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_make(uint16 x_value, uint
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_add(BVector3u16 a, BVector3u16 b) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_add(BVector3u16 a, BVector3u16 b) {
   BVector3u16 result;
 
   result.x = (uint16)((uint32)a.x + (uint32)b.x);
@@ -5634,7 +5634,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u16_add_checked(BVector3u16 a, BVector3u16 b, BVector3u16 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3u16_add_checked(BVector3u16 a, BVector3u16 b, BVector3u16 *out_sum) {
   BVector3u16 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -5661,7 +5661,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint16.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u16_add_signed_checked(BVector3u16 value, BVector3i16 offset, BVector3u16 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3u16_add_signed_checked(BVector3u16 value, BVector3i16 offset, BVector3u16 *out_sum) {
   BVector3u16 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -5685,7 +5685,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector3u16_add_signed_checked(BVector3u1
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_subtract(BVector3u16 a, BVector3u16 b) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_subtract(BVector3u16 a, BVector3u16 b) {
   BVector3u16 result;
 
   result.x = (uint16)((uint32)a.x - (uint32)b.x);
@@ -5698,7 +5698,7 @@ static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_subtract(BVector3u16 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_multiply(BVector3u16 a, BVector3u16 b) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_multiply(BVector3u16 a, BVector3u16 b) {
   BVector3u16 result;
 
   result.x = (uint16)((uint32)a.x * (uint32)b.x);
@@ -5712,7 +5712,7 @@ static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_multiply(BVector3u16 a, B
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_divide(BVector3u16 a, BVector3u16 b) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_divide(BVector3u16 a, BVector3u16 b) {
   BVector3u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
@@ -5727,7 +5727,7 @@ static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_divide(BVector3u16 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_add_scalar(BVector3u16 vector, uint16 scalar) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_add_scalar(BVector3u16 vector, uint16 scalar) {
   BVector3u16 result;
 
   result.x = (uint16)((uint32)vector.x + (uint32)scalar);
@@ -5740,7 +5740,7 @@ static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_add_scalar(BVector3u16 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_subtract_scalar(BVector3u16 vector, uint16 scalar) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_subtract_scalar(BVector3u16 vector, uint16 scalar) {
   BVector3u16 result;
 
   result.x = (uint16)((uint32)vector.x - (uint32)scalar);
@@ -5753,7 +5753,7 @@ static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_subtract_scalar(BVector3u
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_multiply_scalar(BVector3u16 vector, uint16 scalar) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_multiply_scalar(BVector3u16 vector, uint16 scalar) {
   BVector3u16 result;
 
   result.x = (uint16)((uint32)vector.x * (uint32)scalar);
@@ -5767,7 +5767,7 @@ static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_multiply_scalar(BVector3u
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_divide_scalar(BVector3u16 vector, uint16 scalar) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_divide_scalar(BVector3u16 vector, uint16 scalar) {
   BVector3u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -5782,21 +5782,21 @@ static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_divide_scalar(BVector3u16
 /*
 Summary: compute the scalar dot product of two BVector3u16 values.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector3u16_dot(BVector3u16 a, BVector3u16 b) {
+static NEXUS_INLINE uint16 blaze_vector3u16_dot(BVector3u16 a, BVector3u16 b) {
   return (uint16)((((uint32)a.x * (uint32)b.x) + ((uint32)a.y * (uint32)b.y)) + ((uint32)a.z * (uint32)b.z));
 }
 
 /*
 Summary: compute the Euclidean length of a BVector3u16.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u16_magnitude(BVector3u16 vector) {
+static NEXUS_INLINE real64 blaze_vector3u16_magnitude(BVector3u16 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
 }
 
 /*
 Summary: construct a BVector3u32 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_make(uint32 x_value, uint32 y_value, uint32 z_value) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_make(uint32 x_value, uint32 y_value, uint32 z_value) {
   BVector3u32 result;
 
   result.x = x_value;
@@ -5809,7 +5809,7 @@ static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_make(uint32 x_value, uint
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_add(BVector3u32 a, BVector3u32 b) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_add(BVector3u32 a, BVector3u32 b) {
   BVector3u32 result;
 
   result.x = a.x + b.x;
@@ -5825,7 +5825,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u32_add_checked(BVector3u32 a, BVector3u32 b, BVector3u32 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3u32_add_checked(BVector3u32 a, BVector3u32 b, BVector3u32 *out_sum) {
   BVector3u32 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -5852,7 +5852,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint32.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u32_add_signed_checked(BVector3u32 value, BVector3i32 offset, BVector3u32 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3u32_add_signed_checked(BVector3u32 value, BVector3i32 offset, BVector3u32 *out_sum) {
   BVector3u32 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -5876,7 +5876,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector3u32_add_signed_checked(BVector3u3
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_subtract(BVector3u32 a, BVector3u32 b) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_subtract(BVector3u32 a, BVector3u32 b) {
   BVector3u32 result;
 
   result.x = a.x - b.x;
@@ -5889,7 +5889,7 @@ static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_subtract(BVector3u32 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_multiply(BVector3u32 a, BVector3u32 b) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_multiply(BVector3u32 a, BVector3u32 b) {
   BVector3u32 result;
 
   result.x = a.x * b.x;
@@ -5903,7 +5903,7 @@ static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_multiply(BVector3u32 a, B
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_divide(BVector3u32 a, BVector3u32 b) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_divide(BVector3u32 a, BVector3u32 b) {
   BVector3u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
@@ -5918,7 +5918,7 @@ static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_divide(BVector3u32 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_add_scalar(BVector3u32 vector, uint32 scalar) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_add_scalar(BVector3u32 vector, uint32 scalar) {
   BVector3u32 result;
 
   result.x = vector.x + scalar;
@@ -5931,7 +5931,7 @@ static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_add_scalar(BVector3u32 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_subtract_scalar(BVector3u32 vector, uint32 scalar) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_subtract_scalar(BVector3u32 vector, uint32 scalar) {
   BVector3u32 result;
 
   result.x = vector.x - scalar;
@@ -5944,7 +5944,7 @@ static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_subtract_scalar(BVector3u
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_multiply_scalar(BVector3u32 vector, uint32 scalar) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_multiply_scalar(BVector3u32 vector, uint32 scalar) {
   BVector3u32 result;
 
   result.x = vector.x * scalar;
@@ -5958,7 +5958,7 @@ static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_multiply_scalar(BVector3u
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_divide_scalar(BVector3u32 vector, uint32 scalar) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_divide_scalar(BVector3u32 vector, uint32 scalar) {
   BVector3u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -5973,21 +5973,21 @@ static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_divide_scalar(BVector3u32
 /*
 Summary: compute the scalar dot product of two BVector3u32 values.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector3u32_dot(BVector3u32 a, BVector3u32 b) {
+static NEXUS_INLINE uint32 blaze_vector3u32_dot(BVector3u32 a, BVector3u32 b) {
   return ((a.x * b.x) + (a.y * b.y)) + (a.z * b.z);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector3u32.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u32_magnitude(BVector3u32 vector) {
+static NEXUS_INLINE real64 blaze_vector3u32_magnitude(BVector3u32 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
 }
 
 /*
 Summary: construct a BVector3u64 from its components.
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_make(uint64 x_value, uint64 y_value, uint64 z_value) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_make(uint64 x_value, uint64 y_value, uint64 z_value) {
   BVector3u64 result;
 
   result.x = x_value;
@@ -6000,7 +6000,7 @@ static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_make(uint64 x_value, uint
 /*
 Summary: add two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_add(BVector3u64 a, BVector3u64 b) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_add(BVector3u64 a, BVector3u64 b) {
   BVector3u64 result;
 
   result.x = a.x + b.x;
@@ -6016,7 +6016,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u64_add_checked(BVector3u64 a, BVector3u64 b, BVector3u64 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3u64_add_checked(BVector3u64 a, BVector3u64 b, BVector3u64 *out_sum) {
   BVector3u64 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -6043,7 +6043,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint64.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3u64_add_signed_checked(BVector3u64 value, BVector3i64 offset, BVector3u64 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector3u64_add_signed_checked(BVector3u64 value, BVector3i64 offset, BVector3u64 *out_sum) {
   BVector3u64 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -6067,7 +6067,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector3u64_add_signed_checked(BVector3u6
 /*
 Summary: subtract two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_subtract(BVector3u64 a, BVector3u64 b) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_subtract(BVector3u64 a, BVector3u64 b) {
   BVector3u64 result;
 
   result.x = a.x - b.x;
@@ -6080,7 +6080,7 @@ static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_subtract(BVector3u64 a, B
 /*
 Summary: multiply two vectors componentwise.
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_multiply(BVector3u64 a, BVector3u64 b) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_multiply(BVector3u64 a, BVector3u64 b) {
   BVector3u64 result;
 
   result.x = a.x * b.x;
@@ -6094,7 +6094,7 @@ static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_multiply(BVector3u64 a, B
 Summary: divide two vectors componentwise.
 Errors: zero divisor components are programmer errors (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_divide(BVector3u64 a, BVector3u64 b) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_divide(BVector3u64 a, BVector3u64 b) {
   BVector3u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(b.x != 0 && b.y != 0 && b.z != 0, "Vector division by zero");
@@ -6109,7 +6109,7 @@ static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_divide(BVector3u64 a, BVe
 /*
 Summary: add a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_add_scalar(BVector3u64 vector, uint64 scalar) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_add_scalar(BVector3u64 vector, uint64 scalar) {
   BVector3u64 result;
 
   result.x = vector.x + scalar;
@@ -6122,7 +6122,7 @@ static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_add_scalar(BVector3u64 ve
 /*
 Summary: subtract a scalar from every vector component.
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_subtract_scalar(BVector3u64 vector, uint64 scalar) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_subtract_scalar(BVector3u64 vector, uint64 scalar) {
   BVector3u64 result;
 
   result.x = vector.x - scalar;
@@ -6135,7 +6135,7 @@ static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_subtract_scalar(BVector3u
 /*
 Summary: multiply a scalar componentwise with a vector.
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_multiply_scalar(BVector3u64 vector, uint64 scalar) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_multiply_scalar(BVector3u64 vector, uint64 scalar) {
   BVector3u64 result;
 
   result.x = vector.x * scalar;
@@ -6149,7 +6149,7 @@ static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_multiply_scalar(BVector3u
 Summary: divide every vector component by a scalar.
 Errors: a zero scalar is a programmer error (asserts in developer mode).
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_divide_scalar(BVector3u64 vector, uint64 scalar) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_divide_scalar(BVector3u64 vector, uint64 scalar) {
   BVector3u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(scalar != 0, "Vector division by zero");
@@ -6164,14 +6164,14 @@ static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_divide_scalar(BVector3u64
 /*
 Summary: compute the scalar dot product of two BVector3u64 values.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector3u64_dot(BVector3u64 a, BVector3u64 b) {
+static NEXUS_INLINE uint64 blaze_vector3u64_dot(BVector3u64 a, BVector3u64 b) {
   return ((a.x * b.x) + (a.y * b.y)) + (a.z * b.z);
 }
 
 /*
 Summary: compute the Euclidean length of a BVector3u64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u64_magnitude(BVector3u64 vector) {
+static NEXUS_INLINE real64 blaze_vector3u64_magnitude(BVector3u64 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z);
 }
 
@@ -6244,7 +6244,7 @@ B_AFFINE2(int64, i64)
 #undef B_AFFINE2
 
 /* Summary: a transform from its axes and origin. */
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_make(f_real xx, f_real yx, f_real xy, f_real yy, f_real tx, f_real ty) {
+static NEXUS_INLINE BAffine2f blaze_affine2f_make(f_real xx, f_real yx, f_real xy, f_real yy, f_real tx, f_real ty) {
   BAffine2f result;
 
   result.xx = xx;
@@ -6258,22 +6258,22 @@ static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_make(f_real xx, f_real yx, f_
 }
 
 /* Summary: the transform that changes nothing. */
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_identity_make(void) {
+static NEXUS_INLINE BAffine2f blaze_affine2f_identity_make(void) {
   return blaze_affine2f_make((f_real)1, (f_real)0, (f_real)0, (f_real)1, (f_real)0, (f_real)0);
 }
 
 /* Summary: moves points by (x, y). */
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_translation_make(f_real x, f_real y) {
+static NEXUS_INLINE BAffine2f blaze_affine2f_translation_make(f_real x, f_real y) {
   return blaze_affine2f_make((f_real)1, (f_real)0, (f_real)0, (f_real)1, x, y);
 }
 
 /* Summary: scales about the origin by x and y. */
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_scale_make(f_real x, f_real y) {
+static NEXUS_INLINE BAffine2f blaze_affine2f_scale_make(f_real x, f_real y) {
   return blaze_affine2f_make(x, (f_real)0, (f_real)0, y, (f_real)0, (f_real)0);
 }
 
 /* Summary: turns about the origin by radians, from the x axis towards the y axis. */
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_rotation_make(f_real radians) {
+static NEXUS_INLINE BAffine2f blaze_affine2f_rotation_make(f_real radians) {
   f_real cosine;
   f_real sine;
 
@@ -6284,14 +6284,14 @@ static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_rotation_make(f_real radians)
 }
 
 /* Summary: the transform applying inner first and then outer. */
-static NEXUS_MAYBE_UNUSED BAffine2f blaze_affine2f_multiply(BAffine2f outer, BAffine2f inner) {
+static NEXUS_INLINE BAffine2f blaze_affine2f_multiply(BAffine2f outer, BAffine2f inner) {
   return blaze_affine2f_make((outer.xx * inner.xx) + (outer.xy * inner.yx), (outer.yx * inner.xx) + (outer.yy * inner.yx),
                              (outer.xx * inner.xy) + (outer.xy * inner.yy), (outer.yx * inner.xy) + (outer.yy * inner.yy),
                              (outer.xx * inner.tx) + (outer.xy * inner.ty) + outer.tx, (outer.yx * inner.tx) + (outer.yy * inner.ty) + outer.ty);
 }
 
 /* Summary: where a transform takes a point. */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_affine2f_point_apply(BAffine2f transform, BVector2f point) {
+static NEXUS_INLINE BVector2f blaze_affine2f_point_apply(BAffine2f transform, BVector2f point) {
   BVector2f result;
 
   result.x = (transform.xx * point.x) + (transform.xy * point.y) + transform.tx;
@@ -6301,7 +6301,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_affine2f_point_apply(BAffine2f transfo
 }
 
 /* Summary: where a transform takes a direction, which translation does not move. */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_affine2f_vector_apply(BAffine2f transform, BVector2f vector) {
+static NEXUS_INLINE BVector2f blaze_affine2f_vector_apply(BAffine2f transform, BVector2f vector) {
   BVector2f result;
 
   result.x = (transform.xx * vector.x) + (transform.xy * vector.y);
@@ -6311,7 +6311,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_affine2f_vector_apply(BAffine2f transf
 }
 
 /* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
-static NEXUS_MAYBE_UNUSED f_real blaze_affine2f_determinant_get(BAffine2f transform) {
+static NEXUS_INLINE f_real blaze_affine2f_determinant_get(BAffine2f transform) {
   return (transform.xx * transform.yy) - (transform.xy * transform.yx);
 }
 
@@ -6322,7 +6322,7 @@ Returns: FALSE when the transform flattens the plane or its determinant or its
   reciprocal is not finite.
 Errors: a NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2f_invert(BAffine2f transform, BAffine2f *out) {
+static NEXUS_INLINE boolean blaze_affine2f_invert(BAffine2f transform, BAffine2f *out) {
   f_real determinant;
   f_real inverse;
 
@@ -6349,7 +6349,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2f_invert(BAffine2f transform, BAf
 }
 
 /* Summary: a transform from its axes and origin. */
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_make(real32 xx, real32 yx, real32 xy, real32 yy, real32 tx, real32 ty) {
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_make(real32 xx, real32 yx, real32 xy, real32 yy, real32 tx, real32 ty) {
   BAffine2f32 result;
 
   result.xx = xx;
@@ -6363,22 +6363,22 @@ static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_make(real32 xx, real32 yx
 }
 
 /* Summary: the transform that changes nothing. */
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_identity_make(void) {
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_identity_make(void) {
   return blaze_affine2f32_make(1.0F, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F);
 }
 
 /* Summary: moves points by (x, y). */
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_translation_make(real32 x, real32 y) {
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_translation_make(real32 x, real32 y) {
   return blaze_affine2f32_make(1.0F, 0.0F, 0.0F, 1.0F, x, y);
 }
 
 /* Summary: scales about the origin by x and y. */
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_scale_make(real32 x, real32 y) {
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_scale_make(real32 x, real32 y) {
   return blaze_affine2f32_make(x, 0.0F, 0.0F, y, 0.0F, 0.0F);
 }
 
 /* Summary: turns about the origin by radians, from the x axis towards the y axis. */
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_rotation_make(real32 radians) {
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_rotation_make(real32 radians) {
   real32 cosine;
   real32 sine;
 
@@ -6389,14 +6389,14 @@ static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_rotation_make(real32 radi
 }
 
 /* Summary: the transform applying inner first and then outer. */
-static NEXUS_MAYBE_UNUSED BAffine2f32 blaze_affine2f32_multiply(BAffine2f32 outer, BAffine2f32 inner) {
+static NEXUS_INLINE BAffine2f32 blaze_affine2f32_multiply(BAffine2f32 outer, BAffine2f32 inner) {
   return blaze_affine2f32_make((outer.xx * inner.xx) + (outer.xy * inner.yx), (outer.yx * inner.xx) + (outer.yy * inner.yx),
                                (outer.xx * inner.xy) + (outer.xy * inner.yy), (outer.yx * inner.xy) + (outer.yy * inner.yy),
                                (outer.xx * inner.tx) + (outer.xy * inner.ty) + outer.tx, (outer.yx * inner.tx) + (outer.yy * inner.ty) + outer.ty);
 }
 
 /* Summary: where a transform takes a point. */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_point_apply(BAffine2f32 transform, BVector2f32 point) {
+static NEXUS_INLINE BVector2f32 blaze_affine2f32_point_apply(BAffine2f32 transform, BVector2f32 point) {
   BVector2f32 result;
 
   result.x = (transform.xx * point.x) + (transform.xy * point.y) + transform.tx;
@@ -6406,7 +6406,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_point_apply(BAffine2f32 t
 }
 
 /* Summary: where a transform takes a direction, which translation does not move. */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_vector_apply(BAffine2f32 transform, BVector2f32 vector) {
+static NEXUS_INLINE BVector2f32 blaze_affine2f32_vector_apply(BAffine2f32 transform, BVector2f32 vector) {
   BVector2f32 result;
 
   result.x = (transform.xx * vector.x) + (transform.xy * vector.y);
@@ -6416,7 +6416,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_affine2f32_vector_apply(BAffine2f32 
 }
 
 /* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
-static NEXUS_MAYBE_UNUSED real32 blaze_affine2f32_determinant_get(BAffine2f32 transform) {
+static NEXUS_INLINE real32 blaze_affine2f32_determinant_get(BAffine2f32 transform) {
   return (transform.xx * transform.yy) - (transform.xy * transform.yx);
 }
 
@@ -6427,7 +6427,7 @@ Returns: FALSE when the transform flattens the plane or its determinant or its
   reciprocal is not finite.
 Errors: a NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2f32_invert(BAffine2f32 transform, BAffine2f32 *out) {
+static NEXUS_INLINE boolean blaze_affine2f32_invert(BAffine2f32 transform, BAffine2f32 *out) {
   real32 determinant;
   real32 inverse;
 
@@ -6454,7 +6454,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2f32_invert(BAffine2f32 transform,
 }
 
 /* Summary: a transform from its axes and origin. */
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_make(real64 xx, real64 yx, real64 xy, real64 yy, real64 tx, real64 ty) {
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_make(real64 xx, real64 yx, real64 xy, real64 yy, real64 tx, real64 ty) {
   BAffine2f64 result;
 
   result.xx = xx;
@@ -6468,22 +6468,22 @@ static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_make(real64 xx, real64 yx
 }
 
 /* Summary: the transform that changes nothing. */
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_identity_make(void) {
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_identity_make(void) {
   return blaze_affine2f64_make(1.0, 0.0, 0.0, 1.0, 0.0, 0.0);
 }
 
 /* Summary: moves points by (x, y). */
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_translation_make(real64 x, real64 y) {
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_translation_make(real64 x, real64 y) {
   return blaze_affine2f64_make(1.0, 0.0, 0.0, 1.0, x, y);
 }
 
 /* Summary: scales about the origin by x and y. */
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_scale_make(real64 x, real64 y) {
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_scale_make(real64 x, real64 y) {
   return blaze_affine2f64_make(x, 0.0, 0.0, y, 0.0, 0.0);
 }
 
 /* Summary: turns about the origin by radians, from the x axis towards the y axis. */
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_rotation_make(real64 radians) {
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_rotation_make(real64 radians) {
   real64 cosine;
   real64 sine;
 
@@ -6494,14 +6494,14 @@ static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_rotation_make(real64 radi
 }
 
 /* Summary: the transform applying inner first and then outer. */
-static NEXUS_MAYBE_UNUSED BAffine2f64 blaze_affine2f64_multiply(BAffine2f64 outer, BAffine2f64 inner) {
+static NEXUS_INLINE BAffine2f64 blaze_affine2f64_multiply(BAffine2f64 outer, BAffine2f64 inner) {
   return blaze_affine2f64_make((outer.xx * inner.xx) + (outer.xy * inner.yx), (outer.yx * inner.xx) + (outer.yy * inner.yx),
                                (outer.xx * inner.xy) + (outer.xy * inner.yy), (outer.yx * inner.xy) + (outer.yy * inner.yy),
                                (outer.xx * inner.tx) + (outer.xy * inner.ty) + outer.tx, (outer.yx * inner.tx) + (outer.yy * inner.ty) + outer.ty);
 }
 
 /* Summary: where a transform takes a point. */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_affine2f64_point_apply(BAffine2f64 transform, BVector2f64 point) {
+static NEXUS_INLINE BVector2f64 blaze_affine2f64_point_apply(BAffine2f64 transform, BVector2f64 point) {
   BVector2f64 result;
 
   result.x = (transform.xx * point.x) + (transform.xy * point.y) + transform.tx;
@@ -6511,7 +6511,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_affine2f64_point_apply(BAffine2f64 t
 }
 
 /* Summary: where a transform takes a direction, which translation does not move. */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_affine2f64_vector_apply(BAffine2f64 transform, BVector2f64 vector) {
+static NEXUS_INLINE BVector2f64 blaze_affine2f64_vector_apply(BAffine2f64 transform, BVector2f64 vector) {
   BVector2f64 result;
 
   result.x = (transform.xx * vector.x) + (transform.xy * vector.y);
@@ -6521,7 +6521,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_affine2f64_vector_apply(BAffine2f64 
 }
 
 /* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
-static NEXUS_MAYBE_UNUSED real64 blaze_affine2f64_determinant_get(BAffine2f64 transform) {
+static NEXUS_INLINE real64 blaze_affine2f64_determinant_get(BAffine2f64 transform) {
   return (transform.xx * transform.yy) - (transform.xy * transform.yx);
 }
 
@@ -6532,7 +6532,7 @@ Returns: FALSE when the transform flattens the plane or its determinant or its
   reciprocal is not finite.
 Errors: a NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2f64_invert(BAffine2f64 transform, BAffine2f64 *out) {
+static NEXUS_INLINE boolean blaze_affine2f64_invert(BAffine2f64 transform, BAffine2f64 *out) {
   real64 determinant;
   real64 inverse;
 
@@ -6559,7 +6559,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2f64_invert(BAffine2f64 transform,
 }
 
 /* Summary: a transform from its axes and origin. */
-static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_make(int8 xx, int8 yx, int8 xy, int8 yy, int8 tx, int8 ty) {
+static NEXUS_INLINE BAffine2i8 blaze_affine2i8_make(int8 xx, int8 yx, int8 xy, int8 yy, int8 tx, int8 ty) {
   BAffine2i8 result;
 
   result.xx = xx;
@@ -6573,22 +6573,22 @@ static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_make(int8 xx, int8 yx, int8
 }
 
 /* Summary: the transform that changes nothing. */
-static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_identity_make(void) {
+static NEXUS_INLINE BAffine2i8 blaze_affine2i8_identity_make(void) {
   return blaze_affine2i8_make(1, 0, 0, 1, 0, 0);
 }
 
 /* Summary: moves points by (x, y). */
-static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_translation_make(int8 x, int8 y) {
+static NEXUS_INLINE BAffine2i8 blaze_affine2i8_translation_make(int8 x, int8 y) {
   return blaze_affine2i8_make(1, 0, 0, 1, x, y);
 }
 
 /* Summary: scales about the origin by x and y. */
-static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_scale_make(int8 x, int8 y) {
+static NEXUS_INLINE BAffine2i8 blaze_affine2i8_scale_make(int8 x, int8 y) {
   return blaze_affine2i8_make(x, 0, 0, y, 0, 0);
 }
 
 /* Summary: the transform applying inner first and then outer. */
-static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_multiply(BAffine2i8 outer, BAffine2i8 inner) {
+static NEXUS_INLINE BAffine2i8 blaze_affine2i8_multiply(BAffine2i8 outer, BAffine2i8 inner) {
   return blaze_affine2i8_make((int8)(((int32)outer.xx * (int32)inner.xx) + ((int32)outer.xy * (int32)inner.yx)),
                               (int8)(((int32)outer.yx * (int32)inner.xx) + ((int32)outer.yy * (int32)inner.yx)),
                               (int8)(((int32)outer.xx * (int32)inner.xy) + ((int32)outer.xy * (int32)inner.yy)),
@@ -6598,7 +6598,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i8 blaze_affine2i8_multiply(BAffine2i8 outer, 
 }
 
 /* Summary: where a transform takes a point. */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_affine2i8_point_apply(BAffine2i8 transform, BVector2i8 point) {
+static NEXUS_INLINE BVector2i8 blaze_affine2i8_point_apply(BAffine2i8 transform, BVector2i8 point) {
   BVector2i8 result;
 
   result.x = (int8)(((int32)transform.xx * (int32)point.x) + ((int32)transform.xy * (int32)point.y) + (int32)transform.tx);
@@ -6608,7 +6608,7 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_affine2i8_point_apply(BAffine2i8 tran
 }
 
 /* Summary: where a transform takes a direction, which translation does not move. */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_affine2i8_vector_apply(BAffine2i8 transform, BVector2i8 vector) {
+static NEXUS_INLINE BVector2i8 blaze_affine2i8_vector_apply(BAffine2i8 transform, BVector2i8 vector) {
   BVector2i8 result;
 
   result.x = (int8)(((int32)transform.xx * (int32)vector.x) + ((int32)transform.xy * (int32)vector.y));
@@ -6618,7 +6618,7 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_affine2i8_vector_apply(BAffine2i8 tra
 }
 
 /* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
-static NEXUS_MAYBE_UNUSED int8 blaze_affine2i8_determinant_get(BAffine2i8 transform) {
+static NEXUS_INLINE int8 blaze_affine2i8_determinant_get(BAffine2i8 transform) {
   return (int8)(((int32)transform.xx * (int32)transform.yy) - ((int32)transform.xy * (int32)transform.yx));
 }
 
@@ -6629,7 +6629,7 @@ Returns: FALSE unless the determinant is exactly 1 or -1, the only transforms
   integers can undo.
 Errors: a NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2i8_invert(BAffine2i8 transform, BAffine2i8 *out) {
+static NEXUS_INLINE boolean blaze_affine2i8_invert(BAffine2i8 transform, BAffine2i8 *out) {
   int64 determinant;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "affine inversion needs an output");
@@ -6650,7 +6650,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2i8_invert(BAffine2i8 transform, B
 }
 
 /* Summary: a transform from its axes and origin. */
-static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_make(int16 xx, int16 yx, int16 xy, int16 yy, int16 tx, int16 ty) {
+static NEXUS_INLINE BAffine2i16 blaze_affine2i16_make(int16 xx, int16 yx, int16 xy, int16 yy, int16 tx, int16 ty) {
   BAffine2i16 result;
 
   result.xx = xx;
@@ -6664,22 +6664,22 @@ static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_make(int16 xx, int16 yx, 
 }
 
 /* Summary: the transform that changes nothing. */
-static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_identity_make(void) {
+static NEXUS_INLINE BAffine2i16 blaze_affine2i16_identity_make(void) {
   return blaze_affine2i16_make(1, 0, 0, 1, 0, 0);
 }
 
 /* Summary: moves points by (x, y). */
-static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_translation_make(int16 x, int16 y) {
+static NEXUS_INLINE BAffine2i16 blaze_affine2i16_translation_make(int16 x, int16 y) {
   return blaze_affine2i16_make(1, 0, 0, 1, x, y);
 }
 
 /* Summary: scales about the origin by x and y. */
-static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_scale_make(int16 x, int16 y) {
+static NEXUS_INLINE BAffine2i16 blaze_affine2i16_scale_make(int16 x, int16 y) {
   return blaze_affine2i16_make(x, 0, 0, y, 0, 0);
 }
 
 /* Summary: the transform applying inner first and then outer. */
-static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_multiply(BAffine2i16 outer, BAffine2i16 inner) {
+static NEXUS_INLINE BAffine2i16 blaze_affine2i16_multiply(BAffine2i16 outer, BAffine2i16 inner) {
   return blaze_affine2i16_make((int16)(((int32)outer.xx * (int32)inner.xx) + ((int32)outer.xy * (int32)inner.yx)),
                                (int16)(((int32)outer.yx * (int32)inner.xx) + ((int32)outer.yy * (int32)inner.yx)),
                                (int16)(((int32)outer.xx * (int32)inner.xy) + ((int32)outer.xy * (int32)inner.yy)),
@@ -6689,7 +6689,7 @@ static NEXUS_MAYBE_UNUSED BAffine2i16 blaze_affine2i16_multiply(BAffine2i16 oute
 }
 
 /* Summary: where a transform takes a point. */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_affine2i16_point_apply(BAffine2i16 transform, BVector2i16 point) {
+static NEXUS_INLINE BVector2i16 blaze_affine2i16_point_apply(BAffine2i16 transform, BVector2i16 point) {
   BVector2i16 result;
 
   result.x = (int16)(((int32)transform.xx * (int32)point.x) + ((int32)transform.xy * (int32)point.y) + (int32)transform.tx);
@@ -6699,7 +6699,7 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_affine2i16_point_apply(BAffine2i16 t
 }
 
 /* Summary: where a transform takes a direction, which translation does not move. */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_affine2i16_vector_apply(BAffine2i16 transform, BVector2i16 vector) {
+static NEXUS_INLINE BVector2i16 blaze_affine2i16_vector_apply(BAffine2i16 transform, BVector2i16 vector) {
   BVector2i16 result;
 
   result.x = (int16)(((int32)transform.xx * (int32)vector.x) + ((int32)transform.xy * (int32)vector.y));
@@ -6709,7 +6709,7 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_affine2i16_vector_apply(BAffine2i16 
 }
 
 /* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
-static NEXUS_MAYBE_UNUSED int16 blaze_affine2i16_determinant_get(BAffine2i16 transform) {
+static NEXUS_INLINE int16 blaze_affine2i16_determinant_get(BAffine2i16 transform) {
   return (int16)(((int32)transform.xx * (int32)transform.yy) - ((int32)transform.xy * (int32)transform.yx));
 }
 
@@ -6720,7 +6720,7 @@ Returns: FALSE unless the determinant is exactly 1 or -1, the only transforms
   integers can undo.
 Errors: a NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2i16_invert(BAffine2i16 transform, BAffine2i16 *out) {
+static NEXUS_INLINE boolean blaze_affine2i16_invert(BAffine2i16 transform, BAffine2i16 *out) {
   int64 determinant;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "affine inversion needs an output");
@@ -6741,7 +6741,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2i16_invert(BAffine2i16 transform,
 }
 
 /* Summary: a transform from its axes and origin. */
-static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_make(int32 xx, int32 yx, int32 xy, int32 yy, int32 tx, int32 ty) {
+static NEXUS_INLINE BAffine2i32 blaze_affine2i32_make(int32 xx, int32 yx, int32 xy, int32 yy, int32 tx, int32 ty) {
   BAffine2i32 result;
 
   result.xx = xx;
@@ -6755,29 +6755,29 @@ static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_make(int32 xx, int32 yx, 
 }
 
 /* Summary: the transform that changes nothing. */
-static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_identity_make(void) {
+static NEXUS_INLINE BAffine2i32 blaze_affine2i32_identity_make(void) {
   return blaze_affine2i32_make(1, 0, 0, 1, 0, 0);
 }
 
 /* Summary: moves points by (x, y). */
-static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_translation_make(int32 x, int32 y) {
+static NEXUS_INLINE BAffine2i32 blaze_affine2i32_translation_make(int32 x, int32 y) {
   return blaze_affine2i32_make(1, 0, 0, 1, x, y);
 }
 
 /* Summary: scales about the origin by x and y. */
-static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_scale_make(int32 x, int32 y) {
+static NEXUS_INLINE BAffine2i32 blaze_affine2i32_scale_make(int32 x, int32 y) {
   return blaze_affine2i32_make(x, 0, 0, y, 0, 0);
 }
 
 /* Summary: the transform applying inner first and then outer. */
-static NEXUS_MAYBE_UNUSED BAffine2i32 blaze_affine2i32_multiply(BAffine2i32 outer, BAffine2i32 inner) {
+static NEXUS_INLINE BAffine2i32 blaze_affine2i32_multiply(BAffine2i32 outer, BAffine2i32 inner) {
   return blaze_affine2i32_make((outer.xx * inner.xx) + (outer.xy * inner.yx), (outer.yx * inner.xx) + (outer.yy * inner.yx),
                                (outer.xx * inner.xy) + (outer.xy * inner.yy), (outer.yx * inner.xy) + (outer.yy * inner.yy),
                                (outer.xx * inner.tx) + (outer.xy * inner.ty) + outer.tx, (outer.yx * inner.tx) + (outer.yy * inner.ty) + outer.ty);
 }
 
 /* Summary: where a transform takes a point. */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_affine2i32_point_apply(BAffine2i32 transform, BVector2i32 point) {
+static NEXUS_INLINE BVector2i32 blaze_affine2i32_point_apply(BAffine2i32 transform, BVector2i32 point) {
   BVector2i32 result;
 
   result.x = (transform.xx * point.x) + (transform.xy * point.y) + transform.tx;
@@ -6787,7 +6787,7 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_affine2i32_point_apply(BAffine2i32 t
 }
 
 /* Summary: where a transform takes a direction, which translation does not move. */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_affine2i32_vector_apply(BAffine2i32 transform, BVector2i32 vector) {
+static NEXUS_INLINE BVector2i32 blaze_affine2i32_vector_apply(BAffine2i32 transform, BVector2i32 vector) {
   BVector2i32 result;
 
   result.x = (transform.xx * vector.x) + (transform.xy * vector.y);
@@ -6797,7 +6797,7 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_affine2i32_vector_apply(BAffine2i32 
 }
 
 /* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
-static NEXUS_MAYBE_UNUSED int32 blaze_affine2i32_determinant_get(BAffine2i32 transform) {
+static NEXUS_INLINE int32 blaze_affine2i32_determinant_get(BAffine2i32 transform) {
   return (transform.xx * transform.yy) - (transform.xy * transform.yx);
 }
 
@@ -6808,7 +6808,7 @@ Returns: FALSE unless the determinant is exactly 1 or -1, the only transforms
   integers can undo.
 Errors: a NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2i32_invert(BAffine2i32 transform, BAffine2i32 *out) {
+static NEXUS_INLINE boolean blaze_affine2i32_invert(BAffine2i32 transform, BAffine2i32 *out) {
   int64 determinant;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "affine inversion needs an output");
@@ -6829,7 +6829,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_affine2i32_invert(BAffine2i32 transform,
 }
 
 /* Summary: a transform from its axes and origin. */
-static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_make(int64 xx, int64 yx, int64 xy, int64 yy, int64 tx, int64 ty) {
+static NEXUS_INLINE BAffine2i64 blaze_affine2i64_make(int64 xx, int64 yx, int64 xy, int64 yy, int64 tx, int64 ty) {
   BAffine2i64 result;
 
   result.xx = xx;
@@ -6843,29 +6843,29 @@ static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_make(int64 xx, int64 yx, 
 }
 
 /* Summary: the transform that changes nothing. */
-static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_identity_make(void) {
+static NEXUS_INLINE BAffine2i64 blaze_affine2i64_identity_make(void) {
   return blaze_affine2i64_make(1, 0, 0, 1, 0, 0);
 }
 
 /* Summary: moves points by (x, y). */
-static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_translation_make(int64 x, int64 y) {
+static NEXUS_INLINE BAffine2i64 blaze_affine2i64_translation_make(int64 x, int64 y) {
   return blaze_affine2i64_make(1, 0, 0, 1, x, y);
 }
 
 /* Summary: scales about the origin by x and y. */
-static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_scale_make(int64 x, int64 y) {
+static NEXUS_INLINE BAffine2i64 blaze_affine2i64_scale_make(int64 x, int64 y) {
   return blaze_affine2i64_make(x, 0, 0, y, 0, 0);
 }
 
 /* Summary: the transform applying inner first and then outer. */
-static NEXUS_MAYBE_UNUSED BAffine2i64 blaze_affine2i64_multiply(BAffine2i64 outer, BAffine2i64 inner) {
+static NEXUS_INLINE BAffine2i64 blaze_affine2i64_multiply(BAffine2i64 outer, BAffine2i64 inner) {
   return blaze_affine2i64_make((outer.xx * inner.xx) + (outer.xy * inner.yx), (outer.yx * inner.xx) + (outer.yy * inner.yx),
                                (outer.xx * inner.xy) + (outer.xy * inner.yy), (outer.yx * inner.xy) + (outer.yy * inner.yy),
                                (outer.xx * inner.tx) + (outer.xy * inner.ty) + outer.tx, (outer.yx * inner.tx) + (outer.yy * inner.ty) + outer.ty);
 }
 
 /* Summary: where a transform takes a point. */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_affine2i64_point_apply(BAffine2i64 transform, BVector2i64 point) {
+static NEXUS_INLINE BVector2i64 blaze_affine2i64_point_apply(BAffine2i64 transform, BVector2i64 point) {
   BVector2i64 result;
 
   result.x = (transform.xx * point.x) + (transform.xy * point.y) + transform.tx;
@@ -6875,7 +6875,7 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_affine2i64_point_apply(BAffine2i64 t
 }
 
 /* Summary: where a transform takes a direction, which translation does not move. */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_affine2i64_vector_apply(BAffine2i64 transform, BVector2i64 vector) {
+static NEXUS_INLINE BVector2i64 blaze_affine2i64_vector_apply(BAffine2i64 transform, BVector2i64 vector) {
   BVector2i64 result;
 
   result.x = (transform.xx * vector.x) + (transform.xy * vector.y);
@@ -6885,7 +6885,7 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_affine2i64_vector_apply(BAffine2i64 
 }
 
 /* Summary: the signed factor by which a transform scales areas; negative when it mirrors. */
-static NEXUS_MAYBE_UNUSED int64 blaze_affine2i64_determinant_get(BAffine2i64 transform) {
+static NEXUS_INLINE int64 blaze_affine2i64_determinant_get(BAffine2i64 transform) {
   return (transform.xx * transform.yy) - (transform.xy * transform.yx);
 }
 
@@ -6896,7 +6896,7 @@ Returns: FALSE unless the determinant is exactly 1 or -1, the only transforms
   integers can undo.
 Errors: a NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_affine2i64_invert(BAffine2i64 transform, BAffine2i64 *out) {
+static NEXUS_INLINE boolean blaze_affine2i64_invert(BAffine2i64 transform, BAffine2i64 *out) {
   int64   determinant;
   uint128 straight;
   uint128 crossed;
@@ -6988,21 +6988,21 @@ B_VECTOR4(uint64, u64)
 /*
 Summary: compute the squared length of BVector2f.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_magnitude_squared(BVector2f vector) {
+static NEXUS_INLINE f_real blaze_vector2f_magnitude_squared(BVector2f vector) {
   return blaze_vector2f_dot(vector, vector);
 }
 
 /*
 Summary: compute the signed 2D cross product of BVector2f values.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_cross(BVector2f a, BVector2f b) {
+static NEXUS_INLINE f_real blaze_vector2f_cross(BVector2f a, BVector2f b) {
   return ((a.x * b.y) - (a.y * b.x));
 }
 
 /*
 Summary: compute the Euclidean distance between BVector2f values.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_distance(BVector2f a, BVector2f b) {
+static NEXUS_INLINE f_real blaze_vector2f_distance(BVector2f a, BVector2f b) {
   return blaze_numerics_hypot((a.x - b.x), (a.y - b.y));
 }
 
@@ -7010,7 +7010,7 @@ static NEXUS_MAYBE_UNUSED f_real blaze_vector2f_distance(BVector2f a, BVector2f 
 Summary: interpolate BVector2f components.
 Errors: non-finite components or weight assert as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_lerp(BVector2f a, BVector2f b, f_real weight) {
+static NEXUS_INLINE BVector2f blaze_vector2f_lerp(BVector2f a, BVector2f b, f_real weight) {
   return blaze_vector2f_make(blaze_numerics_lerp(a.x, b.x, weight), blaze_numerics_lerp(a.y, b.y, weight));
 }
 
@@ -7020,7 +7020,7 @@ Returns: FALSE for zero or non-finite input, preserving out.
 Ownership: out is borrowed for the call.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2f_normalize(BVector2f vector, BVector2f *out) {
+static NEXUS_INLINE boolean blaze_vector2f_normalize(BVector2f vector, BVector2f *out) {
   f_real    scale;
   f_real    length;
   BVector2f scaled;
@@ -7059,21 +7059,21 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector2f_normalize(BVector2f vector, BVe
 /*
 Summary: compute the squared length of BVector2f32.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_magnitude_squared(BVector2f32 vector) {
+static NEXUS_INLINE real32 blaze_vector2f32_magnitude_squared(BVector2f32 vector) {
   return blaze_vector2f32_dot(vector, vector);
 }
 
 /*
 Summary: compute the signed 2D cross product of BVector2f32 values.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_cross(BVector2f32 a, BVector2f32 b) {
+static NEXUS_INLINE real32 blaze_vector2f32_cross(BVector2f32 a, BVector2f32 b) {
   return ((a.x * b.y) - (a.y * b.x));
 }
 
 /*
 Summary: compute the Euclidean distance between BVector2f32 values.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_distance(BVector2f32 a, BVector2f32 b) {
+static NEXUS_INLINE real32 blaze_vector2f32_distance(BVector2f32 a, BVector2f32 b) {
   return blaze_numerics_hypotf32((a.x - b.x), (a.y - b.y));
 }
 
@@ -7081,7 +7081,7 @@ static NEXUS_MAYBE_UNUSED real32 blaze_vector2f32_distance(BVector2f32 a, BVecto
 Summary: interpolate BVector2f32 components.
 Errors: non-finite components or weight assert as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_lerp(BVector2f32 a, BVector2f32 b, real32 weight) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_lerp(BVector2f32 a, BVector2f32 b, real32 weight) {
   return blaze_vector2f32_make(blaze_numerics_lerpf32(a.x, b.x, weight), blaze_numerics_lerpf32(a.y, b.y, weight));
 }
 
@@ -7091,7 +7091,7 @@ Returns: FALSE for zero or non-finite input, preserving out.
 Ownership: out is borrowed for the call.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2f32_normalize(BVector2f32 vector, BVector2f32 *out) {
+static NEXUS_INLINE boolean blaze_vector2f32_normalize(BVector2f32 vector, BVector2f32 *out) {
   real32      scale;
   real32      length;
   BVector2f32 scaled;
@@ -7130,21 +7130,21 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector2f32_normalize(BVector2f32 vector,
 /*
 Summary: compute the squared length of BVector2f64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_magnitude_squared(BVector2f64 vector) {
+static NEXUS_INLINE real64 blaze_vector2f64_magnitude_squared(BVector2f64 vector) {
   return blaze_vector2f64_dot(vector, vector);
 }
 
 /*
 Summary: compute the signed 2D cross product of BVector2f64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_cross(BVector2f64 a, BVector2f64 b) {
+static NEXUS_INLINE real64 blaze_vector2f64_cross(BVector2f64 a, BVector2f64 b) {
   return ((a.x * b.y) - (a.y * b.x));
 }
 
 /*
 Summary: compute the Euclidean distance between BVector2f64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_distance(BVector2f64 a, BVector2f64 b) {
+static NEXUS_INLINE real64 blaze_vector2f64_distance(BVector2f64 a, BVector2f64 b) {
   return blaze_numerics_hypotf64((a.x - b.x), (a.y - b.y));
 }
 
@@ -7152,7 +7152,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector2f64_distance(BVector2f64 a, BVecto
 Summary: interpolate BVector2f64 components.
 Errors: non-finite components or weight assert as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_lerp(BVector2f64 a, BVector2f64 b, real64 weight) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_lerp(BVector2f64 a, BVector2f64 b, real64 weight) {
   return blaze_vector2f64_make(blaze_numerics_lerpf64(a.x, b.x, weight), blaze_numerics_lerpf64(a.y, b.y, weight));
 }
 
@@ -7162,7 +7162,7 @@ Returns: FALSE for zero or non-finite input, preserving out.
 Ownership: out is borrowed for the call.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector2f64_normalize(BVector2f64 vector, BVector2f64 *out) {
+static NEXUS_INLINE boolean blaze_vector2f64_normalize(BVector2f64 vector, BVector2f64 *out) {
   real64      scale;
   real64      length;
   BVector2f64 scaled;
@@ -7201,161 +7201,161 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector2f64_normalize(BVector2f64 vector,
 /*
 Summary: compute the squared length of BVector2i8.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_vector2i8_magnitude_squared(BVector2i8 vector) {
+static NEXUS_INLINE int8 blaze_vector2i8_magnitude_squared(BVector2i8 vector) {
   return blaze_vector2i8_dot(vector, vector);
 }
 
 /*
 Summary: compute the signed 2D cross product of BVector2i8 values.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_vector2i8_cross(BVector2i8 a, BVector2i8 b) {
+static NEXUS_INLINE int8 blaze_vector2i8_cross(BVector2i8 a, BVector2i8 b) {
   return (int8)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x));
 }
 
 /*
 Summary: compute the Euclidean distance between BVector2i8 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i8_distance(BVector2i8 a, BVector2i8 b) {
+static NEXUS_INLINE real64 blaze_vector2i8_distance(BVector2i8 a, BVector2i8 b) {
   return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
 }
 
 /*
 Summary: compute the squared length of BVector2i16.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_vector2i16_magnitude_squared(BVector2i16 vector) {
+static NEXUS_INLINE int16 blaze_vector2i16_magnitude_squared(BVector2i16 vector) {
   return blaze_vector2i16_dot(vector, vector);
 }
 
 /*
 Summary: compute the signed 2D cross product of BVector2i16 values.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_vector2i16_cross(BVector2i16 a, BVector2i16 b) {
+static NEXUS_INLINE int16 blaze_vector2i16_cross(BVector2i16 a, BVector2i16 b) {
   return (int16)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x));
 }
 
 /*
 Summary: compute the Euclidean distance between BVector2i16 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i16_distance(BVector2i16 a, BVector2i16 b) {
+static NEXUS_INLINE real64 blaze_vector2i16_distance(BVector2i16 a, BVector2i16 b) {
   return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
 }
 
 /*
 Summary: compute the squared length of BVector2i32.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_vector2i32_magnitude_squared(BVector2i32 vector) {
+static NEXUS_INLINE int32 blaze_vector2i32_magnitude_squared(BVector2i32 vector) {
   return blaze_vector2i32_dot(vector, vector);
 }
 
 /*
 Summary: compute the signed 2D cross product of BVector2i32 values.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_vector2i32_cross(BVector2i32 a, BVector2i32 b) {
+static NEXUS_INLINE int32 blaze_vector2i32_cross(BVector2i32 a, BVector2i32 b) {
   return (int32)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x));
 }
 
 /*
 Summary: compute the Euclidean distance between BVector2i32 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i32_distance(BVector2i32 a, BVector2i32 b) {
+static NEXUS_INLINE real64 blaze_vector2i32_distance(BVector2i32 a, BVector2i32 b) {
   return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
 }
 
 /*
 Summary: compute the squared length of BVector2i64.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_vector2i64_magnitude_squared(BVector2i64 vector) {
+static NEXUS_INLINE int64 blaze_vector2i64_magnitude_squared(BVector2i64 vector) {
   return blaze_vector2i64_dot(vector, vector);
 }
 
 /*
 Summary: compute the signed 2D cross product of BVector2i64 values.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_vector2i64_cross(BVector2i64 a, BVector2i64 b) {
+static NEXUS_INLINE int64 blaze_vector2i64_cross(BVector2i64 a, BVector2i64 b) {
   return ((a.x * b.y) - (a.y * b.x));
 }
 
 /*
 Summary: compute the Euclidean distance between BVector2i64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2i64_distance(BVector2i64 a, BVector2i64 b) {
+static NEXUS_INLINE real64 blaze_vector2i64_distance(BVector2i64 a, BVector2i64 b) {
   return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
 }
 
 /*
 Summary: compute the squared length of BVector2u8.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector2u8_magnitude_squared(BVector2u8 vector) {
+static NEXUS_INLINE uint8 blaze_vector2u8_magnitude_squared(BVector2u8 vector) {
   return blaze_vector2u8_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector2u8 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u8_distance(BVector2u8 a, BVector2u8 b) {
+static NEXUS_INLINE real64 blaze_vector2u8_distance(BVector2u8 a, BVector2u8 b) {
   return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
 }
 
 /*
 Summary: compute the squared length of BVector2u16.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector2u16_magnitude_squared(BVector2u16 vector) {
+static NEXUS_INLINE uint16 blaze_vector2u16_magnitude_squared(BVector2u16 vector) {
   return blaze_vector2u16_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector2u16 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u16_distance(BVector2u16 a, BVector2u16 b) {
+static NEXUS_INLINE real64 blaze_vector2u16_distance(BVector2u16 a, BVector2u16 b) {
   return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
 }
 
 /*
 Summary: compute the squared length of BVector2u32.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector2u32_magnitude_squared(BVector2u32 vector) {
+static NEXUS_INLINE uint32 blaze_vector2u32_magnitude_squared(BVector2u32 vector) {
   return blaze_vector2u32_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector2u32 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u32_distance(BVector2u32 a, BVector2u32 b) {
+static NEXUS_INLINE real64 blaze_vector2u32_distance(BVector2u32 a, BVector2u32 b) {
   return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
 }
 
 /*
 Summary: compute the squared length of BVector2u64.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector2u64_magnitude_squared(BVector2u64 vector) {
+static NEXUS_INLINE uint64 blaze_vector2u64_magnitude_squared(BVector2u64 vector) {
   return blaze_vector2u64_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector2u64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector2u64_distance(BVector2u64 a, BVector2u64 b) {
+static NEXUS_INLINE real64 blaze_vector2u64_distance(BVector2u64 a, BVector2u64 b) {
   return blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y));
 }
 
 /*
 Summary: compute the squared length of BVector3f.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_magnitude_squared(BVector3f vector) {
+static NEXUS_INLINE f_real blaze_vector3f_magnitude_squared(BVector3f vector) {
   return blaze_vector3f_dot(vector, vector);
 }
 
 /*
 Summary: compute the 3D cross product of BVector3f values.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_cross(BVector3f a, BVector3f b) {
+static NEXUS_INLINE BVector3f blaze_vector3f_cross(BVector3f a, BVector3f b) {
   return blaze_vector3f_make(((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)));
 }
 
 /*
 Summary: compute the Euclidean distance between BVector3f values.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_distance(BVector3f a, BVector3f b) {
+static NEXUS_INLINE f_real blaze_vector3f_distance(BVector3f a, BVector3f b) {
   return blaze_numerics_hypot(blaze_numerics_hypot((a.x - b.x), (a.y - b.y)), (a.z - b.z));
 }
 
@@ -7363,7 +7363,7 @@ static NEXUS_MAYBE_UNUSED f_real blaze_vector3f_distance(BVector3f a, BVector3f 
 Summary: interpolate BVector3f components.
 Errors: non-finite components or weight assert as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_lerp(BVector3f a, BVector3f b, f_real weight) {
+static NEXUS_INLINE BVector3f blaze_vector3f_lerp(BVector3f a, BVector3f b, f_real weight) {
   return blaze_vector3f_make(blaze_numerics_lerp(a.x, b.x, weight), blaze_numerics_lerp(a.y, b.y, weight), blaze_numerics_lerp(a.z, b.z, weight));
 }
 
@@ -7373,7 +7373,7 @@ Returns: FALSE for zero or non-finite input, preserving out.
 Ownership: out is borrowed for the call.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3f_normalize(BVector3f vector, BVector3f *out) {
+static NEXUS_INLINE boolean blaze_vector3f_normalize(BVector3f vector, BVector3f *out) {
   f_real    scale;
   f_real    length;
   BVector3f scaled;
@@ -7420,21 +7420,21 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector3f_normalize(BVector3f vector, BVe
 /*
 Summary: compute the squared length of BVector3f32.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_magnitude_squared(BVector3f32 vector) {
+static NEXUS_INLINE real32 blaze_vector3f32_magnitude_squared(BVector3f32 vector) {
   return blaze_vector3f32_dot(vector, vector);
 }
 
 /*
 Summary: compute the 3D cross product of BVector3f32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_cross(BVector3f32 a, BVector3f32 b) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_cross(BVector3f32 a, BVector3f32 b) {
   return blaze_vector3f32_make(((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)));
 }
 
 /*
 Summary: compute the Euclidean distance between BVector3f32 values.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_distance(BVector3f32 a, BVector3f32 b) {
+static NEXUS_INLINE real32 blaze_vector3f32_distance(BVector3f32 a, BVector3f32 b) {
   return blaze_numerics_hypotf32(blaze_numerics_hypotf32((a.x - b.x), (a.y - b.y)), (a.z - b.z));
 }
 
@@ -7442,7 +7442,7 @@ static NEXUS_MAYBE_UNUSED real32 blaze_vector3f32_distance(BVector3f32 a, BVecto
 Summary: interpolate BVector3f32 components.
 Errors: non-finite components or weight assert as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_lerp(BVector3f32 a, BVector3f32 b, real32 weight) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_lerp(BVector3f32 a, BVector3f32 b, real32 weight) {
   return blaze_vector3f32_make(blaze_numerics_lerpf32(a.x, b.x, weight), blaze_numerics_lerpf32(a.y, b.y, weight),
                                blaze_numerics_lerpf32(a.z, b.z, weight));
 }
@@ -7453,7 +7453,7 @@ Returns: FALSE for zero or non-finite input, preserving out.
 Ownership: out is borrowed for the call.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3f32_normalize(BVector3f32 vector, BVector3f32 *out) {
+static NEXUS_INLINE boolean blaze_vector3f32_normalize(BVector3f32 vector, BVector3f32 *out) {
   real32      scale;
   real32      length;
   BVector3f32 scaled;
@@ -7500,21 +7500,21 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector3f32_normalize(BVector3f32 vector,
 /*
 Summary: compute the squared length of BVector3f64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_magnitude_squared(BVector3f64 vector) {
+static NEXUS_INLINE real64 blaze_vector3f64_magnitude_squared(BVector3f64 vector) {
   return blaze_vector3f64_dot(vector, vector);
 }
 
 /*
 Summary: compute the 3D cross product of BVector3f64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_cross(BVector3f64 a, BVector3f64 b) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_cross(BVector3f64 a, BVector3f64 b) {
   return blaze_vector3f64_make(((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)));
 }
 
 /*
 Summary: compute the Euclidean distance between BVector3f64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_distance(BVector3f64 a, BVector3f64 b) {
+static NEXUS_INLINE real64 blaze_vector3f64_distance(BVector3f64 a, BVector3f64 b) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64((a.x - b.x), (a.y - b.y)), (a.z - b.z));
 }
 
@@ -7522,7 +7522,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector3f64_distance(BVector3f64 a, BVecto
 Summary: interpolate BVector3f64 components.
 Errors: non-finite components or weight assert as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_lerp(BVector3f64 a, BVector3f64 b, real64 weight) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_lerp(BVector3f64 a, BVector3f64 b, real64 weight) {
   return blaze_vector3f64_make(blaze_numerics_lerpf64(a.x, b.x, weight), blaze_numerics_lerpf64(a.y, b.y, weight),
                                blaze_numerics_lerpf64(a.z, b.z, weight));
 }
@@ -7533,7 +7533,7 @@ Returns: FALSE for zero or non-finite input, preserving out.
 Ownership: out is borrowed for the call.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector3f64_normalize(BVector3f64 vector, BVector3f64 *out) {
+static NEXUS_INLINE boolean blaze_vector3f64_normalize(BVector3f64 vector, BVector3f64 *out) {
   real64      scale;
   real64      length;
   BVector3f64 scaled;
@@ -7580,14 +7580,14 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector3f64_normalize(BVector3f64 vector,
 /*
 Summary: compute the squared length of BVector3i8.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_vector3i8_magnitude_squared(BVector3i8 vector) {
+static NEXUS_INLINE int8 blaze_vector3i8_magnitude_squared(BVector3i8 vector) {
   return blaze_vector3i8_dot(vector, vector);
 }
 
 /*
 Summary: compute the 3D cross product of BVector3i8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_cross(BVector3i8 a, BVector3i8 b) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_cross(BVector3i8 a, BVector3i8 b) {
   return blaze_vector3i8_make((int8)(((int64)a.y * (int64)b.z) - ((int64)a.z * (int64)b.y)),
                               (int8)(((int64)a.z * (int64)b.x) - ((int64)a.x * (int64)b.z)),
                               (int8)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x)));
@@ -7596,21 +7596,21 @@ static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_cross(BVector3i8 a, BVector
 /*
 Summary: compute the Euclidean distance between BVector3i8 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i8_distance(BVector3i8 a, BVector3i8 b) {
+static NEXUS_INLINE real64 blaze_vector3i8_distance(BVector3i8 a, BVector3i8 b) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
 }
 
 /*
 Summary: compute the squared length of BVector3i16.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_vector3i16_magnitude_squared(BVector3i16 vector) {
+static NEXUS_INLINE int16 blaze_vector3i16_magnitude_squared(BVector3i16 vector) {
   return blaze_vector3i16_dot(vector, vector);
 }
 
 /*
 Summary: compute the 3D cross product of BVector3i16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_cross(BVector3i16 a, BVector3i16 b) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_cross(BVector3i16 a, BVector3i16 b) {
   return blaze_vector3i16_make((int16)(((int64)a.y * (int64)b.z) - ((int64)a.z * (int64)b.y)),
                                (int16)(((int64)a.z * (int64)b.x) - ((int64)a.x * (int64)b.z)),
                                (int16)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x)));
@@ -7619,21 +7619,21 @@ static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_cross(BVector3i16 a, BVec
 /*
 Summary: compute the Euclidean distance between BVector3i16 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i16_distance(BVector3i16 a, BVector3i16 b) {
+static NEXUS_INLINE real64 blaze_vector3i16_distance(BVector3i16 a, BVector3i16 b) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
 }
 
 /*
 Summary: compute the squared length of BVector3i32.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_vector3i32_magnitude_squared(BVector3i32 vector) {
+static NEXUS_INLINE int32 blaze_vector3i32_magnitude_squared(BVector3i32 vector) {
   return blaze_vector3i32_dot(vector, vector);
 }
 
 /*
 Summary: compute the 3D cross product of BVector3i32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_cross(BVector3i32 a, BVector3i32 b) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_cross(BVector3i32 a, BVector3i32 b) {
   return blaze_vector3i32_make((int32)(((int64)a.y * (int64)b.z) - ((int64)a.z * (int64)b.y)),
                                (int32)(((int64)a.z * (int64)b.x) - ((int64)a.x * (int64)b.z)),
                                (int32)(((int64)a.x * (int64)b.y) - ((int64)a.y * (int64)b.x)));
@@ -7642,91 +7642,91 @@ static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_cross(BVector3i32 a, BVec
 /*
 Summary: compute the Euclidean distance between BVector3i32 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i32_distance(BVector3i32 a, BVector3i32 b) {
+static NEXUS_INLINE real64 blaze_vector3i32_distance(BVector3i32 a, BVector3i32 b) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
 }
 
 /*
 Summary: compute the squared length of BVector3i64.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_vector3i64_magnitude_squared(BVector3i64 vector) {
+static NEXUS_INLINE int64 blaze_vector3i64_magnitude_squared(BVector3i64 vector) {
   return blaze_vector3i64_dot(vector, vector);
 }
 
 /*
 Summary: compute the 3D cross product of BVector3i64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_cross(BVector3i64 a, BVector3i64 b) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_cross(BVector3i64 a, BVector3i64 b) {
   return blaze_vector3i64_make(((a.y * b.z) - (a.z * b.y)), ((a.z * b.x) - (a.x * b.z)), ((a.x * b.y) - (a.y * b.x)));
 }
 
 /*
 Summary: compute the Euclidean distance between BVector3i64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3i64_distance(BVector3i64 a, BVector3i64 b) {
+static NEXUS_INLINE real64 blaze_vector3i64_distance(BVector3i64 a, BVector3i64 b) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
 }
 
 /*
 Summary: compute the squared length of BVector3u8.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector3u8_magnitude_squared(BVector3u8 vector) {
+static NEXUS_INLINE uint8 blaze_vector3u8_magnitude_squared(BVector3u8 vector) {
   return blaze_vector3u8_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector3u8 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u8_distance(BVector3u8 a, BVector3u8 b) {
+static NEXUS_INLINE real64 blaze_vector3u8_distance(BVector3u8 a, BVector3u8 b) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
 }
 
 /*
 Summary: compute the squared length of BVector3u16.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector3u16_magnitude_squared(BVector3u16 vector) {
+static NEXUS_INLINE uint16 blaze_vector3u16_magnitude_squared(BVector3u16 vector) {
   return blaze_vector3u16_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector3u16 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u16_distance(BVector3u16 a, BVector3u16 b) {
+static NEXUS_INLINE real64 blaze_vector3u16_distance(BVector3u16 a, BVector3u16 b) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
 }
 
 /*
 Summary: compute the squared length of BVector3u32.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector3u32_magnitude_squared(BVector3u32 vector) {
+static NEXUS_INLINE uint32 blaze_vector3u32_magnitude_squared(BVector3u32 vector) {
   return blaze_vector3u32_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector3u32 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u32_distance(BVector3u32 a, BVector3u32 b) {
+static NEXUS_INLINE real64 blaze_vector3u32_distance(BVector3u32 a, BVector3u32 b) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
 }
 
 /*
 Summary: compute the squared length of BVector3u64.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector3u64_magnitude_squared(BVector3u64 vector) {
+static NEXUS_INLINE uint64 blaze_vector3u64_magnitude_squared(BVector3u64 vector) {
   return blaze_vector3u64_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector3u64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector3u64_distance(BVector3u64 a, BVector3u64 b) {
+static NEXUS_INLINE real64 blaze_vector3u64_distance(BVector3u64 a, BVector3u64 b) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z));
 }
 
 /*
 Summary: construct a BVector4f.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_make(f_real x, f_real y, f_real z, f_real w) {
+static NEXUS_INLINE BVector4f blaze_vector4f_make(f_real x, f_real y, f_real z, f_real w) {
   BVector4f result;
 
   result.x = x;
@@ -7740,42 +7740,42 @@ static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_make(f_real x, f_real y, f_re
 /*
 Summary: add BVector4f components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_add(BVector4f a, BVector4f b) {
+static NEXUS_INLINE BVector4f blaze_vector4f_add(BVector4f a, BVector4f b) {
   return blaze_vector4f_make((a.x + b.x), (a.y + b.y), (a.z + b.z), (a.w + b.w));
 }
 
 /*
 Summary: add BVector4f components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_add_scalar(BVector4f a, f_real b) {
+static NEXUS_INLINE BVector4f blaze_vector4f_add_scalar(BVector4f a, f_real b) {
   return blaze_vector4f_make((a.x + b), (a.y + b), (a.z + b), (a.w + b));
 }
 
 /*
 Summary: subtract BVector4f components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_subtract(BVector4f a, BVector4f b) {
+static NEXUS_INLINE BVector4f blaze_vector4f_subtract(BVector4f a, BVector4f b) {
   return blaze_vector4f_make((a.x - b.x), (a.y - b.y), (a.z - b.z), (a.w - b.w));
 }
 
 /*
 Summary: subtract BVector4f components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_subtract_scalar(BVector4f a, f_real b) {
+static NEXUS_INLINE BVector4f blaze_vector4f_subtract_scalar(BVector4f a, f_real b) {
   return blaze_vector4f_make((a.x - b), (a.y - b), (a.z - b), (a.w - b));
 }
 
 /*
 Summary: multiply BVector4f components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_multiply(BVector4f a, BVector4f b) {
+static NEXUS_INLINE BVector4f blaze_vector4f_multiply(BVector4f a, BVector4f b) {
   return blaze_vector4f_make((a.x * b.x), (a.y * b.y), (a.z * b.z), (a.w * b.w));
 }
 
 /*
 Summary: multiply BVector4f components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_multiply_scalar(BVector4f a, f_real b) {
+static NEXUS_INLINE BVector4f blaze_vector4f_multiply_scalar(BVector4f a, f_real b) {
   return blaze_vector4f_make((a.x * b), (a.y * b), (a.z * b), (a.w * b));
 }
 
@@ -7783,7 +7783,7 @@ static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_multiply_scalar(BVector4f a, 
 Summary: divide BVector4f components.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_divide(BVector4f a, BVector4f b) {
+static NEXUS_INLINE BVector4f blaze_vector4f_divide(BVector4f a, BVector4f b) {
   NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
@@ -7796,7 +7796,7 @@ static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_divide(BVector4f a, BVector4f
 Summary: divide BVector4f components by a scalar.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_divide_scalar(BVector4f a, f_real b) {
+static NEXUS_INLINE BVector4f blaze_vector4f_divide_scalar(BVector4f a, f_real b) {
   NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
 
   return blaze_vector4f_make((a.x / b), (a.y / b), (a.z / b), (a.w / b));
@@ -7805,28 +7805,28 @@ static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_divide_scalar(BVector4f a, f_
 /*
 Summary: compute the dot product of BVector4f values.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_dot(BVector4f a, BVector4f b) {
+static NEXUS_INLINE f_real blaze_vector4f_dot(BVector4f a, BVector4f b) {
   return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
 }
 
 /*
 Summary: compute the Euclidean length of BVector4f.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_magnitude(BVector4f vector) {
+static NEXUS_INLINE f_real blaze_vector4f_magnitude(BVector4f vector) {
   return blaze_numerics_hypot(blaze_numerics_hypot(blaze_numerics_hypot(vector.x, vector.y), vector.z), vector.w);
 }
 
 /*
 Summary: compute the squared length of BVector4f.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_magnitude_squared(BVector4f vector) {
+static NEXUS_INLINE f_real blaze_vector4f_magnitude_squared(BVector4f vector) {
   return blaze_vector4f_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector4f values.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_distance(BVector4f a, BVector4f b) {
+static NEXUS_INLINE f_real blaze_vector4f_distance(BVector4f a, BVector4f b) {
   return blaze_numerics_hypot(blaze_numerics_hypot(blaze_numerics_hypot((a.x - b.x), (a.y - b.y)), (a.z - b.z)), (a.w - b.w));
 }
 
@@ -7834,7 +7834,7 @@ static NEXUS_MAYBE_UNUSED f_real blaze_vector4f_distance(BVector4f a, BVector4f 
 Summary: interpolate BVector4f components.
 Errors: non-finite components or weight assert as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_lerp(BVector4f a, BVector4f b, f_real weight) {
+static NEXUS_INLINE BVector4f blaze_vector4f_lerp(BVector4f a, BVector4f b, f_real weight) {
   return blaze_vector4f_make(blaze_numerics_lerp(a.x, b.x, weight), blaze_numerics_lerp(a.y, b.y, weight), blaze_numerics_lerp(a.z, b.z, weight),
                              blaze_numerics_lerp(a.w, b.w, weight));
 }
@@ -7845,7 +7845,7 @@ Returns: FALSE for zero or non-finite input, preserving out.
 Ownership: out is borrowed for the call.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4f_normalize(BVector4f vector, BVector4f *out) {
+static NEXUS_INLINE boolean blaze_vector4f_normalize(BVector4f vector, BVector4f *out) {
   f_real    scale;
   f_real    length;
   BVector4f scaled;
@@ -7900,7 +7900,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector4f_normalize(BVector4f vector, BVe
 /*
 Summary: construct a BVector4f32.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_make(real32 x, real32 y, real32 z, real32 w) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_make(real32 x, real32 y, real32 z, real32 w) {
   BVector4f32 result;
 
   result.x = x;
@@ -7914,42 +7914,42 @@ static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_make(real32 x, real32 y, 
 /*
 Summary: add BVector4f32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_add(BVector4f32 a, BVector4f32 b) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_add(BVector4f32 a, BVector4f32 b) {
   return blaze_vector4f32_make((a.x + b.x), (a.y + b.y), (a.z + b.z), (a.w + b.w));
 }
 
 /*
 Summary: add BVector4f32 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_add_scalar(BVector4f32 a, real32 b) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_add_scalar(BVector4f32 a, real32 b) {
   return blaze_vector4f32_make((a.x + b), (a.y + b), (a.z + b), (a.w + b));
 }
 
 /*
 Summary: subtract BVector4f32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_subtract(BVector4f32 a, BVector4f32 b) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_subtract(BVector4f32 a, BVector4f32 b) {
   return blaze_vector4f32_make((a.x - b.x), (a.y - b.y), (a.z - b.z), (a.w - b.w));
 }
 
 /*
 Summary: subtract BVector4f32 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_subtract_scalar(BVector4f32 a, real32 b) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_subtract_scalar(BVector4f32 a, real32 b) {
   return blaze_vector4f32_make((a.x - b), (a.y - b), (a.z - b), (a.w - b));
 }
 
 /*
 Summary: multiply BVector4f32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_multiply(BVector4f32 a, BVector4f32 b) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_multiply(BVector4f32 a, BVector4f32 b) {
   return blaze_vector4f32_make((a.x * b.x), (a.y * b.y), (a.z * b.z), (a.w * b.w));
 }
 
 /*
 Summary: multiply BVector4f32 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_multiply_scalar(BVector4f32 a, real32 b) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_multiply_scalar(BVector4f32 a, real32 b) {
   return blaze_vector4f32_make((a.x * b), (a.y * b), (a.z * b), (a.w * b));
 }
 
@@ -7957,7 +7957,7 @@ static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_multiply_scalar(BVector4f
 Summary: divide BVector4f32 components.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_divide(BVector4f32 a, BVector4f32 b) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_divide(BVector4f32 a, BVector4f32 b) {
   NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
@@ -7970,7 +7970,7 @@ static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_divide(BVector4f32 a, BVe
 Summary: divide BVector4f32 components by a scalar.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_divide_scalar(BVector4f32 a, real32 b) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_divide_scalar(BVector4f32 a, real32 b) {
   NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
 
   return blaze_vector4f32_make((a.x / b), (a.y / b), (a.z / b), (a.w / b));
@@ -7979,28 +7979,28 @@ static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_divide_scalar(BVector4f32
 /*
 Summary: compute the dot product of BVector4f32 values.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_dot(BVector4f32 a, BVector4f32 b) {
+static NEXUS_INLINE real32 blaze_vector4f32_dot(BVector4f32 a, BVector4f32 b) {
   return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
 }
 
 /*
 Summary: compute the Euclidean length of BVector4f32.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_magnitude(BVector4f32 vector) {
+static NEXUS_INLINE real32 blaze_vector4f32_magnitude(BVector4f32 vector) {
   return blaze_numerics_hypotf32(blaze_numerics_hypotf32(blaze_numerics_hypotf32(vector.x, vector.y), vector.z), vector.w);
 }
 
 /*
 Summary: compute the squared length of BVector4f32.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_magnitude_squared(BVector4f32 vector) {
+static NEXUS_INLINE real32 blaze_vector4f32_magnitude_squared(BVector4f32 vector) {
   return blaze_vector4f32_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector4f32 values.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_distance(BVector4f32 a, BVector4f32 b) {
+static NEXUS_INLINE real32 blaze_vector4f32_distance(BVector4f32 a, BVector4f32 b) {
   return blaze_numerics_hypotf32(blaze_numerics_hypotf32(blaze_numerics_hypotf32((a.x - b.x), (a.y - b.y)), (a.z - b.z)), (a.w - b.w));
 }
 
@@ -8008,7 +8008,7 @@ static NEXUS_MAYBE_UNUSED real32 blaze_vector4f32_distance(BVector4f32 a, BVecto
 Summary: interpolate BVector4f32 components.
 Errors: non-finite components or weight assert as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_lerp(BVector4f32 a, BVector4f32 b, real32 weight) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_lerp(BVector4f32 a, BVector4f32 b, real32 weight) {
   return blaze_vector4f32_make(blaze_numerics_lerpf32(a.x, b.x, weight), blaze_numerics_lerpf32(a.y, b.y, weight),
                                blaze_numerics_lerpf32(a.z, b.z, weight), blaze_numerics_lerpf32(a.w, b.w, weight));
 }
@@ -8019,7 +8019,7 @@ Returns: FALSE for zero or non-finite input, preserving out.
 Ownership: out is borrowed for the call.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4f32_normalize(BVector4f32 vector, BVector4f32 *out) {
+static NEXUS_INLINE boolean blaze_vector4f32_normalize(BVector4f32 vector, BVector4f32 *out) {
   real32      scale;
   real32      length;
   BVector4f32 scaled;
@@ -8074,7 +8074,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector4f32_normalize(BVector4f32 vector,
 /*
 Summary: construct a BVector4f64.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_make(real64 x, real64 y, real64 z, real64 w) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_make(real64 x, real64 y, real64 z, real64 w) {
   BVector4f64 result;
 
   result.x = x;
@@ -8088,42 +8088,42 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_make(real64 x, real64 y, 
 /*
 Summary: add BVector4f64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_add(BVector4f64 a, BVector4f64 b) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_add(BVector4f64 a, BVector4f64 b) {
   return blaze_vector4f64_make((a.x + b.x), (a.y + b.y), (a.z + b.z), (a.w + b.w));
 }
 
 /*
 Summary: add BVector4f64 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_add_scalar(BVector4f64 a, real64 b) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_add_scalar(BVector4f64 a, real64 b) {
   return blaze_vector4f64_make((a.x + b), (a.y + b), (a.z + b), (a.w + b));
 }
 
 /*
 Summary: subtract BVector4f64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_subtract(BVector4f64 a, BVector4f64 b) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_subtract(BVector4f64 a, BVector4f64 b) {
   return blaze_vector4f64_make((a.x - b.x), (a.y - b.y), (a.z - b.z), (a.w - b.w));
 }
 
 /*
 Summary: subtract BVector4f64 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_subtract_scalar(BVector4f64 a, real64 b) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_subtract_scalar(BVector4f64 a, real64 b) {
   return blaze_vector4f64_make((a.x - b), (a.y - b), (a.z - b), (a.w - b));
 }
 
 /*
 Summary: multiply BVector4f64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_multiply(BVector4f64 a, BVector4f64 b) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_multiply(BVector4f64 a, BVector4f64 b) {
   return blaze_vector4f64_make((a.x * b.x), (a.y * b.y), (a.z * b.z), (a.w * b.w));
 }
 
 /*
 Summary: multiply BVector4f64 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_multiply_scalar(BVector4f64 a, real64 b) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_multiply_scalar(BVector4f64 a, real64 b) {
   return blaze_vector4f64_make((a.x * b), (a.y * b), (a.z * b), (a.w * b));
 }
 
@@ -8131,7 +8131,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_multiply_scalar(BVector4f
 Summary: divide BVector4f64 components.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_divide(BVector4f64 a, BVector4f64 b) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_divide(BVector4f64 a, BVector4f64 b) {
   NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
@@ -8144,7 +8144,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_divide(BVector4f64 a, BVe
 Summary: divide BVector4f64 components by a scalar.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_divide_scalar(BVector4f64 a, real64 b) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_divide_scalar(BVector4f64 a, real64 b) {
   NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
 
   return blaze_vector4f64_make((a.x / b), (a.y / b), (a.z / b), (a.w / b));
@@ -8153,28 +8153,28 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_divide_scalar(BVector4f64
 /*
 Summary: compute the dot product of BVector4f64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_dot(BVector4f64 a, BVector4f64 b) {
+static NEXUS_INLINE real64 blaze_vector4f64_dot(BVector4f64 a, BVector4f64 b) {
   return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
 }
 
 /*
 Summary: compute the Euclidean length of BVector4f64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_magnitude(BVector4f64 vector) {
+static NEXUS_INLINE real64 blaze_vector4f64_magnitude(BVector4f64 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64(vector.x, vector.y), vector.z), vector.w);
 }
 
 /*
 Summary: compute the squared length of BVector4f64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_magnitude_squared(BVector4f64 vector) {
+static NEXUS_INLINE real64 blaze_vector4f64_magnitude_squared(BVector4f64 vector) {
   return blaze_vector4f64_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector4f64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_distance(BVector4f64 a, BVector4f64 b) {
+static NEXUS_INLINE real64 blaze_vector4f64_distance(BVector4f64 a, BVector4f64 b) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((a.x - b.x), (a.y - b.y)), (a.z - b.z)), (a.w - b.w));
 }
 
@@ -8182,7 +8182,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4f64_distance(BVector4f64 a, BVecto
 Summary: interpolate BVector4f64 components.
 Errors: non-finite components or weight assert as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_lerp(BVector4f64 a, BVector4f64 b, real64 weight) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_lerp(BVector4f64 a, BVector4f64 b, real64 weight) {
   return blaze_vector4f64_make(blaze_numerics_lerpf64(a.x, b.x, weight), blaze_numerics_lerpf64(a.y, b.y, weight),
                                blaze_numerics_lerpf64(a.z, b.z, weight), blaze_numerics_lerpf64(a.w, b.w, weight));
 }
@@ -8193,7 +8193,7 @@ Returns: FALSE for zero or non-finite input, preserving out.
 Ownership: out is borrowed for the call.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4f64_normalize(BVector4f64 vector, BVector4f64 *out) {
+static NEXUS_INLINE boolean blaze_vector4f64_normalize(BVector4f64 vector, BVector4f64 *out) {
   real64      scale;
   real64      length;
   BVector4f64 scaled;
@@ -8248,7 +8248,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector4f64_normalize(BVector4f64 vector,
 /*
 Summary: construct a BVector4i8.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_make(int8 x, int8 y, int8 z, int8 w) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_make(int8 x, int8 y, int8 z, int8 w) {
   BVector4i8 result;
 
   result.x = x;
@@ -8262,7 +8262,7 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_make(int8 x, int8 y, int8 z
 /*
 Summary: add BVector4i8 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_add(BVector4i8 a, BVector4i8 b) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_add(BVector4i8 a, BVector4i8 b) {
   return blaze_vector4i8_make((int8)((int64)a.x + (int64)b.x), (int8)((int64)a.y + (int64)b.y), (int8)((int64)a.z + (int64)b.z),
                               (int8)((int64)a.w + (int64)b.w));
 }
@@ -8273,7 +8273,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4i8_add_checked(BVector4i8 a, BVector4i8 b, BVector4i8 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4i8_add_checked(BVector4i8 a, BVector4i8 b, BVector4i8 *out_sum) {
   BVector4i8 sum;
   boolean    x_fits;
   boolean    y_fits;
@@ -8299,7 +8299,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector4i8_add_checked(BVector4i8 a, BVec
 /*
 Summary: add BVector4i8 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_add_scalar(BVector4i8 a, int8 b) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_add_scalar(BVector4i8 a, int8 b) {
   return blaze_vector4i8_make((int8)((int64)a.x + (int64)b), (int8)((int64)a.y + (int64)b), (int8)((int64)a.z + (int64)b),
                               (int8)((int64)a.w + (int64)b));
 }
@@ -8307,7 +8307,7 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_add_scalar(BVector4i8 a, in
 /*
 Summary: subtract BVector4i8 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_subtract(BVector4i8 a, BVector4i8 b) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_subtract(BVector4i8 a, BVector4i8 b) {
   return blaze_vector4i8_make((int8)((int64)a.x - (int64)b.x), (int8)((int64)a.y - (int64)b.y), (int8)((int64)a.z - (int64)b.z),
                               (int8)((int64)a.w - (int64)b.w));
 }
@@ -8315,7 +8315,7 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_subtract(BVector4i8 a, BVec
 /*
 Summary: subtract BVector4i8 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_subtract_scalar(BVector4i8 a, int8 b) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_subtract_scalar(BVector4i8 a, int8 b) {
   return blaze_vector4i8_make((int8)((int64)a.x - (int64)b), (int8)((int64)a.y - (int64)b), (int8)((int64)a.z - (int64)b),
                               (int8)((int64)a.w - (int64)b));
 }
@@ -8323,7 +8323,7 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_subtract_scalar(BVector4i8 
 /*
 Summary: multiply BVector4i8 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_multiply(BVector4i8 a, BVector4i8 b) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_multiply(BVector4i8 a, BVector4i8 b) {
   return blaze_vector4i8_make((int8)((int64)a.x * (int64)b.x), (int8)((int64)a.y * (int64)b.y), (int8)((int64)a.z * (int64)b.z),
                               (int8)((int64)a.w * (int64)b.w));
 }
@@ -8331,7 +8331,7 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_multiply(BVector4i8 a, BVec
 /*
 Summary: multiply BVector4i8 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_multiply_scalar(BVector4i8 a, int8 b) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_multiply_scalar(BVector4i8 a, int8 b) {
   return blaze_vector4i8_make((int8)((int64)a.x * (int64)b), (int8)((int64)a.y * (int64)b), (int8)((int64)a.z * (int64)b),
                               (int8)((int64)a.w * (int64)b));
 }
@@ -8340,7 +8340,7 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_multiply_scalar(BVector4i8 
 Summary: divide BVector4i8 components.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_divide(BVector4i8 a, BVector4i8 b) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_divide(BVector4i8 a, BVector4i8 b) {
   NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(!(a.x == INT8_MIN_VAL && b.x == (int8)-1), "Signed vector division overflow");
   NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
@@ -8358,7 +8358,7 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_divide(BVector4i8 a, BVecto
 Summary: divide BVector4i8 components by a scalar.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_divide_scalar(BVector4i8 a, int8 b) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_divide_scalar(BVector4i8 a, int8 b) {
   NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(!(a.x == INT8_MIN_VAL && b == (int8)-1), "Signed vector division overflow");
   NEXUS_PROGRAM_PRECONDITION(!(a.y == INT8_MIN_VAL && b == (int8)-1), "Signed vector division overflow");
@@ -8372,14 +8372,14 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_divide_scalar(BVector4i8 a,
 /*
 Summary: compute the dot product of BVector4i8 values.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_vector4i8_dot(BVector4i8 a, BVector4i8 b) {
+static NEXUS_INLINE int8 blaze_vector4i8_dot(BVector4i8 a, BVector4i8 b) {
   return (int8)(((int64)a.x * (int64)b.x) + ((int64)a.y * (int64)b.y) + ((int64)a.z * (int64)b.z) + ((int64)a.w * (int64)b.w));
 }
 
 /*
 Summary: compute the Euclidean length of BVector4i8.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i8_magnitude(BVector4i8 vector) {
+static NEXUS_INLINE real64 blaze_vector4i8_magnitude(BVector4i8 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
                                  (real64)vector.w);
 }
@@ -8387,14 +8387,14 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4i8_magnitude(BVector4i8 vector) {
 /*
 Summary: compute the squared length of BVector4i8.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_vector4i8_magnitude_squared(BVector4i8 vector) {
+static NEXUS_INLINE int8 blaze_vector4i8_magnitude_squared(BVector4i8 vector) {
   return blaze_vector4i8_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector4i8 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i8_distance(BVector4i8 a, BVector4i8 b) {
+static NEXUS_INLINE real64 blaze_vector4i8_distance(BVector4i8 a, BVector4i8 b) {
   return blaze_numerics_hypotf64(
       blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
       ((real64)a.w - (real64)b.w));
@@ -8403,7 +8403,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4i8_distance(BVector4i8 a, BVector4
 /*
 Summary: construct a BVector4i16.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_make(int16 x, int16 y, int16 z, int16 w) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_make(int16 x, int16 y, int16 z, int16 w) {
   BVector4i16 result;
 
   result.x = x;
@@ -8417,7 +8417,7 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_make(int16 x, int16 y, in
 /*
 Summary: add BVector4i16 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_add(BVector4i16 a, BVector4i16 b) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_add(BVector4i16 a, BVector4i16 b) {
   return blaze_vector4i16_make((int16)((int64)a.x + (int64)b.x), (int16)((int64)a.y + (int64)b.y), (int16)((int64)a.z + (int64)b.z),
                                (int16)((int64)a.w + (int64)b.w));
 }
@@ -8428,7 +8428,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4i16_add_checked(BVector4i16 a, BVector4i16 b, BVector4i16 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4i16_add_checked(BVector4i16 a, BVector4i16 b, BVector4i16 *out_sum) {
   BVector4i16 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -8454,7 +8454,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector4i16_add_checked(BVector4i16 a, BV
 /*
 Summary: add BVector4i16 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_add_scalar(BVector4i16 a, int16 b) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_add_scalar(BVector4i16 a, int16 b) {
   return blaze_vector4i16_make((int16)((int64)a.x + (int64)b), (int16)((int64)a.y + (int64)b), (int16)((int64)a.z + (int64)b),
                                (int16)((int64)a.w + (int64)b));
 }
@@ -8462,7 +8462,7 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_add_scalar(BVector4i16 a,
 /*
 Summary: subtract BVector4i16 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_subtract(BVector4i16 a, BVector4i16 b) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_subtract(BVector4i16 a, BVector4i16 b) {
   return blaze_vector4i16_make((int16)((int64)a.x - (int64)b.x), (int16)((int64)a.y - (int64)b.y), (int16)((int64)a.z - (int64)b.z),
                                (int16)((int64)a.w - (int64)b.w));
 }
@@ -8470,7 +8470,7 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_subtract(BVector4i16 a, B
 /*
 Summary: subtract BVector4i16 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_subtract_scalar(BVector4i16 a, int16 b) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_subtract_scalar(BVector4i16 a, int16 b) {
   return blaze_vector4i16_make((int16)((int64)a.x - (int64)b), (int16)((int64)a.y - (int64)b), (int16)((int64)a.z - (int64)b),
                                (int16)((int64)a.w - (int64)b));
 }
@@ -8478,7 +8478,7 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_subtract_scalar(BVector4i
 /*
 Summary: multiply BVector4i16 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_multiply(BVector4i16 a, BVector4i16 b) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_multiply(BVector4i16 a, BVector4i16 b) {
   return blaze_vector4i16_make((int16)((int64)a.x * (int64)b.x), (int16)((int64)a.y * (int64)b.y), (int16)((int64)a.z * (int64)b.z),
                                (int16)((int64)a.w * (int64)b.w));
 }
@@ -8486,7 +8486,7 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_multiply(BVector4i16 a, B
 /*
 Summary: multiply BVector4i16 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_multiply_scalar(BVector4i16 a, int16 b) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_multiply_scalar(BVector4i16 a, int16 b) {
   return blaze_vector4i16_make((int16)((int64)a.x * (int64)b), (int16)((int64)a.y * (int64)b), (int16)((int64)a.z * (int64)b),
                                (int16)((int64)a.w * (int64)b));
 }
@@ -8495,7 +8495,7 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_multiply_scalar(BVector4i
 Summary: divide BVector4i16 components.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_divide(BVector4i16 a, BVector4i16 b) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_divide(BVector4i16 a, BVector4i16 b) {
   NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(!(a.x == INT16_MIN_VAL && b.x == (int16)-1), "Signed vector division overflow");
   NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
@@ -8513,7 +8513,7 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_divide(BVector4i16 a, BVe
 Summary: divide BVector4i16 components by a scalar.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_divide_scalar(BVector4i16 a, int16 b) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_divide_scalar(BVector4i16 a, int16 b) {
   NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(!(a.x == INT16_MIN_VAL && b == (int16)-1), "Signed vector division overflow");
   NEXUS_PROGRAM_PRECONDITION(!(a.y == INT16_MIN_VAL && b == (int16)-1), "Signed vector division overflow");
@@ -8527,14 +8527,14 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_divide_scalar(BVector4i16
 /*
 Summary: compute the dot product of BVector4i16 values.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_vector4i16_dot(BVector4i16 a, BVector4i16 b) {
+static NEXUS_INLINE int16 blaze_vector4i16_dot(BVector4i16 a, BVector4i16 b) {
   return (int16)(((int64)a.x * (int64)b.x) + ((int64)a.y * (int64)b.y) + ((int64)a.z * (int64)b.z) + ((int64)a.w * (int64)b.w));
 }
 
 /*
 Summary: compute the Euclidean length of BVector4i16.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i16_magnitude(BVector4i16 vector) {
+static NEXUS_INLINE real64 blaze_vector4i16_magnitude(BVector4i16 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
                                  (real64)vector.w);
 }
@@ -8542,14 +8542,14 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4i16_magnitude(BVector4i16 vector) 
 /*
 Summary: compute the squared length of BVector4i16.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_vector4i16_magnitude_squared(BVector4i16 vector) {
+static NEXUS_INLINE int16 blaze_vector4i16_magnitude_squared(BVector4i16 vector) {
   return blaze_vector4i16_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector4i16 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i16_distance(BVector4i16 a, BVector4i16 b) {
+static NEXUS_INLINE real64 blaze_vector4i16_distance(BVector4i16 a, BVector4i16 b) {
   return blaze_numerics_hypotf64(
       blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
       ((real64)a.w - (real64)b.w));
@@ -8558,7 +8558,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4i16_distance(BVector4i16 a, BVecto
 /*
 Summary: construct a BVector4i32.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_make(int32 x, int32 y, int32 z, int32 w) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_make(int32 x, int32 y, int32 z, int32 w) {
   BVector4i32 result;
 
   result.x = x;
@@ -8572,7 +8572,7 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_make(int32 x, int32 y, in
 /*
 Summary: add BVector4i32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_add(BVector4i32 a, BVector4i32 b) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_add(BVector4i32 a, BVector4i32 b) {
   return blaze_vector4i32_make((int32)((int64)a.x + (int64)b.x), (int32)((int64)a.y + (int64)b.y), (int32)((int64)a.z + (int64)b.z),
                                (int32)((int64)a.w + (int64)b.w));
 }
@@ -8583,7 +8583,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4i32_add_checked(BVector4i32 a, BVector4i32 b, BVector4i32 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4i32_add_checked(BVector4i32 a, BVector4i32 b, BVector4i32 *out_sum) {
   BVector4i32 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -8609,7 +8609,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector4i32_add_checked(BVector4i32 a, BV
 /*
 Summary: add BVector4i32 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_add_scalar(BVector4i32 a, int32 b) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_add_scalar(BVector4i32 a, int32 b) {
   return blaze_vector4i32_make((int32)((int64)a.x + (int64)b), (int32)((int64)a.y + (int64)b), (int32)((int64)a.z + (int64)b),
                                (int32)((int64)a.w + (int64)b));
 }
@@ -8617,7 +8617,7 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_add_scalar(BVector4i32 a,
 /*
 Summary: subtract BVector4i32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_subtract(BVector4i32 a, BVector4i32 b) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_subtract(BVector4i32 a, BVector4i32 b) {
   return blaze_vector4i32_make((int32)((int64)a.x - (int64)b.x), (int32)((int64)a.y - (int64)b.y), (int32)((int64)a.z - (int64)b.z),
                                (int32)((int64)a.w - (int64)b.w));
 }
@@ -8625,7 +8625,7 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_subtract(BVector4i32 a, B
 /*
 Summary: subtract BVector4i32 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_subtract_scalar(BVector4i32 a, int32 b) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_subtract_scalar(BVector4i32 a, int32 b) {
   return blaze_vector4i32_make((int32)((int64)a.x - (int64)b), (int32)((int64)a.y - (int64)b), (int32)((int64)a.z - (int64)b),
                                (int32)((int64)a.w - (int64)b));
 }
@@ -8633,7 +8633,7 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_subtract_scalar(BVector4i
 /*
 Summary: multiply BVector4i32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_multiply(BVector4i32 a, BVector4i32 b) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_multiply(BVector4i32 a, BVector4i32 b) {
   return blaze_vector4i32_make((int32)((int64)a.x * (int64)b.x), (int32)((int64)a.y * (int64)b.y), (int32)((int64)a.z * (int64)b.z),
                                (int32)((int64)a.w * (int64)b.w));
 }
@@ -8641,7 +8641,7 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_multiply(BVector4i32 a, B
 /*
 Summary: multiply BVector4i32 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_multiply_scalar(BVector4i32 a, int32 b) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_multiply_scalar(BVector4i32 a, int32 b) {
   return blaze_vector4i32_make((int32)((int64)a.x * (int64)b), (int32)((int64)a.y * (int64)b), (int32)((int64)a.z * (int64)b),
                                (int32)((int64)a.w * (int64)b));
 }
@@ -8650,7 +8650,7 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_multiply_scalar(BVector4i
 Summary: divide BVector4i32 components.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_divide(BVector4i32 a, BVector4i32 b) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_divide(BVector4i32 a, BVector4i32 b) {
   NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(!(a.x == INT32_MIN_VAL && b.x == (int32)-1), "Signed vector division overflow");
   NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
@@ -8668,7 +8668,7 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_divide(BVector4i32 a, BVe
 Summary: divide BVector4i32 components by a scalar.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_divide_scalar(BVector4i32 a, int32 b) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_divide_scalar(BVector4i32 a, int32 b) {
   NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(!(a.x == INT32_MIN_VAL && b == (int32)-1), "Signed vector division overflow");
   NEXUS_PROGRAM_PRECONDITION(!(a.y == INT32_MIN_VAL && b == (int32)-1), "Signed vector division overflow");
@@ -8682,14 +8682,14 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_divide_scalar(BVector4i32
 /*
 Summary: compute the dot product of BVector4i32 values.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_vector4i32_dot(BVector4i32 a, BVector4i32 b) {
+static NEXUS_INLINE int32 blaze_vector4i32_dot(BVector4i32 a, BVector4i32 b) {
   return (int32)(((int64)a.x * (int64)b.x) + ((int64)a.y * (int64)b.y) + ((int64)a.z * (int64)b.z) + ((int64)a.w * (int64)b.w));
 }
 
 /*
 Summary: compute the Euclidean length of BVector4i32.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i32_magnitude(BVector4i32 vector) {
+static NEXUS_INLINE real64 blaze_vector4i32_magnitude(BVector4i32 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
                                  (real64)vector.w);
 }
@@ -8697,14 +8697,14 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4i32_magnitude(BVector4i32 vector) 
 /*
 Summary: compute the squared length of BVector4i32.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_vector4i32_magnitude_squared(BVector4i32 vector) {
+static NEXUS_INLINE int32 blaze_vector4i32_magnitude_squared(BVector4i32 vector) {
   return blaze_vector4i32_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector4i32 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i32_distance(BVector4i32 a, BVector4i32 b) {
+static NEXUS_INLINE real64 blaze_vector4i32_distance(BVector4i32 a, BVector4i32 b) {
   return blaze_numerics_hypotf64(
       blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
       ((real64)a.w - (real64)b.w));
@@ -8713,7 +8713,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4i32_distance(BVector4i32 a, BVecto
 /*
 Summary: construct a BVector4i64.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_make(int64 x, int64 y, int64 z, int64 w) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_make(int64 x, int64 y, int64 z, int64 w) {
   BVector4i64 result;
 
   result.x = x;
@@ -8727,7 +8727,7 @@ static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_make(int64 x, int64 y, in
 /*
 Summary: add BVector4i64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_add(BVector4i64 a, BVector4i64 b) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_add(BVector4i64 a, BVector4i64 b) {
   return blaze_vector4i64_make((a.x + b.x), (a.y + b.y), (a.z + b.z), (a.w + b.w));
 }
 
@@ -8737,7 +8737,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4i64_add_checked(BVector4i64 a, BVector4i64 b, BVector4i64 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4i64_add_checked(BVector4i64 a, BVector4i64 b, BVector4i64 *out_sum) {
   BVector4i64 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -8763,35 +8763,35 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector4i64_add_checked(BVector4i64 a, BV
 /*
 Summary: add BVector4i64 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_add_scalar(BVector4i64 a, int64 b) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_add_scalar(BVector4i64 a, int64 b) {
   return blaze_vector4i64_make((a.x + b), (a.y + b), (a.z + b), (a.w + b));
 }
 
 /*
 Summary: subtract BVector4i64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_subtract(BVector4i64 a, BVector4i64 b) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_subtract(BVector4i64 a, BVector4i64 b) {
   return blaze_vector4i64_make((a.x - b.x), (a.y - b.y), (a.z - b.z), (a.w - b.w));
 }
 
 /*
 Summary: subtract BVector4i64 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_subtract_scalar(BVector4i64 a, int64 b) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_subtract_scalar(BVector4i64 a, int64 b) {
   return blaze_vector4i64_make((a.x - b), (a.y - b), (a.z - b), (a.w - b));
 }
 
 /*
 Summary: multiply BVector4i64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_multiply(BVector4i64 a, BVector4i64 b) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_multiply(BVector4i64 a, BVector4i64 b) {
   return blaze_vector4i64_make((a.x * b.x), (a.y * b.y), (a.z * b.z), (a.w * b.w));
 }
 
 /*
 Summary: multiply BVector4i64 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_multiply_scalar(BVector4i64 a, int64 b) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_multiply_scalar(BVector4i64 a, int64 b) {
   return blaze_vector4i64_make((a.x * b), (a.y * b), (a.z * b), (a.w * b));
 }
 
@@ -8799,7 +8799,7 @@ static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_multiply_scalar(BVector4i
 Summary: divide BVector4i64 components.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_divide(BVector4i64 a, BVector4i64 b) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_divide(BVector4i64 a, BVector4i64 b) {
   NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(!(a.x == INT64_MIN_VAL && b.x == (int64)-1), "Signed vector division overflow");
   NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
@@ -8816,7 +8816,7 @@ static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_divide(BVector4i64 a, BVe
 Summary: divide BVector4i64 components by a scalar.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_divide_scalar(BVector4i64 a, int64 b) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_divide_scalar(BVector4i64 a, int64 b) {
   NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(!(a.x == INT64_MIN_VAL && b == (int64)-1), "Signed vector division overflow");
   NEXUS_PROGRAM_PRECONDITION(!(a.y == INT64_MIN_VAL && b == (int64)-1), "Signed vector division overflow");
@@ -8829,14 +8829,14 @@ static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_divide_scalar(BVector4i64
 /*
 Summary: compute the dot product of BVector4i64 values.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_vector4i64_dot(BVector4i64 a, BVector4i64 b) {
+static NEXUS_INLINE int64 blaze_vector4i64_dot(BVector4i64 a, BVector4i64 b) {
   return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
 }
 
 /*
 Summary: compute the Euclidean length of BVector4i64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i64_magnitude(BVector4i64 vector) {
+static NEXUS_INLINE real64 blaze_vector4i64_magnitude(BVector4i64 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
                                  (real64)vector.w);
 }
@@ -8844,14 +8844,14 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4i64_magnitude(BVector4i64 vector) 
 /*
 Summary: compute the squared length of BVector4i64.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_vector4i64_magnitude_squared(BVector4i64 vector) {
+static NEXUS_INLINE int64 blaze_vector4i64_magnitude_squared(BVector4i64 vector) {
   return blaze_vector4i64_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector4i64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4i64_distance(BVector4i64 a, BVector4i64 b) {
+static NEXUS_INLINE real64 blaze_vector4i64_distance(BVector4i64 a, BVector4i64 b) {
   return blaze_numerics_hypotf64(
       blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
       ((real64)a.w - (real64)b.w));
@@ -8860,7 +8860,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4i64_distance(BVector4i64 a, BVecto
 /*
 Summary: construct a BVector4u8.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_make(uint8 x, uint8 y, uint8 z, uint8 w) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_make(uint8 x, uint8 y, uint8 z, uint8 w) {
   BVector4u8 result;
 
   result.x = x;
@@ -8874,7 +8874,7 @@ static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_make(uint8 x, uint8 y, uint
 /*
 Summary: add BVector4u8 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_add(BVector4u8 a, BVector4u8 b) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_add(BVector4u8 a, BVector4u8 b) {
   return blaze_vector4u8_make((uint8)((uint64)a.x + (uint64)b.x), (uint8)((uint64)a.y + (uint64)b.y), (uint8)((uint64)a.z + (uint64)b.z),
                               (uint8)((uint64)a.w + (uint64)b.w));
 }
@@ -8885,7 +8885,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u8_add_checked(BVector4u8 a, BVector4u8 b, BVector4u8 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4u8_add_checked(BVector4u8 a, BVector4u8 b, BVector4u8 *out_sum) {
   BVector4u8 sum;
   boolean    x_fits;
   boolean    y_fits;
@@ -8914,7 +8914,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint8.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u8_add_signed_checked(BVector4u8 value, BVector4i8 offset, BVector4u8 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4u8_add_signed_checked(BVector4u8 value, BVector4i8 offset, BVector4u8 *out_sum) {
   BVector4u8 sum;
   boolean    x_fits;
   boolean    y_fits;
@@ -8940,7 +8940,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector4u8_add_signed_checked(BVector4u8 
 /*
 Summary: add BVector4u8 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_add_scalar(BVector4u8 a, uint8 b) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_add_scalar(BVector4u8 a, uint8 b) {
   return blaze_vector4u8_make((uint8)((uint64)a.x + (uint64)b), (uint8)((uint64)a.y + (uint64)b), (uint8)((uint64)a.z + (uint64)b),
                               (uint8)((uint64)a.w + (uint64)b));
 }
@@ -8948,7 +8948,7 @@ static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_add_scalar(BVector4u8 a, ui
 /*
 Summary: subtract BVector4u8 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_subtract(BVector4u8 a, BVector4u8 b) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_subtract(BVector4u8 a, BVector4u8 b) {
   return blaze_vector4u8_make((uint8)((uint64)a.x - (uint64)b.x), (uint8)((uint64)a.y - (uint64)b.y), (uint8)((uint64)a.z - (uint64)b.z),
                               (uint8)((uint64)a.w - (uint64)b.w));
 }
@@ -8956,7 +8956,7 @@ static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_subtract(BVector4u8 a, BVec
 /*
 Summary: subtract BVector4u8 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_subtract_scalar(BVector4u8 a, uint8 b) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_subtract_scalar(BVector4u8 a, uint8 b) {
   return blaze_vector4u8_make((uint8)((uint64)a.x - (uint64)b), (uint8)((uint64)a.y - (uint64)b), (uint8)((uint64)a.z - (uint64)b),
                               (uint8)((uint64)a.w - (uint64)b));
 }
@@ -8964,7 +8964,7 @@ static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_subtract_scalar(BVector4u8 
 /*
 Summary: multiply BVector4u8 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_multiply(BVector4u8 a, BVector4u8 b) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_multiply(BVector4u8 a, BVector4u8 b) {
   return blaze_vector4u8_make((uint8)((uint64)a.x * (uint64)b.x), (uint8)((uint64)a.y * (uint64)b.y), (uint8)((uint64)a.z * (uint64)b.z),
                               (uint8)((uint64)a.w * (uint64)b.w));
 }
@@ -8972,7 +8972,7 @@ static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_multiply(BVector4u8 a, BVec
 /*
 Summary: multiply BVector4u8 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_multiply_scalar(BVector4u8 a, uint8 b) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_multiply_scalar(BVector4u8 a, uint8 b) {
   return blaze_vector4u8_make((uint8)((uint64)a.x * (uint64)b), (uint8)((uint64)a.y * (uint64)b), (uint8)((uint64)a.z * (uint64)b),
                               (uint8)((uint64)a.w * (uint64)b));
 }
@@ -8981,7 +8981,7 @@ static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_multiply_scalar(BVector4u8 
 Summary: divide BVector4u8 components.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_divide(BVector4u8 a, BVector4u8 b) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_divide(BVector4u8 a, BVector4u8 b) {
   NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
@@ -8995,7 +8995,7 @@ static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_divide(BVector4u8 a, BVecto
 Summary: divide BVector4u8 components by a scalar.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_divide_scalar(BVector4u8 a, uint8 b) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_divide_scalar(BVector4u8 a, uint8 b) {
   NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
 
   return blaze_vector4u8_make((uint8)((uint64)a.x / (uint64)b), (uint8)((uint64)a.y / (uint64)b), (uint8)((uint64)a.z / (uint64)b),
@@ -9005,14 +9005,14 @@ static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_divide_scalar(BVector4u8 a,
 /*
 Summary: compute the dot product of BVector4u8 values.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector4u8_dot(BVector4u8 a, BVector4u8 b) {
+static NEXUS_INLINE uint8 blaze_vector4u8_dot(BVector4u8 a, BVector4u8 b) {
   return (uint8)(((uint64)a.x * (uint64)b.x) + ((uint64)a.y * (uint64)b.y) + ((uint64)a.z * (uint64)b.z) + ((uint64)a.w * (uint64)b.w));
 }
 
 /*
 Summary: compute the Euclidean length of BVector4u8.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u8_magnitude(BVector4u8 vector) {
+static NEXUS_INLINE real64 blaze_vector4u8_magnitude(BVector4u8 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
                                  (real64)vector.w);
 }
@@ -9020,14 +9020,14 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4u8_magnitude(BVector4u8 vector) {
 /*
 Summary: compute the squared length of BVector4u8.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_vector4u8_magnitude_squared(BVector4u8 vector) {
+static NEXUS_INLINE uint8 blaze_vector4u8_magnitude_squared(BVector4u8 vector) {
   return blaze_vector4u8_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector4u8 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u8_distance(BVector4u8 a, BVector4u8 b) {
+static NEXUS_INLINE real64 blaze_vector4u8_distance(BVector4u8 a, BVector4u8 b) {
   return blaze_numerics_hypotf64(
       blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
       ((real64)a.w - (real64)b.w));
@@ -9036,7 +9036,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4u8_distance(BVector4u8 a, BVector4
 /*
 Summary: construct a BVector4u16.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_make(uint16 x, uint16 y, uint16 z, uint16 w) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_make(uint16 x, uint16 y, uint16 z, uint16 w) {
   BVector4u16 result;
 
   result.x = x;
@@ -9050,7 +9050,7 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_make(uint16 x, uint16 y, 
 /*
 Summary: add BVector4u16 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_add(BVector4u16 a, BVector4u16 b) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_add(BVector4u16 a, BVector4u16 b) {
   return blaze_vector4u16_make((uint16)((uint64)a.x + (uint64)b.x), (uint16)((uint64)a.y + (uint64)b.y), (uint16)((uint64)a.z + (uint64)b.z),
                                (uint16)((uint64)a.w + (uint64)b.w));
 }
@@ -9061,7 +9061,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u16_add_checked(BVector4u16 a, BVector4u16 b, BVector4u16 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4u16_add_checked(BVector4u16 a, BVector4u16 b, BVector4u16 *out_sum) {
   BVector4u16 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -9090,7 +9090,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint16.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u16_add_signed_checked(BVector4u16 value, BVector4i16 offset, BVector4u16 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4u16_add_signed_checked(BVector4u16 value, BVector4i16 offset, BVector4u16 *out_sum) {
   BVector4u16 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -9116,7 +9116,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector4u16_add_signed_checked(BVector4u1
 /*
 Summary: add BVector4u16 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_add_scalar(BVector4u16 a, uint16 b) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_add_scalar(BVector4u16 a, uint16 b) {
   return blaze_vector4u16_make((uint16)((uint64)a.x + (uint64)b), (uint16)((uint64)a.y + (uint64)b), (uint16)((uint64)a.z + (uint64)b),
                                (uint16)((uint64)a.w + (uint64)b));
 }
@@ -9124,7 +9124,7 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_add_scalar(BVector4u16 a,
 /*
 Summary: subtract BVector4u16 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_subtract(BVector4u16 a, BVector4u16 b) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_subtract(BVector4u16 a, BVector4u16 b) {
   return blaze_vector4u16_make((uint16)((uint64)a.x - (uint64)b.x), (uint16)((uint64)a.y - (uint64)b.y), (uint16)((uint64)a.z - (uint64)b.z),
                                (uint16)((uint64)a.w - (uint64)b.w));
 }
@@ -9132,7 +9132,7 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_subtract(BVector4u16 a, B
 /*
 Summary: subtract BVector4u16 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_subtract_scalar(BVector4u16 a, uint16 b) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_subtract_scalar(BVector4u16 a, uint16 b) {
   return blaze_vector4u16_make((uint16)((uint64)a.x - (uint64)b), (uint16)((uint64)a.y - (uint64)b), (uint16)((uint64)a.z - (uint64)b),
                                (uint16)((uint64)a.w - (uint64)b));
 }
@@ -9140,7 +9140,7 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_subtract_scalar(BVector4u
 /*
 Summary: multiply BVector4u16 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_multiply(BVector4u16 a, BVector4u16 b) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_multiply(BVector4u16 a, BVector4u16 b) {
   return blaze_vector4u16_make((uint16)((uint64)a.x * (uint64)b.x), (uint16)((uint64)a.y * (uint64)b.y), (uint16)((uint64)a.z * (uint64)b.z),
                                (uint16)((uint64)a.w * (uint64)b.w));
 }
@@ -9148,7 +9148,7 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_multiply(BVector4u16 a, B
 /*
 Summary: multiply BVector4u16 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_multiply_scalar(BVector4u16 a, uint16 b) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_multiply_scalar(BVector4u16 a, uint16 b) {
   return blaze_vector4u16_make((uint16)((uint64)a.x * (uint64)b), (uint16)((uint64)a.y * (uint64)b), (uint16)((uint64)a.z * (uint64)b),
                                (uint16)((uint64)a.w * (uint64)b));
 }
@@ -9157,7 +9157,7 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_multiply_scalar(BVector4u
 Summary: divide BVector4u16 components.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_divide(BVector4u16 a, BVector4u16 b) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_divide(BVector4u16 a, BVector4u16 b) {
   NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
@@ -9171,7 +9171,7 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_divide(BVector4u16 a, BVe
 Summary: divide BVector4u16 components by a scalar.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_divide_scalar(BVector4u16 a, uint16 b) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_divide_scalar(BVector4u16 a, uint16 b) {
   NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
 
   return blaze_vector4u16_make((uint16)((uint64)a.x / (uint64)b), (uint16)((uint64)a.y / (uint64)b), (uint16)((uint64)a.z / (uint64)b),
@@ -9181,14 +9181,14 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_divide_scalar(BVector4u16
 /*
 Summary: compute the dot product of BVector4u16 values.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector4u16_dot(BVector4u16 a, BVector4u16 b) {
+static NEXUS_INLINE uint16 blaze_vector4u16_dot(BVector4u16 a, BVector4u16 b) {
   return (uint16)(((uint64)a.x * (uint64)b.x) + ((uint64)a.y * (uint64)b.y) + ((uint64)a.z * (uint64)b.z) + ((uint64)a.w * (uint64)b.w));
 }
 
 /*
 Summary: compute the Euclidean length of BVector4u16.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u16_magnitude(BVector4u16 vector) {
+static NEXUS_INLINE real64 blaze_vector4u16_magnitude(BVector4u16 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
                                  (real64)vector.w);
 }
@@ -9196,14 +9196,14 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4u16_magnitude(BVector4u16 vector) 
 /*
 Summary: compute the squared length of BVector4u16.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_vector4u16_magnitude_squared(BVector4u16 vector) {
+static NEXUS_INLINE uint16 blaze_vector4u16_magnitude_squared(BVector4u16 vector) {
   return blaze_vector4u16_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector4u16 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u16_distance(BVector4u16 a, BVector4u16 b) {
+static NEXUS_INLINE real64 blaze_vector4u16_distance(BVector4u16 a, BVector4u16 b) {
   return blaze_numerics_hypotf64(
       blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
       ((real64)a.w - (real64)b.w));
@@ -9212,7 +9212,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4u16_distance(BVector4u16 a, BVecto
 /*
 Summary: construct a BVector4u32.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_make(uint32 x, uint32 y, uint32 z, uint32 w) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_make(uint32 x, uint32 y, uint32 z, uint32 w) {
   BVector4u32 result;
 
   result.x = x;
@@ -9226,7 +9226,7 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_make(uint32 x, uint32 y, 
 /*
 Summary: add BVector4u32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_add(BVector4u32 a, BVector4u32 b) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_add(BVector4u32 a, BVector4u32 b) {
   return blaze_vector4u32_make((uint32)((uint64)a.x + (uint64)b.x), (uint32)((uint64)a.y + (uint64)b.y), (uint32)((uint64)a.z + (uint64)b.z),
                                (uint32)((uint64)a.w + (uint64)b.w));
 }
@@ -9237,7 +9237,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u32_add_checked(BVector4u32 a, BVector4u32 b, BVector4u32 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4u32_add_checked(BVector4u32 a, BVector4u32 b, BVector4u32 *out_sum) {
   BVector4u32 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -9266,7 +9266,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint32.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u32_add_signed_checked(BVector4u32 value, BVector4i32 offset, BVector4u32 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4u32_add_signed_checked(BVector4u32 value, BVector4i32 offset, BVector4u32 *out_sum) {
   BVector4u32 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -9292,7 +9292,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector4u32_add_signed_checked(BVector4u3
 /*
 Summary: add BVector4u32 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_add_scalar(BVector4u32 a, uint32 b) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_add_scalar(BVector4u32 a, uint32 b) {
   return blaze_vector4u32_make((uint32)((uint64)a.x + (uint64)b), (uint32)((uint64)a.y + (uint64)b), (uint32)((uint64)a.z + (uint64)b),
                                (uint32)((uint64)a.w + (uint64)b));
 }
@@ -9300,7 +9300,7 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_add_scalar(BVector4u32 a,
 /*
 Summary: subtract BVector4u32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_subtract(BVector4u32 a, BVector4u32 b) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_subtract(BVector4u32 a, BVector4u32 b) {
   return blaze_vector4u32_make((uint32)((uint64)a.x - (uint64)b.x), (uint32)((uint64)a.y - (uint64)b.y), (uint32)((uint64)a.z - (uint64)b.z),
                                (uint32)((uint64)a.w - (uint64)b.w));
 }
@@ -9308,7 +9308,7 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_subtract(BVector4u32 a, B
 /*
 Summary: subtract BVector4u32 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_subtract_scalar(BVector4u32 a, uint32 b) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_subtract_scalar(BVector4u32 a, uint32 b) {
   return blaze_vector4u32_make((uint32)((uint64)a.x - (uint64)b), (uint32)((uint64)a.y - (uint64)b), (uint32)((uint64)a.z - (uint64)b),
                                (uint32)((uint64)a.w - (uint64)b));
 }
@@ -9316,7 +9316,7 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_subtract_scalar(BVector4u
 /*
 Summary: multiply BVector4u32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_multiply(BVector4u32 a, BVector4u32 b) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_multiply(BVector4u32 a, BVector4u32 b) {
   return blaze_vector4u32_make((uint32)((uint64)a.x * (uint64)b.x), (uint32)((uint64)a.y * (uint64)b.y), (uint32)((uint64)a.z * (uint64)b.z),
                                (uint32)((uint64)a.w * (uint64)b.w));
 }
@@ -9324,7 +9324,7 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_multiply(BVector4u32 a, B
 /*
 Summary: multiply BVector4u32 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_multiply_scalar(BVector4u32 a, uint32 b) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_multiply_scalar(BVector4u32 a, uint32 b) {
   return blaze_vector4u32_make((uint32)((uint64)a.x * (uint64)b), (uint32)((uint64)a.y * (uint64)b), (uint32)((uint64)a.z * (uint64)b),
                                (uint32)((uint64)a.w * (uint64)b));
 }
@@ -9333,7 +9333,7 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_multiply_scalar(BVector4u
 Summary: divide BVector4u32 components.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_divide(BVector4u32 a, BVector4u32 b) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_divide(BVector4u32 a, BVector4u32 b) {
   NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
@@ -9347,7 +9347,7 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_divide(BVector4u32 a, BVe
 Summary: divide BVector4u32 components by a scalar.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_divide_scalar(BVector4u32 a, uint32 b) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_divide_scalar(BVector4u32 a, uint32 b) {
   NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
 
   return blaze_vector4u32_make((uint32)((uint64)a.x / (uint64)b), (uint32)((uint64)a.y / (uint64)b), (uint32)((uint64)a.z / (uint64)b),
@@ -9357,14 +9357,14 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_divide_scalar(BVector4u32
 /*
 Summary: compute the dot product of BVector4u32 values.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector4u32_dot(BVector4u32 a, BVector4u32 b) {
+static NEXUS_INLINE uint32 blaze_vector4u32_dot(BVector4u32 a, BVector4u32 b) {
   return (uint32)(((uint64)a.x * (uint64)b.x) + ((uint64)a.y * (uint64)b.y) + ((uint64)a.z * (uint64)b.z) + ((uint64)a.w * (uint64)b.w));
 }
 
 /*
 Summary: compute the Euclidean length of BVector4u32.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u32_magnitude(BVector4u32 vector) {
+static NEXUS_INLINE real64 blaze_vector4u32_magnitude(BVector4u32 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
                                  (real64)vector.w);
 }
@@ -9372,14 +9372,14 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4u32_magnitude(BVector4u32 vector) 
 /*
 Summary: compute the squared length of BVector4u32.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_vector4u32_magnitude_squared(BVector4u32 vector) {
+static NEXUS_INLINE uint32 blaze_vector4u32_magnitude_squared(BVector4u32 vector) {
   return blaze_vector4u32_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector4u32 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u32_distance(BVector4u32 a, BVector4u32 b) {
+static NEXUS_INLINE real64 blaze_vector4u32_distance(BVector4u32 a, BVector4u32 b) {
   return blaze_numerics_hypotf64(
       blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
       ((real64)a.w - (real64)b.w));
@@ -9388,7 +9388,7 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4u32_distance(BVector4u32 a, BVecto
 /*
 Summary: construct a BVector4u64.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_make(uint64 x, uint64 y, uint64 z, uint64 w) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_make(uint64 x, uint64 y, uint64 z, uint64 w) {
   BVector4u64 result;
 
   result.x = x;
@@ -9402,7 +9402,7 @@ static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_make(uint64 x, uint64 y, 
 /*
 Summary: add BVector4u64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_add(BVector4u64 a, BVector4u64 b) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_add(BVector4u64 a, BVector4u64 b) {
   return blaze_vector4u64_make((a.x + b.x), (a.y + b.y), (a.z + b.z), (a.w + b.w));
 }
 
@@ -9412,7 +9412,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's sum does not fit.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u64_add_checked(BVector4u64 a, BVector4u64 b, BVector4u64 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4u64_add_checked(BVector4u64 a, BVector4u64 b, BVector4u64 *out_sum) {
   BVector4u64 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -9441,7 +9441,7 @@ Params: out_sum  out; written only on TRUE
 Returns: FALSE when a component's result would be below 0 or above the largest uint64.
 Errors: a NULL out_sum is a programmer error (asserts).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_vector4u64_add_signed_checked(BVector4u64 value, BVector4i64 offset, BVector4u64 *out_sum) {
+static NEXUS_INLINE boolean blaze_vector4u64_add_signed_checked(BVector4u64 value, BVector4i64 offset, BVector4u64 *out_sum) {
   BVector4u64 sum;
   boolean     x_fits;
   boolean     y_fits;
@@ -9467,35 +9467,35 @@ static NEXUS_MAYBE_UNUSED boolean blaze_vector4u64_add_signed_checked(BVector4u6
 /*
 Summary: add BVector4u64 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_add_scalar(BVector4u64 a, uint64 b) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_add_scalar(BVector4u64 a, uint64 b) {
   return blaze_vector4u64_make((a.x + b), (a.y + b), (a.z + b), (a.w + b));
 }
 
 /*
 Summary: subtract BVector4u64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_subtract(BVector4u64 a, BVector4u64 b) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_subtract(BVector4u64 a, BVector4u64 b) {
   return blaze_vector4u64_make((a.x - b.x), (a.y - b.y), (a.z - b.z), (a.w - b.w));
 }
 
 /*
 Summary: subtract BVector4u64 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_subtract_scalar(BVector4u64 a, uint64 b) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_subtract_scalar(BVector4u64 a, uint64 b) {
   return blaze_vector4u64_make((a.x - b), (a.y - b), (a.z - b), (a.w - b));
 }
 
 /*
 Summary: multiply BVector4u64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_multiply(BVector4u64 a, BVector4u64 b) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_multiply(BVector4u64 a, BVector4u64 b) {
   return blaze_vector4u64_make((a.x * b.x), (a.y * b.y), (a.z * b.z), (a.w * b.w));
 }
 
 /*
 Summary: multiply BVector4u64 components by a scalar.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_multiply_scalar(BVector4u64 a, uint64 b) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_multiply_scalar(BVector4u64 a, uint64 b) {
   return blaze_vector4u64_make((a.x * b), (a.y * b), (a.z * b), (a.w * b));
 }
 
@@ -9503,7 +9503,7 @@ static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_multiply_scalar(BVector4u
 Summary: divide BVector4u64 components.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_divide(BVector4u64 a, BVector4u64 b) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_divide(BVector4u64 a, BVector4u64 b) {
   NEXUS_PROGRAM_PRECONDITION(b.x != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.y != 0, "Vector division by zero");
   NEXUS_PROGRAM_PRECONDITION(b.z != 0, "Vector division by zero");
@@ -9516,7 +9516,7 @@ static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_divide(BVector4u64 a, BVe
 Summary: divide BVector4u64 components by a scalar.
 Errors: zero divisors and signed MIN / -1 assert.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_divide_scalar(BVector4u64 a, uint64 b) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_divide_scalar(BVector4u64 a, uint64 b) {
   NEXUS_PROGRAM_PRECONDITION(b != 0, "Vector division by zero");
 
   return blaze_vector4u64_make((a.x / b), (a.y / b), (a.z / b), (a.w / b));
@@ -9525,14 +9525,14 @@ static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_divide_scalar(BVector4u64
 /*
 Summary: compute the dot product of BVector4u64 values.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector4u64_dot(BVector4u64 a, BVector4u64 b) {
+static NEXUS_INLINE uint64 blaze_vector4u64_dot(BVector4u64 a, BVector4u64 b) {
   return ((a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w));
 }
 
 /*
 Summary: compute the Euclidean length of BVector4u64.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u64_magnitude(BVector4u64 vector) {
+static NEXUS_INLINE real64 blaze_vector4u64_magnitude(BVector4u64 vector) {
   return blaze_numerics_hypotf64(blaze_numerics_hypotf64(blaze_numerics_hypotf64((real64)vector.x, (real64)vector.y), (real64)vector.z),
                                  (real64)vector.w);
 }
@@ -9540,14 +9540,14 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4u64_magnitude(BVector4u64 vector) 
 /*
 Summary: compute the squared length of BVector4u64.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_vector4u64_magnitude_squared(BVector4u64 vector) {
+static NEXUS_INLINE uint64 blaze_vector4u64_magnitude_squared(BVector4u64 vector) {
   return blaze_vector4u64_dot(vector, vector);
 }
 
 /*
 Summary: compute the Euclidean distance between BVector4u64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_vector4u64_distance(BVector4u64 a, BVector4u64 b) {
+static NEXUS_INLINE real64 blaze_vector4u64_distance(BVector4u64 a, BVector4u64 b) {
   return blaze_numerics_hypotf64(
       blaze_numerics_hypotf64(blaze_numerics_hypotf64(((real64)a.x - (real64)b.x), ((real64)a.y - (real64)b.y)), ((real64)a.z - (real64)b.z)),
       ((real64)a.w - (real64)b.w));
@@ -9556,21 +9556,21 @@ static NEXUS_MAYBE_UNUSED real64 blaze_vector4u64_distance(BVector4u64 a, BVecto
 /*
 Summary: negate BVector2f components.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_negate(BVector2f vector) {
+static NEXUS_INLINE BVector2f blaze_vector2f_negate(BVector2f vector) {
   return blaze_vector2f_make((-vector.x), (-vector.y));
 }
 
 /*
 Summary: take the componentwise min of BVector2f values.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_min(BVector2f a, BVector2f b) {
+static NEXUS_INLINE BVector2f blaze_vector2f_min(BVector2f a, BVector2f b) {
   return blaze_vector2f_make(blaze_numerics_min(a.x, b.x), blaze_numerics_min(a.y, b.y));
 }
 
 /*
 Summary: take the componentwise max of BVector2f values.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_max(BVector2f a, BVector2f b) {
+static NEXUS_INLINE BVector2f blaze_vector2f_max(BVector2f a, BVector2f b) {
   return blaze_vector2f_make(blaze_numerics_max(a.x, b.x), blaze_numerics_max(a.y, b.y));
 }
 
@@ -9578,35 +9578,35 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_max(BVector2f a, BVector2f b)
 Summary: clamp BVector2f components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_clamp(BVector2f vector, BVector2f minimum, BVector2f maximum) {
+static NEXUS_INLINE BVector2f blaze_vector2f_clamp(BVector2f vector, BVector2f minimum, BVector2f maximum) {
   return blaze_vector2f_make(blaze_numerics_clamp(vector.x, minimum.x, maximum.x), blaze_numerics_clamp(vector.y, minimum.y, maximum.y));
 }
 
 /*
 Summary: reflect BVector2f about a unit normal.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_vector2f_reflect(BVector2f vector, BVector2f unit_normal) {
+static NEXUS_INLINE BVector2f blaze_vector2f_reflect(BVector2f vector, BVector2f unit_normal) {
   return blaze_vector2f_subtract(vector, blaze_vector2f_multiply_scalar(unit_normal, (f_real)2 * blaze_vector2f_dot(vector, unit_normal)));
 }
 
 /*
 Summary: negate BVector2f32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_negate(BVector2f32 vector) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_negate(BVector2f32 vector) {
   return blaze_vector2f32_make((-vector.x), (-vector.y));
 }
 
 /*
 Summary: take the componentwise min of BVector2f32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_min(BVector2f32 a, BVector2f32 b) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_min(BVector2f32 a, BVector2f32 b) {
   return blaze_vector2f32_make(blaze_numerics_minf32(a.x, b.x), blaze_numerics_minf32(a.y, b.y));
 }
 
 /*
 Summary: take the componentwise max of BVector2f32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_max(BVector2f32 a, BVector2f32 b) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_max(BVector2f32 a, BVector2f32 b) {
   return blaze_vector2f32_make(blaze_numerics_maxf32(a.x, b.x), blaze_numerics_maxf32(a.y, b.y));
 }
 
@@ -9614,35 +9614,35 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_max(BVector2f32 a, BVecto
 Summary: clamp BVector2f32 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_clamp(BVector2f32 vector, BVector2f32 minimum, BVector2f32 maximum) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_clamp(BVector2f32 vector, BVector2f32 minimum, BVector2f32 maximum) {
   return blaze_vector2f32_make(blaze_numerics_clampf32(vector.x, minimum.x, maximum.x), blaze_numerics_clampf32(vector.y, minimum.y, maximum.y));
 }
 
 /*
 Summary: reflect BVector2f32 about a unit normal.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_vector2f32_reflect(BVector2f32 vector, BVector2f32 unit_normal) {
+static NEXUS_INLINE BVector2f32 blaze_vector2f32_reflect(BVector2f32 vector, BVector2f32 unit_normal) {
   return blaze_vector2f32_subtract(vector, blaze_vector2f32_multiply_scalar(unit_normal, (real32)2 * blaze_vector2f32_dot(vector, unit_normal)));
 }
 
 /*
 Summary: negate BVector2f64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_negate(BVector2f64 vector) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_negate(BVector2f64 vector) {
   return blaze_vector2f64_make((-vector.x), (-vector.y));
 }
 
 /*
 Summary: take the componentwise min of BVector2f64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_min(BVector2f64 a, BVector2f64 b) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_min(BVector2f64 a, BVector2f64 b) {
   return blaze_vector2f64_make(blaze_numerics_minf64(a.x, b.x), blaze_numerics_minf64(a.y, b.y));
 }
 
 /*
 Summary: take the componentwise max of BVector2f64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_max(BVector2f64 a, BVector2f64 b) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_max(BVector2f64 a, BVector2f64 b) {
   return blaze_vector2f64_make(blaze_numerics_maxf64(a.x, b.x), blaze_numerics_maxf64(a.y, b.y));
 }
 
@@ -9650,14 +9650,14 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_max(BVector2f64 a, BVecto
 Summary: clamp BVector2f64 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_clamp(BVector2f64 vector, BVector2f64 minimum, BVector2f64 maximum) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_clamp(BVector2f64 vector, BVector2f64 minimum, BVector2f64 maximum) {
   return blaze_vector2f64_make(blaze_numerics_clampf64(vector.x, minimum.x, maximum.x), blaze_numerics_clampf64(vector.y, minimum.y, maximum.y));
 }
 
 /*
 Summary: reflect BVector2f64 about a unit normal.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_reflect(BVector2f64 vector, BVector2f64 unit_normal) {
+static NEXUS_INLINE BVector2f64 blaze_vector2f64_reflect(BVector2f64 vector, BVector2f64 unit_normal) {
   return blaze_vector2f64_subtract(vector, blaze_vector2f64_multiply_scalar(unit_normal, (real64)2 * blaze_vector2f64_dot(vector, unit_normal)));
 }
 
@@ -9665,7 +9665,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2f64_reflect(BVector2f64 vecto
 Summary: negate BVector2i8 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_negate(BVector2i8 vector) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_negate(BVector2i8 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT8_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT8_MIN_VAL, "Vector negation must be representable");
 
@@ -9675,14 +9675,14 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_negate(BVector2i8 vector) {
 /*
 Summary: take the componentwise min of BVector2i8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_min(BVector2i8 a, BVector2i8 b) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_min(BVector2i8 a, BVector2i8 b) {
   return blaze_vector2i8_make(blaze_numerics_mini8(a.x, b.x), blaze_numerics_mini8(a.y, b.y));
 }
 
 /*
 Summary: take the componentwise max of BVector2i8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_max(BVector2i8 a, BVector2i8 b) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_max(BVector2i8 a, BVector2i8 b) {
   return blaze_vector2i8_make(blaze_numerics_maxi8(a.x, b.x), blaze_numerics_maxi8(a.y, b.y));
 }
 
@@ -9690,7 +9690,7 @@ static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_max(BVector2i8 a, BVector2i
 Summary: clamp BVector2i8 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector2i8 blaze_vector2i8_clamp(BVector2i8 vector, BVector2i8 minimum, BVector2i8 maximum) {
+static NEXUS_INLINE BVector2i8 blaze_vector2i8_clamp(BVector2i8 vector, BVector2i8 minimum, BVector2i8 maximum) {
   return blaze_vector2i8_make(blaze_numerics_clampi8(vector.x, minimum.x, maximum.x), blaze_numerics_clampi8(vector.y, minimum.y, maximum.y));
 }
 
@@ -9699,7 +9699,7 @@ Summary: interpolate integer BVector2i8 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i8_lerp(BVector2i8 a, BVector2i8 b, real64 weight) {
+static NEXUS_INLINE BVector2f64 blaze_vector2i8_lerp(BVector2i8 a, BVector2i8 b, real64 weight) {
   return blaze_vector2f64_make(blaze_numerics_lerpi8(a.x, b.x, weight), blaze_numerics_lerpi8(a.y, b.y, weight));
 }
 
@@ -9707,7 +9707,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i8_lerp(BVector2i8 a, BVector
 Summary: negate BVector2i16 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_negate(BVector2i16 vector) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_negate(BVector2i16 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT16_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT16_MIN_VAL, "Vector negation must be representable");
 
@@ -9717,14 +9717,14 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_negate(BVector2i16 vector
 /*
 Summary: take the componentwise min of BVector2i16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_min(BVector2i16 a, BVector2i16 b) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_min(BVector2i16 a, BVector2i16 b) {
   return blaze_vector2i16_make(blaze_numerics_mini16(a.x, b.x), blaze_numerics_mini16(a.y, b.y));
 }
 
 /*
 Summary: take the componentwise max of BVector2i16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_max(BVector2i16 a, BVector2i16 b) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_max(BVector2i16 a, BVector2i16 b) {
   return blaze_vector2i16_make(blaze_numerics_maxi16(a.x, b.x), blaze_numerics_maxi16(a.y, b.y));
 }
 
@@ -9732,7 +9732,7 @@ static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_max(BVector2i16 a, BVecto
 Summary: clamp BVector2i16 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector2i16 blaze_vector2i16_clamp(BVector2i16 vector, BVector2i16 minimum, BVector2i16 maximum) {
+static NEXUS_INLINE BVector2i16 blaze_vector2i16_clamp(BVector2i16 vector, BVector2i16 minimum, BVector2i16 maximum) {
   return blaze_vector2i16_make(blaze_numerics_clampi16(vector.x, minimum.x, maximum.x), blaze_numerics_clampi16(vector.y, minimum.y, maximum.y));
 }
 
@@ -9741,7 +9741,7 @@ Summary: interpolate integer BVector2i16 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i16_lerp(BVector2i16 a, BVector2i16 b, real64 weight) {
+static NEXUS_INLINE BVector2f64 blaze_vector2i16_lerp(BVector2i16 a, BVector2i16 b, real64 weight) {
   return blaze_vector2f64_make(blaze_numerics_lerpi16(a.x, b.x, weight), blaze_numerics_lerpi16(a.y, b.y, weight));
 }
 
@@ -9749,7 +9749,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i16_lerp(BVector2i16 a, BVect
 Summary: negate BVector2i32 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_negate(BVector2i32 vector) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_negate(BVector2i32 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT32_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT32_MIN_VAL, "Vector negation must be representable");
 
@@ -9759,14 +9759,14 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_negate(BVector2i32 vector
 /*
 Summary: take the componentwise min of BVector2i32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_min(BVector2i32 a, BVector2i32 b) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_min(BVector2i32 a, BVector2i32 b) {
   return blaze_vector2i32_make(blaze_numerics_mini32(a.x, b.x), blaze_numerics_mini32(a.y, b.y));
 }
 
 /*
 Summary: take the componentwise max of BVector2i32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_max(BVector2i32 a, BVector2i32 b) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_max(BVector2i32 a, BVector2i32 b) {
   return blaze_vector2i32_make(blaze_numerics_maxi32(a.x, b.x), blaze_numerics_maxi32(a.y, b.y));
 }
 
@@ -9774,7 +9774,7 @@ static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_max(BVector2i32 a, BVecto
 Summary: clamp BVector2i32 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector2i32 blaze_vector2i32_clamp(BVector2i32 vector, BVector2i32 minimum, BVector2i32 maximum) {
+static NEXUS_INLINE BVector2i32 blaze_vector2i32_clamp(BVector2i32 vector, BVector2i32 minimum, BVector2i32 maximum) {
   return blaze_vector2i32_make(blaze_numerics_clampi32(vector.x, minimum.x, maximum.x), blaze_numerics_clampi32(vector.y, minimum.y, maximum.y));
 }
 
@@ -9783,7 +9783,7 @@ Summary: interpolate integer BVector2i32 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i32_lerp(BVector2i32 a, BVector2i32 b, real64 weight) {
+static NEXUS_INLINE BVector2f64 blaze_vector2i32_lerp(BVector2i32 a, BVector2i32 b, real64 weight) {
   return blaze_vector2f64_make(blaze_numerics_lerpi32(a.x, b.x, weight), blaze_numerics_lerpi32(a.y, b.y, weight));
 }
 
@@ -9791,7 +9791,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i32_lerp(BVector2i32 a, BVect
 Summary: negate BVector2i64 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_negate(BVector2i64 vector) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_negate(BVector2i64 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT64_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT64_MIN_VAL, "Vector negation must be representable");
 
@@ -9801,14 +9801,14 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_negate(BVector2i64 vector
 /*
 Summary: take the componentwise min of BVector2i64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_min(BVector2i64 a, BVector2i64 b) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_min(BVector2i64 a, BVector2i64 b) {
   return blaze_vector2i64_make(blaze_numerics_mini64(a.x, b.x), blaze_numerics_mini64(a.y, b.y));
 }
 
 /*
 Summary: take the componentwise max of BVector2i64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_max(BVector2i64 a, BVector2i64 b) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_max(BVector2i64 a, BVector2i64 b) {
   return blaze_vector2i64_make(blaze_numerics_maxi64(a.x, b.x), blaze_numerics_maxi64(a.y, b.y));
 }
 
@@ -9816,7 +9816,7 @@ static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_max(BVector2i64 a, BVecto
 Summary: clamp BVector2i64 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector2i64 blaze_vector2i64_clamp(BVector2i64 vector, BVector2i64 minimum, BVector2i64 maximum) {
+static NEXUS_INLINE BVector2i64 blaze_vector2i64_clamp(BVector2i64 vector, BVector2i64 minimum, BVector2i64 maximum) {
   return blaze_vector2i64_make(blaze_numerics_clampi64(vector.x, minimum.x, maximum.x), blaze_numerics_clampi64(vector.y, minimum.y, maximum.y));
 }
 
@@ -9825,21 +9825,21 @@ Summary: interpolate integer BVector2i64 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2i64_lerp(BVector2i64 a, BVector2i64 b, real64 weight) {
+static NEXUS_INLINE BVector2f64 blaze_vector2i64_lerp(BVector2i64 a, BVector2i64 b, real64 weight) {
   return blaze_vector2f64_make(blaze_numerics_lerpi64(a.x, b.x, weight), blaze_numerics_lerpi64(a.y, b.y, weight));
 }
 
 /*
 Summary: take the componentwise min of BVector2u8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_min(BVector2u8 a, BVector2u8 b) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_min(BVector2u8 a, BVector2u8 b) {
   return blaze_vector2u8_make(blaze_numerics_minu8(a.x, b.x), blaze_numerics_minu8(a.y, b.y));
 }
 
 /*
 Summary: take the componentwise max of BVector2u8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_max(BVector2u8 a, BVector2u8 b) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_max(BVector2u8 a, BVector2u8 b) {
   return blaze_vector2u8_make(blaze_numerics_maxu8(a.x, b.x), blaze_numerics_maxu8(a.y, b.y));
 }
 
@@ -9847,7 +9847,7 @@ static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_max(BVector2u8 a, BVector2u
 Summary: clamp BVector2u8 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector2u8 blaze_vector2u8_clamp(BVector2u8 vector, BVector2u8 minimum, BVector2u8 maximum) {
+static NEXUS_INLINE BVector2u8 blaze_vector2u8_clamp(BVector2u8 vector, BVector2u8 minimum, BVector2u8 maximum) {
   return blaze_vector2u8_make(blaze_numerics_clampu8(vector.x, minimum.x, maximum.x), blaze_numerics_clampu8(vector.y, minimum.y, maximum.y));
 }
 
@@ -9856,21 +9856,21 @@ Summary: interpolate integer BVector2u8 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u8_lerp(BVector2u8 a, BVector2u8 b, real64 weight) {
+static NEXUS_INLINE BVector2f64 blaze_vector2u8_lerp(BVector2u8 a, BVector2u8 b, real64 weight) {
   return blaze_vector2f64_make(blaze_numerics_lerpu8(a.x, b.x, weight), blaze_numerics_lerpu8(a.y, b.y, weight));
 }
 
 /*
 Summary: take the componentwise min of BVector2u16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_min(BVector2u16 a, BVector2u16 b) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_min(BVector2u16 a, BVector2u16 b) {
   return blaze_vector2u16_make(blaze_numerics_minu16(a.x, b.x), blaze_numerics_minu16(a.y, b.y));
 }
 
 /*
 Summary: take the componentwise max of BVector2u16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_max(BVector2u16 a, BVector2u16 b) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_max(BVector2u16 a, BVector2u16 b) {
   return blaze_vector2u16_make(blaze_numerics_maxu16(a.x, b.x), blaze_numerics_maxu16(a.y, b.y));
 }
 
@@ -9878,7 +9878,7 @@ static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_max(BVector2u16 a, BVecto
 Summary: clamp BVector2u16 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector2u16 blaze_vector2u16_clamp(BVector2u16 vector, BVector2u16 minimum, BVector2u16 maximum) {
+static NEXUS_INLINE BVector2u16 blaze_vector2u16_clamp(BVector2u16 vector, BVector2u16 minimum, BVector2u16 maximum) {
   return blaze_vector2u16_make(blaze_numerics_clampu16(vector.x, minimum.x, maximum.x), blaze_numerics_clampu16(vector.y, minimum.y, maximum.y));
 }
 
@@ -9887,21 +9887,21 @@ Summary: interpolate integer BVector2u16 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u16_lerp(BVector2u16 a, BVector2u16 b, real64 weight) {
+static NEXUS_INLINE BVector2f64 blaze_vector2u16_lerp(BVector2u16 a, BVector2u16 b, real64 weight) {
   return blaze_vector2f64_make(blaze_numerics_lerpu16(a.x, b.x, weight), blaze_numerics_lerpu16(a.y, b.y, weight));
 }
 
 /*
 Summary: take the componentwise min of BVector2u32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_min(BVector2u32 a, BVector2u32 b) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_min(BVector2u32 a, BVector2u32 b) {
   return blaze_vector2u32_make(blaze_numerics_minu32(a.x, b.x), blaze_numerics_minu32(a.y, b.y));
 }
 
 /*
 Summary: take the componentwise max of BVector2u32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_max(BVector2u32 a, BVector2u32 b) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_max(BVector2u32 a, BVector2u32 b) {
   return blaze_vector2u32_make(blaze_numerics_maxu32(a.x, b.x), blaze_numerics_maxu32(a.y, b.y));
 }
 
@@ -9909,7 +9909,7 @@ static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_max(BVector2u32 a, BVecto
 Summary: clamp BVector2u32 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector2u32 blaze_vector2u32_clamp(BVector2u32 vector, BVector2u32 minimum, BVector2u32 maximum) {
+static NEXUS_INLINE BVector2u32 blaze_vector2u32_clamp(BVector2u32 vector, BVector2u32 minimum, BVector2u32 maximum) {
   return blaze_vector2u32_make(blaze_numerics_clampu32(vector.x, minimum.x, maximum.x), blaze_numerics_clampu32(vector.y, minimum.y, maximum.y));
 }
 
@@ -9918,21 +9918,21 @@ Summary: interpolate integer BVector2u32 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u32_lerp(BVector2u32 a, BVector2u32 b, real64 weight) {
+static NEXUS_INLINE BVector2f64 blaze_vector2u32_lerp(BVector2u32 a, BVector2u32 b, real64 weight) {
   return blaze_vector2f64_make(blaze_numerics_lerpu32(a.x, b.x, weight), blaze_numerics_lerpu32(a.y, b.y, weight));
 }
 
 /*
 Summary: take the componentwise min of BVector2u64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_min(BVector2u64 a, BVector2u64 b) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_min(BVector2u64 a, BVector2u64 b) {
   return blaze_vector2u64_make(blaze_numerics_minu64(a.x, b.x), blaze_numerics_minu64(a.y, b.y));
 }
 
 /*
 Summary: take the componentwise max of BVector2u64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_max(BVector2u64 a, BVector2u64 b) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_max(BVector2u64 a, BVector2u64 b) {
   return blaze_vector2u64_make(blaze_numerics_maxu64(a.x, b.x), blaze_numerics_maxu64(a.y, b.y));
 }
 
@@ -9940,7 +9940,7 @@ static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_max(BVector2u64 a, BVecto
 Summary: clamp BVector2u64 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector2u64 blaze_vector2u64_clamp(BVector2u64 vector, BVector2u64 minimum, BVector2u64 maximum) {
+static NEXUS_INLINE BVector2u64 blaze_vector2u64_clamp(BVector2u64 vector, BVector2u64 minimum, BVector2u64 maximum) {
   return blaze_vector2u64_make(blaze_numerics_clampu64(vector.x, minimum.x, maximum.x), blaze_numerics_clampu64(vector.y, minimum.y, maximum.y));
 }
 
@@ -9949,28 +9949,28 @@ Summary: interpolate integer BVector2u64 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_vector2u64_lerp(BVector2u64 a, BVector2u64 b, real64 weight) {
+static NEXUS_INLINE BVector2f64 blaze_vector2u64_lerp(BVector2u64 a, BVector2u64 b, real64 weight) {
   return blaze_vector2f64_make(blaze_numerics_lerpu64(a.x, b.x, weight), blaze_numerics_lerpu64(a.y, b.y, weight));
 }
 
 /*
 Summary: negate BVector3f components.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_negate(BVector3f vector) {
+static NEXUS_INLINE BVector3f blaze_vector3f_negate(BVector3f vector) {
   return blaze_vector3f_make((-vector.x), (-vector.y), (-vector.z));
 }
 
 /*
 Summary: take the componentwise min of BVector3f values.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_min(BVector3f a, BVector3f b) {
+static NEXUS_INLINE BVector3f blaze_vector3f_min(BVector3f a, BVector3f b) {
   return blaze_vector3f_make(blaze_numerics_min(a.x, b.x), blaze_numerics_min(a.y, b.y), blaze_numerics_min(a.z, b.z));
 }
 
 /*
 Summary: take the componentwise max of BVector3f values.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_max(BVector3f a, BVector3f b) {
+static NEXUS_INLINE BVector3f blaze_vector3f_max(BVector3f a, BVector3f b) {
   return blaze_vector3f_make(blaze_numerics_max(a.x, b.x), blaze_numerics_max(a.y, b.y), blaze_numerics_max(a.z, b.z));
 }
 
@@ -9978,7 +9978,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_max(BVector3f a, BVector3f b)
 Summary: clamp BVector3f components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_clamp(BVector3f vector, BVector3f minimum, BVector3f maximum) {
+static NEXUS_INLINE BVector3f blaze_vector3f_clamp(BVector3f vector, BVector3f minimum, BVector3f maximum) {
   return blaze_vector3f_make(blaze_numerics_clamp(vector.x, minimum.x, maximum.x), blaze_numerics_clamp(vector.y, minimum.y, maximum.y),
                              blaze_numerics_clamp(vector.z, minimum.z, maximum.z));
 }
@@ -9986,28 +9986,28 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_clamp(BVector3f vector, BVect
 /*
 Summary: reflect BVector3f about a unit normal.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_vector3f_reflect(BVector3f vector, BVector3f unit_normal) {
+static NEXUS_INLINE BVector3f blaze_vector3f_reflect(BVector3f vector, BVector3f unit_normal) {
   return blaze_vector3f_subtract(vector, blaze_vector3f_multiply_scalar(unit_normal, (f_real)2 * blaze_vector3f_dot(vector, unit_normal)));
 }
 
 /*
 Summary: negate BVector3f32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_negate(BVector3f32 vector) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_negate(BVector3f32 vector) {
   return blaze_vector3f32_make((-vector.x), (-vector.y), (-vector.z));
 }
 
 /*
 Summary: take the componentwise min of BVector3f32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_min(BVector3f32 a, BVector3f32 b) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_min(BVector3f32 a, BVector3f32 b) {
   return blaze_vector3f32_make(blaze_numerics_minf32(a.x, b.x), blaze_numerics_minf32(a.y, b.y), blaze_numerics_minf32(a.z, b.z));
 }
 
 /*
 Summary: take the componentwise max of BVector3f32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_max(BVector3f32 a, BVector3f32 b) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_max(BVector3f32 a, BVector3f32 b) {
   return blaze_vector3f32_make(blaze_numerics_maxf32(a.x, b.x), blaze_numerics_maxf32(a.y, b.y), blaze_numerics_maxf32(a.z, b.z));
 }
 
@@ -10015,7 +10015,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_max(BVector3f32 a, BVecto
 Summary: clamp BVector3f32 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_clamp(BVector3f32 vector, BVector3f32 minimum, BVector3f32 maximum) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_clamp(BVector3f32 vector, BVector3f32 minimum, BVector3f32 maximum) {
   return blaze_vector3f32_make(blaze_numerics_clampf32(vector.x, minimum.x, maximum.x), blaze_numerics_clampf32(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampf32(vector.z, minimum.z, maximum.z));
 }
@@ -10023,28 +10023,28 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_clamp(BVector3f32 vector,
 /*
 Summary: reflect BVector3f32 about a unit normal.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_vector3f32_reflect(BVector3f32 vector, BVector3f32 unit_normal) {
+static NEXUS_INLINE BVector3f32 blaze_vector3f32_reflect(BVector3f32 vector, BVector3f32 unit_normal) {
   return blaze_vector3f32_subtract(vector, blaze_vector3f32_multiply_scalar(unit_normal, (real32)2 * blaze_vector3f32_dot(vector, unit_normal)));
 }
 
 /*
 Summary: negate BVector3f64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_negate(BVector3f64 vector) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_negate(BVector3f64 vector) {
   return blaze_vector3f64_make((-vector.x), (-vector.y), (-vector.z));
 }
 
 /*
 Summary: take the componentwise min of BVector3f64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_min(BVector3f64 a, BVector3f64 b) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_min(BVector3f64 a, BVector3f64 b) {
   return blaze_vector3f64_make(blaze_numerics_minf64(a.x, b.x), blaze_numerics_minf64(a.y, b.y), blaze_numerics_minf64(a.z, b.z));
 }
 
 /*
 Summary: take the componentwise max of BVector3f64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_max(BVector3f64 a, BVector3f64 b) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_max(BVector3f64 a, BVector3f64 b) {
   return blaze_vector3f64_make(blaze_numerics_maxf64(a.x, b.x), blaze_numerics_maxf64(a.y, b.y), blaze_numerics_maxf64(a.z, b.z));
 }
 
@@ -10052,7 +10052,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_max(BVector3f64 a, BVecto
 Summary: clamp BVector3f64 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_clamp(BVector3f64 vector, BVector3f64 minimum, BVector3f64 maximum) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_clamp(BVector3f64 vector, BVector3f64 minimum, BVector3f64 maximum) {
   return blaze_vector3f64_make(blaze_numerics_clampf64(vector.x, minimum.x, maximum.x), blaze_numerics_clampf64(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampf64(vector.z, minimum.z, maximum.z));
 }
@@ -10060,7 +10060,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_clamp(BVector3f64 vector,
 /*
 Summary: reflect BVector3f64 about a unit normal.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_reflect(BVector3f64 vector, BVector3f64 unit_normal) {
+static NEXUS_INLINE BVector3f64 blaze_vector3f64_reflect(BVector3f64 vector, BVector3f64 unit_normal) {
   return blaze_vector3f64_subtract(vector, blaze_vector3f64_multiply_scalar(unit_normal, (real64)2 * blaze_vector3f64_dot(vector, unit_normal)));
 }
 
@@ -10068,7 +10068,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3f64_reflect(BVector3f64 vecto
 Summary: negate BVector3i8 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_negate(BVector3i8 vector) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_negate(BVector3i8 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT8_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT8_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.z != INT8_MIN_VAL, "Vector negation must be representable");
@@ -10079,14 +10079,14 @@ static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_negate(BVector3i8 vector) {
 /*
 Summary: take the componentwise min of BVector3i8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_min(BVector3i8 a, BVector3i8 b) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_min(BVector3i8 a, BVector3i8 b) {
   return blaze_vector3i8_make(blaze_numerics_mini8(a.x, b.x), blaze_numerics_mini8(a.y, b.y), blaze_numerics_mini8(a.z, b.z));
 }
 
 /*
 Summary: take the componentwise max of BVector3i8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_max(BVector3i8 a, BVector3i8 b) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_max(BVector3i8 a, BVector3i8 b) {
   return blaze_vector3i8_make(blaze_numerics_maxi8(a.x, b.x), blaze_numerics_maxi8(a.y, b.y), blaze_numerics_maxi8(a.z, b.z));
 }
 
@@ -10094,7 +10094,7 @@ static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_max(BVector3i8 a, BVector3i
 Summary: clamp BVector3i8 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector3i8 blaze_vector3i8_clamp(BVector3i8 vector, BVector3i8 minimum, BVector3i8 maximum) {
+static NEXUS_INLINE BVector3i8 blaze_vector3i8_clamp(BVector3i8 vector, BVector3i8 minimum, BVector3i8 maximum) {
   return blaze_vector3i8_make(blaze_numerics_clampi8(vector.x, minimum.x, maximum.x), blaze_numerics_clampi8(vector.y, minimum.y, maximum.y),
                               blaze_numerics_clampi8(vector.z, minimum.z, maximum.z));
 }
@@ -10104,7 +10104,7 @@ Summary: interpolate integer BVector3i8 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i8_lerp(BVector3i8 a, BVector3i8 b, real64 weight) {
+static NEXUS_INLINE BVector3f64 blaze_vector3i8_lerp(BVector3i8 a, BVector3i8 b, real64 weight) {
   return blaze_vector3f64_make(blaze_numerics_lerpi8(a.x, b.x, weight), blaze_numerics_lerpi8(a.y, b.y, weight),
                                blaze_numerics_lerpi8(a.z, b.z, weight));
 }
@@ -10113,7 +10113,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i8_lerp(BVector3i8 a, BVector
 Summary: negate BVector3i16 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_negate(BVector3i16 vector) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_negate(BVector3i16 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT16_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT16_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.z != INT16_MIN_VAL, "Vector negation must be representable");
@@ -10124,14 +10124,14 @@ static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_negate(BVector3i16 vector
 /*
 Summary: take the componentwise min of BVector3i16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_min(BVector3i16 a, BVector3i16 b) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_min(BVector3i16 a, BVector3i16 b) {
   return blaze_vector3i16_make(blaze_numerics_mini16(a.x, b.x), blaze_numerics_mini16(a.y, b.y), blaze_numerics_mini16(a.z, b.z));
 }
 
 /*
 Summary: take the componentwise max of BVector3i16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_max(BVector3i16 a, BVector3i16 b) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_max(BVector3i16 a, BVector3i16 b) {
   return blaze_vector3i16_make(blaze_numerics_maxi16(a.x, b.x), blaze_numerics_maxi16(a.y, b.y), blaze_numerics_maxi16(a.z, b.z));
 }
 
@@ -10139,7 +10139,7 @@ static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_max(BVector3i16 a, BVecto
 Summary: clamp BVector3i16 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector3i16 blaze_vector3i16_clamp(BVector3i16 vector, BVector3i16 minimum, BVector3i16 maximum) {
+static NEXUS_INLINE BVector3i16 blaze_vector3i16_clamp(BVector3i16 vector, BVector3i16 minimum, BVector3i16 maximum) {
   return blaze_vector3i16_make(blaze_numerics_clampi16(vector.x, minimum.x, maximum.x), blaze_numerics_clampi16(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampi16(vector.z, minimum.z, maximum.z));
 }
@@ -10149,7 +10149,7 @@ Summary: interpolate integer BVector3i16 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i16_lerp(BVector3i16 a, BVector3i16 b, real64 weight) {
+static NEXUS_INLINE BVector3f64 blaze_vector3i16_lerp(BVector3i16 a, BVector3i16 b, real64 weight) {
   return blaze_vector3f64_make(blaze_numerics_lerpi16(a.x, b.x, weight), blaze_numerics_lerpi16(a.y, b.y, weight),
                                blaze_numerics_lerpi16(a.z, b.z, weight));
 }
@@ -10158,7 +10158,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i16_lerp(BVector3i16 a, BVect
 Summary: negate BVector3i32 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_negate(BVector3i32 vector) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_negate(BVector3i32 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT32_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT32_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.z != INT32_MIN_VAL, "Vector negation must be representable");
@@ -10169,14 +10169,14 @@ static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_negate(BVector3i32 vector
 /*
 Summary: take the componentwise min of BVector3i32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_min(BVector3i32 a, BVector3i32 b) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_min(BVector3i32 a, BVector3i32 b) {
   return blaze_vector3i32_make(blaze_numerics_mini32(a.x, b.x), blaze_numerics_mini32(a.y, b.y), blaze_numerics_mini32(a.z, b.z));
 }
 
 /*
 Summary: take the componentwise max of BVector3i32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_max(BVector3i32 a, BVector3i32 b) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_max(BVector3i32 a, BVector3i32 b) {
   return blaze_vector3i32_make(blaze_numerics_maxi32(a.x, b.x), blaze_numerics_maxi32(a.y, b.y), blaze_numerics_maxi32(a.z, b.z));
 }
 
@@ -10184,7 +10184,7 @@ static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_max(BVector3i32 a, BVecto
 Summary: clamp BVector3i32 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector3i32 blaze_vector3i32_clamp(BVector3i32 vector, BVector3i32 minimum, BVector3i32 maximum) {
+static NEXUS_INLINE BVector3i32 blaze_vector3i32_clamp(BVector3i32 vector, BVector3i32 minimum, BVector3i32 maximum) {
   return blaze_vector3i32_make(blaze_numerics_clampi32(vector.x, minimum.x, maximum.x), blaze_numerics_clampi32(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampi32(vector.z, minimum.z, maximum.z));
 }
@@ -10194,7 +10194,7 @@ Summary: interpolate integer BVector3i32 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i32_lerp(BVector3i32 a, BVector3i32 b, real64 weight) {
+static NEXUS_INLINE BVector3f64 blaze_vector3i32_lerp(BVector3i32 a, BVector3i32 b, real64 weight) {
   return blaze_vector3f64_make(blaze_numerics_lerpi32(a.x, b.x, weight), blaze_numerics_lerpi32(a.y, b.y, weight),
                                blaze_numerics_lerpi32(a.z, b.z, weight));
 }
@@ -10203,7 +10203,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i32_lerp(BVector3i32 a, BVect
 Summary: negate BVector3i64 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_negate(BVector3i64 vector) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_negate(BVector3i64 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT64_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT64_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.z != INT64_MIN_VAL, "Vector negation must be representable");
@@ -10214,14 +10214,14 @@ static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_negate(BVector3i64 vector
 /*
 Summary: take the componentwise min of BVector3i64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_min(BVector3i64 a, BVector3i64 b) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_min(BVector3i64 a, BVector3i64 b) {
   return blaze_vector3i64_make(blaze_numerics_mini64(a.x, b.x), blaze_numerics_mini64(a.y, b.y), blaze_numerics_mini64(a.z, b.z));
 }
 
 /*
 Summary: take the componentwise max of BVector3i64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_max(BVector3i64 a, BVector3i64 b) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_max(BVector3i64 a, BVector3i64 b) {
   return blaze_vector3i64_make(blaze_numerics_maxi64(a.x, b.x), blaze_numerics_maxi64(a.y, b.y), blaze_numerics_maxi64(a.z, b.z));
 }
 
@@ -10229,7 +10229,7 @@ static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_max(BVector3i64 a, BVecto
 Summary: clamp BVector3i64 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector3i64 blaze_vector3i64_clamp(BVector3i64 vector, BVector3i64 minimum, BVector3i64 maximum) {
+static NEXUS_INLINE BVector3i64 blaze_vector3i64_clamp(BVector3i64 vector, BVector3i64 minimum, BVector3i64 maximum) {
   return blaze_vector3i64_make(blaze_numerics_clampi64(vector.x, minimum.x, maximum.x), blaze_numerics_clampi64(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampi64(vector.z, minimum.z, maximum.z));
 }
@@ -10239,7 +10239,7 @@ Summary: interpolate integer BVector3i64 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i64_lerp(BVector3i64 a, BVector3i64 b, real64 weight) {
+static NEXUS_INLINE BVector3f64 blaze_vector3i64_lerp(BVector3i64 a, BVector3i64 b, real64 weight) {
   return blaze_vector3f64_make(blaze_numerics_lerpi64(a.x, b.x, weight), blaze_numerics_lerpi64(a.y, b.y, weight),
                                blaze_numerics_lerpi64(a.z, b.z, weight));
 }
@@ -10247,14 +10247,14 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3i64_lerp(BVector3i64 a, BVect
 /*
 Summary: take the componentwise min of BVector3u8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_min(BVector3u8 a, BVector3u8 b) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_min(BVector3u8 a, BVector3u8 b) {
   return blaze_vector3u8_make(blaze_numerics_minu8(a.x, b.x), blaze_numerics_minu8(a.y, b.y), blaze_numerics_minu8(a.z, b.z));
 }
 
 /*
 Summary: take the componentwise max of BVector3u8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_max(BVector3u8 a, BVector3u8 b) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_max(BVector3u8 a, BVector3u8 b) {
   return blaze_vector3u8_make(blaze_numerics_maxu8(a.x, b.x), blaze_numerics_maxu8(a.y, b.y), blaze_numerics_maxu8(a.z, b.z));
 }
 
@@ -10262,7 +10262,7 @@ static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_max(BVector3u8 a, BVector3u
 Summary: clamp BVector3u8 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector3u8 blaze_vector3u8_clamp(BVector3u8 vector, BVector3u8 minimum, BVector3u8 maximum) {
+static NEXUS_INLINE BVector3u8 blaze_vector3u8_clamp(BVector3u8 vector, BVector3u8 minimum, BVector3u8 maximum) {
   return blaze_vector3u8_make(blaze_numerics_clampu8(vector.x, minimum.x, maximum.x), blaze_numerics_clampu8(vector.y, minimum.y, maximum.y),
                               blaze_numerics_clampu8(vector.z, minimum.z, maximum.z));
 }
@@ -10272,7 +10272,7 @@ Summary: interpolate integer BVector3u8 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u8_lerp(BVector3u8 a, BVector3u8 b, real64 weight) {
+static NEXUS_INLINE BVector3f64 blaze_vector3u8_lerp(BVector3u8 a, BVector3u8 b, real64 weight) {
   return blaze_vector3f64_make(blaze_numerics_lerpu8(a.x, b.x, weight), blaze_numerics_lerpu8(a.y, b.y, weight),
                                blaze_numerics_lerpu8(a.z, b.z, weight));
 }
@@ -10280,14 +10280,14 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u8_lerp(BVector3u8 a, BVector
 /*
 Summary: take the componentwise min of BVector3u16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_min(BVector3u16 a, BVector3u16 b) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_min(BVector3u16 a, BVector3u16 b) {
   return blaze_vector3u16_make(blaze_numerics_minu16(a.x, b.x), blaze_numerics_minu16(a.y, b.y), blaze_numerics_minu16(a.z, b.z));
 }
 
 /*
 Summary: take the componentwise max of BVector3u16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_max(BVector3u16 a, BVector3u16 b) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_max(BVector3u16 a, BVector3u16 b) {
   return blaze_vector3u16_make(blaze_numerics_maxu16(a.x, b.x), blaze_numerics_maxu16(a.y, b.y), blaze_numerics_maxu16(a.z, b.z));
 }
 
@@ -10295,7 +10295,7 @@ static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_max(BVector3u16 a, BVecto
 Summary: clamp BVector3u16 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector3u16 blaze_vector3u16_clamp(BVector3u16 vector, BVector3u16 minimum, BVector3u16 maximum) {
+static NEXUS_INLINE BVector3u16 blaze_vector3u16_clamp(BVector3u16 vector, BVector3u16 minimum, BVector3u16 maximum) {
   return blaze_vector3u16_make(blaze_numerics_clampu16(vector.x, minimum.x, maximum.x), blaze_numerics_clampu16(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampu16(vector.z, minimum.z, maximum.z));
 }
@@ -10305,7 +10305,7 @@ Summary: interpolate integer BVector3u16 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u16_lerp(BVector3u16 a, BVector3u16 b, real64 weight) {
+static NEXUS_INLINE BVector3f64 blaze_vector3u16_lerp(BVector3u16 a, BVector3u16 b, real64 weight) {
   return blaze_vector3f64_make(blaze_numerics_lerpu16(a.x, b.x, weight), blaze_numerics_lerpu16(a.y, b.y, weight),
                                blaze_numerics_lerpu16(a.z, b.z, weight));
 }
@@ -10313,14 +10313,14 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u16_lerp(BVector3u16 a, BVect
 /*
 Summary: take the componentwise min of BVector3u32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_min(BVector3u32 a, BVector3u32 b) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_min(BVector3u32 a, BVector3u32 b) {
   return blaze_vector3u32_make(blaze_numerics_minu32(a.x, b.x), blaze_numerics_minu32(a.y, b.y), blaze_numerics_minu32(a.z, b.z));
 }
 
 /*
 Summary: take the componentwise max of BVector3u32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_max(BVector3u32 a, BVector3u32 b) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_max(BVector3u32 a, BVector3u32 b) {
   return blaze_vector3u32_make(blaze_numerics_maxu32(a.x, b.x), blaze_numerics_maxu32(a.y, b.y), blaze_numerics_maxu32(a.z, b.z));
 }
 
@@ -10328,7 +10328,7 @@ static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_max(BVector3u32 a, BVecto
 Summary: clamp BVector3u32 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector3u32 blaze_vector3u32_clamp(BVector3u32 vector, BVector3u32 minimum, BVector3u32 maximum) {
+static NEXUS_INLINE BVector3u32 blaze_vector3u32_clamp(BVector3u32 vector, BVector3u32 minimum, BVector3u32 maximum) {
   return blaze_vector3u32_make(blaze_numerics_clampu32(vector.x, minimum.x, maximum.x), blaze_numerics_clampu32(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampu32(vector.z, minimum.z, maximum.z));
 }
@@ -10338,7 +10338,7 @@ Summary: interpolate integer BVector3u32 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u32_lerp(BVector3u32 a, BVector3u32 b, real64 weight) {
+static NEXUS_INLINE BVector3f64 blaze_vector3u32_lerp(BVector3u32 a, BVector3u32 b, real64 weight) {
   return blaze_vector3f64_make(blaze_numerics_lerpu32(a.x, b.x, weight), blaze_numerics_lerpu32(a.y, b.y, weight),
                                blaze_numerics_lerpu32(a.z, b.z, weight));
 }
@@ -10346,14 +10346,14 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u32_lerp(BVector3u32 a, BVect
 /*
 Summary: take the componentwise min of BVector3u64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_min(BVector3u64 a, BVector3u64 b) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_min(BVector3u64 a, BVector3u64 b) {
   return blaze_vector3u64_make(blaze_numerics_minu64(a.x, b.x), blaze_numerics_minu64(a.y, b.y), blaze_numerics_minu64(a.z, b.z));
 }
 
 /*
 Summary: take the componentwise max of BVector3u64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_max(BVector3u64 a, BVector3u64 b) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_max(BVector3u64 a, BVector3u64 b) {
   return blaze_vector3u64_make(blaze_numerics_maxu64(a.x, b.x), blaze_numerics_maxu64(a.y, b.y), blaze_numerics_maxu64(a.z, b.z));
 }
 
@@ -10361,7 +10361,7 @@ static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_max(BVector3u64 a, BVecto
 Summary: clamp BVector3u64 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector3u64 blaze_vector3u64_clamp(BVector3u64 vector, BVector3u64 minimum, BVector3u64 maximum) {
+static NEXUS_INLINE BVector3u64 blaze_vector3u64_clamp(BVector3u64 vector, BVector3u64 minimum, BVector3u64 maximum) {
   return blaze_vector3u64_make(blaze_numerics_clampu64(vector.x, minimum.x, maximum.x), blaze_numerics_clampu64(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampu64(vector.z, minimum.z, maximum.z));
 }
@@ -10371,7 +10371,7 @@ Summary: interpolate integer BVector3u64 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u64_lerp(BVector3u64 a, BVector3u64 b, real64 weight) {
+static NEXUS_INLINE BVector3f64 blaze_vector3u64_lerp(BVector3u64 a, BVector3u64 b, real64 weight) {
   return blaze_vector3f64_make(blaze_numerics_lerpu64(a.x, b.x, weight), blaze_numerics_lerpu64(a.y, b.y, weight),
                                blaze_numerics_lerpu64(a.z, b.z, weight));
 }
@@ -10379,21 +10379,21 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_vector3u64_lerp(BVector3u64 a, BVect
 /*
 Summary: negate BVector4f components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_negate(BVector4f vector) {
+static NEXUS_INLINE BVector4f blaze_vector4f_negate(BVector4f vector) {
   return blaze_vector4f_make((-vector.x), (-vector.y), (-vector.z), (-vector.w));
 }
 
 /*
 Summary: take the componentwise min of BVector4f values.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_min(BVector4f a, BVector4f b) {
+static NEXUS_INLINE BVector4f blaze_vector4f_min(BVector4f a, BVector4f b) {
   return blaze_vector4f_make(blaze_numerics_min(a.x, b.x), blaze_numerics_min(a.y, b.y), blaze_numerics_min(a.z, b.z), blaze_numerics_min(a.w, b.w));
 }
 
 /*
 Summary: take the componentwise max of BVector4f values.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_max(BVector4f a, BVector4f b) {
+static NEXUS_INLINE BVector4f blaze_vector4f_max(BVector4f a, BVector4f b) {
   return blaze_vector4f_make(blaze_numerics_max(a.x, b.x), blaze_numerics_max(a.y, b.y), blaze_numerics_max(a.z, b.z), blaze_numerics_max(a.w, b.w));
 }
 
@@ -10401,7 +10401,7 @@ static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_max(BVector4f a, BVector4f b)
 Summary: clamp BVector4f components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_clamp(BVector4f vector, BVector4f minimum, BVector4f maximum) {
+static NEXUS_INLINE BVector4f blaze_vector4f_clamp(BVector4f vector, BVector4f minimum, BVector4f maximum) {
   return blaze_vector4f_make(blaze_numerics_clamp(vector.x, minimum.x, maximum.x), blaze_numerics_clamp(vector.y, minimum.y, maximum.y),
                              blaze_numerics_clamp(vector.z, minimum.z, maximum.z), blaze_numerics_clamp(vector.w, minimum.w, maximum.w));
 }
@@ -10409,21 +10409,21 @@ static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_clamp(BVector4f vector, BVect
 /*
 Summary: reflect BVector4f about a unit normal.
 */
-static NEXUS_MAYBE_UNUSED BVector4f blaze_vector4f_reflect(BVector4f vector, BVector4f unit_normal) {
+static NEXUS_INLINE BVector4f blaze_vector4f_reflect(BVector4f vector, BVector4f unit_normal) {
   return blaze_vector4f_subtract(vector, blaze_vector4f_multiply_scalar(unit_normal, (f_real)2 * blaze_vector4f_dot(vector, unit_normal)));
 }
 
 /*
 Summary: negate BVector4f32 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_negate(BVector4f32 vector) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_negate(BVector4f32 vector) {
   return blaze_vector4f32_make((-vector.x), (-vector.y), (-vector.z), (-vector.w));
 }
 
 /*
 Summary: take the componentwise min of BVector4f32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_min(BVector4f32 a, BVector4f32 b) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_min(BVector4f32 a, BVector4f32 b) {
   return blaze_vector4f32_make(blaze_numerics_minf32(a.x, b.x), blaze_numerics_minf32(a.y, b.y), blaze_numerics_minf32(a.z, b.z),
                                blaze_numerics_minf32(a.w, b.w));
 }
@@ -10431,7 +10431,7 @@ static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_min(BVector4f32 a, BVecto
 /*
 Summary: take the componentwise max of BVector4f32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_max(BVector4f32 a, BVector4f32 b) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_max(BVector4f32 a, BVector4f32 b) {
   return blaze_vector4f32_make(blaze_numerics_maxf32(a.x, b.x), blaze_numerics_maxf32(a.y, b.y), blaze_numerics_maxf32(a.z, b.z),
                                blaze_numerics_maxf32(a.w, b.w));
 }
@@ -10440,7 +10440,7 @@ static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_max(BVector4f32 a, BVecto
 Summary: clamp BVector4f32 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_clamp(BVector4f32 vector, BVector4f32 minimum, BVector4f32 maximum) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_clamp(BVector4f32 vector, BVector4f32 minimum, BVector4f32 maximum) {
   return blaze_vector4f32_make(blaze_numerics_clampf32(vector.x, minimum.x, maximum.x), blaze_numerics_clampf32(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampf32(vector.z, minimum.z, maximum.z), blaze_numerics_clampf32(vector.w, minimum.w, maximum.w));
 }
@@ -10448,21 +10448,21 @@ static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_clamp(BVector4f32 vector,
 /*
 Summary: reflect BVector4f32 about a unit normal.
 */
-static NEXUS_MAYBE_UNUSED BVector4f32 blaze_vector4f32_reflect(BVector4f32 vector, BVector4f32 unit_normal) {
+static NEXUS_INLINE BVector4f32 blaze_vector4f32_reflect(BVector4f32 vector, BVector4f32 unit_normal) {
   return blaze_vector4f32_subtract(vector, blaze_vector4f32_multiply_scalar(unit_normal, (real32)2 * blaze_vector4f32_dot(vector, unit_normal)));
 }
 
 /*
 Summary: negate BVector4f64 components.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_negate(BVector4f64 vector) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_negate(BVector4f64 vector) {
   return blaze_vector4f64_make((-vector.x), (-vector.y), (-vector.z), (-vector.w));
 }
 
 /*
 Summary: take the componentwise min of BVector4f64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_min(BVector4f64 a, BVector4f64 b) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_min(BVector4f64 a, BVector4f64 b) {
   return blaze_vector4f64_make(blaze_numerics_minf64(a.x, b.x), blaze_numerics_minf64(a.y, b.y), blaze_numerics_minf64(a.z, b.z),
                                blaze_numerics_minf64(a.w, b.w));
 }
@@ -10470,7 +10470,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_min(BVector4f64 a, BVecto
 /*
 Summary: take the componentwise max of BVector4f64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_max(BVector4f64 a, BVector4f64 b) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_max(BVector4f64 a, BVector4f64 b) {
   return blaze_vector4f64_make(blaze_numerics_maxf64(a.x, b.x), blaze_numerics_maxf64(a.y, b.y), blaze_numerics_maxf64(a.z, b.z),
                                blaze_numerics_maxf64(a.w, b.w));
 }
@@ -10479,7 +10479,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_max(BVector4f64 a, BVecto
 Summary: clamp BVector4f64 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_clamp(BVector4f64 vector, BVector4f64 minimum, BVector4f64 maximum) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_clamp(BVector4f64 vector, BVector4f64 minimum, BVector4f64 maximum) {
   return blaze_vector4f64_make(blaze_numerics_clampf64(vector.x, minimum.x, maximum.x), blaze_numerics_clampf64(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampf64(vector.z, minimum.z, maximum.z), blaze_numerics_clampf64(vector.w, minimum.w, maximum.w));
 }
@@ -10487,7 +10487,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_clamp(BVector4f64 vector,
 /*
 Summary: reflect BVector4f64 about a unit normal.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_reflect(BVector4f64 vector, BVector4f64 unit_normal) {
+static NEXUS_INLINE BVector4f64 blaze_vector4f64_reflect(BVector4f64 vector, BVector4f64 unit_normal) {
   return blaze_vector4f64_subtract(vector, blaze_vector4f64_multiply_scalar(unit_normal, (real64)2 * blaze_vector4f64_dot(vector, unit_normal)));
 }
 
@@ -10495,7 +10495,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4f64_reflect(BVector4f64 vecto
 Summary: negate BVector4i8 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_negate(BVector4i8 vector) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_negate(BVector4i8 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT8_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT8_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.z != INT8_MIN_VAL, "Vector negation must be representable");
@@ -10507,7 +10507,7 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_negate(BVector4i8 vector) {
 /*
 Summary: take the componentwise min of BVector4i8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_min(BVector4i8 a, BVector4i8 b) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_min(BVector4i8 a, BVector4i8 b) {
   return blaze_vector4i8_make(blaze_numerics_mini8(a.x, b.x), blaze_numerics_mini8(a.y, b.y), blaze_numerics_mini8(a.z, b.z),
                               blaze_numerics_mini8(a.w, b.w));
 }
@@ -10515,7 +10515,7 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_min(BVector4i8 a, BVector4i
 /*
 Summary: take the componentwise max of BVector4i8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_max(BVector4i8 a, BVector4i8 b) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_max(BVector4i8 a, BVector4i8 b) {
   return blaze_vector4i8_make(blaze_numerics_maxi8(a.x, b.x), blaze_numerics_maxi8(a.y, b.y), blaze_numerics_maxi8(a.z, b.z),
                               blaze_numerics_maxi8(a.w, b.w));
 }
@@ -10524,7 +10524,7 @@ static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_max(BVector4i8 a, BVector4i
 Summary: clamp BVector4i8 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector4i8 blaze_vector4i8_clamp(BVector4i8 vector, BVector4i8 minimum, BVector4i8 maximum) {
+static NEXUS_INLINE BVector4i8 blaze_vector4i8_clamp(BVector4i8 vector, BVector4i8 minimum, BVector4i8 maximum) {
   return blaze_vector4i8_make(blaze_numerics_clampi8(vector.x, minimum.x, maximum.x), blaze_numerics_clampi8(vector.y, minimum.y, maximum.y),
                               blaze_numerics_clampi8(vector.z, minimum.z, maximum.z), blaze_numerics_clampi8(vector.w, minimum.w, maximum.w));
 }
@@ -10534,7 +10534,7 @@ Summary: interpolate integer BVector4i8 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i8_lerp(BVector4i8 a, BVector4i8 b, real64 weight) {
+static NEXUS_INLINE BVector4f64 blaze_vector4i8_lerp(BVector4i8 a, BVector4i8 b, real64 weight) {
   return blaze_vector4f64_make(blaze_numerics_lerpi8(a.x, b.x, weight), blaze_numerics_lerpi8(a.y, b.y, weight),
                                blaze_numerics_lerpi8(a.z, b.z, weight), blaze_numerics_lerpi8(a.w, b.w, weight));
 }
@@ -10543,7 +10543,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i8_lerp(BVector4i8 a, BVector
 Summary: negate BVector4i16 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_negate(BVector4i16 vector) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_negate(BVector4i16 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT16_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT16_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.z != INT16_MIN_VAL, "Vector negation must be representable");
@@ -10555,7 +10555,7 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_negate(BVector4i16 vector
 /*
 Summary: take the componentwise min of BVector4i16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_min(BVector4i16 a, BVector4i16 b) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_min(BVector4i16 a, BVector4i16 b) {
   return blaze_vector4i16_make(blaze_numerics_mini16(a.x, b.x), blaze_numerics_mini16(a.y, b.y), blaze_numerics_mini16(a.z, b.z),
                                blaze_numerics_mini16(a.w, b.w));
 }
@@ -10563,7 +10563,7 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_min(BVector4i16 a, BVecto
 /*
 Summary: take the componentwise max of BVector4i16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_max(BVector4i16 a, BVector4i16 b) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_max(BVector4i16 a, BVector4i16 b) {
   return blaze_vector4i16_make(blaze_numerics_maxi16(a.x, b.x), blaze_numerics_maxi16(a.y, b.y), blaze_numerics_maxi16(a.z, b.z),
                                blaze_numerics_maxi16(a.w, b.w));
 }
@@ -10572,7 +10572,7 @@ static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_max(BVector4i16 a, BVecto
 Summary: clamp BVector4i16 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector4i16 blaze_vector4i16_clamp(BVector4i16 vector, BVector4i16 minimum, BVector4i16 maximum) {
+static NEXUS_INLINE BVector4i16 blaze_vector4i16_clamp(BVector4i16 vector, BVector4i16 minimum, BVector4i16 maximum) {
   return blaze_vector4i16_make(blaze_numerics_clampi16(vector.x, minimum.x, maximum.x), blaze_numerics_clampi16(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampi16(vector.z, minimum.z, maximum.z), blaze_numerics_clampi16(vector.w, minimum.w, maximum.w));
 }
@@ -10582,7 +10582,7 @@ Summary: interpolate integer BVector4i16 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i16_lerp(BVector4i16 a, BVector4i16 b, real64 weight) {
+static NEXUS_INLINE BVector4f64 blaze_vector4i16_lerp(BVector4i16 a, BVector4i16 b, real64 weight) {
   return blaze_vector4f64_make(blaze_numerics_lerpi16(a.x, b.x, weight), blaze_numerics_lerpi16(a.y, b.y, weight),
                                blaze_numerics_lerpi16(a.z, b.z, weight), blaze_numerics_lerpi16(a.w, b.w, weight));
 }
@@ -10591,7 +10591,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i16_lerp(BVector4i16 a, BVect
 Summary: negate BVector4i32 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_negate(BVector4i32 vector) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_negate(BVector4i32 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT32_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT32_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.z != INT32_MIN_VAL, "Vector negation must be representable");
@@ -10603,7 +10603,7 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_negate(BVector4i32 vector
 /*
 Summary: take the componentwise min of BVector4i32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_min(BVector4i32 a, BVector4i32 b) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_min(BVector4i32 a, BVector4i32 b) {
   return blaze_vector4i32_make(blaze_numerics_mini32(a.x, b.x), blaze_numerics_mini32(a.y, b.y), blaze_numerics_mini32(a.z, b.z),
                                blaze_numerics_mini32(a.w, b.w));
 }
@@ -10611,7 +10611,7 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_min(BVector4i32 a, BVecto
 /*
 Summary: take the componentwise max of BVector4i32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_max(BVector4i32 a, BVector4i32 b) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_max(BVector4i32 a, BVector4i32 b) {
   return blaze_vector4i32_make(blaze_numerics_maxi32(a.x, b.x), blaze_numerics_maxi32(a.y, b.y), blaze_numerics_maxi32(a.z, b.z),
                                blaze_numerics_maxi32(a.w, b.w));
 }
@@ -10620,7 +10620,7 @@ static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_max(BVector4i32 a, BVecto
 Summary: clamp BVector4i32 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector4i32 blaze_vector4i32_clamp(BVector4i32 vector, BVector4i32 minimum, BVector4i32 maximum) {
+static NEXUS_INLINE BVector4i32 blaze_vector4i32_clamp(BVector4i32 vector, BVector4i32 minimum, BVector4i32 maximum) {
   return blaze_vector4i32_make(blaze_numerics_clampi32(vector.x, minimum.x, maximum.x), blaze_numerics_clampi32(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampi32(vector.z, minimum.z, maximum.z), blaze_numerics_clampi32(vector.w, minimum.w, maximum.w));
 }
@@ -10630,7 +10630,7 @@ Summary: interpolate integer BVector4i32 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i32_lerp(BVector4i32 a, BVector4i32 b, real64 weight) {
+static NEXUS_INLINE BVector4f64 blaze_vector4i32_lerp(BVector4i32 a, BVector4i32 b, real64 weight) {
   return blaze_vector4f64_make(blaze_numerics_lerpi32(a.x, b.x, weight), blaze_numerics_lerpi32(a.y, b.y, weight),
                                blaze_numerics_lerpi32(a.z, b.z, weight), blaze_numerics_lerpi32(a.w, b.w, weight));
 }
@@ -10639,7 +10639,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i32_lerp(BVector4i32 a, BVect
 Summary: negate BVector4i64 components.
 Errors: a signed minimum component asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_negate(BVector4i64 vector) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_negate(BVector4i64 vector) {
   NEXUS_PROGRAM_PRECONDITION(vector.x != INT64_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.y != INT64_MIN_VAL, "Vector negation must be representable");
   NEXUS_PROGRAM_PRECONDITION(vector.z != INT64_MIN_VAL, "Vector negation must be representable");
@@ -10651,7 +10651,7 @@ static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_negate(BVector4i64 vector
 /*
 Summary: take the componentwise min of BVector4i64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_min(BVector4i64 a, BVector4i64 b) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_min(BVector4i64 a, BVector4i64 b) {
   return blaze_vector4i64_make(blaze_numerics_mini64(a.x, b.x), blaze_numerics_mini64(a.y, b.y), blaze_numerics_mini64(a.z, b.z),
                                blaze_numerics_mini64(a.w, b.w));
 }
@@ -10659,7 +10659,7 @@ static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_min(BVector4i64 a, BVecto
 /*
 Summary: take the componentwise max of BVector4i64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_max(BVector4i64 a, BVector4i64 b) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_max(BVector4i64 a, BVector4i64 b) {
   return blaze_vector4i64_make(blaze_numerics_maxi64(a.x, b.x), blaze_numerics_maxi64(a.y, b.y), blaze_numerics_maxi64(a.z, b.z),
                                blaze_numerics_maxi64(a.w, b.w));
 }
@@ -10668,7 +10668,7 @@ static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_max(BVector4i64 a, BVecto
 Summary: clamp BVector4i64 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector4i64 blaze_vector4i64_clamp(BVector4i64 vector, BVector4i64 minimum, BVector4i64 maximum) {
+static NEXUS_INLINE BVector4i64 blaze_vector4i64_clamp(BVector4i64 vector, BVector4i64 minimum, BVector4i64 maximum) {
   return blaze_vector4i64_make(blaze_numerics_clampi64(vector.x, minimum.x, maximum.x), blaze_numerics_clampi64(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampi64(vector.z, minimum.z, maximum.z), blaze_numerics_clampi64(vector.w, minimum.w, maximum.w));
 }
@@ -10678,7 +10678,7 @@ Summary: interpolate integer BVector4i64 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i64_lerp(BVector4i64 a, BVector4i64 b, real64 weight) {
+static NEXUS_INLINE BVector4f64 blaze_vector4i64_lerp(BVector4i64 a, BVector4i64 b, real64 weight) {
   return blaze_vector4f64_make(blaze_numerics_lerpi64(a.x, b.x, weight), blaze_numerics_lerpi64(a.y, b.y, weight),
                                blaze_numerics_lerpi64(a.z, b.z, weight), blaze_numerics_lerpi64(a.w, b.w, weight));
 }
@@ -10686,7 +10686,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4i64_lerp(BVector4i64 a, BVect
 /*
 Summary: take the componentwise min of BVector4u8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_min(BVector4u8 a, BVector4u8 b) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_min(BVector4u8 a, BVector4u8 b) {
   return blaze_vector4u8_make(blaze_numerics_minu8(a.x, b.x), blaze_numerics_minu8(a.y, b.y), blaze_numerics_minu8(a.z, b.z),
                               blaze_numerics_minu8(a.w, b.w));
 }
@@ -10694,7 +10694,7 @@ static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_min(BVector4u8 a, BVector4u
 /*
 Summary: take the componentwise max of BVector4u8 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_max(BVector4u8 a, BVector4u8 b) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_max(BVector4u8 a, BVector4u8 b) {
   return blaze_vector4u8_make(blaze_numerics_maxu8(a.x, b.x), blaze_numerics_maxu8(a.y, b.y), blaze_numerics_maxu8(a.z, b.z),
                               blaze_numerics_maxu8(a.w, b.w));
 }
@@ -10703,7 +10703,7 @@ static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_max(BVector4u8 a, BVector4u
 Summary: clamp BVector4u8 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector4u8 blaze_vector4u8_clamp(BVector4u8 vector, BVector4u8 minimum, BVector4u8 maximum) {
+static NEXUS_INLINE BVector4u8 blaze_vector4u8_clamp(BVector4u8 vector, BVector4u8 minimum, BVector4u8 maximum) {
   return blaze_vector4u8_make(blaze_numerics_clampu8(vector.x, minimum.x, maximum.x), blaze_numerics_clampu8(vector.y, minimum.y, maximum.y),
                               blaze_numerics_clampu8(vector.z, minimum.z, maximum.z), blaze_numerics_clampu8(vector.w, minimum.w, maximum.w));
 }
@@ -10713,7 +10713,7 @@ Summary: interpolate integer BVector4u8 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u8_lerp(BVector4u8 a, BVector4u8 b, real64 weight) {
+static NEXUS_INLINE BVector4f64 blaze_vector4u8_lerp(BVector4u8 a, BVector4u8 b, real64 weight) {
   return blaze_vector4f64_make(blaze_numerics_lerpu8(a.x, b.x, weight), blaze_numerics_lerpu8(a.y, b.y, weight),
                                blaze_numerics_lerpu8(a.z, b.z, weight), blaze_numerics_lerpu8(a.w, b.w, weight));
 }
@@ -10721,7 +10721,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u8_lerp(BVector4u8 a, BVector
 /*
 Summary: take the componentwise min of BVector4u16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_min(BVector4u16 a, BVector4u16 b) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_min(BVector4u16 a, BVector4u16 b) {
   return blaze_vector4u16_make(blaze_numerics_minu16(a.x, b.x), blaze_numerics_minu16(a.y, b.y), blaze_numerics_minu16(a.z, b.z),
                                blaze_numerics_minu16(a.w, b.w));
 }
@@ -10729,7 +10729,7 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_min(BVector4u16 a, BVecto
 /*
 Summary: take the componentwise max of BVector4u16 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_max(BVector4u16 a, BVector4u16 b) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_max(BVector4u16 a, BVector4u16 b) {
   return blaze_vector4u16_make(blaze_numerics_maxu16(a.x, b.x), blaze_numerics_maxu16(a.y, b.y), blaze_numerics_maxu16(a.z, b.z),
                                blaze_numerics_maxu16(a.w, b.w));
 }
@@ -10738,7 +10738,7 @@ static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_max(BVector4u16 a, BVecto
 Summary: clamp BVector4u16 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector4u16 blaze_vector4u16_clamp(BVector4u16 vector, BVector4u16 minimum, BVector4u16 maximum) {
+static NEXUS_INLINE BVector4u16 blaze_vector4u16_clamp(BVector4u16 vector, BVector4u16 minimum, BVector4u16 maximum) {
   return blaze_vector4u16_make(blaze_numerics_clampu16(vector.x, minimum.x, maximum.x), blaze_numerics_clampu16(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampu16(vector.z, minimum.z, maximum.z), blaze_numerics_clampu16(vector.w, minimum.w, maximum.w));
 }
@@ -10748,7 +10748,7 @@ Summary: interpolate integer BVector4u16 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u16_lerp(BVector4u16 a, BVector4u16 b, real64 weight) {
+static NEXUS_INLINE BVector4f64 blaze_vector4u16_lerp(BVector4u16 a, BVector4u16 b, real64 weight) {
   return blaze_vector4f64_make(blaze_numerics_lerpu16(a.x, b.x, weight), blaze_numerics_lerpu16(a.y, b.y, weight),
                                blaze_numerics_lerpu16(a.z, b.z, weight), blaze_numerics_lerpu16(a.w, b.w, weight));
 }
@@ -10756,7 +10756,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u16_lerp(BVector4u16 a, BVect
 /*
 Summary: take the componentwise min of BVector4u32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_min(BVector4u32 a, BVector4u32 b) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_min(BVector4u32 a, BVector4u32 b) {
   return blaze_vector4u32_make(blaze_numerics_minu32(a.x, b.x), blaze_numerics_minu32(a.y, b.y), blaze_numerics_minu32(a.z, b.z),
                                blaze_numerics_minu32(a.w, b.w));
 }
@@ -10764,7 +10764,7 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_min(BVector4u32 a, BVecto
 /*
 Summary: take the componentwise max of BVector4u32 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_max(BVector4u32 a, BVector4u32 b) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_max(BVector4u32 a, BVector4u32 b) {
   return blaze_vector4u32_make(blaze_numerics_maxu32(a.x, b.x), blaze_numerics_maxu32(a.y, b.y), blaze_numerics_maxu32(a.z, b.z),
                                blaze_numerics_maxu32(a.w, b.w));
 }
@@ -10773,7 +10773,7 @@ static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_max(BVector4u32 a, BVecto
 Summary: clamp BVector4u32 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector4u32 blaze_vector4u32_clamp(BVector4u32 vector, BVector4u32 minimum, BVector4u32 maximum) {
+static NEXUS_INLINE BVector4u32 blaze_vector4u32_clamp(BVector4u32 vector, BVector4u32 minimum, BVector4u32 maximum) {
   return blaze_vector4u32_make(blaze_numerics_clampu32(vector.x, minimum.x, maximum.x), blaze_numerics_clampu32(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampu32(vector.z, minimum.z, maximum.z), blaze_numerics_clampu32(vector.w, minimum.w, maximum.w));
 }
@@ -10783,7 +10783,7 @@ Summary: interpolate integer BVector4u32 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u32_lerp(BVector4u32 a, BVector4u32 b, real64 weight) {
+static NEXUS_INLINE BVector4f64 blaze_vector4u32_lerp(BVector4u32 a, BVector4u32 b, real64 weight) {
   return blaze_vector4f64_make(blaze_numerics_lerpu32(a.x, b.x, weight), blaze_numerics_lerpu32(a.y, b.y, weight),
                                blaze_numerics_lerpu32(a.z, b.z, weight), blaze_numerics_lerpu32(a.w, b.w, weight));
 }
@@ -10791,7 +10791,7 @@ static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u32_lerp(BVector4u32 a, BVect
 /*
 Summary: take the componentwise min of BVector4u64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_min(BVector4u64 a, BVector4u64 b) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_min(BVector4u64 a, BVector4u64 b) {
   return blaze_vector4u64_make(blaze_numerics_minu64(a.x, b.x), blaze_numerics_minu64(a.y, b.y), blaze_numerics_minu64(a.z, b.z),
                                blaze_numerics_minu64(a.w, b.w));
 }
@@ -10799,7 +10799,7 @@ static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_min(BVector4u64 a, BVecto
 /*
 Summary: take the componentwise max of BVector4u64 values.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_max(BVector4u64 a, BVector4u64 b) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_max(BVector4u64 a, BVector4u64 b) {
   return blaze_vector4u64_make(blaze_numerics_maxu64(a.x, b.x), blaze_numerics_maxu64(a.y, b.y), blaze_numerics_maxu64(a.z, b.z),
                                blaze_numerics_maxu64(a.w, b.w));
 }
@@ -10808,7 +10808,7 @@ static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_max(BVector4u64 a, BVecto
 Summary: clamp BVector4u64 components to their bounds.
 Errors: a reversed component bound asserts as in scalar clamp.
 */
-static NEXUS_MAYBE_UNUSED BVector4u64 blaze_vector4u64_clamp(BVector4u64 vector, BVector4u64 minimum, BVector4u64 maximum) {
+static NEXUS_INLINE BVector4u64 blaze_vector4u64_clamp(BVector4u64 vector, BVector4u64 minimum, BVector4u64 maximum) {
   return blaze_vector4u64_make(blaze_numerics_clampu64(vector.x, minimum.x, maximum.x), blaze_numerics_clampu64(vector.y, minimum.y, maximum.y),
                                blaze_numerics_clampu64(vector.z, minimum.z, maximum.z), blaze_numerics_clampu64(vector.w, minimum.w, maximum.w));
 }
@@ -10818,7 +10818,7 @@ Summary: interpolate integer BVector4u64 components into real64.
 Description: 64-bit endpoints may round when converted to real64.
 Errors: non-finite weight asserts as in scalar lerp.
 */
-static NEXUS_MAYBE_UNUSED BVector4f64 blaze_vector4u64_lerp(BVector4u64 a, BVector4u64 b, real64 weight) {
+static NEXUS_INLINE BVector4f64 blaze_vector4u64_lerp(BVector4u64 a, BVector4u64 b, real64 weight) {
   return blaze_vector4f64_make(blaze_numerics_lerpu64(a.x, b.x, weight), blaze_numerics_lerpu64(a.y, b.y, weight),
                                blaze_numerics_lerpu64(a.z, b.z, weight), blaze_numerics_lerpu64(a.w, b.w, weight));
 }
@@ -10871,7 +10871,7 @@ Summary: construct the zero BMatrix2f.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_zero_make(BMatrix2f *out) {
+static NEXUS_INLINE void blaze_matrix2f_zero_make(BMatrix2f *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -10885,7 +10885,7 @@ Summary: construct the identity BMatrix2f.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_identity_make(BMatrix2f *out) {
+static NEXUS_INLINE void blaze_matrix2f_identity_make(BMatrix2f *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -10899,7 +10899,7 @@ Summary: add BMatrix2f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_add(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out) {
+static NEXUS_INLINE void blaze_matrix2f_add(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out) {
   BMatrix2f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -10918,7 +10918,7 @@ Summary: subtract BMatrix2f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_subtract(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out) {
+static NEXUS_INLINE void blaze_matrix2f_subtract(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out) {
   BMatrix2f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -10937,7 +10937,7 @@ Summary: multiply scalar BMatrix2f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_multiply_scalar(const BMatrix2f *a, f_real scalar, BMatrix2f *out) {
+static NEXUS_INLINE void blaze_matrix2f_multiply_scalar(const BMatrix2f *a, f_real scalar, BMatrix2f *out) {
   BMatrix2f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -10955,7 +10955,7 @@ Summary: multiply BMatrix2f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_multiply(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out) {
+static NEXUS_INLINE void blaze_matrix2f_multiply(const BMatrix2f *a, const BMatrix2f *b, BMatrix2f *out) {
   BMatrix2f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -10974,7 +10974,7 @@ Summary: transpose BMatrix2f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_transpose(const BMatrix2f *a, BMatrix2f *out) {
+static NEXUS_INLINE void blaze_matrix2f_transpose(const BMatrix2f *a, BMatrix2f *out) {
   BMatrix2f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -10993,7 +10993,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix2f_trace_get(const BMatrix2f *matrix) {
+static NEXUS_INLINE f_real blaze_matrix2f_trace_get(const BMatrix2f *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((f_real)matrix->elements[0][0] + (f_real)matrix->elements[1][1]);
@@ -11005,7 +11005,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix2f_determinant_get(const BMatrix2f *matrix) {
+static NEXUS_INLINE f_real blaze_matrix2f_determinant_get(const BMatrix2f *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (((f_real)matrix->elements[0][0] * (f_real)matrix->elements[1][1]) - ((f_real)matrix->elements[0][1] * (f_real)matrix->elements[1][0]));
@@ -11016,7 +11016,7 @@ Summary: apply BMatrix2f to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f_vector_apply(const BMatrix2f *matrix, const BVector2f *vector, BVector2f *out) {
+static NEXUS_INLINE void blaze_matrix2f_vector_apply(const BMatrix2f *matrix, const BVector2f *vector, BVector2f *out) {
   BVector2f result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -11032,7 +11032,7 @@ Summary: construct the zero BMatrix2f32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_zero_make(BMatrix2f32 *out) {
+static NEXUS_INLINE void blaze_matrix2f32_zero_make(BMatrix2f32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -11046,7 +11046,7 @@ Summary: construct the identity BMatrix2f32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_identity_make(BMatrix2f32 *out) {
+static NEXUS_INLINE void blaze_matrix2f32_identity_make(BMatrix2f32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -11060,7 +11060,7 @@ Summary: add BMatrix2f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_add(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out) {
+static NEXUS_INLINE void blaze_matrix2f32_add(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out) {
   BMatrix2f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11079,7 +11079,7 @@ Summary: subtract BMatrix2f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_subtract(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out) {
+static NEXUS_INLINE void blaze_matrix2f32_subtract(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out) {
   BMatrix2f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11098,7 +11098,7 @@ Summary: multiply scalar BMatrix2f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_multiply_scalar(const BMatrix2f32 *a, real32 scalar, BMatrix2f32 *out) {
+static NEXUS_INLINE void blaze_matrix2f32_multiply_scalar(const BMatrix2f32 *a, real32 scalar, BMatrix2f32 *out) {
   BMatrix2f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11116,7 +11116,7 @@ Summary: multiply BMatrix2f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_multiply(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out) {
+static NEXUS_INLINE void blaze_matrix2f32_multiply(const BMatrix2f32 *a, const BMatrix2f32 *b, BMatrix2f32 *out) {
   BMatrix2f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11135,7 +11135,7 @@ Summary: transpose BMatrix2f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_transpose(const BMatrix2f32 *a, BMatrix2f32 *out) {
+static NEXUS_INLINE void blaze_matrix2f32_transpose(const BMatrix2f32 *a, BMatrix2f32 *out) {
   BMatrix2f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11154,7 +11154,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix2f32_trace_get(const BMatrix2f32 *matrix) {
+static NEXUS_INLINE real32 blaze_matrix2f32_trace_get(const BMatrix2f32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((real32)matrix->elements[0][0] + (real32)matrix->elements[1][1]);
@@ -11166,7 +11166,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix2f32_determinant_get(const BMatrix2f32 *matrix) {
+static NEXUS_INLINE real32 blaze_matrix2f32_determinant_get(const BMatrix2f32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (((real32)matrix->elements[0][0] * (real32)matrix->elements[1][1]) - ((real32)matrix->elements[0][1] * (real32)matrix->elements[1][0]));
@@ -11177,7 +11177,7 @@ Summary: apply BMatrix2f32 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f32_vector_apply(const BMatrix2f32 *matrix, const BVector2f32 *vector, BVector2f32 *out) {
+static NEXUS_INLINE void blaze_matrix2f32_vector_apply(const BMatrix2f32 *matrix, const BVector2f32 *vector, BVector2f32 *out) {
   BVector2f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -11211,7 +11211,7 @@ Summary: construct the zero BMatrix2f64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_zero_make(BMatrix2f64 *out) {
+static NEXUS_INLINE void blaze_matrix2f64_zero_make(BMatrix2f64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -11225,7 +11225,7 @@ Summary: construct the identity BMatrix2f64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_identity_make(BMatrix2f64 *out) {
+static NEXUS_INLINE void blaze_matrix2f64_identity_make(BMatrix2f64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -11239,7 +11239,7 @@ Summary: add BMatrix2f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_add(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out) {
+static NEXUS_INLINE void blaze_matrix2f64_add(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out) {
   BMatrix2f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11258,7 +11258,7 @@ Summary: subtract BMatrix2f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_subtract(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out) {
+static NEXUS_INLINE void blaze_matrix2f64_subtract(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out) {
   BMatrix2f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11277,7 +11277,7 @@ Summary: multiply scalar BMatrix2f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_multiply_scalar(const BMatrix2f64 *a, real64 scalar, BMatrix2f64 *out) {
+static NEXUS_INLINE void blaze_matrix2f64_multiply_scalar(const BMatrix2f64 *a, real64 scalar, BMatrix2f64 *out) {
   BMatrix2f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11295,7 +11295,7 @@ Summary: multiply BMatrix2f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_multiply(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out) {
+static NEXUS_INLINE void blaze_matrix2f64_multiply(const BMatrix2f64 *a, const BMatrix2f64 *b, BMatrix2f64 *out) {
   BMatrix2f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11314,7 +11314,7 @@ Summary: transpose BMatrix2f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_transpose(const BMatrix2f64 *a, BMatrix2f64 *out) {
+static NEXUS_INLINE void blaze_matrix2f64_transpose(const BMatrix2f64 *a, BMatrix2f64 *out) {
   BMatrix2f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11333,7 +11333,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix2f64_trace_get(const BMatrix2f64 *matrix) {
+static NEXUS_INLINE real64 blaze_matrix2f64_trace_get(const BMatrix2f64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((real64)matrix->elements[0][0] + (real64)matrix->elements[1][1]);
@@ -11345,7 +11345,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix2f64_determinant_get(const BMatrix2f64 *matrix) {
+static NEXUS_INLINE real64 blaze_matrix2f64_determinant_get(const BMatrix2f64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (((real64)matrix->elements[0][0] * (real64)matrix->elements[1][1]) - ((real64)matrix->elements[0][1] * (real64)matrix->elements[1][0]));
@@ -11356,7 +11356,7 @@ Summary: apply BMatrix2f64 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2f64_vector_apply(const BMatrix2f64 *matrix, const BVector2f64 *vector, BVector2f64 *out) {
+static NEXUS_INLINE void blaze_matrix2f64_vector_apply(const BMatrix2f64 *matrix, const BVector2f64 *vector, BVector2f64 *out) {
   BVector2f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -11390,7 +11390,7 @@ Summary: construct the zero BMatrix2i8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_zero_make(BMatrix2i8 *out) {
+static NEXUS_INLINE void blaze_matrix2i8_zero_make(BMatrix2i8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -11404,7 +11404,7 @@ Summary: construct the identity BMatrix2i8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_identity_make(BMatrix2i8 *out) {
+static NEXUS_INLINE void blaze_matrix2i8_identity_make(BMatrix2i8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -11418,7 +11418,7 @@ Summary: add BMatrix2i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_add(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out) {
+static NEXUS_INLINE void blaze_matrix2i8_add(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out) {
   BMatrix2i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11437,7 +11437,7 @@ Summary: subtract BMatrix2i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_subtract(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out) {
+static NEXUS_INLINE void blaze_matrix2i8_subtract(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out) {
   BMatrix2i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11456,7 +11456,7 @@ Summary: multiply scalar BMatrix2i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_multiply_scalar(const BMatrix2i8 *a, int8 scalar, BMatrix2i8 *out) {
+static NEXUS_INLINE void blaze_matrix2i8_multiply_scalar(const BMatrix2i8 *a, int8 scalar, BMatrix2i8 *out) {
   BMatrix2i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11474,7 +11474,7 @@ Summary: multiply BMatrix2i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_multiply(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out) {
+static NEXUS_INLINE void blaze_matrix2i8_multiply(const BMatrix2i8 *a, const BMatrix2i8 *b, BMatrix2i8 *out) {
   BMatrix2i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11493,7 +11493,7 @@ Summary: transpose BMatrix2i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_transpose(const BMatrix2i8 *a, BMatrix2i8 *out) {
+static NEXUS_INLINE void blaze_matrix2i8_transpose(const BMatrix2i8 *a, BMatrix2i8 *out) {
   BMatrix2i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11512,7 +11512,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix2i8_trace_get(const BMatrix2i8 *matrix) {
+static NEXUS_INLINE int8 blaze_matrix2i8_trace_get(const BMatrix2i8 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int8)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1]);
@@ -11524,7 +11524,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix2i8_determinant_get(const BMatrix2i8 *matrix) {
+static NEXUS_INLINE int8 blaze_matrix2i8_determinant_get(const BMatrix2i8 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int8)(((int64)matrix->elements[0][0] * (int64)matrix->elements[1][1]) - ((int64)matrix->elements[0][1] * (int64)matrix->elements[1][0]));
@@ -11535,7 +11535,7 @@ Summary: apply BMatrix2i8 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i8_vector_apply(const BMatrix2i8 *matrix, const BVector2i8 *vector, BVector2i8 *out) {
+static NEXUS_INLINE void blaze_matrix2i8_vector_apply(const BMatrix2i8 *matrix, const BVector2i8 *vector, BVector2i8 *out) {
   BVector2i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -11551,7 +11551,7 @@ Summary: construct the zero BMatrix2i16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_zero_make(BMatrix2i16 *out) {
+static NEXUS_INLINE void blaze_matrix2i16_zero_make(BMatrix2i16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -11565,7 +11565,7 @@ Summary: construct the identity BMatrix2i16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_identity_make(BMatrix2i16 *out) {
+static NEXUS_INLINE void blaze_matrix2i16_identity_make(BMatrix2i16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -11579,7 +11579,7 @@ Summary: add BMatrix2i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_add(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out) {
+static NEXUS_INLINE void blaze_matrix2i16_add(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out) {
   BMatrix2i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11598,7 +11598,7 @@ Summary: subtract BMatrix2i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_subtract(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out) {
+static NEXUS_INLINE void blaze_matrix2i16_subtract(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out) {
   BMatrix2i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11617,7 +11617,7 @@ Summary: multiply scalar BMatrix2i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_multiply_scalar(const BMatrix2i16 *a, int16 scalar, BMatrix2i16 *out) {
+static NEXUS_INLINE void blaze_matrix2i16_multiply_scalar(const BMatrix2i16 *a, int16 scalar, BMatrix2i16 *out) {
   BMatrix2i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11635,7 +11635,7 @@ Summary: multiply BMatrix2i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_multiply(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out) {
+static NEXUS_INLINE void blaze_matrix2i16_multiply(const BMatrix2i16 *a, const BMatrix2i16 *b, BMatrix2i16 *out) {
   BMatrix2i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11654,7 +11654,7 @@ Summary: transpose BMatrix2i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_transpose(const BMatrix2i16 *a, BMatrix2i16 *out) {
+static NEXUS_INLINE void blaze_matrix2i16_transpose(const BMatrix2i16 *a, BMatrix2i16 *out) {
   BMatrix2i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11673,7 +11673,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix2i16_trace_get(const BMatrix2i16 *matrix) {
+static NEXUS_INLINE int16 blaze_matrix2i16_trace_get(const BMatrix2i16 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int16)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1]);
@@ -11685,7 +11685,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix2i16_determinant_get(const BMatrix2i16 *matrix) {
+static NEXUS_INLINE int16 blaze_matrix2i16_determinant_get(const BMatrix2i16 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int16)(((int64)matrix->elements[0][0] * (int64)matrix->elements[1][1]) - ((int64)matrix->elements[0][1] * (int64)matrix->elements[1][0]));
@@ -11696,7 +11696,7 @@ Summary: apply BMatrix2i16 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i16_vector_apply(const BMatrix2i16 *matrix, const BVector2i16 *vector, BVector2i16 *out) {
+static NEXUS_INLINE void blaze_matrix2i16_vector_apply(const BMatrix2i16 *matrix, const BVector2i16 *vector, BVector2i16 *out) {
   BVector2i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -11712,7 +11712,7 @@ Summary: construct the zero BMatrix2i32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_zero_make(BMatrix2i32 *out) {
+static NEXUS_INLINE void blaze_matrix2i32_zero_make(BMatrix2i32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -11726,7 +11726,7 @@ Summary: construct the identity BMatrix2i32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_identity_make(BMatrix2i32 *out) {
+static NEXUS_INLINE void blaze_matrix2i32_identity_make(BMatrix2i32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -11740,7 +11740,7 @@ Summary: add BMatrix2i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_add(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out) {
+static NEXUS_INLINE void blaze_matrix2i32_add(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out) {
   BMatrix2i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11759,7 +11759,7 @@ Summary: subtract BMatrix2i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_subtract(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out) {
+static NEXUS_INLINE void blaze_matrix2i32_subtract(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out) {
   BMatrix2i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11778,7 +11778,7 @@ Summary: multiply scalar BMatrix2i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_multiply_scalar(const BMatrix2i32 *a, int32 scalar, BMatrix2i32 *out) {
+static NEXUS_INLINE void blaze_matrix2i32_multiply_scalar(const BMatrix2i32 *a, int32 scalar, BMatrix2i32 *out) {
   BMatrix2i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11796,7 +11796,7 @@ Summary: multiply BMatrix2i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_multiply(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out) {
+static NEXUS_INLINE void blaze_matrix2i32_multiply(const BMatrix2i32 *a, const BMatrix2i32 *b, BMatrix2i32 *out) {
   BMatrix2i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11815,7 +11815,7 @@ Summary: transpose BMatrix2i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_transpose(const BMatrix2i32 *a, BMatrix2i32 *out) {
+static NEXUS_INLINE void blaze_matrix2i32_transpose(const BMatrix2i32 *a, BMatrix2i32 *out) {
   BMatrix2i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11834,7 +11834,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix2i32_trace_get(const BMatrix2i32 *matrix) {
+static NEXUS_INLINE int32 blaze_matrix2i32_trace_get(const BMatrix2i32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int32)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1]);
@@ -11846,7 +11846,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix2i32_determinant_get(const BMatrix2i32 *matrix) {
+static NEXUS_INLINE int32 blaze_matrix2i32_determinant_get(const BMatrix2i32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int32)(((int64)matrix->elements[0][0] * (int64)matrix->elements[1][1]) - ((int64)matrix->elements[0][1] * (int64)matrix->elements[1][0]));
@@ -11857,7 +11857,7 @@ Summary: apply BMatrix2i32 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i32_vector_apply(const BMatrix2i32 *matrix, const BVector2i32 *vector, BVector2i32 *out) {
+static NEXUS_INLINE void blaze_matrix2i32_vector_apply(const BMatrix2i32 *matrix, const BVector2i32 *vector, BVector2i32 *out) {
   BVector2i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -11873,7 +11873,7 @@ Summary: construct the zero BMatrix2i64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_zero_make(BMatrix2i64 *out) {
+static NEXUS_INLINE void blaze_matrix2i64_zero_make(BMatrix2i64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -11887,7 +11887,7 @@ Summary: construct the identity BMatrix2i64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_identity_make(BMatrix2i64 *out) {
+static NEXUS_INLINE void blaze_matrix2i64_identity_make(BMatrix2i64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -11901,7 +11901,7 @@ Summary: add BMatrix2i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_add(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out) {
+static NEXUS_INLINE void blaze_matrix2i64_add(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out) {
   BMatrix2i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11920,7 +11920,7 @@ Summary: subtract BMatrix2i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_subtract(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out) {
+static NEXUS_INLINE void blaze_matrix2i64_subtract(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out) {
   BMatrix2i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11939,7 +11939,7 @@ Summary: multiply scalar BMatrix2i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_multiply_scalar(const BMatrix2i64 *a, int64 scalar, BMatrix2i64 *out) {
+static NEXUS_INLINE void blaze_matrix2i64_multiply_scalar(const BMatrix2i64 *a, int64 scalar, BMatrix2i64 *out) {
   BMatrix2i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11957,7 +11957,7 @@ Summary: multiply BMatrix2i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_multiply(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out) {
+static NEXUS_INLINE void blaze_matrix2i64_multiply(const BMatrix2i64 *a, const BMatrix2i64 *b, BMatrix2i64 *out) {
   BMatrix2i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11976,7 +11976,7 @@ Summary: transpose BMatrix2i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_transpose(const BMatrix2i64 *a, BMatrix2i64 *out) {
+static NEXUS_INLINE void blaze_matrix2i64_transpose(const BMatrix2i64 *a, BMatrix2i64 *out) {
   BMatrix2i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -11995,7 +11995,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix2i64_trace_get(const BMatrix2i64 *matrix) {
+static NEXUS_INLINE int64 blaze_matrix2i64_trace_get(const BMatrix2i64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1]);
@@ -12007,7 +12007,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix2i64_determinant_get(const BMatrix2i64 *matrix) {
+static NEXUS_INLINE int64 blaze_matrix2i64_determinant_get(const BMatrix2i64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (((int64)matrix->elements[0][0] * (int64)matrix->elements[1][1]) - ((int64)matrix->elements[0][1] * (int64)matrix->elements[1][0]));
@@ -12018,7 +12018,7 @@ Summary: apply BMatrix2i64 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2i64_vector_apply(const BMatrix2i64 *matrix, const BVector2i64 *vector, BVector2i64 *out) {
+static NEXUS_INLINE void blaze_matrix2i64_vector_apply(const BMatrix2i64 *matrix, const BVector2i64 *vector, BVector2i64 *out) {
   BVector2i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -12034,7 +12034,7 @@ Summary: construct the zero BMatrix2u8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_zero_make(BMatrix2u8 *out) {
+static NEXUS_INLINE void blaze_matrix2u8_zero_make(BMatrix2u8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -12048,7 +12048,7 @@ Summary: construct the identity BMatrix2u8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_identity_make(BMatrix2u8 *out) {
+static NEXUS_INLINE void blaze_matrix2u8_identity_make(BMatrix2u8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -12062,7 +12062,7 @@ Summary: add BMatrix2u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_add(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out) {
+static NEXUS_INLINE void blaze_matrix2u8_add(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out) {
   BMatrix2u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12081,7 +12081,7 @@ Summary: subtract BMatrix2u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_subtract(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out) {
+static NEXUS_INLINE void blaze_matrix2u8_subtract(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out) {
   BMatrix2u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12100,7 +12100,7 @@ Summary: multiply scalar BMatrix2u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_multiply_scalar(const BMatrix2u8 *a, uint8 scalar, BMatrix2u8 *out) {
+static NEXUS_INLINE void blaze_matrix2u8_multiply_scalar(const BMatrix2u8 *a, uint8 scalar, BMatrix2u8 *out) {
   BMatrix2u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12118,7 +12118,7 @@ Summary: multiply BMatrix2u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_multiply(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out) {
+static NEXUS_INLINE void blaze_matrix2u8_multiply(const BMatrix2u8 *a, const BMatrix2u8 *b, BMatrix2u8 *out) {
   BMatrix2u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12137,7 +12137,7 @@ Summary: transpose BMatrix2u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_transpose(const BMatrix2u8 *a, BMatrix2u8 *out) {
+static NEXUS_INLINE void blaze_matrix2u8_transpose(const BMatrix2u8 *a, BMatrix2u8 *out) {
   BMatrix2u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12156,7 +12156,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix2u8_trace_get(const BMatrix2u8 *matrix) {
+static NEXUS_INLINE uint8 blaze_matrix2u8_trace_get(const BMatrix2u8 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint8)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1]);
@@ -12168,7 +12168,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix2u8_determinant_get(const BMatrix2u8 *matrix) {
+static NEXUS_INLINE uint8 blaze_matrix2u8_determinant_get(const BMatrix2u8 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint8)(((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][1]) -
@@ -12180,7 +12180,7 @@ Summary: apply BMatrix2u8 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u8_vector_apply(const BMatrix2u8 *matrix, const BVector2u8 *vector, BVector2u8 *out) {
+static NEXUS_INLINE void blaze_matrix2u8_vector_apply(const BMatrix2u8 *matrix, const BVector2u8 *vector, BVector2u8 *out) {
   BVector2u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -12196,7 +12196,7 @@ Summary: construct the zero BMatrix2u16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_zero_make(BMatrix2u16 *out) {
+static NEXUS_INLINE void blaze_matrix2u16_zero_make(BMatrix2u16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -12210,7 +12210,7 @@ Summary: construct the identity BMatrix2u16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_identity_make(BMatrix2u16 *out) {
+static NEXUS_INLINE void blaze_matrix2u16_identity_make(BMatrix2u16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -12224,7 +12224,7 @@ Summary: add BMatrix2u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_add(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out) {
+static NEXUS_INLINE void blaze_matrix2u16_add(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out) {
   BMatrix2u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12243,7 +12243,7 @@ Summary: subtract BMatrix2u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_subtract(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out) {
+static NEXUS_INLINE void blaze_matrix2u16_subtract(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out) {
   BMatrix2u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12262,7 +12262,7 @@ Summary: multiply scalar BMatrix2u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_multiply_scalar(const BMatrix2u16 *a, uint16 scalar, BMatrix2u16 *out) {
+static NEXUS_INLINE void blaze_matrix2u16_multiply_scalar(const BMatrix2u16 *a, uint16 scalar, BMatrix2u16 *out) {
   BMatrix2u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12280,7 +12280,7 @@ Summary: multiply BMatrix2u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_multiply(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out) {
+static NEXUS_INLINE void blaze_matrix2u16_multiply(const BMatrix2u16 *a, const BMatrix2u16 *b, BMatrix2u16 *out) {
   BMatrix2u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12299,7 +12299,7 @@ Summary: transpose BMatrix2u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_transpose(const BMatrix2u16 *a, BMatrix2u16 *out) {
+static NEXUS_INLINE void blaze_matrix2u16_transpose(const BMatrix2u16 *a, BMatrix2u16 *out) {
   BMatrix2u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12318,7 +12318,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix2u16_trace_get(const BMatrix2u16 *matrix) {
+static NEXUS_INLINE uint16 blaze_matrix2u16_trace_get(const BMatrix2u16 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint16)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1]);
@@ -12330,7 +12330,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix2u16_determinant_get(const BMatrix2u16 *matrix) {
+static NEXUS_INLINE uint16 blaze_matrix2u16_determinant_get(const BMatrix2u16 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint16)(((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][1]) -
@@ -12342,7 +12342,7 @@ Summary: apply BMatrix2u16 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u16_vector_apply(const BMatrix2u16 *matrix, const BVector2u16 *vector, BVector2u16 *out) {
+static NEXUS_INLINE void blaze_matrix2u16_vector_apply(const BMatrix2u16 *matrix, const BVector2u16 *vector, BVector2u16 *out) {
   BVector2u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -12358,7 +12358,7 @@ Summary: construct the zero BMatrix2u32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_zero_make(BMatrix2u32 *out) {
+static NEXUS_INLINE void blaze_matrix2u32_zero_make(BMatrix2u32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -12372,7 +12372,7 @@ Summary: construct the identity BMatrix2u32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_identity_make(BMatrix2u32 *out) {
+static NEXUS_INLINE void blaze_matrix2u32_identity_make(BMatrix2u32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -12386,7 +12386,7 @@ Summary: add BMatrix2u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_add(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out) {
+static NEXUS_INLINE void blaze_matrix2u32_add(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out) {
   BMatrix2u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12405,7 +12405,7 @@ Summary: subtract BMatrix2u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_subtract(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out) {
+static NEXUS_INLINE void blaze_matrix2u32_subtract(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out) {
   BMatrix2u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12424,7 +12424,7 @@ Summary: multiply scalar BMatrix2u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_multiply_scalar(const BMatrix2u32 *a, uint32 scalar, BMatrix2u32 *out) {
+static NEXUS_INLINE void blaze_matrix2u32_multiply_scalar(const BMatrix2u32 *a, uint32 scalar, BMatrix2u32 *out) {
   BMatrix2u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12442,7 +12442,7 @@ Summary: multiply BMatrix2u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_multiply(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out) {
+static NEXUS_INLINE void blaze_matrix2u32_multiply(const BMatrix2u32 *a, const BMatrix2u32 *b, BMatrix2u32 *out) {
   BMatrix2u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12461,7 +12461,7 @@ Summary: transpose BMatrix2u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_transpose(const BMatrix2u32 *a, BMatrix2u32 *out) {
+static NEXUS_INLINE void blaze_matrix2u32_transpose(const BMatrix2u32 *a, BMatrix2u32 *out) {
   BMatrix2u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12480,7 +12480,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix2u32_trace_get(const BMatrix2u32 *matrix) {
+static NEXUS_INLINE uint32 blaze_matrix2u32_trace_get(const BMatrix2u32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint32)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1]);
@@ -12492,7 +12492,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix2u32_determinant_get(const BMatrix2u32 *matrix) {
+static NEXUS_INLINE uint32 blaze_matrix2u32_determinant_get(const BMatrix2u32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint32)(((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][1]) -
@@ -12504,7 +12504,7 @@ Summary: apply BMatrix2u32 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u32_vector_apply(const BMatrix2u32 *matrix, const BVector2u32 *vector, BVector2u32 *out) {
+static NEXUS_INLINE void blaze_matrix2u32_vector_apply(const BMatrix2u32 *matrix, const BVector2u32 *vector, BVector2u32 *out) {
   BVector2u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -12520,7 +12520,7 @@ Summary: construct the zero BMatrix2u64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_zero_make(BMatrix2u64 *out) {
+static NEXUS_INLINE void blaze_matrix2u64_zero_make(BMatrix2u64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -12534,7 +12534,7 @@ Summary: construct the identity BMatrix2u64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_identity_make(BMatrix2u64 *out) {
+static NEXUS_INLINE void blaze_matrix2u64_identity_make(BMatrix2u64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -12548,7 +12548,7 @@ Summary: add BMatrix2u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_add(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out) {
+static NEXUS_INLINE void blaze_matrix2u64_add(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out) {
   BMatrix2u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12567,7 +12567,7 @@ Summary: subtract BMatrix2u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_subtract(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out) {
+static NEXUS_INLINE void blaze_matrix2u64_subtract(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out) {
   BMatrix2u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12586,7 +12586,7 @@ Summary: multiply scalar BMatrix2u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_multiply_scalar(const BMatrix2u64 *a, uint64 scalar, BMatrix2u64 *out) {
+static NEXUS_INLINE void blaze_matrix2u64_multiply_scalar(const BMatrix2u64 *a, uint64 scalar, BMatrix2u64 *out) {
   BMatrix2u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12604,7 +12604,7 @@ Summary: multiply BMatrix2u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_multiply(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out) {
+static NEXUS_INLINE void blaze_matrix2u64_multiply(const BMatrix2u64 *a, const BMatrix2u64 *b, BMatrix2u64 *out) {
   BMatrix2u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12623,7 +12623,7 @@ Summary: transpose BMatrix2u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_transpose(const BMatrix2u64 *a, BMatrix2u64 *out) {
+static NEXUS_INLINE void blaze_matrix2u64_transpose(const BMatrix2u64 *a, BMatrix2u64 *out) {
   BMatrix2u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12642,7 +12642,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix2u64_trace_get(const BMatrix2u64 *matrix) {
+static NEXUS_INLINE uint64 blaze_matrix2u64_trace_get(const BMatrix2u64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1]);
@@ -12654,7 +12654,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix2u64_determinant_get(const BMatrix2u64 *matrix) {
+static NEXUS_INLINE uint64 blaze_matrix2u64_determinant_get(const BMatrix2u64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (((uint64)matrix->elements[0][0] * (uint64)matrix->elements[1][1]) - ((uint64)matrix->elements[0][1] * (uint64)matrix->elements[1][0]));
@@ -12665,7 +12665,7 @@ Summary: apply BMatrix2u64 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix2u64_vector_apply(const BMatrix2u64 *matrix, const BVector2u64 *vector, BVector2u64 *out) {
+static NEXUS_INLINE void blaze_matrix2u64_vector_apply(const BMatrix2u64 *matrix, const BVector2u64 *vector, BVector2u64 *out) {
   BVector2u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -12708,7 +12708,7 @@ Summary: construct the zero BMatrix3f.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_zero_make(BMatrix3f *out) {
+static NEXUS_INLINE void blaze_matrix3f_zero_make(BMatrix3f *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -12727,7 +12727,7 @@ Summary: construct the identity BMatrix3f.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_identity_make(BMatrix3f *out) {
+static NEXUS_INLINE void blaze_matrix3f_identity_make(BMatrix3f *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -12746,7 +12746,7 @@ Summary: add BMatrix3f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_add(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out) {
+static NEXUS_INLINE void blaze_matrix3f_add(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out) {
   BMatrix3f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12770,7 +12770,7 @@ Summary: subtract BMatrix3f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_subtract(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out) {
+static NEXUS_INLINE void blaze_matrix3f_subtract(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out) {
   BMatrix3f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12794,7 +12794,7 @@ Summary: multiply scalar BMatrix3f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_multiply_scalar(const BMatrix3f *a, f_real scalar, BMatrix3f *out) {
+static NEXUS_INLINE void blaze_matrix3f_multiply_scalar(const BMatrix3f *a, f_real scalar, BMatrix3f *out) {
   BMatrix3f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12817,7 +12817,7 @@ Summary: multiply BMatrix3f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_multiply(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out) {
+static NEXUS_INLINE void blaze_matrix3f_multiply(const BMatrix3f *a, const BMatrix3f *b, BMatrix3f *out) {
   BMatrix3f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12850,7 +12850,7 @@ Summary: transpose BMatrix3f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_transpose(const BMatrix3f *a, BMatrix3f *out) {
+static NEXUS_INLINE void blaze_matrix3f_transpose(const BMatrix3f *a, BMatrix3f *out) {
   BMatrix3f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12874,7 +12874,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix3f_trace_get(const BMatrix3f *matrix) {
+static NEXUS_INLINE f_real blaze_matrix3f_trace_get(const BMatrix3f *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((f_real)matrix->elements[0][0] + (f_real)matrix->elements[1][1] + (f_real)matrix->elements[2][2]);
@@ -12886,7 +12886,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix3f_determinant_get(const BMatrix3f *matrix) {
+static NEXUS_INLINE f_real blaze_matrix3f_determinant_get(const BMatrix3f *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((matrix->elements[0][0] * ((matrix->elements[1][1] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][1]))) -
@@ -12899,7 +12899,7 @@ Summary: apply BMatrix3f to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f_vector_apply(const BMatrix3f *matrix, const BVector3f *vector, BVector3f *out) {
+static NEXUS_INLINE void blaze_matrix3f_vector_apply(const BMatrix3f *matrix, const BVector3f *vector, BVector3f *out) {
   BVector3f result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -12919,7 +12919,7 @@ Summary: construct the zero BMatrix3f32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_zero_make(BMatrix3f32 *out) {
+static NEXUS_INLINE void blaze_matrix3f32_zero_make(BMatrix3f32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -12938,7 +12938,7 @@ Summary: construct the identity BMatrix3f32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_identity_make(BMatrix3f32 *out) {
+static NEXUS_INLINE void blaze_matrix3f32_identity_make(BMatrix3f32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -12957,7 +12957,7 @@ Summary: add BMatrix3f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_add(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out) {
+static NEXUS_INLINE void blaze_matrix3f32_add(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out) {
   BMatrix3f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -12981,7 +12981,7 @@ Summary: subtract BMatrix3f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_subtract(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out) {
+static NEXUS_INLINE void blaze_matrix3f32_subtract(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out) {
   BMatrix3f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13005,7 +13005,7 @@ Summary: multiply scalar BMatrix3f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_multiply_scalar(const BMatrix3f32 *a, real32 scalar, BMatrix3f32 *out) {
+static NEXUS_INLINE void blaze_matrix3f32_multiply_scalar(const BMatrix3f32 *a, real32 scalar, BMatrix3f32 *out) {
   BMatrix3f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13028,7 +13028,7 @@ Summary: multiply BMatrix3f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_multiply(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out) {
+static NEXUS_INLINE void blaze_matrix3f32_multiply(const BMatrix3f32 *a, const BMatrix3f32 *b, BMatrix3f32 *out) {
   BMatrix3f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13061,7 +13061,7 @@ Summary: transpose BMatrix3f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_transpose(const BMatrix3f32 *a, BMatrix3f32 *out) {
+static NEXUS_INLINE void blaze_matrix3f32_transpose(const BMatrix3f32 *a, BMatrix3f32 *out) {
   BMatrix3f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13085,7 +13085,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix3f32_trace_get(const BMatrix3f32 *matrix) {
+static NEXUS_INLINE real32 blaze_matrix3f32_trace_get(const BMatrix3f32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((real32)matrix->elements[0][0] + (real32)matrix->elements[1][1] + (real32)matrix->elements[2][2]);
@@ -13097,7 +13097,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix3f32_determinant_get(const BMatrix3f32 *matrix) {
+static NEXUS_INLINE real32 blaze_matrix3f32_determinant_get(const BMatrix3f32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((matrix->elements[0][0] * ((matrix->elements[1][1] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][1]))) -
@@ -13110,7 +13110,7 @@ Summary: apply BMatrix3f32 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f32_vector_apply(const BMatrix3f32 *matrix, const BVector3f32 *vector, BVector3f32 *out) {
+static NEXUS_INLINE void blaze_matrix3f32_vector_apply(const BMatrix3f32 *matrix, const BVector3f32 *vector, BVector3f32 *out) {
   BVector3f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -13148,7 +13148,7 @@ Summary: construct the zero BMatrix3f64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_zero_make(BMatrix3f64 *out) {
+static NEXUS_INLINE void blaze_matrix3f64_zero_make(BMatrix3f64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -13167,7 +13167,7 @@ Summary: construct the identity BMatrix3f64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_identity_make(BMatrix3f64 *out) {
+static NEXUS_INLINE void blaze_matrix3f64_identity_make(BMatrix3f64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -13186,7 +13186,7 @@ Summary: add BMatrix3f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_add(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out) {
+static NEXUS_INLINE void blaze_matrix3f64_add(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out) {
   BMatrix3f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13210,7 +13210,7 @@ Summary: subtract BMatrix3f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_subtract(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out) {
+static NEXUS_INLINE void blaze_matrix3f64_subtract(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out) {
   BMatrix3f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13234,7 +13234,7 @@ Summary: multiply scalar BMatrix3f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_multiply_scalar(const BMatrix3f64 *a, real64 scalar, BMatrix3f64 *out) {
+static NEXUS_INLINE void blaze_matrix3f64_multiply_scalar(const BMatrix3f64 *a, real64 scalar, BMatrix3f64 *out) {
   BMatrix3f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13257,7 +13257,7 @@ Summary: multiply BMatrix3f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_multiply(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out) {
+static NEXUS_INLINE void blaze_matrix3f64_multiply(const BMatrix3f64 *a, const BMatrix3f64 *b, BMatrix3f64 *out) {
   BMatrix3f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13290,7 +13290,7 @@ Summary: transpose BMatrix3f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_transpose(const BMatrix3f64 *a, BMatrix3f64 *out) {
+static NEXUS_INLINE void blaze_matrix3f64_transpose(const BMatrix3f64 *a, BMatrix3f64 *out) {
   BMatrix3f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13314,7 +13314,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix3f64_trace_get(const BMatrix3f64 *matrix) {
+static NEXUS_INLINE real64 blaze_matrix3f64_trace_get(const BMatrix3f64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((real64)matrix->elements[0][0] + (real64)matrix->elements[1][1] + (real64)matrix->elements[2][2]);
@@ -13326,7 +13326,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix3f64_determinant_get(const BMatrix3f64 *matrix) {
+static NEXUS_INLINE real64 blaze_matrix3f64_determinant_get(const BMatrix3f64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((matrix->elements[0][0] * ((matrix->elements[1][1] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][1]))) -
@@ -13339,7 +13339,7 @@ Summary: apply BMatrix3f64 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3f64_vector_apply(const BMatrix3f64 *matrix, const BVector3f64 *vector, BVector3f64 *out) {
+static NEXUS_INLINE void blaze_matrix3f64_vector_apply(const BMatrix3f64 *matrix, const BVector3f64 *vector, BVector3f64 *out) {
   BVector3f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -13377,7 +13377,7 @@ Summary: construct the zero BMatrix3i8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_zero_make(BMatrix3i8 *out) {
+static NEXUS_INLINE void blaze_matrix3i8_zero_make(BMatrix3i8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -13396,7 +13396,7 @@ Summary: construct the identity BMatrix3i8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_identity_make(BMatrix3i8 *out) {
+static NEXUS_INLINE void blaze_matrix3i8_identity_make(BMatrix3i8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -13415,7 +13415,7 @@ Summary: add BMatrix3i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_add(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out) {
+static NEXUS_INLINE void blaze_matrix3i8_add(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out) {
   BMatrix3i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13439,7 +13439,7 @@ Summary: subtract BMatrix3i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_subtract(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out) {
+static NEXUS_INLINE void blaze_matrix3i8_subtract(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out) {
   BMatrix3i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13463,7 +13463,7 @@ Summary: multiply scalar BMatrix3i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_multiply_scalar(const BMatrix3i8 *a, int8 scalar, BMatrix3i8 *out) {
+static NEXUS_INLINE void blaze_matrix3i8_multiply_scalar(const BMatrix3i8 *a, int8 scalar, BMatrix3i8 *out) {
   BMatrix3i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13486,7 +13486,7 @@ Summary: multiply BMatrix3i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_multiply(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out) {
+static NEXUS_INLINE void blaze_matrix3i8_multiply(const BMatrix3i8 *a, const BMatrix3i8 *b, BMatrix3i8 *out) {
   BMatrix3i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13519,7 +13519,7 @@ Summary: transpose BMatrix3i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_transpose(const BMatrix3i8 *a, BMatrix3i8 *out) {
+static NEXUS_INLINE void blaze_matrix3i8_transpose(const BMatrix3i8 *a, BMatrix3i8 *out) {
   BMatrix3i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13543,7 +13543,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix3i8_trace_get(const BMatrix3i8 *matrix) {
+static NEXUS_INLINE int8 blaze_matrix3i8_trace_get(const BMatrix3i8 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int8)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2]);
@@ -13555,7 +13555,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix3i8_determinant_get(const BMatrix3i8 *matrix) {
+static NEXUS_INLINE int8 blaze_matrix3i8_determinant_get(const BMatrix3i8 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int8)(((int64)matrix->elements[0][0] * (((int64)matrix->elements[1][1] * (int64)matrix->elements[2][2]) -
@@ -13571,7 +13571,7 @@ Summary: apply BMatrix3i8 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i8_vector_apply(const BMatrix3i8 *matrix, const BVector3i8 *vector, BVector3i8 *out) {
+static NEXUS_INLINE void blaze_matrix3i8_vector_apply(const BMatrix3i8 *matrix, const BVector3i8 *vector, BVector3i8 *out) {
   BVector3i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -13591,7 +13591,7 @@ Summary: construct the zero BMatrix3i16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_zero_make(BMatrix3i16 *out) {
+static NEXUS_INLINE void blaze_matrix3i16_zero_make(BMatrix3i16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -13610,7 +13610,7 @@ Summary: construct the identity BMatrix3i16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_identity_make(BMatrix3i16 *out) {
+static NEXUS_INLINE void blaze_matrix3i16_identity_make(BMatrix3i16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -13629,7 +13629,7 @@ Summary: add BMatrix3i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_add(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out) {
+static NEXUS_INLINE void blaze_matrix3i16_add(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out) {
   BMatrix3i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13653,7 +13653,7 @@ Summary: subtract BMatrix3i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_subtract(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out) {
+static NEXUS_INLINE void blaze_matrix3i16_subtract(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out) {
   BMatrix3i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13677,7 +13677,7 @@ Summary: multiply scalar BMatrix3i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_multiply_scalar(const BMatrix3i16 *a, int16 scalar, BMatrix3i16 *out) {
+static NEXUS_INLINE void blaze_matrix3i16_multiply_scalar(const BMatrix3i16 *a, int16 scalar, BMatrix3i16 *out) {
   BMatrix3i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13700,7 +13700,7 @@ Summary: multiply BMatrix3i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_multiply(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out) {
+static NEXUS_INLINE void blaze_matrix3i16_multiply(const BMatrix3i16 *a, const BMatrix3i16 *b, BMatrix3i16 *out) {
   BMatrix3i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13733,7 +13733,7 @@ Summary: transpose BMatrix3i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_transpose(const BMatrix3i16 *a, BMatrix3i16 *out) {
+static NEXUS_INLINE void blaze_matrix3i16_transpose(const BMatrix3i16 *a, BMatrix3i16 *out) {
   BMatrix3i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13757,7 +13757,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix3i16_trace_get(const BMatrix3i16 *matrix) {
+static NEXUS_INLINE int16 blaze_matrix3i16_trace_get(const BMatrix3i16 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int16)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2]);
@@ -13769,7 +13769,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix3i16_determinant_get(const BMatrix3i16 *matrix) {
+static NEXUS_INLINE int16 blaze_matrix3i16_determinant_get(const BMatrix3i16 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int16)(((int64)matrix->elements[0][0] * (((int64)matrix->elements[1][1] * (int64)matrix->elements[2][2]) -
@@ -13785,7 +13785,7 @@ Summary: apply BMatrix3i16 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i16_vector_apply(const BMatrix3i16 *matrix, const BVector3i16 *vector, BVector3i16 *out) {
+static NEXUS_INLINE void blaze_matrix3i16_vector_apply(const BMatrix3i16 *matrix, const BVector3i16 *vector, BVector3i16 *out) {
   BVector3i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -13805,7 +13805,7 @@ Summary: construct the zero BMatrix3i32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_zero_make(BMatrix3i32 *out) {
+static NEXUS_INLINE void blaze_matrix3i32_zero_make(BMatrix3i32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -13824,7 +13824,7 @@ Summary: construct the identity BMatrix3i32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_identity_make(BMatrix3i32 *out) {
+static NEXUS_INLINE void blaze_matrix3i32_identity_make(BMatrix3i32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -13843,7 +13843,7 @@ Summary: add BMatrix3i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_add(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out) {
+static NEXUS_INLINE void blaze_matrix3i32_add(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out) {
   BMatrix3i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13867,7 +13867,7 @@ Summary: subtract BMatrix3i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_subtract(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out) {
+static NEXUS_INLINE void blaze_matrix3i32_subtract(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out) {
   BMatrix3i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13891,7 +13891,7 @@ Summary: multiply scalar BMatrix3i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_multiply_scalar(const BMatrix3i32 *a, int32 scalar, BMatrix3i32 *out) {
+static NEXUS_INLINE void blaze_matrix3i32_multiply_scalar(const BMatrix3i32 *a, int32 scalar, BMatrix3i32 *out) {
   BMatrix3i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13914,7 +13914,7 @@ Summary: multiply BMatrix3i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_multiply(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out) {
+static NEXUS_INLINE void blaze_matrix3i32_multiply(const BMatrix3i32 *a, const BMatrix3i32 *b, BMatrix3i32 *out) {
   BMatrix3i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13947,7 +13947,7 @@ Summary: transpose BMatrix3i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_transpose(const BMatrix3i32 *a, BMatrix3i32 *out) {
+static NEXUS_INLINE void blaze_matrix3i32_transpose(const BMatrix3i32 *a, BMatrix3i32 *out) {
   BMatrix3i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -13971,7 +13971,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix3i32_trace_get(const BMatrix3i32 *matrix) {
+static NEXUS_INLINE int32 blaze_matrix3i32_trace_get(const BMatrix3i32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int32)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2]);
@@ -13983,7 +13983,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix3i32_determinant_get(const BMatrix3i32 *matrix) {
+static NEXUS_INLINE int32 blaze_matrix3i32_determinant_get(const BMatrix3i32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int32)(((int64)matrix->elements[0][0] * (((int64)matrix->elements[1][1] * (int64)matrix->elements[2][2]) -
@@ -13999,7 +13999,7 @@ Summary: apply BMatrix3i32 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i32_vector_apply(const BMatrix3i32 *matrix, const BVector3i32 *vector, BVector3i32 *out) {
+static NEXUS_INLINE void blaze_matrix3i32_vector_apply(const BMatrix3i32 *matrix, const BVector3i32 *vector, BVector3i32 *out) {
   BVector3i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -14019,7 +14019,7 @@ Summary: construct the zero BMatrix3i64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_zero_make(BMatrix3i64 *out) {
+static NEXUS_INLINE void blaze_matrix3i64_zero_make(BMatrix3i64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -14038,7 +14038,7 @@ Summary: construct the identity BMatrix3i64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_identity_make(BMatrix3i64 *out) {
+static NEXUS_INLINE void blaze_matrix3i64_identity_make(BMatrix3i64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -14057,7 +14057,7 @@ Summary: add BMatrix3i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_add(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out) {
+static NEXUS_INLINE void blaze_matrix3i64_add(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out) {
   BMatrix3i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14081,7 +14081,7 @@ Summary: subtract BMatrix3i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_subtract(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out) {
+static NEXUS_INLINE void blaze_matrix3i64_subtract(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out) {
   BMatrix3i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14105,7 +14105,7 @@ Summary: multiply scalar BMatrix3i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_multiply_scalar(const BMatrix3i64 *a, int64 scalar, BMatrix3i64 *out) {
+static NEXUS_INLINE void blaze_matrix3i64_multiply_scalar(const BMatrix3i64 *a, int64 scalar, BMatrix3i64 *out) {
   BMatrix3i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14128,7 +14128,7 @@ Summary: multiply BMatrix3i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_multiply(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out) {
+static NEXUS_INLINE void blaze_matrix3i64_multiply(const BMatrix3i64 *a, const BMatrix3i64 *b, BMatrix3i64 *out) {
   BMatrix3i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14161,7 +14161,7 @@ Summary: transpose BMatrix3i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_transpose(const BMatrix3i64 *a, BMatrix3i64 *out) {
+static NEXUS_INLINE void blaze_matrix3i64_transpose(const BMatrix3i64 *a, BMatrix3i64 *out) {
   BMatrix3i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14185,7 +14185,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix3i64_trace_get(const BMatrix3i64 *matrix) {
+static NEXUS_INLINE int64 blaze_matrix3i64_trace_get(const BMatrix3i64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2]);
@@ -14197,7 +14197,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix3i64_determinant_get(const BMatrix3i64 *matrix) {
+static NEXUS_INLINE int64 blaze_matrix3i64_determinant_get(const BMatrix3i64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((matrix->elements[0][0] * ((matrix->elements[1][1] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][1]))) -
@@ -14210,7 +14210,7 @@ Summary: apply BMatrix3i64 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3i64_vector_apply(const BMatrix3i64 *matrix, const BVector3i64 *vector, BVector3i64 *out) {
+static NEXUS_INLINE void blaze_matrix3i64_vector_apply(const BMatrix3i64 *matrix, const BVector3i64 *vector, BVector3i64 *out) {
   BVector3i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -14230,7 +14230,7 @@ Summary: construct the zero BMatrix3u8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_zero_make(BMatrix3u8 *out) {
+static NEXUS_INLINE void blaze_matrix3u8_zero_make(BMatrix3u8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -14249,7 +14249,7 @@ Summary: construct the identity BMatrix3u8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_identity_make(BMatrix3u8 *out) {
+static NEXUS_INLINE void blaze_matrix3u8_identity_make(BMatrix3u8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -14268,7 +14268,7 @@ Summary: add BMatrix3u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_add(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out) {
+static NEXUS_INLINE void blaze_matrix3u8_add(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out) {
   BMatrix3u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14292,7 +14292,7 @@ Summary: subtract BMatrix3u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_subtract(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out) {
+static NEXUS_INLINE void blaze_matrix3u8_subtract(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out) {
   BMatrix3u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14316,7 +14316,7 @@ Summary: multiply scalar BMatrix3u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_multiply_scalar(const BMatrix3u8 *a, uint8 scalar, BMatrix3u8 *out) {
+static NEXUS_INLINE void blaze_matrix3u8_multiply_scalar(const BMatrix3u8 *a, uint8 scalar, BMatrix3u8 *out) {
   BMatrix3u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14339,7 +14339,7 @@ Summary: multiply BMatrix3u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_multiply(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out) {
+static NEXUS_INLINE void blaze_matrix3u8_multiply(const BMatrix3u8 *a, const BMatrix3u8 *b, BMatrix3u8 *out) {
   BMatrix3u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14372,7 +14372,7 @@ Summary: transpose BMatrix3u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_transpose(const BMatrix3u8 *a, BMatrix3u8 *out) {
+static NEXUS_INLINE void blaze_matrix3u8_transpose(const BMatrix3u8 *a, BMatrix3u8 *out) {
   BMatrix3u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14396,7 +14396,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix3u8_trace_get(const BMatrix3u8 *matrix) {
+static NEXUS_INLINE uint8 blaze_matrix3u8_trace_get(const BMatrix3u8 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint8)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2]);
@@ -14408,7 +14408,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix3u8_determinant_get(const BMatrix3u8 *matrix) {
+static NEXUS_INLINE uint8 blaze_matrix3u8_determinant_get(const BMatrix3u8 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint8)(((uint64)matrix->elements[0][0] * (((uint64)matrix->elements[1][1] * (uint64)matrix->elements[2][2]) -
@@ -14424,7 +14424,7 @@ Summary: apply BMatrix3u8 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u8_vector_apply(const BMatrix3u8 *matrix, const BVector3u8 *vector, BVector3u8 *out) {
+static NEXUS_INLINE void blaze_matrix3u8_vector_apply(const BMatrix3u8 *matrix, const BVector3u8 *vector, BVector3u8 *out) {
   BVector3u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -14444,7 +14444,7 @@ Summary: construct the zero BMatrix3u16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_zero_make(BMatrix3u16 *out) {
+static NEXUS_INLINE void blaze_matrix3u16_zero_make(BMatrix3u16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -14463,7 +14463,7 @@ Summary: construct the identity BMatrix3u16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_identity_make(BMatrix3u16 *out) {
+static NEXUS_INLINE void blaze_matrix3u16_identity_make(BMatrix3u16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -14482,7 +14482,7 @@ Summary: add BMatrix3u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_add(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out) {
+static NEXUS_INLINE void blaze_matrix3u16_add(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out) {
   BMatrix3u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14506,7 +14506,7 @@ Summary: subtract BMatrix3u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_subtract(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out) {
+static NEXUS_INLINE void blaze_matrix3u16_subtract(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out) {
   BMatrix3u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14530,7 +14530,7 @@ Summary: multiply scalar BMatrix3u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_multiply_scalar(const BMatrix3u16 *a, uint16 scalar, BMatrix3u16 *out) {
+static NEXUS_INLINE void blaze_matrix3u16_multiply_scalar(const BMatrix3u16 *a, uint16 scalar, BMatrix3u16 *out) {
   BMatrix3u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14553,7 +14553,7 @@ Summary: multiply BMatrix3u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_multiply(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out) {
+static NEXUS_INLINE void blaze_matrix3u16_multiply(const BMatrix3u16 *a, const BMatrix3u16 *b, BMatrix3u16 *out) {
   BMatrix3u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14586,7 +14586,7 @@ Summary: transpose BMatrix3u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_transpose(const BMatrix3u16 *a, BMatrix3u16 *out) {
+static NEXUS_INLINE void blaze_matrix3u16_transpose(const BMatrix3u16 *a, BMatrix3u16 *out) {
   BMatrix3u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14610,7 +14610,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix3u16_trace_get(const BMatrix3u16 *matrix) {
+static NEXUS_INLINE uint16 blaze_matrix3u16_trace_get(const BMatrix3u16 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint16)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2]);
@@ -14622,7 +14622,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix3u16_determinant_get(const BMatrix3u16 *matrix) {
+static NEXUS_INLINE uint16 blaze_matrix3u16_determinant_get(const BMatrix3u16 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint16)(((uint64)matrix->elements[0][0] * (((uint64)matrix->elements[1][1] * (uint64)matrix->elements[2][2]) -
@@ -14638,7 +14638,7 @@ Summary: apply BMatrix3u16 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u16_vector_apply(const BMatrix3u16 *matrix, const BVector3u16 *vector, BVector3u16 *out) {
+static NEXUS_INLINE void blaze_matrix3u16_vector_apply(const BMatrix3u16 *matrix, const BVector3u16 *vector, BVector3u16 *out) {
   BVector3u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -14658,7 +14658,7 @@ Summary: construct the zero BMatrix3u32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_zero_make(BMatrix3u32 *out) {
+static NEXUS_INLINE void blaze_matrix3u32_zero_make(BMatrix3u32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -14677,7 +14677,7 @@ Summary: construct the identity BMatrix3u32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_identity_make(BMatrix3u32 *out) {
+static NEXUS_INLINE void blaze_matrix3u32_identity_make(BMatrix3u32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -14696,7 +14696,7 @@ Summary: add BMatrix3u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_add(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out) {
+static NEXUS_INLINE void blaze_matrix3u32_add(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out) {
   BMatrix3u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14720,7 +14720,7 @@ Summary: subtract BMatrix3u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_subtract(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out) {
+static NEXUS_INLINE void blaze_matrix3u32_subtract(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out) {
   BMatrix3u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14744,7 +14744,7 @@ Summary: multiply scalar BMatrix3u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_multiply_scalar(const BMatrix3u32 *a, uint32 scalar, BMatrix3u32 *out) {
+static NEXUS_INLINE void blaze_matrix3u32_multiply_scalar(const BMatrix3u32 *a, uint32 scalar, BMatrix3u32 *out) {
   BMatrix3u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14767,7 +14767,7 @@ Summary: multiply BMatrix3u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_multiply(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out) {
+static NEXUS_INLINE void blaze_matrix3u32_multiply(const BMatrix3u32 *a, const BMatrix3u32 *b, BMatrix3u32 *out) {
   BMatrix3u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14800,7 +14800,7 @@ Summary: transpose BMatrix3u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_transpose(const BMatrix3u32 *a, BMatrix3u32 *out) {
+static NEXUS_INLINE void blaze_matrix3u32_transpose(const BMatrix3u32 *a, BMatrix3u32 *out) {
   BMatrix3u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14824,7 +14824,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix3u32_trace_get(const BMatrix3u32 *matrix) {
+static NEXUS_INLINE uint32 blaze_matrix3u32_trace_get(const BMatrix3u32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint32)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2]);
@@ -14836,7 +14836,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix3u32_determinant_get(const BMatrix3u32 *matrix) {
+static NEXUS_INLINE uint32 blaze_matrix3u32_determinant_get(const BMatrix3u32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint32)(((uint64)matrix->elements[0][0] * (((uint64)matrix->elements[1][1] * (uint64)matrix->elements[2][2]) -
@@ -14852,7 +14852,7 @@ Summary: apply BMatrix3u32 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u32_vector_apply(const BMatrix3u32 *matrix, const BVector3u32 *vector, BVector3u32 *out) {
+static NEXUS_INLINE void blaze_matrix3u32_vector_apply(const BMatrix3u32 *matrix, const BVector3u32 *vector, BVector3u32 *out) {
   BVector3u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -14872,7 +14872,7 @@ Summary: construct the zero BMatrix3u64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_zero_make(BMatrix3u64 *out) {
+static NEXUS_INLINE void blaze_matrix3u64_zero_make(BMatrix3u64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -14891,7 +14891,7 @@ Summary: construct the identity BMatrix3u64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_identity_make(BMatrix3u64 *out) {
+static NEXUS_INLINE void blaze_matrix3u64_identity_make(BMatrix3u64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -14910,7 +14910,7 @@ Summary: add BMatrix3u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_add(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out) {
+static NEXUS_INLINE void blaze_matrix3u64_add(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out) {
   BMatrix3u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14934,7 +14934,7 @@ Summary: subtract BMatrix3u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_subtract(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out) {
+static NEXUS_INLINE void blaze_matrix3u64_subtract(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out) {
   BMatrix3u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14958,7 +14958,7 @@ Summary: multiply scalar BMatrix3u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_multiply_scalar(const BMatrix3u64 *a, uint64 scalar, BMatrix3u64 *out) {
+static NEXUS_INLINE void blaze_matrix3u64_multiply_scalar(const BMatrix3u64 *a, uint64 scalar, BMatrix3u64 *out) {
   BMatrix3u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -14981,7 +14981,7 @@ Summary: multiply BMatrix3u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_multiply(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out) {
+static NEXUS_INLINE void blaze_matrix3u64_multiply(const BMatrix3u64 *a, const BMatrix3u64 *b, BMatrix3u64 *out) {
   BMatrix3u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15014,7 +15014,7 @@ Summary: transpose BMatrix3u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_transpose(const BMatrix3u64 *a, BMatrix3u64 *out) {
+static NEXUS_INLINE void blaze_matrix3u64_transpose(const BMatrix3u64 *a, BMatrix3u64 *out) {
   BMatrix3u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15038,7 +15038,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix3u64_trace_get(const BMatrix3u64 *matrix) {
+static NEXUS_INLINE uint64 blaze_matrix3u64_trace_get(const BMatrix3u64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2]);
@@ -15050,7 +15050,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix3u64_determinant_get(const BMatrix3u64 *matrix) {
+static NEXUS_INLINE uint64 blaze_matrix3u64_determinant_get(const BMatrix3u64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((matrix->elements[0][0] * ((matrix->elements[1][1] * matrix->elements[2][2]) - (matrix->elements[1][2] * matrix->elements[2][1]))) -
@@ -15063,7 +15063,7 @@ Summary: apply BMatrix3u64 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix3u64_vector_apply(const BMatrix3u64 *matrix, const BVector3u64 *vector, BVector3u64 *out) {
+static NEXUS_INLINE void blaze_matrix3u64_vector_apply(const BMatrix3u64 *matrix, const BVector3u64 *vector, BVector3u64 *out) {
   BVector3u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -15110,7 +15110,7 @@ Summary: construct the zero BMatrix4f.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_zero_make(BMatrix4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_zero_make(BMatrix4f *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -15136,7 +15136,7 @@ Summary: construct the identity BMatrix4f.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_identity_make(BMatrix4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_identity_make(BMatrix4f *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -15162,7 +15162,7 @@ Summary: add BMatrix4f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_add(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_add(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out) {
   BMatrix4f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15193,7 +15193,7 @@ Summary: subtract BMatrix4f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_subtract(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_subtract(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out) {
   BMatrix4f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15224,7 +15224,7 @@ Summary: multiply scalar BMatrix4f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_multiply_scalar(const BMatrix4f *a, f_real scalar, BMatrix4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_multiply_scalar(const BMatrix4f *a, f_real scalar, BMatrix4f *out) {
   BMatrix4f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15254,7 +15254,7 @@ Summary: multiply BMatrix4f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_multiply(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_multiply(const BMatrix4f *a, const BMatrix4f *b, BMatrix4f *out) {
   BMatrix4f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15301,7 +15301,7 @@ Summary: transpose BMatrix4f values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_transpose(const BMatrix4f *a, BMatrix4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_transpose(const BMatrix4f *a, BMatrix4f *out) {
   BMatrix4f result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15332,7 +15332,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix4f_trace_get(const BMatrix4f *matrix) {
+static NEXUS_INLINE f_real blaze_matrix4f_trace_get(const BMatrix4f *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((f_real)matrix->elements[0][0] + (f_real)matrix->elements[1][1] + (f_real)matrix->elements[2][2] + (f_real)matrix->elements[3][3]);
@@ -15344,7 +15344,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_matrix4f_determinant_get(const BMatrix4f *matrix) {
+static NEXUS_INLINE f_real blaze_matrix4f_determinant_get(const BMatrix4f *matrix) {
   f_real top_01;
   f_real top_02;
   f_real top_03;
@@ -15382,7 +15382,7 @@ Summary: apply BMatrix4f to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_vector_apply(const BMatrix4f *matrix, const BVector4f *vector, BVector4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_vector_apply(const BMatrix4f *matrix, const BVector4f *vector, BVector4f *out) {
   BVector4f result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -15404,7 +15404,7 @@ Summary: construct the zero BMatrix4f32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_zero_make(BMatrix4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_zero_make(BMatrix4f32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -15430,7 +15430,7 @@ Summary: construct the identity BMatrix4f32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_identity_make(BMatrix4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_identity_make(BMatrix4f32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -15456,7 +15456,7 @@ Summary: add BMatrix4f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_add(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_add(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out) {
   BMatrix4f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15487,7 +15487,7 @@ Summary: subtract BMatrix4f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_subtract(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_subtract(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out) {
   BMatrix4f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15518,7 +15518,7 @@ Summary: multiply scalar BMatrix4f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_multiply_scalar(const BMatrix4f32 *a, real32 scalar, BMatrix4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_multiply_scalar(const BMatrix4f32 *a, real32 scalar, BMatrix4f32 *out) {
   BMatrix4f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15548,7 +15548,7 @@ Summary: multiply BMatrix4f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_multiply(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_multiply(const BMatrix4f32 *a, const BMatrix4f32 *b, BMatrix4f32 *out) {
   BMatrix4f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15595,7 +15595,7 @@ Summary: transpose BMatrix4f32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_transpose(const BMatrix4f32 *a, BMatrix4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_transpose(const BMatrix4f32 *a, BMatrix4f32 *out) {
   BMatrix4f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15626,7 +15626,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix4f32_trace_get(const BMatrix4f32 *matrix) {
+static NEXUS_INLINE real32 blaze_matrix4f32_trace_get(const BMatrix4f32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((real32)matrix->elements[0][0] + (real32)matrix->elements[1][1] + (real32)matrix->elements[2][2] + (real32)matrix->elements[3][3]);
@@ -15638,7 +15638,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_matrix4f32_determinant_get(const BMatrix4f32 *matrix) {
+static NEXUS_INLINE real32 blaze_matrix4f32_determinant_get(const BMatrix4f32 *matrix) {
   real32 top_01;
   real32 top_02;
   real32 top_03;
@@ -15676,7 +15676,7 @@ Summary: apply BMatrix4f32 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_vector_apply(const BMatrix4f32 *matrix, const BVector4f32 *vector, BVector4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_vector_apply(const BMatrix4f32 *matrix, const BVector4f32 *vector, BVector4f32 *out) {
   BVector4f32 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -15716,7 +15716,7 @@ Summary: construct the zero BMatrix4f64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_zero_make(BMatrix4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_zero_make(BMatrix4f64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -15742,7 +15742,7 @@ Summary: construct the identity BMatrix4f64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_identity_make(BMatrix4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_identity_make(BMatrix4f64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -15768,7 +15768,7 @@ Summary: add BMatrix4f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_add(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_add(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out) {
   BMatrix4f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15799,7 +15799,7 @@ Summary: subtract BMatrix4f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_subtract(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_subtract(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out) {
   BMatrix4f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15830,7 +15830,7 @@ Summary: multiply scalar BMatrix4f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_multiply_scalar(const BMatrix4f64 *a, real64 scalar, BMatrix4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_multiply_scalar(const BMatrix4f64 *a, real64 scalar, BMatrix4f64 *out) {
   BMatrix4f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15860,7 +15860,7 @@ Summary: multiply BMatrix4f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_multiply(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_multiply(const BMatrix4f64 *a, const BMatrix4f64 *b, BMatrix4f64 *out) {
   BMatrix4f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15907,7 +15907,7 @@ Summary: transpose BMatrix4f64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_transpose(const BMatrix4f64 *a, BMatrix4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_transpose(const BMatrix4f64 *a, BMatrix4f64 *out) {
   BMatrix4f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -15938,7 +15938,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix4f64_trace_get(const BMatrix4f64 *matrix) {
+static NEXUS_INLINE real64 blaze_matrix4f64_trace_get(const BMatrix4f64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((real64)matrix->elements[0][0] + (real64)matrix->elements[1][1] + (real64)matrix->elements[2][2] + (real64)matrix->elements[3][3]);
@@ -15950,7 +15950,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_matrix4f64_determinant_get(const BMatrix4f64 *matrix) {
+static NEXUS_INLINE real64 blaze_matrix4f64_determinant_get(const BMatrix4f64 *matrix) {
   real64 top_01;
   real64 top_02;
   real64 top_03;
@@ -15988,7 +15988,7 @@ Summary: apply BMatrix4f64 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_vector_apply(const BMatrix4f64 *matrix, const BVector4f64 *vector, BVector4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_vector_apply(const BMatrix4f64 *matrix, const BVector4f64 *vector, BVector4f64 *out) {
   BVector4f64 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -16028,7 +16028,7 @@ Summary: construct the zero BMatrix4i8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_zero_make(BMatrix4i8 *out) {
+static NEXUS_INLINE void blaze_matrix4i8_zero_make(BMatrix4i8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -16054,7 +16054,7 @@ Summary: construct the identity BMatrix4i8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_identity_make(BMatrix4i8 *out) {
+static NEXUS_INLINE void blaze_matrix4i8_identity_make(BMatrix4i8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -16080,7 +16080,7 @@ Summary: add BMatrix4i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_add(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out) {
+static NEXUS_INLINE void blaze_matrix4i8_add(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out) {
   BMatrix4i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16111,7 +16111,7 @@ Summary: subtract BMatrix4i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_subtract(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out) {
+static NEXUS_INLINE void blaze_matrix4i8_subtract(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out) {
   BMatrix4i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16142,7 +16142,7 @@ Summary: multiply scalar BMatrix4i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_multiply_scalar(const BMatrix4i8 *a, int8 scalar, BMatrix4i8 *out) {
+static NEXUS_INLINE void blaze_matrix4i8_multiply_scalar(const BMatrix4i8 *a, int8 scalar, BMatrix4i8 *out) {
   BMatrix4i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16172,7 +16172,7 @@ Summary: multiply BMatrix4i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_multiply(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out) {
+static NEXUS_INLINE void blaze_matrix4i8_multiply(const BMatrix4i8 *a, const BMatrix4i8 *b, BMatrix4i8 *out) {
   BMatrix4i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16219,7 +16219,7 @@ Summary: transpose BMatrix4i8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_transpose(const BMatrix4i8 *a, BMatrix4i8 *out) {
+static NEXUS_INLINE void blaze_matrix4i8_transpose(const BMatrix4i8 *a, BMatrix4i8 *out) {
   BMatrix4i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16250,7 +16250,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix4i8_trace_get(const BMatrix4i8 *matrix) {
+static NEXUS_INLINE int8 blaze_matrix4i8_trace_get(const BMatrix4i8 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int8)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2] + (int64)matrix->elements[3][3]);
@@ -16262,7 +16262,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int8 blaze_matrix4i8_determinant_get(const BMatrix4i8 *matrix) {
+static NEXUS_INLINE int8 blaze_matrix4i8_determinant_get(const BMatrix4i8 *matrix) {
   int64 top_01;
   int64 top_02;
   int64 top_03;
@@ -16301,7 +16301,7 @@ Summary: apply BMatrix4i8 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i8_vector_apply(const BMatrix4i8 *matrix, const BVector4i8 *vector, BVector4i8 *out) {
+static NEXUS_INLINE void blaze_matrix4i8_vector_apply(const BMatrix4i8 *matrix, const BVector4i8 *vector, BVector4i8 *out) {
   BVector4i8 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -16323,7 +16323,7 @@ Summary: construct the zero BMatrix4i16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_zero_make(BMatrix4i16 *out) {
+static NEXUS_INLINE void blaze_matrix4i16_zero_make(BMatrix4i16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -16349,7 +16349,7 @@ Summary: construct the identity BMatrix4i16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_identity_make(BMatrix4i16 *out) {
+static NEXUS_INLINE void blaze_matrix4i16_identity_make(BMatrix4i16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -16375,7 +16375,7 @@ Summary: add BMatrix4i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_add(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out) {
+static NEXUS_INLINE void blaze_matrix4i16_add(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out) {
   BMatrix4i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16406,7 +16406,7 @@ Summary: subtract BMatrix4i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_subtract(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out) {
+static NEXUS_INLINE void blaze_matrix4i16_subtract(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out) {
   BMatrix4i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16437,7 +16437,7 @@ Summary: multiply scalar BMatrix4i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_multiply_scalar(const BMatrix4i16 *a, int16 scalar, BMatrix4i16 *out) {
+static NEXUS_INLINE void blaze_matrix4i16_multiply_scalar(const BMatrix4i16 *a, int16 scalar, BMatrix4i16 *out) {
   BMatrix4i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16467,7 +16467,7 @@ Summary: multiply BMatrix4i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_multiply(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out) {
+static NEXUS_INLINE void blaze_matrix4i16_multiply(const BMatrix4i16 *a, const BMatrix4i16 *b, BMatrix4i16 *out) {
   BMatrix4i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16514,7 +16514,7 @@ Summary: transpose BMatrix4i16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_transpose(const BMatrix4i16 *a, BMatrix4i16 *out) {
+static NEXUS_INLINE void blaze_matrix4i16_transpose(const BMatrix4i16 *a, BMatrix4i16 *out) {
   BMatrix4i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16545,7 +16545,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix4i16_trace_get(const BMatrix4i16 *matrix) {
+static NEXUS_INLINE int16 blaze_matrix4i16_trace_get(const BMatrix4i16 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int16)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2] + (int64)matrix->elements[3][3]);
@@ -16557,7 +16557,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int16 blaze_matrix4i16_determinant_get(const BMatrix4i16 *matrix) {
+static NEXUS_INLINE int16 blaze_matrix4i16_determinant_get(const BMatrix4i16 *matrix) {
   int64 top_01;
   int64 top_02;
   int64 top_03;
@@ -16596,7 +16596,7 @@ Summary: apply BMatrix4i16 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i16_vector_apply(const BMatrix4i16 *matrix, const BVector4i16 *vector, BVector4i16 *out) {
+static NEXUS_INLINE void blaze_matrix4i16_vector_apply(const BMatrix4i16 *matrix, const BVector4i16 *vector, BVector4i16 *out) {
   BVector4i16 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -16618,7 +16618,7 @@ Summary: construct the zero BMatrix4i32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_zero_make(BMatrix4i32 *out) {
+static NEXUS_INLINE void blaze_matrix4i32_zero_make(BMatrix4i32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -16644,7 +16644,7 @@ Summary: construct the identity BMatrix4i32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_identity_make(BMatrix4i32 *out) {
+static NEXUS_INLINE void blaze_matrix4i32_identity_make(BMatrix4i32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -16670,7 +16670,7 @@ Summary: add BMatrix4i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_add(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out) {
+static NEXUS_INLINE void blaze_matrix4i32_add(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out) {
   BMatrix4i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16701,7 +16701,7 @@ Summary: subtract BMatrix4i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_subtract(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out) {
+static NEXUS_INLINE void blaze_matrix4i32_subtract(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out) {
   BMatrix4i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16732,7 +16732,7 @@ Summary: multiply scalar BMatrix4i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_multiply_scalar(const BMatrix4i32 *a, int32 scalar, BMatrix4i32 *out) {
+static NEXUS_INLINE void blaze_matrix4i32_multiply_scalar(const BMatrix4i32 *a, int32 scalar, BMatrix4i32 *out) {
   BMatrix4i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16762,7 +16762,7 @@ Summary: multiply BMatrix4i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_multiply(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out) {
+static NEXUS_INLINE void blaze_matrix4i32_multiply(const BMatrix4i32 *a, const BMatrix4i32 *b, BMatrix4i32 *out) {
   BMatrix4i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16809,7 +16809,7 @@ Summary: transpose BMatrix4i32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_transpose(const BMatrix4i32 *a, BMatrix4i32 *out) {
+static NEXUS_INLINE void blaze_matrix4i32_transpose(const BMatrix4i32 *a, BMatrix4i32 *out) {
   BMatrix4i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16840,7 +16840,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix4i32_trace_get(const BMatrix4i32 *matrix) {
+static NEXUS_INLINE int32 blaze_matrix4i32_trace_get(const BMatrix4i32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (int32)((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2] + (int64)matrix->elements[3][3]);
@@ -16852,7 +16852,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int32 blaze_matrix4i32_determinant_get(const BMatrix4i32 *matrix) {
+static NEXUS_INLINE int32 blaze_matrix4i32_determinant_get(const BMatrix4i32 *matrix) {
   int64 top_01;
   int64 top_02;
   int64 top_03;
@@ -16891,7 +16891,7 @@ Summary: apply BMatrix4i32 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i32_vector_apply(const BMatrix4i32 *matrix, const BVector4i32 *vector, BVector4i32 *out) {
+static NEXUS_INLINE void blaze_matrix4i32_vector_apply(const BMatrix4i32 *matrix, const BVector4i32 *vector, BVector4i32 *out) {
   BVector4i32 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -16913,7 +16913,7 @@ Summary: construct the zero BMatrix4i64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_zero_make(BMatrix4i64 *out) {
+static NEXUS_INLINE void blaze_matrix4i64_zero_make(BMatrix4i64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -16939,7 +16939,7 @@ Summary: construct the identity BMatrix4i64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_identity_make(BMatrix4i64 *out) {
+static NEXUS_INLINE void blaze_matrix4i64_identity_make(BMatrix4i64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -16965,7 +16965,7 @@ Summary: add BMatrix4i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_add(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out) {
+static NEXUS_INLINE void blaze_matrix4i64_add(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out) {
   BMatrix4i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -16996,7 +16996,7 @@ Summary: subtract BMatrix4i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_subtract(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out) {
+static NEXUS_INLINE void blaze_matrix4i64_subtract(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out) {
   BMatrix4i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17027,7 +17027,7 @@ Summary: multiply scalar BMatrix4i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_multiply_scalar(const BMatrix4i64 *a, int64 scalar, BMatrix4i64 *out) {
+static NEXUS_INLINE void blaze_matrix4i64_multiply_scalar(const BMatrix4i64 *a, int64 scalar, BMatrix4i64 *out) {
   BMatrix4i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17057,7 +17057,7 @@ Summary: multiply BMatrix4i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_multiply(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out) {
+static NEXUS_INLINE void blaze_matrix4i64_multiply(const BMatrix4i64 *a, const BMatrix4i64 *b, BMatrix4i64 *out) {
   BMatrix4i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17104,7 +17104,7 @@ Summary: transpose BMatrix4i64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_transpose(const BMatrix4i64 *a, BMatrix4i64 *out) {
+static NEXUS_INLINE void blaze_matrix4i64_transpose(const BMatrix4i64 *a, BMatrix4i64 *out) {
   BMatrix4i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17135,7 +17135,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix4i64_trace_get(const BMatrix4i64 *matrix) {
+static NEXUS_INLINE int64 blaze_matrix4i64_trace_get(const BMatrix4i64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((int64)matrix->elements[0][0] + (int64)matrix->elements[1][1] + (int64)matrix->elements[2][2] + (int64)matrix->elements[3][3]);
@@ -17147,7 +17147,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED int64 blaze_matrix4i64_determinant_get(const BMatrix4i64 *matrix) {
+static NEXUS_INLINE int64 blaze_matrix4i64_determinant_get(const BMatrix4i64 *matrix) {
   int64 top_01;
   int64 top_02;
   int64 top_03;
@@ -17185,7 +17185,7 @@ Summary: apply BMatrix4i64 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4i64_vector_apply(const BMatrix4i64 *matrix, const BVector4i64 *vector, BVector4i64 *out) {
+static NEXUS_INLINE void blaze_matrix4i64_vector_apply(const BMatrix4i64 *matrix, const BVector4i64 *vector, BVector4i64 *out) {
   BVector4i64 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -17207,7 +17207,7 @@ Summary: construct the zero BMatrix4u8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_zero_make(BMatrix4u8 *out) {
+static NEXUS_INLINE void blaze_matrix4u8_zero_make(BMatrix4u8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -17233,7 +17233,7 @@ Summary: construct the identity BMatrix4u8.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_identity_make(BMatrix4u8 *out) {
+static NEXUS_INLINE void blaze_matrix4u8_identity_make(BMatrix4u8 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -17259,7 +17259,7 @@ Summary: add BMatrix4u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_add(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out) {
+static NEXUS_INLINE void blaze_matrix4u8_add(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out) {
   BMatrix4u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17290,7 +17290,7 @@ Summary: subtract BMatrix4u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_subtract(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out) {
+static NEXUS_INLINE void blaze_matrix4u8_subtract(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out) {
   BMatrix4u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17321,7 +17321,7 @@ Summary: multiply scalar BMatrix4u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_multiply_scalar(const BMatrix4u8 *a, uint8 scalar, BMatrix4u8 *out) {
+static NEXUS_INLINE void blaze_matrix4u8_multiply_scalar(const BMatrix4u8 *a, uint8 scalar, BMatrix4u8 *out) {
   BMatrix4u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17351,7 +17351,7 @@ Summary: multiply BMatrix4u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_multiply(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out) {
+static NEXUS_INLINE void blaze_matrix4u8_multiply(const BMatrix4u8 *a, const BMatrix4u8 *b, BMatrix4u8 *out) {
   BMatrix4u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17398,7 +17398,7 @@ Summary: transpose BMatrix4u8 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_transpose(const BMatrix4u8 *a, BMatrix4u8 *out) {
+static NEXUS_INLINE void blaze_matrix4u8_transpose(const BMatrix4u8 *a, BMatrix4u8 *out) {
   BMatrix4u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17429,7 +17429,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix4u8_trace_get(const BMatrix4u8 *matrix) {
+static NEXUS_INLINE uint8 blaze_matrix4u8_trace_get(const BMatrix4u8 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint8)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2] + (uint64)matrix->elements[3][3]);
@@ -17441,7 +17441,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint8 blaze_matrix4u8_determinant_get(const BMatrix4u8 *matrix) {
+static NEXUS_INLINE uint8 blaze_matrix4u8_determinant_get(const BMatrix4u8 *matrix) {
   uint64 top_01;
   uint64 top_02;
   uint64 top_03;
@@ -17480,7 +17480,7 @@ Summary: apply BMatrix4u8 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u8_vector_apply(const BMatrix4u8 *matrix, const BVector4u8 *vector, BVector4u8 *out) {
+static NEXUS_INLINE void blaze_matrix4u8_vector_apply(const BMatrix4u8 *matrix, const BVector4u8 *vector, BVector4u8 *out) {
   BVector4u8 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -17502,7 +17502,7 @@ Summary: construct the zero BMatrix4u16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_zero_make(BMatrix4u16 *out) {
+static NEXUS_INLINE void blaze_matrix4u16_zero_make(BMatrix4u16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -17528,7 +17528,7 @@ Summary: construct the identity BMatrix4u16.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_identity_make(BMatrix4u16 *out) {
+static NEXUS_INLINE void blaze_matrix4u16_identity_make(BMatrix4u16 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -17554,7 +17554,7 @@ Summary: add BMatrix4u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_add(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out) {
+static NEXUS_INLINE void blaze_matrix4u16_add(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out) {
   BMatrix4u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17585,7 +17585,7 @@ Summary: subtract BMatrix4u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_subtract(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out) {
+static NEXUS_INLINE void blaze_matrix4u16_subtract(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out) {
   BMatrix4u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17616,7 +17616,7 @@ Summary: multiply scalar BMatrix4u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_multiply_scalar(const BMatrix4u16 *a, uint16 scalar, BMatrix4u16 *out) {
+static NEXUS_INLINE void blaze_matrix4u16_multiply_scalar(const BMatrix4u16 *a, uint16 scalar, BMatrix4u16 *out) {
   BMatrix4u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17646,7 +17646,7 @@ Summary: multiply BMatrix4u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_multiply(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out) {
+static NEXUS_INLINE void blaze_matrix4u16_multiply(const BMatrix4u16 *a, const BMatrix4u16 *b, BMatrix4u16 *out) {
   BMatrix4u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17693,7 +17693,7 @@ Summary: transpose BMatrix4u16 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_transpose(const BMatrix4u16 *a, BMatrix4u16 *out) {
+static NEXUS_INLINE void blaze_matrix4u16_transpose(const BMatrix4u16 *a, BMatrix4u16 *out) {
   BMatrix4u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17724,7 +17724,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix4u16_trace_get(const BMatrix4u16 *matrix) {
+static NEXUS_INLINE uint16 blaze_matrix4u16_trace_get(const BMatrix4u16 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint16)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2] + (uint64)matrix->elements[3][3]);
@@ -17736,7 +17736,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint16 blaze_matrix4u16_determinant_get(const BMatrix4u16 *matrix) {
+static NEXUS_INLINE uint16 blaze_matrix4u16_determinant_get(const BMatrix4u16 *matrix) {
   uint64 top_01;
   uint64 top_02;
   uint64 top_03;
@@ -17775,7 +17775,7 @@ Summary: apply BMatrix4u16 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u16_vector_apply(const BMatrix4u16 *matrix, const BVector4u16 *vector, BVector4u16 *out) {
+static NEXUS_INLINE void blaze_matrix4u16_vector_apply(const BMatrix4u16 *matrix, const BVector4u16 *vector, BVector4u16 *out) {
   BVector4u16 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -17797,7 +17797,7 @@ Summary: construct the zero BMatrix4u32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_zero_make(BMatrix4u32 *out) {
+static NEXUS_INLINE void blaze_matrix4u32_zero_make(BMatrix4u32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -17823,7 +17823,7 @@ Summary: construct the identity BMatrix4u32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_identity_make(BMatrix4u32 *out) {
+static NEXUS_INLINE void blaze_matrix4u32_identity_make(BMatrix4u32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -17849,7 +17849,7 @@ Summary: add BMatrix4u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_add(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out) {
+static NEXUS_INLINE void blaze_matrix4u32_add(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out) {
   BMatrix4u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17880,7 +17880,7 @@ Summary: subtract BMatrix4u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_subtract(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out) {
+static NEXUS_INLINE void blaze_matrix4u32_subtract(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out) {
   BMatrix4u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17911,7 +17911,7 @@ Summary: multiply scalar BMatrix4u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_multiply_scalar(const BMatrix4u32 *a, uint32 scalar, BMatrix4u32 *out) {
+static NEXUS_INLINE void blaze_matrix4u32_multiply_scalar(const BMatrix4u32 *a, uint32 scalar, BMatrix4u32 *out) {
   BMatrix4u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17941,7 +17941,7 @@ Summary: multiply BMatrix4u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_multiply(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out) {
+static NEXUS_INLINE void blaze_matrix4u32_multiply(const BMatrix4u32 *a, const BMatrix4u32 *b, BMatrix4u32 *out) {
   BMatrix4u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -17988,7 +17988,7 @@ Summary: transpose BMatrix4u32 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_transpose(const BMatrix4u32 *a, BMatrix4u32 *out) {
+static NEXUS_INLINE void blaze_matrix4u32_transpose(const BMatrix4u32 *a, BMatrix4u32 *out) {
   BMatrix4u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -18019,7 +18019,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix4u32_trace_get(const BMatrix4u32 *matrix) {
+static NEXUS_INLINE uint32 blaze_matrix4u32_trace_get(const BMatrix4u32 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return (uint32)((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2] + (uint64)matrix->elements[3][3]);
@@ -18031,7 +18031,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint32 blaze_matrix4u32_determinant_get(const BMatrix4u32 *matrix) {
+static NEXUS_INLINE uint32 blaze_matrix4u32_determinant_get(const BMatrix4u32 *matrix) {
   uint64 top_01;
   uint64 top_02;
   uint64 top_03;
@@ -18070,7 +18070,7 @@ Summary: apply BMatrix4u32 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u32_vector_apply(const BMatrix4u32 *matrix, const BVector4u32 *vector, BVector4u32 *out) {
+static NEXUS_INLINE void blaze_matrix4u32_vector_apply(const BMatrix4u32 *matrix, const BVector4u32 *vector, BVector4u32 *out) {
   BVector4u32 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -18092,7 +18092,7 @@ Summary: construct the zero BMatrix4u64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_zero_make(BMatrix4u64 *out) {
+static NEXUS_INLINE void blaze_matrix4u64_zero_make(BMatrix4u64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 0;
@@ -18118,7 +18118,7 @@ Summary: construct the identity BMatrix4u64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_identity_make(BMatrix4u64 *out) {
+static NEXUS_INLINE void blaze_matrix4u64_identity_make(BMatrix4u64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   out->elements[0][0] = 1;
@@ -18144,7 +18144,7 @@ Summary: add BMatrix4u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_add(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out) {
+static NEXUS_INLINE void blaze_matrix4u64_add(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out) {
   BMatrix4u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -18175,7 +18175,7 @@ Summary: subtract BMatrix4u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_subtract(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out) {
+static NEXUS_INLINE void blaze_matrix4u64_subtract(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out) {
   BMatrix4u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -18206,7 +18206,7 @@ Summary: multiply scalar BMatrix4u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_multiply_scalar(const BMatrix4u64 *a, uint64 scalar, BMatrix4u64 *out) {
+static NEXUS_INLINE void blaze_matrix4u64_multiply_scalar(const BMatrix4u64 *a, uint64 scalar, BMatrix4u64 *out) {
   BMatrix4u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -18236,7 +18236,7 @@ Summary: multiply BMatrix4u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_multiply(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out) {
+static NEXUS_INLINE void blaze_matrix4u64_multiply(const BMatrix4u64 *a, const BMatrix4u64 *b, BMatrix4u64 *out) {
   BMatrix4u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -18283,7 +18283,7 @@ Summary: transpose BMatrix4u64 values.
 Ownership: pointers are borrowed; out may alias either input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_transpose(const BMatrix4u64 *a, BMatrix4u64 *out) {
+static NEXUS_INLINE void blaze_matrix4u64_transpose(const BMatrix4u64 *a, BMatrix4u64 *out) {
   BMatrix4u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(a != NULL && out != NULL, "Matrix pointers must not be NULL");
@@ -18314,7 +18314,7 @@ Returns: sum of the diagonal.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix4u64_trace_get(const BMatrix4u64 *matrix) {
+static NEXUS_INLINE uint64 blaze_matrix4u64_trace_get(const BMatrix4u64 *matrix) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return ((uint64)matrix->elements[0][0] + (uint64)matrix->elements[1][1] + (uint64)matrix->elements[2][2] + (uint64)matrix->elements[3][3]);
@@ -18326,7 +18326,7 @@ Returns: determinant in the component arithmetic.
 Ownership: matrix is borrowed.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED uint64 blaze_matrix4u64_determinant_get(const BMatrix4u64 *matrix) {
+static NEXUS_INLINE uint64 blaze_matrix4u64_determinant_get(const BMatrix4u64 *matrix) {
   uint64 top_01;
   uint64 top_02;
   uint64 top_03;
@@ -18364,7 +18364,7 @@ Summary: apply BMatrix4u64 to a column vector.
 Ownership: pointers are borrowed; out may alias vector.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4u64_vector_apply(const BMatrix4u64 *matrix, const BVector4u64 *vector, BVector4u64 *out) {
+static NEXUS_INLINE void blaze_matrix4u64_vector_apply(const BMatrix4u64 *matrix, const BVector4u64 *vector, BVector4u64 *out) {
   BVector4u64 result;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && vector != NULL && out != NULL, "Matrix/vector pointers must not be NULL");
@@ -18388,7 +18388,7 @@ Returns: FALSE for singular, non-finite, or overflowing arithmetic.
 Ownership: pointers are borrowed; output may alias input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix2f_solve(const BMatrix2f *matrix, const BVector2f *right, BVector2f *out) {
+static NEXUS_INLINE boolean blaze_matrix2f_solve(const BMatrix2f *matrix, const BVector2f *right, BVector2f *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   BVector2f64 fixed_right;
   BVector2f64 result;
@@ -18422,7 +18422,7 @@ Returns: FALSE for singular, non-finite, or overflowing arithmetic.
 Ownership: pointers are borrowed; output may alias input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix2f_invert(const BMatrix2f *matrix, BMatrix2f *out) {
+static NEXUS_INLINE boolean blaze_matrix2f_invert(const BMatrix2f *matrix, BMatrix2f *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrix2f64_invert(matrix, out);
 #else
@@ -18437,7 +18437,7 @@ Returns: FALSE for singular, non-finite, or overflowing arithmetic.
 Ownership: pointers are borrowed; output may alias input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix3f_solve(const BMatrix3f *matrix, const BVector3f *right, BVector3f *out) {
+static NEXUS_INLINE boolean blaze_matrix3f_solve(const BMatrix3f *matrix, const BVector3f *right, BVector3f *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   BVector3f64 fixed_right;
   BVector3f64 result;
@@ -18473,7 +18473,7 @@ Returns: FALSE for singular, non-finite, or overflowing arithmetic.
 Ownership: pointers are borrowed; output may alias input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix3f_invert(const BMatrix3f *matrix, BMatrix3f *out) {
+static NEXUS_INLINE boolean blaze_matrix3f_invert(const BMatrix3f *matrix, BMatrix3f *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrix3f64_invert(matrix, out);
 #else
@@ -18488,7 +18488,7 @@ Returns: FALSE for singular, non-finite, or overflowing arithmetic.
 Ownership: pointers are borrowed; output may alias input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_solve(const BMatrix4f *matrix, const BVector4f *right, BVector4f *out) {
+static NEXUS_INLINE boolean blaze_matrix4f_solve(const BMatrix4f *matrix, const BVector4f *right, BVector4f *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   BVector4f64 fixed_right;
   BVector4f64 result;
@@ -18526,7 +18526,7 @@ Returns: FALSE for singular, non-finite, or overflowing arithmetic.
 Ownership: pointers are borrowed; output may alias input.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_invert(const BMatrix4f *matrix, BMatrix4f *out) {
+static NEXUS_INLINE boolean blaze_matrix4f_invert(const BMatrix4f *matrix, BMatrix4f *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrix4f64_invert(matrix, out);
 #else
@@ -18566,7 +18566,7 @@ Description:
 /*
 Summary: construct a BQuaternionf.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_make(f_real x, f_real y, f_real z, f_real w) {
+static NEXUS_INLINE BQuaternionf blaze_quaternionf_make(f_real x, f_real y, f_real z, f_real w) {
   BQuaternionf result;
 
   result.x = x;
@@ -18580,28 +18580,28 @@ static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_make(f_real x, f_real y
 /*
 Summary: construct the identity BQuaternionf.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_identity_make(void) {
+static NEXUS_INLINE BQuaternionf blaze_quaternionf_identity_make(void) {
   return blaze_quaternionf_make(0, 0, 0, 1);
 }
 
 /*
 Summary: conjugate BQuaternionf.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_conjugate(BQuaternionf quaternion) {
+static NEXUS_INLINE BQuaternionf blaze_quaternionf_conjugate(BQuaternionf quaternion) {
   return blaze_quaternionf_make(-quaternion.x, -quaternion.y, -quaternion.z, quaternion.w);
 }
 
 /*
 Summary: compute the dot product of BQuaternionf values.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_quaternionf_dot(BQuaternionf a, BQuaternionf b) {
+static NEXUS_INLINE f_real blaze_quaternionf_dot(BQuaternionf a, BQuaternionf b) {
   return (a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w);
 }
 
 /*
 Summary: compute the Hamilton product of BQuaternionf values.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf blaze_quaternionf_multiply(BQuaternionf a, BQuaternionf b) {
+static NEXUS_INLINE BQuaternionf blaze_quaternionf_multiply(BQuaternionf a, BQuaternionf b) {
   return blaze_quaternionf_make((a.w * b.x) + (a.x * b.w) + (a.y * b.z) - (a.z * b.y), (a.w * b.y) - (a.x * b.z) + (a.y * b.w) + (a.z * b.x),
                                 (a.w * b.z) + (a.x * b.y) - (a.y * b.x) + (a.z * b.w), (a.w * b.w) - (a.x * b.x) - (a.y * b.y) - (a.z * b.z));
 }
@@ -18612,7 +18612,7 @@ Returns: FALSE for zero/non-finite input, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_normalize(BQuaternionf quaternion, BQuaternionf *out) {
+static NEXUS_INLINE boolean blaze_quaternionf_normalize(BQuaternionf quaternion, BQuaternionf *out) {
   BVector4f normalized;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
@@ -18632,7 +18632,7 @@ Returns: FALSE for invalid axis/angle, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_axis_angle_make(BVector3f axis, f_real angle, BQuaternionf *out) {
+static NEXUS_INLINE boolean blaze_quaternionf_axis_angle_make(BVector3f axis, f_real angle, BQuaternionf *out) {
   BVector3f unit_axis;
   f_real    sine;
 
@@ -18651,7 +18651,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_axis_angle_make(BVector3f ax
 /*
 Summary: rotate a vector by a unit BQuaternionf.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_quaternionf_vector_apply(BQuaternionf quaternion, BVector3f vector) {
+static NEXUS_INLINE BVector3f blaze_quaternionf_vector_apply(BQuaternionf quaternion, BVector3f vector) {
   BVector3f imaginary;
   BVector3f twice_cross;
 
@@ -18665,7 +18665,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_quaternionf_vector_apply(BQuaternionf 
 /*
 Summary: construct a BQuaternionf32.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_make(real32 x, real32 y, real32 z, real32 w) {
+static NEXUS_INLINE BQuaternionf32 blaze_quaternionf32_make(real32 x, real32 y, real32 z, real32 w) {
   BQuaternionf32 result;
 
   result.x = x;
@@ -18679,28 +18679,28 @@ static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_make(real32 x, real
 /*
 Summary: construct the identity BQuaternionf32.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_identity_make(void) {
+static NEXUS_INLINE BQuaternionf32 blaze_quaternionf32_identity_make(void) {
   return blaze_quaternionf32_make(0, 0, 0, 1);
 }
 
 /*
 Summary: conjugate BQuaternionf32.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_conjugate(BQuaternionf32 quaternion) {
+static NEXUS_INLINE BQuaternionf32 blaze_quaternionf32_conjugate(BQuaternionf32 quaternion) {
   return blaze_quaternionf32_make(-quaternion.x, -quaternion.y, -quaternion.z, quaternion.w);
 }
 
 /*
 Summary: compute the dot product of BQuaternionf32 values.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_quaternionf32_dot(BQuaternionf32 a, BQuaternionf32 b) {
+static NEXUS_INLINE real32 blaze_quaternionf32_dot(BQuaternionf32 a, BQuaternionf32 b) {
   return (a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w);
 }
 
 /*
 Summary: compute the Hamilton product of BQuaternionf32 values.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf32 blaze_quaternionf32_multiply(BQuaternionf32 a, BQuaternionf32 b) {
+static NEXUS_INLINE BQuaternionf32 blaze_quaternionf32_multiply(BQuaternionf32 a, BQuaternionf32 b) {
   return blaze_quaternionf32_make((a.w * b.x) + (a.x * b.w) + (a.y * b.z) - (a.z * b.y), (a.w * b.y) - (a.x * b.z) + (a.y * b.w) + (a.z * b.x),
                                   (a.w * b.z) + (a.x * b.y) - (a.y * b.x) + (a.z * b.w), (a.w * b.w) - (a.x * b.x) - (a.y * b.y) - (a.z * b.z));
 }
@@ -18711,7 +18711,7 @@ Returns: FALSE for zero/non-finite input, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_normalize(BQuaternionf32 quaternion, BQuaternionf32 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf32_normalize(BQuaternionf32 quaternion, BQuaternionf32 *out) {
   BVector4f32 normalized;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
@@ -18731,7 +18731,7 @@ Returns: FALSE for invalid axis/angle, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_axis_angle_make(BVector3f32 axis, real32 angle, BQuaternionf32 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf32_axis_angle_make(BVector3f32 axis, real32 angle, BQuaternionf32 *out) {
   BVector3f32 unit_axis;
   real32      sine;
 
@@ -18750,7 +18750,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_axis_angle_make(BVector3f3
 /*
 Summary: rotate a vector by a unit BQuaternionf32.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_quaternionf32_vector_apply(BQuaternionf32 quaternion, BVector3f32 vector) {
+static NEXUS_INLINE BVector3f32 blaze_quaternionf32_vector_apply(BQuaternionf32 quaternion, BVector3f32 vector) {
   BVector3f32 imaginary;
   BVector3f32 twice_cross;
 
@@ -18764,7 +18764,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_quaternionf32_vector_apply(BQuaterni
 /*
 Summary: construct a BQuaternionf64.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_make(real64 x, real64 y, real64 z, real64 w) {
+static NEXUS_INLINE BQuaternionf64 blaze_quaternionf64_make(real64 x, real64 y, real64 z, real64 w) {
   BQuaternionf64 result;
 
   result.x = x;
@@ -18778,28 +18778,28 @@ static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_make(real64 x, real
 /*
 Summary: construct the identity BQuaternionf64.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_identity_make(void) {
+static NEXUS_INLINE BQuaternionf64 blaze_quaternionf64_identity_make(void) {
   return blaze_quaternionf64_make(0, 0, 0, 1);
 }
 
 /*
 Summary: conjugate BQuaternionf64.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_conjugate(BQuaternionf64 quaternion) {
+static NEXUS_INLINE BQuaternionf64 blaze_quaternionf64_conjugate(BQuaternionf64 quaternion) {
   return blaze_quaternionf64_make(-quaternion.x, -quaternion.y, -quaternion.z, quaternion.w);
 }
 
 /*
 Summary: compute the dot product of BQuaternionf64 values.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_quaternionf64_dot(BQuaternionf64 a, BQuaternionf64 b) {
+static NEXUS_INLINE real64 blaze_quaternionf64_dot(BQuaternionf64 a, BQuaternionf64 b) {
   return (a.x * b.x) + (a.y * b.y) + (a.z * b.z) + (a.w * b.w);
 }
 
 /*
 Summary: compute the Hamilton product of BQuaternionf64 values.
 */
-static NEXUS_MAYBE_UNUSED BQuaternionf64 blaze_quaternionf64_multiply(BQuaternionf64 a, BQuaternionf64 b) {
+static NEXUS_INLINE BQuaternionf64 blaze_quaternionf64_multiply(BQuaternionf64 a, BQuaternionf64 b) {
   return blaze_quaternionf64_make((a.w * b.x) + (a.x * b.w) + (a.y * b.z) - (a.z * b.y), (a.w * b.y) - (a.x * b.z) + (a.y * b.w) + (a.z * b.x),
                                   (a.w * b.z) + (a.x * b.y) - (a.y * b.x) + (a.z * b.w), (a.w * b.w) - (a.x * b.x) - (a.y * b.y) - (a.z * b.z));
 }
@@ -18810,7 +18810,7 @@ Returns: FALSE for zero/non-finite input, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_normalize(BQuaternionf64 quaternion, BQuaternionf64 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf64_normalize(BQuaternionf64 quaternion, BQuaternionf64 *out) {
   BVector4f64 normalized;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Quaternion output must not be NULL");
@@ -18830,7 +18830,7 @@ Returns: FALSE for invalid axis/angle, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_axis_angle_make(BVector3f64 axis, real64 angle, BQuaternionf64 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf64_axis_angle_make(BVector3f64 axis, real64 angle, BQuaternionf64 *out) {
   BVector3f64 unit_axis;
   real64      sine;
 
@@ -18849,7 +18849,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_axis_angle_make(BVector3f6
 /*
 Summary: rotate a vector by a unit BQuaternionf64.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_quaternionf64_vector_apply(BQuaternionf64 quaternion, BVector3f64 vector) {
+static NEXUS_INLINE BVector3f64 blaze_quaternionf64_vector_apply(BQuaternionf64 quaternion, BVector3f64 vector) {
   BVector3f64 imaginary;
   BVector3f64 twice_cross;
 
@@ -18874,7 +18874,7 @@ Returns: FALSE for non-finite input or a zero-length blend, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_nlerp(BQuaternionf a, BQuaternionf b, f_real weight, BQuaternionf *out) {
+static NEXUS_INLINE boolean blaze_quaternionf_nlerp(BQuaternionf a, BQuaternionf b, f_real weight, BQuaternionf *out) {
   BQuaternionf blended;
   f_real       sign;
 
@@ -18898,7 +18898,7 @@ Returns: FALSE for non-finite input or a zero-length blend, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_slerp(BQuaternionf a, BQuaternionf b, f_real weight, BQuaternionf *out) {
+static NEXUS_INLINE boolean blaze_quaternionf_slerp(BQuaternionf a, BQuaternionf b, f_real weight, BQuaternionf *out) {
   BQuaternionf blended;
   f_real       cosine;
   f_real       sign;
@@ -18942,7 +18942,7 @@ Description: the matrix acts on column vectors; normalize the quaternion first.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_quaternionf_matrix3_make(BQuaternionf quaternion, BMatrix3f *out) {
+static NEXUS_INLINE void blaze_quaternionf_matrix3_make(BQuaternionf quaternion, BMatrix3f *out) {
   f_real xx;
   f_real yy;
   f_real zz;
@@ -18983,7 +18983,7 @@ Returns: FALSE for non-finite input or a degenerate matrix, preserving out.
 Ownership: pointers are borrowed.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_from_matrix3(const BMatrix3f *matrix, BQuaternionf *out) {
+static NEXUS_INLINE boolean blaze_quaternionf_from_matrix3(const BMatrix3f *matrix, BQuaternionf *out) {
   BQuaternionf result;
   f_real       trace;
   f_real       scale;
@@ -19024,7 +19024,7 @@ Returns: FALSE for non-finite angles, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_euler_make(f_real x_angle, f_real y_angle, f_real z_angle, BQuaternionf *out) {
+static NEXUS_INLINE boolean blaze_quaternionf_euler_make(f_real x_angle, f_real y_angle, f_real z_angle, BQuaternionf *out) {
   BQuaternionf about_x;
   BQuaternionf about_y;
   BQuaternionf about_z;
@@ -19049,7 +19049,7 @@ Returns: FALSE for non-finite input, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_euler_get(BQuaternionf quaternion, BVector3f *out) {
+static NEXUS_INLINE boolean blaze_quaternionf_euler_get(BQuaternionf quaternion, BVector3f *out) {
   f_real row0_column0;
   f_real row1_column0;
   f_real row2_column0;
@@ -19085,7 +19085,7 @@ Returns: FALSE for zero or non-finite vectors, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf_rotation_between(BVector3f source, BVector3f target, BQuaternionf *out) {
+static NEXUS_INLINE boolean blaze_quaternionf_rotation_between(BVector3f source, BVector3f target, BQuaternionf *out) {
   BVector3f unit_source;
   BVector3f unit_target;
   BVector3f axis;
@@ -19125,7 +19125,7 @@ Summary: construct the BMatrix4f that translates column points by translation.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_translation_make(BVector3f translation, BMatrix4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_translation_make(BVector3f translation, BMatrix4f *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   blaze_matrix4f_identity_make(out);
@@ -19140,7 +19140,7 @@ Summary: construct the BMatrix4f that scales each axis by the matching component
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_scale_make(BVector3f scale, BMatrix4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_scale_make(BVector3f scale, BMatrix4f *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   blaze_matrix4f_identity_make(out);
@@ -19155,7 +19155,7 @@ Summary: construct the BMatrix4f rotation of a unit BQuaternionf.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_rotation_make(BQuaternionf rotation, BMatrix4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_rotation_make(BQuaternionf rotation, BMatrix4f *out) {
   BMatrix3f rotation_matrix;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
@@ -19180,7 +19180,7 @@ Description: rotation must be a unit quaternion. Column points map to translatio
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f_compose(BVector3f translation, BQuaternionf rotation, BVector3f scale, BMatrix4f *out) {
+static NEXUS_INLINE void blaze_matrix4f_compose(BVector3f translation, BQuaternionf rotation, BVector3f scale, BMatrix4f *out) {
   BMatrix3f rotation_matrix;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
@@ -19212,8 +19212,8 @@ Returns: FALSE for non-finite input or a zero scale axis, preserving every outpu
 Ownership: pointers are borrowed.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_decompose(const BMatrix4f *matrix, BVector3f *out_translation, BQuaternionf *out_rotation,
-                                                           BVector3f *out_scale) {
+static NEXUS_INLINE boolean blaze_matrix4f_decompose(const BMatrix4f *matrix, BVector3f *out_translation, BQuaternionf *out_rotation,
+                                                     BVector3f *out_scale) {
   BMatrix3f    rotation_matrix;
   BQuaternionf rotation;
   BVector3f    column_x;
@@ -19271,7 +19271,7 @@ Summary: transform a point by a BMatrix4f as a column vector with w = 1, ignorin
 Description: exact for affine matrices; use blaze_matrix4f_point_project for projections.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_matrix4f_point_apply(const BMatrix4f *matrix, BVector3f point) {
+static NEXUS_INLINE BVector3f blaze_matrix4f_point_apply(const BMatrix4f *matrix, BVector3f point) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return blaze_vector3f_make(
@@ -19284,7 +19284,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_matrix4f_point_apply(const BMatrix4f *
 Summary: transform a direction by a BMatrix4f as a column vector with w = 0 (no translation).
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_matrix4f_direction_apply(const BMatrix4f *matrix, BVector3f direction) {
+static NEXUS_INLINE BVector3f blaze_matrix4f_direction_apply(const BMatrix4f *matrix, BVector3f direction) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return blaze_vector3f_make((matrix->elements[0][0] * direction.x) + (matrix->elements[0][1] * direction.y) + (matrix->elements[0][2] * direction.z),
@@ -19299,7 +19299,7 @@ Returns: FALSE when the resulting w is zero or not finite, preserving out.
 Ownership: pointers are borrowed.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_point_project(const BMatrix4f *matrix, BVector3f point, BVector3f *out) {
+static NEXUS_INLINE boolean blaze_matrix4f_point_project(const BMatrix4f *matrix, BVector3f point, BVector3f *out) {
   f_real w;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix and output pointers must not be NULL");
@@ -19321,7 +19321,7 @@ Returns: FALSE when eye equals target, up is zero or parallel to the view direct
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_look_at(BVector3f eye, BVector3f target, BVector3f up, BMatrix4f *out) {
+static NEXUS_INLINE boolean blaze_matrix4f_look_at(BVector3f eye, BVector3f target, BVector3f up, BMatrix4f *out) {
   BVector3f forward;
   BVector3f right;
   BVector3f true_up;
@@ -19362,7 +19362,7 @@ Returns: FALSE unless 0 < fov < pi, aspect > 0 and 0 < near_plane < far_plane, a
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_perspective(f_real fov_y, f_real aspect, f_real near_plane, f_real far_plane, BMatrix4f *out) {
+static NEXUS_INLINE boolean blaze_matrix4f_perspective(f_real fov_y, f_real aspect, f_real near_plane, f_real far_plane, BMatrix4f *out) {
   f_real focal;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
@@ -19391,8 +19391,8 @@ Returns: FALSE for an empty or non-finite volume (right == left, top == bottom, 
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f_orthographic(f_real left, f_real right, f_real bottom, f_real top, f_real near_plane,
-                                                              f_real far_plane, BMatrix4f *out) {
+static NEXUS_INLINE boolean blaze_matrix4f_orthographic(f_real left, f_real right, f_real bottom, f_real top, f_real near_plane, f_real far_plane,
+                                                        BMatrix4f *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   if (!(right - left > 0 || right - left < 0) || !(top - bottom > 0 || top - bottom < 0) ||
@@ -19426,7 +19426,7 @@ Returns: FALSE for non-finite input or a zero-length blend, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_nlerp(BQuaternionf32 a, BQuaternionf32 b, real32 weight, BQuaternionf32 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf32_nlerp(BQuaternionf32 a, BQuaternionf32 b, real32 weight, BQuaternionf32 *out) {
   BQuaternionf32 blended;
   real32         sign;
 
@@ -19450,7 +19450,7 @@ Returns: FALSE for non-finite input or a zero-length blend, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_slerp(BQuaternionf32 a, BQuaternionf32 b, real32 weight, BQuaternionf32 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf32_slerp(BQuaternionf32 a, BQuaternionf32 b, real32 weight, BQuaternionf32 *out) {
   BQuaternionf32 blended;
   real32         cosine;
   real32         sign;
@@ -19494,7 +19494,7 @@ Description: the matrix acts on column vectors; normalize the quaternion first.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_quaternionf32_matrix3_make(BQuaternionf32 quaternion, BMatrix3f32 *out) {
+static NEXUS_INLINE void blaze_quaternionf32_matrix3_make(BQuaternionf32 quaternion, BMatrix3f32 *out) {
   real32 xx;
   real32 yy;
   real32 zz;
@@ -19535,7 +19535,7 @@ Returns: FALSE for non-finite input or a degenerate matrix, preserving out.
 Ownership: pointers are borrowed.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_from_matrix3(const BMatrix3f32 *matrix, BQuaternionf32 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf32_from_matrix3(const BMatrix3f32 *matrix, BQuaternionf32 *out) {
   BQuaternionf32 result;
   real32         trace;
   real32         scale;
@@ -19576,7 +19576,7 @@ Returns: FALSE for non-finite angles, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_euler_make(real32 x_angle, real32 y_angle, real32 z_angle, BQuaternionf32 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf32_euler_make(real32 x_angle, real32 y_angle, real32 z_angle, BQuaternionf32 *out) {
   BQuaternionf32 about_x;
   BQuaternionf32 about_y;
   BQuaternionf32 about_z;
@@ -19601,7 +19601,7 @@ Returns: FALSE for non-finite input, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_euler_get(BQuaternionf32 quaternion, BVector3f32 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf32_euler_get(BQuaternionf32 quaternion, BVector3f32 *out) {
   real32 row0_column0;
   real32 row1_column0;
   real32 row2_column0;
@@ -19637,7 +19637,7 @@ Returns: FALSE for zero or non-finite vectors, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf32_rotation_between(BVector3f32 source, BVector3f32 target, BQuaternionf32 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf32_rotation_between(BVector3f32 source, BVector3f32 target, BQuaternionf32 *out) {
   BVector3f32 unit_source;
   BVector3f32 unit_target;
   BVector3f32 axis;
@@ -19677,7 +19677,7 @@ Summary: construct the BMatrix4f32 that translates column points by translation.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_translation_make(BVector3f32 translation, BMatrix4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_translation_make(BVector3f32 translation, BMatrix4f32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   blaze_matrix4f32_identity_make(out);
@@ -19692,7 +19692,7 @@ Summary: construct the BMatrix4f32 that scales each axis by the matching compone
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_scale_make(BVector3f32 scale, BMatrix4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_scale_make(BVector3f32 scale, BMatrix4f32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   blaze_matrix4f32_identity_make(out);
@@ -19707,7 +19707,7 @@ Summary: construct the BMatrix4f32 rotation of a unit BQuaternionf32.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_rotation_make(BQuaternionf32 rotation, BMatrix4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_rotation_make(BQuaternionf32 rotation, BMatrix4f32 *out) {
   BMatrix3f32 rotation_matrix;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
@@ -19732,7 +19732,7 @@ Description: rotation must be a unit quaternion. Column points map to translatio
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f32_compose(BVector3f32 translation, BQuaternionf32 rotation, BVector3f32 scale, BMatrix4f32 *out) {
+static NEXUS_INLINE void blaze_matrix4f32_compose(BVector3f32 translation, BQuaternionf32 rotation, BVector3f32 scale, BMatrix4f32 *out) {
   BMatrix3f32 rotation_matrix;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
@@ -19764,8 +19764,8 @@ Returns: FALSE for non-finite input or a zero scale axis, preserving every outpu
 Ownership: pointers are borrowed.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_decompose(const BMatrix4f32 *matrix, BVector3f32 *out_translation, BQuaternionf32 *out_rotation,
-                                                             BVector3f32 *out_scale) {
+static NEXUS_INLINE boolean blaze_matrix4f32_decompose(const BMatrix4f32 *matrix, BVector3f32 *out_translation, BQuaternionf32 *out_rotation,
+                                                       BVector3f32 *out_scale) {
   BMatrix3f32    rotation_matrix;
   BQuaternionf32 rotation;
   BVector3f32    column_x;
@@ -19823,7 +19823,7 @@ Summary: transform a point by a BMatrix4f32 as a column vector with w = 1, ignor
 Description: exact for affine matrices; use blaze_matrix4f32_point_project for projections.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_matrix4f32_point_apply(const BMatrix4f32 *matrix, BVector3f32 point) {
+static NEXUS_INLINE BVector3f32 blaze_matrix4f32_point_apply(const BMatrix4f32 *matrix, BVector3f32 point) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return blaze_vector3f32_make(
@@ -19836,7 +19836,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_matrix4f32_point_apply(const BMatrix
 Summary: transform a direction by a BMatrix4f32 as a column vector with w = 0 (no translation).
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_matrix4f32_direction_apply(const BMatrix4f32 *matrix, BVector3f32 direction) {
+static NEXUS_INLINE BVector3f32 blaze_matrix4f32_direction_apply(const BMatrix4f32 *matrix, BVector3f32 direction) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return blaze_vector3f32_make(
@@ -19851,7 +19851,7 @@ Returns: FALSE when the resulting w is zero or not finite, preserving out.
 Ownership: pointers are borrowed.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_point_project(const BMatrix4f32 *matrix, BVector3f32 point, BVector3f32 *out) {
+static NEXUS_INLINE boolean blaze_matrix4f32_point_project(const BMatrix4f32 *matrix, BVector3f32 point, BVector3f32 *out) {
   real32 w;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix and output pointers must not be NULL");
@@ -19873,7 +19873,7 @@ Returns: FALSE when eye equals target, up is zero or parallel to the view direct
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_look_at(BVector3f32 eye, BVector3f32 target, BVector3f32 up, BMatrix4f32 *out) {
+static NEXUS_INLINE boolean blaze_matrix4f32_look_at(BVector3f32 eye, BVector3f32 target, BVector3f32 up, BMatrix4f32 *out) {
   BVector3f32 forward;
   BVector3f32 right;
   BVector3f32 true_up;
@@ -19914,7 +19914,7 @@ Returns: FALSE unless 0 < fov < pi, aspect > 0 and 0 < near_plane < far_plane, a
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_perspective(real32 fov_y, real32 aspect, real32 near_plane, real32 far_plane, BMatrix4f32 *out) {
+static NEXUS_INLINE boolean blaze_matrix4f32_perspective(real32 fov_y, real32 aspect, real32 near_plane, real32 far_plane, BMatrix4f32 *out) {
   real32 focal;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
@@ -19943,8 +19943,8 @@ Returns: FALSE for an empty or non-finite volume (right == left, top == bottom, 
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f32_orthographic(real32 left, real32 right, real32 bottom, real32 top, real32 near_plane,
-                                                                real32 far_plane, BMatrix4f32 *out) {
+static NEXUS_INLINE boolean blaze_matrix4f32_orthographic(real32 left, real32 right, real32 bottom, real32 top, real32 near_plane, real32 far_plane,
+                                                          BMatrix4f32 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   if (!(right - left > 0 || right - left < 0) || !(top - bottom > 0 || top - bottom < 0) ||
@@ -19978,7 +19978,7 @@ Returns: FALSE for non-finite input or a zero-length blend, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_nlerp(BQuaternionf64 a, BQuaternionf64 b, real64 weight, BQuaternionf64 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf64_nlerp(BQuaternionf64 a, BQuaternionf64 b, real64 weight, BQuaternionf64 *out) {
   BQuaternionf64 blended;
   real64         sign;
 
@@ -20002,7 +20002,7 @@ Returns: FALSE for non-finite input or a zero-length blend, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_slerp(BQuaternionf64 a, BQuaternionf64 b, real64 weight, BQuaternionf64 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf64_slerp(BQuaternionf64 a, BQuaternionf64 b, real64 weight, BQuaternionf64 *out) {
   BQuaternionf64 blended;
   real64         cosine;
   real64         sign;
@@ -20046,7 +20046,7 @@ Description: the matrix acts on column vectors; normalize the quaternion first.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_quaternionf64_matrix3_make(BQuaternionf64 quaternion, BMatrix3f64 *out) {
+static NEXUS_INLINE void blaze_quaternionf64_matrix3_make(BQuaternionf64 quaternion, BMatrix3f64 *out) {
   real64 xx;
   real64 yy;
   real64 zz;
@@ -20087,7 +20087,7 @@ Returns: FALSE for non-finite input or a degenerate matrix, preserving out.
 Ownership: pointers are borrowed.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_from_matrix3(const BMatrix3f64 *matrix, BQuaternionf64 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf64_from_matrix3(const BMatrix3f64 *matrix, BQuaternionf64 *out) {
   BQuaternionf64 result;
   real64         trace;
   real64         scale;
@@ -20128,7 +20128,7 @@ Returns: FALSE for non-finite angles, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_euler_make(real64 x_angle, real64 y_angle, real64 z_angle, BQuaternionf64 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf64_euler_make(real64 x_angle, real64 y_angle, real64 z_angle, BQuaternionf64 *out) {
   BQuaternionf64 about_x;
   BQuaternionf64 about_y;
   BQuaternionf64 about_z;
@@ -20153,7 +20153,7 @@ Returns: FALSE for non-finite input, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_euler_get(BQuaternionf64 quaternion, BVector3f64 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf64_euler_get(BQuaternionf64 quaternion, BVector3f64 *out) {
   real64 row0_column0;
   real64 row1_column0;
   real64 row2_column0;
@@ -20189,7 +20189,7 @@ Returns: FALSE for zero or non-finite vectors, preserving out.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_quaternionf64_rotation_between(BVector3f64 source, BVector3f64 target, BQuaternionf64 *out) {
+static NEXUS_INLINE boolean blaze_quaternionf64_rotation_between(BVector3f64 source, BVector3f64 target, BQuaternionf64 *out) {
   BVector3f64 unit_source;
   BVector3f64 unit_target;
   BVector3f64 axis;
@@ -20229,7 +20229,7 @@ Summary: construct the BMatrix4f64 that translates column points by translation.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_translation_make(BVector3f64 translation, BMatrix4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_translation_make(BVector3f64 translation, BMatrix4f64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   blaze_matrix4f64_identity_make(out);
@@ -20244,7 +20244,7 @@ Summary: construct the BMatrix4f64 that scales each axis by the matching compone
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_scale_make(BVector3f64 scale, BMatrix4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_scale_make(BVector3f64 scale, BMatrix4f64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   blaze_matrix4f64_identity_make(out);
@@ -20259,7 +20259,7 @@ Summary: construct the BMatrix4f64 rotation of a unit BQuaternionf64.
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_rotation_make(BQuaternionf64 rotation, BMatrix4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_rotation_make(BQuaternionf64 rotation, BMatrix4f64 *out) {
   BMatrix3f64 rotation_matrix;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
@@ -20284,7 +20284,7 @@ Description: rotation must be a unit quaternion. Column points map to translatio
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrix4f64_compose(BVector3f64 translation, BQuaternionf64 rotation, BVector3f64 scale, BMatrix4f64 *out) {
+static NEXUS_INLINE void blaze_matrix4f64_compose(BVector3f64 translation, BQuaternionf64 rotation, BVector3f64 scale, BMatrix4f64 *out) {
   BMatrix3f64 rotation_matrix;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
@@ -20316,8 +20316,8 @@ Returns: FALSE for non-finite input or a zero scale axis, preserving every outpu
 Ownership: pointers are borrowed.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_decompose(const BMatrix4f64 *matrix, BVector3f64 *out_translation, BQuaternionf64 *out_rotation,
-                                                             BVector3f64 *out_scale) {
+static NEXUS_INLINE boolean blaze_matrix4f64_decompose(const BMatrix4f64 *matrix, BVector3f64 *out_translation, BQuaternionf64 *out_rotation,
+                                                       BVector3f64 *out_scale) {
   BMatrix3f64    rotation_matrix;
   BQuaternionf64 rotation;
   BVector3f64    column_x;
@@ -20375,7 +20375,7 @@ Summary: transform a point by a BMatrix4f64 as a column vector with w = 1, ignor
 Description: exact for affine matrices; use blaze_matrix4f64_point_project for projections.
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_matrix4f64_point_apply(const BMatrix4f64 *matrix, BVector3f64 point) {
+static NEXUS_INLINE BVector3f64 blaze_matrix4f64_point_apply(const BMatrix4f64 *matrix, BVector3f64 point) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return blaze_vector3f64_make(
@@ -20388,7 +20388,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_matrix4f64_point_apply(const BMatrix
 Summary: transform a direction by a BMatrix4f64 as a column vector with w = 0 (no translation).
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_matrix4f64_direction_apply(const BMatrix4f64 *matrix, BVector3f64 direction) {
+static NEXUS_INLINE BVector3f64 blaze_matrix4f64_direction_apply(const BMatrix4f64 *matrix, BVector3f64 direction) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL, "Matrix must not be NULL");
 
   return blaze_vector3f64_make(
@@ -20403,7 +20403,7 @@ Returns: FALSE when the resulting w is zero or not finite, preserving out.
 Ownership: pointers are borrowed.
 Errors: NULL pointers assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_point_project(const BMatrix4f64 *matrix, BVector3f64 point, BVector3f64 *out) {
+static NEXUS_INLINE boolean blaze_matrix4f64_point_project(const BMatrix4f64 *matrix, BVector3f64 point, BVector3f64 *out) {
   real64 w;
 
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix and output pointers must not be NULL");
@@ -20425,7 +20425,7 @@ Returns: FALSE when eye equals target, up is zero or parallel to the view direct
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_look_at(BVector3f64 eye, BVector3f64 target, BVector3f64 up, BMatrix4f64 *out) {
+static NEXUS_INLINE boolean blaze_matrix4f64_look_at(BVector3f64 eye, BVector3f64 target, BVector3f64 up, BMatrix4f64 *out) {
   BVector3f64 forward;
   BVector3f64 right;
   BVector3f64 true_up;
@@ -20466,7 +20466,7 @@ Returns: FALSE unless 0 < fov < pi, aspect > 0 and 0 < near_plane < far_plane, a
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_perspective(real64 fov_y, real64 aspect, real64 near_plane, real64 far_plane, BMatrix4f64 *out) {
+static NEXUS_INLINE boolean blaze_matrix4f64_perspective(real64 fov_y, real64 aspect, real64 near_plane, real64 far_plane, BMatrix4f64 *out) {
   real64 focal;
 
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
@@ -20495,8 +20495,8 @@ Returns: FALSE for an empty or non-finite volume (right == left, top == bottom, 
 Ownership: out is borrowed.
 Errors: NULL out asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_matrix4f64_orthographic(real64 left, real64 right, real64 bottom, real64 top, real64 near_plane,
-                                                                real64 far_plane, BMatrix4f64 *out) {
+static NEXUS_INLINE boolean blaze_matrix4f64_orthographic(real64 left, real64 right, real64 bottom, real64 top, real64 near_plane, real64 far_plane,
+                                                          BMatrix4f64 *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Matrix output must not be NULL");
 
   if (!(right - left > 0 || right - left < 0) || !(top - bottom > 0 || top - bottom < 0) ||
@@ -20551,7 +20551,7 @@ B_AABB3(f64)
 Summary: construct a BAabb3f from its corners.
 Description: the box is valid when minimum <= maximum on every axis.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_make(BVector3f minimum, BVector3f maximum) {
+static NEXUS_INLINE BAabb3f blaze_aabb3f_make(BVector3f minimum, BVector3f maximum) {
   BAabb3f result;
 
   result.min = minimum;
@@ -20563,49 +20563,49 @@ static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_make(BVector3f minimum, BVector3f
 /*
 Summary: construct the empty BAabb3f, which expanding by a point turns into that point's box.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_empty_make(void) {
+static NEXUS_INLINE BAabb3f blaze_aabb3f_empty_make(void) {
   return blaze_aabb3f_make(blaze_vector3f_make(F_REAL_MAX, F_REAL_MAX, F_REAL_MAX), blaze_vector3f_make(-F_REAL_MAX, -F_REAL_MAX, -F_REAL_MAX));
 }
 
 /*
 Summary: whether a BAabb3f has minimum <= maximum on every axis (NaN is invalid).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f_is_valid(BAabb3f box) {
+static NEXUS_INLINE boolean blaze_aabb3f_is_valid(BAabb3f box) {
   return box.min.x <= box.max.x && box.min.y <= box.max.y && box.min.z <= box.max.z;
 }
 
 /*
 Summary: the smallest BAabb3f containing a box and a point.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_expand_point(BAabb3f box, BVector3f point) {
+static NEXUS_INLINE BAabb3f blaze_aabb3f_expand_point(BAabb3f box, BVector3f point) {
   return blaze_aabb3f_make(blaze_vector3f_min(box.min, point), blaze_vector3f_max(box.max, point));
 }
 
 /*
 Summary: the smallest BAabb3f containing both boxes.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_union(BAabb3f a, BAabb3f b) {
+static NEXUS_INLINE BAabb3f blaze_aabb3f_union(BAabb3f a, BAabb3f b) {
   return blaze_aabb3f_make(blaze_vector3f_min(a.min, b.min), blaze_vector3f_max(a.max, b.max));
 }
 
 /*
 Summary: the centre of a valid BAabb3f.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_aabb3f_center_get(BAabb3f box) {
+static NEXUS_INLINE BVector3f blaze_aabb3f_center_get(BAabb3f box) {
   return blaze_vector3f_multiply_scalar(blaze_vector3f_add(box.min, box.max), (f_real)0.5);
 }
 
 /*
 Summary: the size (maximum minus minimum) of a valid BAabb3f.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_aabb3f_extent_get(BAabb3f box) {
+static NEXUS_INLINE BVector3f blaze_aabb3f_extent_get(BAabb3f box) {
   return blaze_vector3f_subtract(box.max, box.min);
 }
 
 /*
 Summary: the surface area of a BAabb3f, zero for an invalid or empty box.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_aabb3f_surface_area_get(BAabb3f box) {
+static NEXUS_INLINE f_real blaze_aabb3f_surface_area_get(BAabb3f box) {
   BVector3f extent;
 
   if (!blaze_aabb3f_is_valid(box)) {
@@ -20620,14 +20620,14 @@ static NEXUS_MAYBE_UNUSED f_real blaze_aabb3f_surface_area_get(BAabb3f box) {
 /*
 Summary: whether a BAabb3f contains a point, boundary included.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f_contains_point(BAabb3f box, BVector3f point) {
+static NEXUS_INLINE boolean blaze_aabb3f_contains_point(BAabb3f box, BVector3f point) {
   return point.x >= box.min.x && point.x <= box.max.x && point.y >= box.min.y && point.y <= box.max.y && point.z >= box.min.z && point.z <= box.max.z;
 }
 
 /*
 Summary: whether two BAabb3f boxes share at least a boundary point.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f_overlaps(BAabb3f a, BAabb3f b) {
+static NEXUS_INLINE boolean blaze_aabb3f_overlaps(BAabb3f a, BAabb3f b) {
   return a.min.x <= b.max.x && a.max.x >= b.min.x && a.min.y <= b.max.y && a.max.y >= b.min.y && a.min.z <= b.max.z && a.max.z >= b.min.z;
 }
 
@@ -20635,7 +20635,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f_overlaps(BAabb3f a, BAabb3f b) {
 Summary: the BAabb3f bounding a valid box after an affine BMatrix4f transform (Arvo's method, exact for affine matrices).
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_transform(BAabb3f box, const BMatrix4f *matrix) {
+static NEXUS_INLINE BAabb3f blaze_aabb3f_transform(BAabb3f box, const BMatrix4f *matrix) {
   f_real low[3];
   f_real high[3];
   f_real source_low[3];
@@ -20673,7 +20673,7 @@ static NEXUS_MAYBE_UNUSED BAabb3f blaze_aabb3f_transform(BAabb3f box, const BMat
 /*
 Summary: construct a BRay3f from an origin and a direction (not required to be unit length).
 */
-static NEXUS_MAYBE_UNUSED BRay3f blaze_ray3f_make(BVector3f origin, BVector3f direction) {
+static NEXUS_INLINE BRay3f blaze_ray3f_make(BVector3f origin, BVector3f direction) {
   BRay3f result;
 
   result.origin    = origin;
@@ -20685,7 +20685,7 @@ static NEXUS_MAYBE_UNUSED BRay3f blaze_ray3f_make(BVector3f origin, BVector3f di
 /*
 Summary: the point origin + direction * distance along a BRay3f.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_ray3f_point_get(BRay3f ray, f_real distance) {
+static NEXUS_INLINE BVector3f blaze_ray3f_point_get(BRay3f ray, f_real distance) {
   return blaze_vector3f_add(ray.origin, blaze_vector3f_multiply_scalar(ray.direction, distance));
 }
 
@@ -20696,7 +20696,7 @@ Returns: FALSE when the ray misses the box inside the interval, preserving out_t
 Ownership: out_t_near is borrowed.
 Errors: NULL out_t_near asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f_aabb3_intersect(BRay3f ray, BAabb3f box, f_real t_min, f_real t_max, f_real *out_t_near) {
+static NEXUS_INLINE boolean blaze_ray3f_aabb3_intersect(BRay3f ray, BAabb3f box, f_real t_min, f_real t_max, f_real *out_t_near) {
   f_real origin[3];
   f_real direction[3];
   f_real low[3];
@@ -20757,8 +20757,8 @@ Returns: FALSE for a miss, a ray parallel to the triangle or a hit outside the i
 Ownership: outputs are borrowed.
 Errors: NULL outputs assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f_triangle_intersect(BRay3f ray, BVector3f a, BVector3f b, BVector3f c, f_real t_min, f_real t_max,
-                                                                 f_real *out_t, f_real *out_u, f_real *out_v) {
+static NEXUS_INLINE boolean blaze_ray3f_triangle_intersect(BRay3f ray, BVector3f a, BVector3f b, BVector3f c, f_real t_min, f_real t_max,
+                                                           f_real *out_t, f_real *out_u, f_real *out_v) {
   BVector3f edge_ab;
   BVector3f edge_ac;
   BVector3f cross_direction;
@@ -20815,8 +20815,7 @@ Returns: FALSE for a miss or a zero direction, preserving out_t.
 Ownership: out_t is borrowed.
 Errors: NULL out_t asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f_sphere_intersect(BRay3f ray, BVector3f center, f_real radius, f_real t_min, f_real t_max,
-                                                               f_real *out_t) {
+static NEXUS_INLINE boolean blaze_ray3f_sphere_intersect(BRay3f ray, BVector3f center, f_real radius, f_real t_min, f_real t_max, f_real *out_t) {
   BVector3f offset;
   f_real    a;
   f_real    half_b;
@@ -20861,14 +20860,14 @@ static NEXUS_MAYBE_UNUSED boolean blaze_ray3f_sphere_intersect(BRay3f ray, BVect
 /*
 Summary: the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the area.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_triangle3f_normal_get(BVector3f a, BVector3f b, BVector3f c) {
+static NEXUS_INLINE BVector3f blaze_triangle3f_normal_get(BVector3f a, BVector3f b, BVector3f c) {
   return blaze_vector3f_cross(blaze_vector3f_subtract(b, a), blaze_vector3f_subtract(c, a));
 }
 
 /*
 Summary: the area of a triangle.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_triangle3f_area_get(BVector3f a, BVector3f b, BVector3f c) {
+static NEXUS_INLINE f_real blaze_triangle3f_area_get(BVector3f a, BVector3f b, BVector3f c) {
   return (f_real)0.5 * blaze_vector3f_magnitude(blaze_triangle3f_normal_get(a, b, c));
 }
 
@@ -20879,8 +20878,8 @@ Returns: FALSE for a degenerate triangle, preserving the outputs.
 Ownership: outputs are borrowed.
 Errors: NULL outputs assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f_barycentric_get(BVector3f point, BVector3f a, BVector3f b, BVector3f c, f_real *out_u,
-                                                                   f_real *out_v, f_real *out_w) {
+static NEXUS_INLINE boolean blaze_triangle3f_barycentric_get(BVector3f point, BVector3f a, BVector3f b, BVector3f c, f_real *out_u, f_real *out_v,
+                                                             f_real *out_w) {
   BVector3f edge_ab;
   BVector3f edge_ac;
   BVector3f to_point;
@@ -20922,7 +20921,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f_barycentric_get(BVector3f poi
 /*
 Summary: the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision Detection 5.1.5).
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_triangle3f_closest_point_get(BVector3f point, BVector3f a, BVector3f b, BVector3f c) {
+static NEXUS_INLINE BVector3f blaze_triangle3f_closest_point_get(BVector3f point, BVector3f a, BVector3f b, BVector3f c) {
   BVector3f edge_ab;
   BVector3f edge_ac;
   BVector3f to_a;
@@ -21001,7 +21000,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_triangle3f_closest_point_get(BVector3f
 /*
 Summary: the point of segment a, b closest to a point; a degenerate segment yields a.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_segment3f_closest_point_get(BVector3f point, BVector3f a, BVector3f b) {
+static NEXUS_INLINE BVector3f blaze_segment3f_closest_point_get(BVector3f point, BVector3f a, BVector3f b) {
   BVector3f edge;
   f_real    length_squared;
   f_real    hit;
@@ -21028,7 +21027,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_segment3f_closest_point_get(BVector3f 
 Summary: construct a BAabb3f32 from its corners.
 Description: the box is valid when minimum <= maximum on every axis.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_make(BVector3f32 minimum, BVector3f32 maximum) {
+static NEXUS_INLINE BAabb3f32 blaze_aabb3f32_make(BVector3f32 minimum, BVector3f32 maximum) {
   BAabb3f32 result;
 
   result.min = minimum;
@@ -21040,7 +21039,7 @@ static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_make(BVector3f32 minimum, BVe
 /*
 Summary: construct the empty BAabb3f32, which expanding by a point turns into that point's box.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_empty_make(void) {
+static NEXUS_INLINE BAabb3f32 blaze_aabb3f32_empty_make(void) {
   return blaze_aabb3f32_make(blaze_vector3f32_make(REAL32_MAX_VAL, REAL32_MAX_VAL, REAL32_MAX_VAL),
                              blaze_vector3f32_make(-REAL32_MAX_VAL, -REAL32_MAX_VAL, -REAL32_MAX_VAL));
 }
@@ -21048,42 +21047,42 @@ static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_empty_make(void) {
 /*
 Summary: whether a BAabb3f32 has minimum <= maximum on every axis (NaN is invalid).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f32_is_valid(BAabb3f32 box) {
+static NEXUS_INLINE boolean blaze_aabb3f32_is_valid(BAabb3f32 box) {
   return box.min.x <= box.max.x && box.min.y <= box.max.y && box.min.z <= box.max.z;
 }
 
 /*
 Summary: the smallest BAabb3f32 containing a box and a point.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_expand_point(BAabb3f32 box, BVector3f32 point) {
+static NEXUS_INLINE BAabb3f32 blaze_aabb3f32_expand_point(BAabb3f32 box, BVector3f32 point) {
   return blaze_aabb3f32_make(blaze_vector3f32_min(box.min, point), blaze_vector3f32_max(box.max, point));
 }
 
 /*
 Summary: the smallest BAabb3f32 containing both boxes.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_union(BAabb3f32 a, BAabb3f32 b) {
+static NEXUS_INLINE BAabb3f32 blaze_aabb3f32_union(BAabb3f32 a, BAabb3f32 b) {
   return blaze_aabb3f32_make(blaze_vector3f32_min(a.min, b.min), blaze_vector3f32_max(a.max, b.max));
 }
 
 /*
 Summary: the centre of a valid BAabb3f32.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_aabb3f32_center_get(BAabb3f32 box) {
+static NEXUS_INLINE BVector3f32 blaze_aabb3f32_center_get(BAabb3f32 box) {
   return blaze_vector3f32_multiply_scalar(blaze_vector3f32_add(box.min, box.max), (real32)0.5);
 }
 
 /*
 Summary: the size (maximum minus minimum) of a valid BAabb3f32.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_aabb3f32_extent_get(BAabb3f32 box) {
+static NEXUS_INLINE BVector3f32 blaze_aabb3f32_extent_get(BAabb3f32 box) {
   return blaze_vector3f32_subtract(box.max, box.min);
 }
 
 /*
 Summary: the surface area of a BAabb3f32, zero for an invalid or empty box.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_aabb3f32_surface_area_get(BAabb3f32 box) {
+static NEXUS_INLINE real32 blaze_aabb3f32_surface_area_get(BAabb3f32 box) {
   BVector3f32 extent;
 
   if (!blaze_aabb3f32_is_valid(box)) {
@@ -21098,14 +21097,14 @@ static NEXUS_MAYBE_UNUSED real32 blaze_aabb3f32_surface_area_get(BAabb3f32 box) 
 /*
 Summary: whether a BAabb3f32 contains a point, boundary included.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f32_contains_point(BAabb3f32 box, BVector3f32 point) {
+static NEXUS_INLINE boolean blaze_aabb3f32_contains_point(BAabb3f32 box, BVector3f32 point) {
   return point.x >= box.min.x && point.x <= box.max.x && point.y >= box.min.y && point.y <= box.max.y && point.z >= box.min.z && point.z <= box.max.z;
 }
 
 /*
 Summary: whether two BAabb3f32 boxes share at least a boundary point.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f32_overlaps(BAabb3f32 a, BAabb3f32 b) {
+static NEXUS_INLINE boolean blaze_aabb3f32_overlaps(BAabb3f32 a, BAabb3f32 b) {
   return a.min.x <= b.max.x && a.max.x >= b.min.x && a.min.y <= b.max.y && a.max.y >= b.min.y && a.min.z <= b.max.z && a.max.z >= b.min.z;
 }
 
@@ -21113,7 +21112,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f32_overlaps(BAabb3f32 a, BAabb3f32
 Summary: the BAabb3f32 bounding a valid box after an affine BMatrix4f32 transform (Arvo's method, exact for affine matrices).
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_transform(BAabb3f32 box, const BMatrix4f32 *matrix) {
+static NEXUS_INLINE BAabb3f32 blaze_aabb3f32_transform(BAabb3f32 box, const BMatrix4f32 *matrix) {
   real32 low[3];
   real32 high[3];
   real32 source_low[3];
@@ -21151,7 +21150,7 @@ static NEXUS_MAYBE_UNUSED BAabb3f32 blaze_aabb3f32_transform(BAabb3f32 box, cons
 /*
 Summary: construct a BRay3f32 from an origin and a direction (not required to be unit length).
 */
-static NEXUS_MAYBE_UNUSED BRay3f32 blaze_ray3f32_make(BVector3f32 origin, BVector3f32 direction) {
+static NEXUS_INLINE BRay3f32 blaze_ray3f32_make(BVector3f32 origin, BVector3f32 direction) {
   BRay3f32 result;
 
   result.origin    = origin;
@@ -21163,7 +21162,7 @@ static NEXUS_MAYBE_UNUSED BRay3f32 blaze_ray3f32_make(BVector3f32 origin, BVecto
 /*
 Summary: the point origin + direction * distance along a BRay3f32.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_ray3f32_point_get(BRay3f32 ray, real32 distance) {
+static NEXUS_INLINE BVector3f32 blaze_ray3f32_point_get(BRay3f32 ray, real32 distance) {
   return blaze_vector3f32_add(ray.origin, blaze_vector3f32_multiply_scalar(ray.direction, distance));
 }
 
@@ -21174,7 +21173,7 @@ Returns: FALSE when the ray misses the box inside the interval, preserving out_t
 Ownership: out_t_near is borrowed.
 Errors: NULL out_t_near asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f32_aabb3_intersect(BRay3f32 ray, BAabb3f32 box, real32 t_min, real32 t_max, real32 *out_t_near) {
+static NEXUS_INLINE boolean blaze_ray3f32_aabb3_intersect(BRay3f32 ray, BAabb3f32 box, real32 t_min, real32 t_max, real32 *out_t_near) {
   real32 origin[3];
   real32 direction[3];
   real32 low[3];
@@ -21235,8 +21234,8 @@ Returns: FALSE for a miss, a ray parallel to the triangle or a hit outside the i
 Ownership: outputs are borrowed.
 Errors: NULL outputs assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f32_triangle_intersect(BRay3f32 ray, BVector3f32 a, BVector3f32 b, BVector3f32 c, real32 t_min,
-                                                                   real32 t_max, real32 *out_t, real32 *out_u, real32 *out_v) {
+static NEXUS_INLINE boolean blaze_ray3f32_triangle_intersect(BRay3f32 ray, BVector3f32 a, BVector3f32 b, BVector3f32 c, real32 t_min, real32 t_max,
+                                                             real32 *out_t, real32 *out_u, real32 *out_v) {
   BVector3f32 edge_ab;
   BVector3f32 edge_ac;
   BVector3f32 cross_direction;
@@ -21293,8 +21292,8 @@ Returns: FALSE for a miss or a zero direction, preserving out_t.
 Ownership: out_t is borrowed.
 Errors: NULL out_t asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f32_sphere_intersect(BRay3f32 ray, BVector3f32 center, real32 radius, real32 t_min, real32 t_max,
-                                                                 real32 *out_t) {
+static NEXUS_INLINE boolean blaze_ray3f32_sphere_intersect(BRay3f32 ray, BVector3f32 center, real32 radius, real32 t_min, real32 t_max,
+                                                           real32 *out_t) {
   BVector3f32 offset;
   real32      a;
   real32      half_b;
@@ -21339,14 +21338,14 @@ static NEXUS_MAYBE_UNUSED boolean blaze_ray3f32_sphere_intersect(BRay3f32 ray, B
 /*
 Summary: the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the area.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_triangle3f32_normal_get(BVector3f32 a, BVector3f32 b, BVector3f32 c) {
+static NEXUS_INLINE BVector3f32 blaze_triangle3f32_normal_get(BVector3f32 a, BVector3f32 b, BVector3f32 c) {
   return blaze_vector3f32_cross(blaze_vector3f32_subtract(b, a), blaze_vector3f32_subtract(c, a));
 }
 
 /*
 Summary: the area of a triangle.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_triangle3f32_area_get(BVector3f32 a, BVector3f32 b, BVector3f32 c) {
+static NEXUS_INLINE real32 blaze_triangle3f32_area_get(BVector3f32 a, BVector3f32 b, BVector3f32 c) {
   return (real32)0.5 * blaze_vector3f32_magnitude(blaze_triangle3f32_normal_get(a, b, c));
 }
 
@@ -21357,8 +21356,8 @@ Returns: FALSE for a degenerate triangle, preserving the outputs.
 Ownership: outputs are borrowed.
 Errors: NULL outputs assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f32_barycentric_get(BVector3f32 point, BVector3f32 a, BVector3f32 b, BVector3f32 c, real32 *out_u,
-                                                                     real32 *out_v, real32 *out_w) {
+static NEXUS_INLINE boolean blaze_triangle3f32_barycentric_get(BVector3f32 point, BVector3f32 a, BVector3f32 b, BVector3f32 c, real32 *out_u,
+                                                               real32 *out_v, real32 *out_w) {
   BVector3f32 edge_ab;
   BVector3f32 edge_ac;
   BVector3f32 to_point;
@@ -21400,7 +21399,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f32_barycentric_get(BVector3f32
 /*
 Summary: the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision Detection 5.1.5).
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_triangle3f32_closest_point_get(BVector3f32 point, BVector3f32 a, BVector3f32 b, BVector3f32 c) {
+static NEXUS_INLINE BVector3f32 blaze_triangle3f32_closest_point_get(BVector3f32 point, BVector3f32 a, BVector3f32 b, BVector3f32 c) {
   BVector3f32 edge_ab;
   BVector3f32 edge_ac;
   BVector3f32 to_a;
@@ -21479,7 +21478,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_triangle3f32_closest_point_get(BVect
 /*
 Summary: the point of segment a, b closest to a point; a degenerate segment yields a.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_segment3f32_closest_point_get(BVector3f32 point, BVector3f32 a, BVector3f32 b) {
+static NEXUS_INLINE BVector3f32 blaze_segment3f32_closest_point_get(BVector3f32 point, BVector3f32 a, BVector3f32 b) {
   BVector3f32 edge;
   real32      length_squared;
   real32      hit;
@@ -21506,7 +21505,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_segment3f32_closest_point_get(BVecto
 Summary: construct a BAabb3f64 from its corners.
 Description: the box is valid when minimum <= maximum on every axis.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_make(BVector3f64 minimum, BVector3f64 maximum) {
+static NEXUS_INLINE BAabb3f64 blaze_aabb3f64_make(BVector3f64 minimum, BVector3f64 maximum) {
   BAabb3f64 result;
 
   result.min = minimum;
@@ -21518,7 +21517,7 @@ static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_make(BVector3f64 minimum, BVe
 /*
 Summary: construct the empty BAabb3f64, which expanding by a point turns into that point's box.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_empty_make(void) {
+static NEXUS_INLINE BAabb3f64 blaze_aabb3f64_empty_make(void) {
   return blaze_aabb3f64_make(blaze_vector3f64_make(REAL64_MAX_VAL, REAL64_MAX_VAL, REAL64_MAX_VAL),
                              blaze_vector3f64_make(-REAL64_MAX_VAL, -REAL64_MAX_VAL, -REAL64_MAX_VAL));
 }
@@ -21526,42 +21525,42 @@ static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_empty_make(void) {
 /*
 Summary: whether a BAabb3f64 has minimum <= maximum on every axis (NaN is invalid).
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f64_is_valid(BAabb3f64 box) {
+static NEXUS_INLINE boolean blaze_aabb3f64_is_valid(BAabb3f64 box) {
   return box.min.x <= box.max.x && box.min.y <= box.max.y && box.min.z <= box.max.z;
 }
 
 /*
 Summary: the smallest BAabb3f64 containing a box and a point.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_expand_point(BAabb3f64 box, BVector3f64 point) {
+static NEXUS_INLINE BAabb3f64 blaze_aabb3f64_expand_point(BAabb3f64 box, BVector3f64 point) {
   return blaze_aabb3f64_make(blaze_vector3f64_min(box.min, point), blaze_vector3f64_max(box.max, point));
 }
 
 /*
 Summary: the smallest BAabb3f64 containing both boxes.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_union(BAabb3f64 a, BAabb3f64 b) {
+static NEXUS_INLINE BAabb3f64 blaze_aabb3f64_union(BAabb3f64 a, BAabb3f64 b) {
   return blaze_aabb3f64_make(blaze_vector3f64_min(a.min, b.min), blaze_vector3f64_max(a.max, b.max));
 }
 
 /*
 Summary: the centre of a valid BAabb3f64.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_aabb3f64_center_get(BAabb3f64 box) {
+static NEXUS_INLINE BVector3f64 blaze_aabb3f64_center_get(BAabb3f64 box) {
   return blaze_vector3f64_multiply_scalar(blaze_vector3f64_add(box.min, box.max), (real64)0.5);
 }
 
 /*
 Summary: the size (maximum minus minimum) of a valid BAabb3f64.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_aabb3f64_extent_get(BAabb3f64 box) {
+static NEXUS_INLINE BVector3f64 blaze_aabb3f64_extent_get(BAabb3f64 box) {
   return blaze_vector3f64_subtract(box.max, box.min);
 }
 
 /*
 Summary: the surface area of a BAabb3f64, zero for an invalid or empty box.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_aabb3f64_surface_area_get(BAabb3f64 box) {
+static NEXUS_INLINE real64 blaze_aabb3f64_surface_area_get(BAabb3f64 box) {
   BVector3f64 extent;
 
   if (!blaze_aabb3f64_is_valid(box)) {
@@ -21576,14 +21575,14 @@ static NEXUS_MAYBE_UNUSED real64 blaze_aabb3f64_surface_area_get(BAabb3f64 box) 
 /*
 Summary: whether a BAabb3f64 contains a point, boundary included.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f64_contains_point(BAabb3f64 box, BVector3f64 point) {
+static NEXUS_INLINE boolean blaze_aabb3f64_contains_point(BAabb3f64 box, BVector3f64 point) {
   return point.x >= box.min.x && point.x <= box.max.x && point.y >= box.min.y && point.y <= box.max.y && point.z >= box.min.z && point.z <= box.max.z;
 }
 
 /*
 Summary: whether two BAabb3f64 boxes share at least a boundary point.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f64_overlaps(BAabb3f64 a, BAabb3f64 b) {
+static NEXUS_INLINE boolean blaze_aabb3f64_overlaps(BAabb3f64 a, BAabb3f64 b) {
   return a.min.x <= b.max.x && a.max.x >= b.min.x && a.min.y <= b.max.y && a.max.y >= b.min.y && a.min.z <= b.max.z && a.max.z >= b.min.z;
 }
 
@@ -21591,7 +21590,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_aabb3f64_overlaps(BAabb3f64 a, BAabb3f64
 Summary: the BAabb3f64 bounding a valid box after an affine BMatrix4f64 transform (Arvo's method, exact for affine matrices).
 Errors: NULL matrix asserts.
 */
-static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_transform(BAabb3f64 box, const BMatrix4f64 *matrix) {
+static NEXUS_INLINE BAabb3f64 blaze_aabb3f64_transform(BAabb3f64 box, const BMatrix4f64 *matrix) {
   real64 low[3];
   real64 high[3];
   real64 source_low[3];
@@ -21629,7 +21628,7 @@ static NEXUS_MAYBE_UNUSED BAabb3f64 blaze_aabb3f64_transform(BAabb3f64 box, cons
 /*
 Summary: construct a BRay3f64 from an origin and a direction (not required to be unit length).
 */
-static NEXUS_MAYBE_UNUSED BRay3f64 blaze_ray3f64_make(BVector3f64 origin, BVector3f64 direction) {
+static NEXUS_INLINE BRay3f64 blaze_ray3f64_make(BVector3f64 origin, BVector3f64 direction) {
   BRay3f64 result;
 
   result.origin    = origin;
@@ -21641,7 +21640,7 @@ static NEXUS_MAYBE_UNUSED BRay3f64 blaze_ray3f64_make(BVector3f64 origin, BVecto
 /*
 Summary: the point origin + direction * distance along a BRay3f64.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_ray3f64_point_get(BRay3f64 ray, real64 distance) {
+static NEXUS_INLINE BVector3f64 blaze_ray3f64_point_get(BRay3f64 ray, real64 distance) {
   return blaze_vector3f64_add(ray.origin, blaze_vector3f64_multiply_scalar(ray.direction, distance));
 }
 
@@ -21652,7 +21651,7 @@ Returns: FALSE when the ray misses the box inside the interval, preserving out_t
 Ownership: out_t_near is borrowed.
 Errors: NULL out_t_near asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f64_aabb3_intersect(BRay3f64 ray, BAabb3f64 box, real64 t_min, real64 t_max, real64 *out_t_near) {
+static NEXUS_INLINE boolean blaze_ray3f64_aabb3_intersect(BRay3f64 ray, BAabb3f64 box, real64 t_min, real64 t_max, real64 *out_t_near) {
   real64 origin[3];
   real64 direction[3];
   real64 low[3];
@@ -21713,8 +21712,8 @@ Returns: FALSE for a miss, a ray parallel to the triangle or a hit outside the i
 Ownership: outputs are borrowed.
 Errors: NULL outputs assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f64_triangle_intersect(BRay3f64 ray, BVector3f64 a, BVector3f64 b, BVector3f64 c, real64 t_min,
-                                                                   real64 t_max, real64 *out_t, real64 *out_u, real64 *out_v) {
+static NEXUS_INLINE boolean blaze_ray3f64_triangle_intersect(BRay3f64 ray, BVector3f64 a, BVector3f64 b, BVector3f64 c, real64 t_min, real64 t_max,
+                                                             real64 *out_t, real64 *out_u, real64 *out_v) {
   BVector3f64 edge_ab;
   BVector3f64 edge_ac;
   BVector3f64 cross_direction;
@@ -21771,8 +21770,8 @@ Returns: FALSE for a miss or a zero direction, preserving out_t.
 Ownership: out_t is borrowed.
 Errors: NULL out_t asserts.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_ray3f64_sphere_intersect(BRay3f64 ray, BVector3f64 center, real64 radius, real64 t_min, real64 t_max,
-                                                                 real64 *out_t) {
+static NEXUS_INLINE boolean blaze_ray3f64_sphere_intersect(BRay3f64 ray, BVector3f64 center, real64 radius, real64 t_min, real64 t_max,
+                                                           real64 *out_t) {
   BVector3f64 offset;
   real64      a;
   real64      half_b;
@@ -21817,14 +21816,14 @@ static NEXUS_MAYBE_UNUSED boolean blaze_ray3f64_sphere_intersect(BRay3f64 ray, B
 /*
 Summary: the unnormalized normal (b - a) x (c - a) of a triangle; its length is twice the area.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_triangle3f64_normal_get(BVector3f64 a, BVector3f64 b, BVector3f64 c) {
+static NEXUS_INLINE BVector3f64 blaze_triangle3f64_normal_get(BVector3f64 a, BVector3f64 b, BVector3f64 c) {
   return blaze_vector3f64_cross(blaze_vector3f64_subtract(b, a), blaze_vector3f64_subtract(c, a));
 }
 
 /*
 Summary: the area of a triangle.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_triangle3f64_area_get(BVector3f64 a, BVector3f64 b, BVector3f64 c) {
+static NEXUS_INLINE real64 blaze_triangle3f64_area_get(BVector3f64 a, BVector3f64 b, BVector3f64 c) {
   return (real64)0.5 * blaze_vector3f64_magnitude(blaze_triangle3f64_normal_get(a, b, c));
 }
 
@@ -21835,8 +21834,8 @@ Returns: FALSE for a degenerate triangle, preserving the outputs.
 Ownership: outputs are borrowed.
 Errors: NULL outputs assert.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f64_barycentric_get(BVector3f64 point, BVector3f64 a, BVector3f64 b, BVector3f64 c, real64 *out_u,
-                                                                     real64 *out_v, real64 *out_w) {
+static NEXUS_INLINE boolean blaze_triangle3f64_barycentric_get(BVector3f64 point, BVector3f64 a, BVector3f64 b, BVector3f64 c, real64 *out_u,
+                                                               real64 *out_v, real64 *out_w) {
   BVector3f64 edge_ab;
   BVector3f64 edge_ac;
   BVector3f64 to_point;
@@ -21878,7 +21877,7 @@ static NEXUS_MAYBE_UNUSED boolean blaze_triangle3f64_barycentric_get(BVector3f64
 /*
 Summary: the point of triangle a, b, c closest to a point (Ericson, Real-Time Collision Detection 5.1.5).
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_triangle3f64_closest_point_get(BVector3f64 point, BVector3f64 a, BVector3f64 b, BVector3f64 c) {
+static NEXUS_INLINE BVector3f64 blaze_triangle3f64_closest_point_get(BVector3f64 point, BVector3f64 a, BVector3f64 b, BVector3f64 c) {
   BVector3f64 edge_ab;
   BVector3f64 edge_ac;
   BVector3f64 to_a;
@@ -21957,7 +21956,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_triangle3f64_closest_point_get(BVect
 /*
 Summary: the point of segment a, b closest to a point; a degenerate segment yields a.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_segment3f64_closest_point_get(BVector3f64 point, BVector3f64 a, BVector3f64 b) {
+static NEXUS_INLINE BVector3f64 blaze_segment3f64_closest_point_get(BVector3f64 point, BVector3f64 a, BVector3f64 b) {
   BVector3f64 edge;
   real64      length_squared;
   real64      hit;
@@ -21988,7 +21987,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_segment3f64_closest_point_get(BVecto
 Summary: map two uniform numbers in [0, 1) to a point of the unit disk with Shirley-Chiu concentric mapping.
 Description: keeps neighbouring samples neighbouring, which suits stratified and low-discrepancy sequences.
 */
-static NEXUS_MAYBE_UNUSED BVector2f blaze_samplingf_disk_concentric(f_real u, f_real v) {
+static NEXUS_INLINE BVector2f blaze_samplingf_disk_concentric(f_real u, f_real v) {
   f_real a;
   f_real b;
   f_real radius;
@@ -22015,7 +22014,7 @@ static NEXUS_MAYBE_UNUSED BVector2f blaze_samplingf_disk_concentric(f_real u, f_
 /*
 Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the sphere.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_sphere_uniform(f_real u, f_real v) {
+static NEXUS_INLINE BVector3f blaze_samplingf_sphere_uniform(f_real u, f_real v) {
   f_real z;
   f_real radius;
   f_real angle;
@@ -22031,7 +22030,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_sphere_uniform(f_real u, f_r
 /*
 Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the hemisphere around +z.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_hemisphere_uniform(f_real u, f_real v) {
+static NEXUS_INLINE BVector3f blaze_samplingf_hemisphere_uniform(f_real u, f_real v) {
   f_real radius;
   f_real angle;
 
@@ -22046,7 +22045,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_hemisphere_uniform(f_real u,
 Summary: map two uniform numbers in [0, 1) to a cosine-weighted unit vector on the hemisphere around +z.
 Description: the density is cos(theta) / pi, so the z component is the cosine of the angle to the axis.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_hemisphere_cosine(f_real u, f_real v) {
+static NEXUS_INLINE BVector3f blaze_samplingf_hemisphere_cosine(f_real u, f_real v) {
   BVector2f disk;
   f_real    height;
 
@@ -22061,7 +22060,7 @@ static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_hemisphere_cosine(f_real u, 
 Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector inside the cone around +z whose half-angle has cosine cos_theta_max.
 Description: cos_theta_max in [-1, 1]; 1 yields +z and -1 the whole sphere.
 */
-static NEXUS_MAYBE_UNUSED BVector3f blaze_samplingf_cone_uniform(f_real u, f_real v, f_real cos_theta_max) {
+static NEXUS_INLINE BVector3f blaze_samplingf_cone_uniform(f_real u, f_real v, f_real cos_theta_max) {
   f_real z;
   f_real radius;
   f_real angle;
@@ -22079,7 +22078,7 @@ Summary: build two unit vectors that with a unit normal form a right-handed orth
 Ownership: outputs are borrowed.
 Errors: NULL outputs assert; the normal must be unit length.
 */
-static NEXUS_MAYBE_UNUSED void blaze_samplingf_orthonormal_basis(BVector3f normal, BVector3f *out_tangent, BVector3f *out_bitangent) {
+static NEXUS_INLINE void blaze_samplingf_orthonormal_basis(BVector3f normal, BVector3f *out_tangent, BVector3f *out_bitangent) {
   f_real sign;
   f_real a;
   f_real b;
@@ -22098,7 +22097,7 @@ static NEXUS_MAYBE_UNUSED void blaze_samplingf_orthonormal_basis(BVector3f norma
 Summary: Veach's power heuristic (exponent 2) weight of sampling strategy a against b for multiple importance sampling.
 Description: returns 0 when both densities are zero.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_samplingf_power_heuristic(f_real pdf_a, f_real pdf_b) {
+static NEXUS_INLINE f_real blaze_samplingf_power_heuristic(f_real pdf_a, f_real pdf_b) {
   f_real a_squared;
   f_real sum;
 
@@ -22112,7 +22111,7 @@ static NEXUS_MAYBE_UNUSED f_real blaze_samplingf_power_heuristic(f_real pdf_a, f
 Summary: map two uniform numbers in [0, 1) to a point of the unit disk with Shirley-Chiu concentric mapping.
 Description: keeps neighbouring samples neighbouring, which suits stratified and low-discrepancy sequences.
 */
-static NEXUS_MAYBE_UNUSED BVector2f32 blaze_samplingf32_disk_concentric(real32 u, real32 v) {
+static NEXUS_INLINE BVector2f32 blaze_samplingf32_disk_concentric(real32 u, real32 v) {
   real32 a;
   real32 b;
   real32 radius;
@@ -22139,7 +22138,7 @@ static NEXUS_MAYBE_UNUSED BVector2f32 blaze_samplingf32_disk_concentric(real32 u
 /*
 Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the sphere.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_sphere_uniform(real32 u, real32 v) {
+static NEXUS_INLINE BVector3f32 blaze_samplingf32_sphere_uniform(real32 u, real32 v) {
   real32 z;
   real32 radius;
   real32 angle;
@@ -22155,7 +22154,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_sphere_uniform(real32 u,
 /*
 Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the hemisphere around +z.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_hemisphere_uniform(real32 u, real32 v) {
+static NEXUS_INLINE BVector3f32 blaze_samplingf32_hemisphere_uniform(real32 u, real32 v) {
   real32 radius;
   real32 angle;
 
@@ -22170,7 +22169,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_hemisphere_uniform(real3
 Summary: map two uniform numbers in [0, 1) to a cosine-weighted unit vector on the hemisphere around +z.
 Description: the density is cos(theta) / pi, so the z component is the cosine of the angle to the axis.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_hemisphere_cosine(real32 u, real32 v) {
+static NEXUS_INLINE BVector3f32 blaze_samplingf32_hemisphere_cosine(real32 u, real32 v) {
   BVector2f32 disk;
   real32      height;
 
@@ -22185,7 +22184,7 @@ static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_hemisphere_cosine(real32
 Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector inside the cone around +z whose half-angle has cosine cos_theta_max.
 Description: cos_theta_max in [-1, 1]; 1 yields +z and -1 the whole sphere.
 */
-static NEXUS_MAYBE_UNUSED BVector3f32 blaze_samplingf32_cone_uniform(real32 u, real32 v, real32 cos_theta_max) {
+static NEXUS_INLINE BVector3f32 blaze_samplingf32_cone_uniform(real32 u, real32 v, real32 cos_theta_max) {
   real32 z;
   real32 radius;
   real32 angle;
@@ -22203,7 +22202,7 @@ Summary: build two unit vectors that with a unit normal form a right-handed orth
 Ownership: outputs are borrowed.
 Errors: NULL outputs assert; the normal must be unit length.
 */
-static NEXUS_MAYBE_UNUSED void blaze_samplingf32_orthonormal_basis(BVector3f32 normal, BVector3f32 *out_tangent, BVector3f32 *out_bitangent) {
+static NEXUS_INLINE void blaze_samplingf32_orthonormal_basis(BVector3f32 normal, BVector3f32 *out_tangent, BVector3f32 *out_bitangent) {
   real32 sign;
   real32 a;
   real32 b;
@@ -22222,7 +22221,7 @@ static NEXUS_MAYBE_UNUSED void blaze_samplingf32_orthonormal_basis(BVector3f32 n
 Summary: Veach's power heuristic (exponent 2) weight of sampling strategy a against b for multiple importance sampling.
 Description: returns 0 when both densities are zero.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_samplingf32_power_heuristic(real32 pdf_a, real32 pdf_b) {
+static NEXUS_INLINE real32 blaze_samplingf32_power_heuristic(real32 pdf_a, real32 pdf_b) {
   real32 a_squared;
   real32 sum;
 
@@ -22236,7 +22235,7 @@ static NEXUS_MAYBE_UNUSED real32 blaze_samplingf32_power_heuristic(real32 pdf_a,
 Summary: map two uniform numbers in [0, 1) to a point of the unit disk with Shirley-Chiu concentric mapping.
 Description: keeps neighbouring samples neighbouring, which suits stratified and low-discrepancy sequences.
 */
-static NEXUS_MAYBE_UNUSED BVector2f64 blaze_samplingf64_disk_concentric(real64 u, real64 v) {
+static NEXUS_INLINE BVector2f64 blaze_samplingf64_disk_concentric(real64 u, real64 v) {
   real64 a;
   real64 b;
   real64 radius;
@@ -22263,7 +22262,7 @@ static NEXUS_MAYBE_UNUSED BVector2f64 blaze_samplingf64_disk_concentric(real64 u
 /*
 Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the sphere.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_sphere_uniform(real64 u, real64 v) {
+static NEXUS_INLINE BVector3f64 blaze_samplingf64_sphere_uniform(real64 u, real64 v) {
   real64 z;
   real64 radius;
   real64 angle;
@@ -22279,7 +22278,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_sphere_uniform(real64 u,
 /*
 Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector on the hemisphere around +z.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_hemisphere_uniform(real64 u, real64 v) {
+static NEXUS_INLINE BVector3f64 blaze_samplingf64_hemisphere_uniform(real64 u, real64 v) {
   real64 radius;
   real64 angle;
 
@@ -22294,7 +22293,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_hemisphere_uniform(real6
 Summary: map two uniform numbers in [0, 1) to a cosine-weighted unit vector on the hemisphere around +z.
 Description: the density is cos(theta) / pi, so the z component is the cosine of the angle to the axis.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_hemisphere_cosine(real64 u, real64 v) {
+static NEXUS_INLINE BVector3f64 blaze_samplingf64_hemisphere_cosine(real64 u, real64 v) {
   BVector2f64 disk;
   real64      height;
 
@@ -22309,7 +22308,7 @@ static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_hemisphere_cosine(real64
 Summary: map two uniform numbers in [0, 1) to a uniformly distributed unit vector inside the cone around +z whose half-angle has cosine cos_theta_max.
 Description: cos_theta_max in [-1, 1]; 1 yields +z and -1 the whole sphere.
 */
-static NEXUS_MAYBE_UNUSED BVector3f64 blaze_samplingf64_cone_uniform(real64 u, real64 v, real64 cos_theta_max) {
+static NEXUS_INLINE BVector3f64 blaze_samplingf64_cone_uniform(real64 u, real64 v, real64 cos_theta_max) {
   real64 z;
   real64 radius;
   real64 angle;
@@ -22327,7 +22326,7 @@ Summary: build two unit vectors that with a unit normal form a right-handed orth
 Ownership: outputs are borrowed.
 Errors: NULL outputs assert; the normal must be unit length.
 */
-static NEXUS_MAYBE_UNUSED void blaze_samplingf64_orthonormal_basis(BVector3f64 normal, BVector3f64 *out_tangent, BVector3f64 *out_bitangent) {
+static NEXUS_INLINE void blaze_samplingf64_orthonormal_basis(BVector3f64 normal, BVector3f64 *out_tangent, BVector3f64 *out_bitangent) {
   real64 sign;
   real64 a;
   real64 b;
@@ -22346,7 +22345,7 @@ static NEXUS_MAYBE_UNUSED void blaze_samplingf64_orthonormal_basis(BVector3f64 n
 Summary: Veach's power heuristic (exponent 2) weight of sampling strategy a against b for multiple importance sampling.
 Description: returns 0 when both densities are zero.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_samplingf64_power_heuristic(real64 pdf_a, real64 pdf_b) {
+static NEXUS_INLINE real64 blaze_samplingf64_power_heuristic(real64 pdf_a, real64 pdf_b) {
   real64 a_squared;
   real64 sum;
 
@@ -22367,7 +22366,7 @@ Description:
   the ideal low-pass impulse response used to build resampling kernels; the
   argument is scaled by pi inside. A NaN argument yields NaN.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_sinc(f_real x) {
+static NEXUS_INLINE f_real blaze_numerics_sinc(f_real x) {
   f_real scaled;
 
   scaled = BLAZE_NUMERICS_PI * x;
@@ -22388,7 +22387,7 @@ Description:
   infinity (about 713 in 64-bit, about 88 in 32-bit). The Kaiser window is
   built from it. A NaN argument yields NaN. Accuracy is a few ulps.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_numerics_bessel_i0(f_real x) {
+static NEXUS_INLINE f_real blaze_numerics_bessel_i0(f_real x) {
   f_real quarter_square;
   f_real term;
   f_real sum;
@@ -22424,7 +22423,7 @@ Description:
   the ideal low-pass impulse response used to build resampling kernels; the
   argument is scaled by pi inside. A NaN argument yields NaN.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_sincf32(real32 x) {
+static NEXUS_INLINE real32 blaze_numerics_sincf32(real32 x) {
   real32 scaled;
 
   scaled = BLAZE_NUMERICS_PI_F32 * x;
@@ -22445,7 +22444,7 @@ Description:
   infinity (about 713 in 64-bit, about 88 in 32-bit). The Kaiser window is
   built from it. A NaN argument yields NaN. Accuracy is a few ulps.
 */
-static NEXUS_MAYBE_UNUSED real32 blaze_numerics_bessel_i0f32(real32 x) {
+static NEXUS_INLINE real32 blaze_numerics_bessel_i0f32(real32 x) {
   real32 quarter_square;
   real32 term;
   real32 sum;
@@ -22481,7 +22480,7 @@ Description:
   the ideal low-pass impulse response used to build resampling kernels; the
   argument is scaled by pi inside. A NaN argument yields NaN.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_sincf64(real64 x) {
+static NEXUS_INLINE real64 blaze_numerics_sincf64(real64 x) {
   real64 scaled;
 
   scaled = BLAZE_NUMERICS_PI_F64 * x;
@@ -22502,7 +22501,7 @@ Description:
   infinity (about 713 in 64-bit, about 88 in 32-bit). The Kaiser window is
   built from it. A NaN argument yields NaN. Accuracy is a few ulps.
 */
-static NEXUS_MAYBE_UNUSED real64 blaze_numerics_bessel_i0f64(real64 x) {
+static NEXUS_INLINE real64 blaze_numerics_bessel_i0f64(real64 x) {
   real64 quarter_square;
   real64 term;
   real64 sum;
@@ -22534,32 +22533,34 @@ static NEXUS_MAYBE_UNUSED real64 blaze_numerics_bessel_i0f64(real64 x) {
 /*
 Summary: whether a value is a finite number: neither NaN nor an infinity.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_finite(f_real value) {
+static NEXUS_INLINE boolean blaze_numerics_is_finite(f_real value) {
   return value >= -F_REAL_MAX && value <= F_REAL_MAX;
 }
 
 /*
 Summary: whether a value is a finite number: neither NaN nor an infinity.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_finitef32(real32 value) {
+static NEXUS_INLINE boolean blaze_numerics_is_finitef32(real32 value) {
   return value >= -REAL32_MAX_VAL && value <= REAL32_MAX_VAL;
 }
 
 /*
 Summary: whether a value is a finite number: neither NaN nor an infinity.
 */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_finitef64(real64 value) {
+static NEXUS_INLINE boolean blaze_numerics_is_finitef64(real64 value) {
   return value >= -REAL64_MAX_VAL && value <= REAL64_MAX_VAL;
 }
 
 /* Summary: classify NaN without rejecting extended-real infinities. */
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_nan(f_real value) {
+static NEXUS_INLINE boolean blaze_numerics_is_nan(f_real value) {
   return isnan(value) != 0;
 }
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_nanf32(real32 value) {
+
+static NEXUS_INLINE boolean blaze_numerics_is_nanf32(real32 value) {
   return isnan(value) != 0;
 }
-static NEXUS_MAYBE_UNUSED boolean blaze_numerics_is_nanf64(real64 value) {
+
+static NEXUS_INLINE boolean blaze_numerics_is_nanf64(real64 value) {
   return isnan(value) != 0;
 }
 
@@ -22675,7 +22676,7 @@ Ownership: pointers are borrowed; coefficient transforms permit in-place use.
 Errors: NULL pointers or zero count assert.
 Complexity: O(count) time and O(1) additional storage.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_polynomial_evaluate(const f_real *coefficients, uint32 count, f_real x) {
+static NEXUS_INLINE f_real blaze_polynomial_evaluate(const f_real *coefficients, uint32 count, f_real x) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_polynomial_evaluatef64(coefficients, count, x);
 #else
@@ -22690,7 +22691,7 @@ Ownership: pointers are borrowed; coefficient transforms permit in-place use.
 Errors: NULL pointers or zero count assert.
 Complexity: O(count) time and O(1) additional storage.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_polynomial_derivative_evaluate(const f_real *coefficients, uint32 count, f_real x) {
+static NEXUS_INLINE f_real blaze_polynomial_derivative_evaluate(const f_real *coefficients, uint32 count, f_real x) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_polynomial_derivative_evaluatef64(coefficients, count, x);
 #else
@@ -22704,7 +22705,7 @@ Ownership: pointers are borrowed; coefficient transforms permit in-place use.
 Errors: NULL pointers or zero count assert.
 Complexity: O(count) time and O(1) additional storage.
 */
-static NEXUS_MAYBE_UNUSED void blaze_polynomial_derivative_get(const f_real *coefficients, uint32 count, f_real *out) {
+static NEXUS_INLINE void blaze_polynomial_derivative_get(const f_real *coefficients, uint32 count, f_real *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   blaze_polynomial_derivative_getf64(coefficients, count, out);
 #else
@@ -22718,7 +22719,7 @@ Ownership: pointers are borrowed; coefficient transforms permit in-place use.
 Errors: NULL pointers or zero count assert.
 Complexity: O(count) time and O(1) additional storage.
 */
-static NEXUS_MAYBE_UNUSED void blaze_polynomial_antiderivative_get(const f_real *coefficients, uint32 count, f_real constant, f_real *out) {
+static NEXUS_INLINE void blaze_polynomial_antiderivative_get(const f_real *coefficients, uint32 count, f_real constant, f_real *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   blaze_polynomial_antiderivative_getf64(coefficients, count, constant, out);
 #else
@@ -22733,7 +22734,7 @@ Ownership: pointers are borrowed; coefficient transforms permit in-place use.
 Errors: NULL pointers or zero count assert.
 Complexity: O(count) time and O(1) additional storage.
 */
-static NEXUS_MAYBE_UNUSED f_real blaze_polynomial_integral_between(const f_real *coefficients, uint32 count, f_real left, f_real right) {
+static NEXUS_INLINE f_real blaze_polynomial_integral_between(const f_real *coefficients, uint32 count, f_real left, f_real right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_polynomial_integral_betweenf64(coefficients, count, left, right);
 #else
@@ -22963,7 +22964,7 @@ typedef struct BComplexf32 {
   real32 imaginary;
 } BComplexf32;
 
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_make(real32 real, real32 imaginary) {
+static NEXUS_INLINE BComplexf32 blaze_complexf32_make(real32 real, real32 imaginary) {
   BComplexf32 value;
 
   value.real      = real;
@@ -22972,20 +22973,20 @@ static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_make(real32 real, real32 
   return value;
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_add(BComplexf32 left, BComplexf32 right) {
+static NEXUS_INLINE BComplexf32 blaze_complexf32_add(BComplexf32 left, BComplexf32 right) {
   return blaze_complexf32_make(left.real + right.real, left.imaginary + right.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_sub(BComplexf32 left, BComplexf32 right) {
+static NEXUS_INLINE BComplexf32 blaze_complexf32_sub(BComplexf32 left, BComplexf32 right) {
   return blaze_complexf32_make(left.real - right.real, left.imaginary - right.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_mul(BComplexf32 left, BComplexf32 right) {
+static NEXUS_INLINE BComplexf32 blaze_complexf32_mul(BComplexf32 left, BComplexf32 right) {
   return blaze_complexf32_make((left.real * right.real) - (left.imaginary * right.imaginary),
                                (left.real * right.imaginary) + (left.imaginary * right.real));
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_div(BComplexf32 left, BComplexf32 right) {
+static NEXUS_INLINE BComplexf32 blaze_complexf32_div(BComplexf32 left, BComplexf32 right) {
   real32 ratio;
   real32 denominator;
 
@@ -23003,39 +23004,39 @@ static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_div(BComplexf32 left, BCo
   return blaze_complexf32_make(((left.real * ratio) + left.imaginary) / denominator, ((left.imaginary * ratio) - left.real) / denominator);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_scale(BComplexf32 value, real32 factor) {
+static NEXUS_INLINE BComplexf32 blaze_complexf32_scale(BComplexf32 value, real32 factor) {
   return blaze_complexf32_make(value.real * factor, value.imaginary * factor);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_conjugate(BComplexf32 value) {
+static NEXUS_INLINE BComplexf32 blaze_complexf32_conjugate(BComplexf32 value) {
   return blaze_complexf32_make(value.real, -value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_complexf32_abs(BComplexf32 value) {
+static NEXUS_INLINE real32 blaze_complexf32_abs(BComplexf32 value) {
   return blaze_numerics_hypotf32(value.real, value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_complexf32_abs_squared(BComplexf32 value) {
+static NEXUS_INLINE real32 blaze_complexf32_abs_squared(BComplexf32 value) {
   return (value.real * value.real) + (value.imaginary * value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real32 blaze_complexf32_argument(BComplexf32 value) {
+static NEXUS_INLINE real32 blaze_complexf32_argument(BComplexf32 value) {
   return blaze_numerics_atan2f32(value.imaginary, value.real);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_polar(real32 magnitude, real32 angle) {
+static NEXUS_INLINE BComplexf32 blaze_complexf32_polar(real32 magnitude, real32 angle) {
   return blaze_complexf32_make(magnitude * blaze_numerics_cosf32(angle), magnitude * blaze_numerics_sinf32(angle));
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_exp(BComplexf32 value) {
+static NEXUS_INLINE BComplexf32 blaze_complexf32_exp(BComplexf32 value) {
   return blaze_complexf32_polar(blaze_numerics_expf32(value.real), value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_log(BComplexf32 value) {
+static NEXUS_INLINE BComplexf32 blaze_complexf32_log(BComplexf32 value) {
   return blaze_complexf32_make(blaze_numerics_logf32(blaze_complexf32_abs(value)), blaze_complexf32_argument(value));
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf32 blaze_complexf32_sqrt(BComplexf32 value) {
+static NEXUS_INLINE BComplexf32 blaze_complexf32_sqrt(BComplexf32 value) {
   real32 magnitude = blaze_complexf32_abs(value);
   real32 root;
 
@@ -23059,7 +23060,7 @@ typedef struct BComplexf64 {
   real64 imaginary;
 } BComplexf64;
 
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_make(real64 real, real64 imaginary) {
+static NEXUS_INLINE BComplexf64 blaze_complexf64_make(real64 real, real64 imaginary) {
   BComplexf64 value;
 
   value.real      = real;
@@ -23068,20 +23069,20 @@ static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_make(real64 real, real64 
   return value;
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_add(BComplexf64 left, BComplexf64 right) {
+static NEXUS_INLINE BComplexf64 blaze_complexf64_add(BComplexf64 left, BComplexf64 right) {
   return blaze_complexf64_make(left.real + right.real, left.imaginary + right.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_sub(BComplexf64 left, BComplexf64 right) {
+static NEXUS_INLINE BComplexf64 blaze_complexf64_sub(BComplexf64 left, BComplexf64 right) {
   return blaze_complexf64_make(left.real - right.real, left.imaginary - right.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_mul(BComplexf64 left, BComplexf64 right) {
+static NEXUS_INLINE BComplexf64 blaze_complexf64_mul(BComplexf64 left, BComplexf64 right) {
   return blaze_complexf64_make((left.real * right.real) - (left.imaginary * right.imaginary),
                                (left.real * right.imaginary) + (left.imaginary * right.real));
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_div(BComplexf64 left, BComplexf64 right) {
+static NEXUS_INLINE BComplexf64 blaze_complexf64_div(BComplexf64 left, BComplexf64 right) {
   real64 ratio;
   real64 denominator;
 
@@ -23099,39 +23100,39 @@ static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_div(BComplexf64 left, BCo
   return blaze_complexf64_make(((left.real * ratio) + left.imaginary) / denominator, ((left.imaginary * ratio) - left.real) / denominator);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_scale(BComplexf64 value, real64 factor) {
+static NEXUS_INLINE BComplexf64 blaze_complexf64_scale(BComplexf64 value, real64 factor) {
   return blaze_complexf64_make(value.real * factor, value.imaginary * factor);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_conjugate(BComplexf64 value) {
+static NEXUS_INLINE BComplexf64 blaze_complexf64_conjugate(BComplexf64 value) {
   return blaze_complexf64_make(value.real, -value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_complexf64_abs(BComplexf64 value) {
+static NEXUS_INLINE real64 blaze_complexf64_abs(BComplexf64 value) {
   return blaze_numerics_hypotf64(value.real, value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_complexf64_abs_squared(BComplexf64 value) {
+static NEXUS_INLINE real64 blaze_complexf64_abs_squared(BComplexf64 value) {
   return (value.real * value.real) + (value.imaginary * value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED real64 blaze_complexf64_argument(BComplexf64 value) {
+static NEXUS_INLINE real64 blaze_complexf64_argument(BComplexf64 value) {
   return blaze_numerics_atan2f64(value.imaginary, value.real);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_polar(real64 magnitude, real64 angle) {
+static NEXUS_INLINE BComplexf64 blaze_complexf64_polar(real64 magnitude, real64 angle) {
   return blaze_complexf64_make(magnitude * blaze_numerics_cosf64(angle), magnitude * blaze_numerics_sinf64(angle));
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_exp(BComplexf64 value) {
+static NEXUS_INLINE BComplexf64 blaze_complexf64_exp(BComplexf64 value) {
   return blaze_complexf64_polar(blaze_numerics_expf64(value.real), value.imaginary);
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_log(BComplexf64 value) {
+static NEXUS_INLINE BComplexf64 blaze_complexf64_log(BComplexf64 value) {
   return blaze_complexf64_make(blaze_numerics_logf64(blaze_complexf64_abs(value)), blaze_complexf64_argument(value));
 }
 
-static NEXUS_MAYBE_UNUSED BComplexf64 blaze_complexf64_sqrt(BComplexf64 value) {
+static NEXUS_INLINE BComplexf64 blaze_complexf64_sqrt(BComplexf64 value) {
   real64 magnitude = blaze_complexf64_abs(value);
   real64 root;
 
@@ -23302,7 +23303,7 @@ Summary: borrow a read-only descriptor from a BMatrixNdf32.
 Ownership: descriptors and underlying storage are borrowed.
 Errors: NULL matrix/out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrixndf32_read_view_get(const BMatrixNdf32 *matrix, BMatrixNdConstf32 *out) {
+static NEXUS_INLINE void blaze_matrixndf32_read_view_get(const BMatrixNdf32 *matrix, BMatrixNdConstf32 *out) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
 
   out->elements   = matrix->elements;
@@ -23427,7 +23428,7 @@ Summary: borrow a read-only descriptor from a BMatrixNdf64.
 Ownership: descriptors and underlying storage are borrowed.
 Errors: NULL matrix/out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrixndf64_read_view_get(const BMatrixNdf64 *matrix, BMatrixNdConstf64 *out) {
+static NEXUS_INLINE void blaze_matrixndf64_read_view_get(const BMatrixNdf64 *matrix, BMatrixNdConstf64 *out) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
 
   out->elements   = matrix->elements;
@@ -23552,7 +23553,7 @@ Summary: borrow a read-only descriptor from a BMatrixNdi8.
 Ownership: descriptors and underlying storage are borrowed.
 Errors: NULL matrix/out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrixndi8_read_view_get(const BMatrixNdi8 *matrix, BMatrixNdConsti8 *out) {
+static NEXUS_INLINE void blaze_matrixndi8_read_view_get(const BMatrixNdi8 *matrix, BMatrixNdConsti8 *out) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
 
   out->elements   = matrix->elements;
@@ -23664,7 +23665,7 @@ Summary: borrow a read-only descriptor from a BMatrixNdi16.
 Ownership: descriptors and underlying storage are borrowed.
 Errors: NULL matrix/out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrixndi16_read_view_get(const BMatrixNdi16 *matrix, BMatrixNdConsti16 *out) {
+static NEXUS_INLINE void blaze_matrixndi16_read_view_get(const BMatrixNdi16 *matrix, BMatrixNdConsti16 *out) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
 
   out->elements   = matrix->elements;
@@ -23776,7 +23777,7 @@ Summary: borrow a read-only descriptor from a BMatrixNdi32.
 Ownership: descriptors and underlying storage are borrowed.
 Errors: NULL matrix/out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrixndi32_read_view_get(const BMatrixNdi32 *matrix, BMatrixNdConsti32 *out) {
+static NEXUS_INLINE void blaze_matrixndi32_read_view_get(const BMatrixNdi32 *matrix, BMatrixNdConsti32 *out) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
 
   out->elements   = matrix->elements;
@@ -23888,7 +23889,7 @@ Summary: borrow a read-only descriptor from a BMatrixNdi64.
 Ownership: descriptors and underlying storage are borrowed.
 Errors: NULL matrix/out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrixndi64_read_view_get(const BMatrixNdi64 *matrix, BMatrixNdConsti64 *out) {
+static NEXUS_INLINE void blaze_matrixndi64_read_view_get(const BMatrixNdi64 *matrix, BMatrixNdConsti64 *out) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
 
   out->elements   = matrix->elements;
@@ -24000,7 +24001,7 @@ Summary: borrow a read-only descriptor from a BMatrixNdu8.
 Ownership: descriptors and underlying storage are borrowed.
 Errors: NULL matrix/out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrixndu8_read_view_get(const BMatrixNdu8 *matrix, BMatrixNdConstu8 *out) {
+static NEXUS_INLINE void blaze_matrixndu8_read_view_get(const BMatrixNdu8 *matrix, BMatrixNdConstu8 *out) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
 
   out->elements   = matrix->elements;
@@ -24112,7 +24113,7 @@ Summary: borrow a read-only descriptor from a BMatrixNdu16.
 Ownership: descriptors and underlying storage are borrowed.
 Errors: NULL matrix/out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrixndu16_read_view_get(const BMatrixNdu16 *matrix, BMatrixNdConstu16 *out) {
+static NEXUS_INLINE void blaze_matrixndu16_read_view_get(const BMatrixNdu16 *matrix, BMatrixNdConstu16 *out) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
 
   out->elements   = matrix->elements;
@@ -24224,7 +24225,7 @@ Summary: borrow a read-only descriptor from a BMatrixNdu32.
 Ownership: descriptors and underlying storage are borrowed.
 Errors: NULL matrix/out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrixndu32_read_view_get(const BMatrixNdu32 *matrix, BMatrixNdConstu32 *out) {
+static NEXUS_INLINE void blaze_matrixndu32_read_view_get(const BMatrixNdu32 *matrix, BMatrixNdConstu32 *out) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
 
   out->elements   = matrix->elements;
@@ -24336,7 +24337,7 @@ Summary: borrow a read-only descriptor from a BMatrixNdu64.
 Ownership: descriptors and underlying storage are borrowed.
 Errors: NULL matrix/out asserts.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrixndu64_read_view_get(const BMatrixNdu64 *matrix, BMatrixNdConstu64 *out) {
+static NEXUS_INLINE void blaze_matrixndu64_read_view_get(const BMatrixNdu64 *matrix, BMatrixNdConstu64 *out) {
   NEXUS_PROGRAM_PRECONDITION(matrix != NULL && out != NULL, "Matrix descriptors must not be NULL");
 
   out->elements   = matrix->elements;
@@ -24556,8 +24557,8 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_view_make(f_real *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
-                                                                BMatrixNdf *out) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_view_make(f_real *elements, uint32 rows, uint32 columns, size_t row_stride, size_t capacity,
+                                                          BMatrixNdf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_view_make(elements, rows, columns, row_stride, capacity, out);
 #else
@@ -24571,8 +24572,8 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_const_view_make(const f_real *elements, uint32 rows, uint32 columns, size_t row_stride,
-                                                                      size_t capacity, BMatrixNdConstf *out) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_const_view_make(const f_real *elements, uint32 rows, uint32 columns, size_t row_stride,
+                                                                size_t capacity, BMatrixNdConstf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_const_view_make(elements, rows, columns, row_stride, capacity, out);
 #else
@@ -24586,7 +24587,7 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_fill(BMatrixNdf *out, f_real value) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_fill(BMatrixNdf *out, f_real value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_fill(out, value);
 #else
@@ -24600,7 +24601,7 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_identity_set(BMatrixNdf *out) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_identity_set(BMatrixNdf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_identity_set(out);
 #else
@@ -24614,7 +24615,7 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_add(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_add(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_add(a, b, out);
 #else
@@ -24628,7 +24629,7 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_subtract(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_subtract(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_subtract(a, b, out);
 #else
@@ -24642,7 +24643,7 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_multiply_scalar(const BMatrixNdConstf *a, f_real scalar, BMatrixNdf *out) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_multiply_scalar(const BMatrixNdConstf *a, f_real scalar, BMatrixNdf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_multiply_scalar(a, scalar, out);
 #else
@@ -24656,7 +24657,7 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_multiply(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_multiply(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_multiply(a, b, out);
 #else
@@ -24665,7 +24666,7 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_multiply(const BMatrixNdCo
 }
 
 /* Summary: dispatch blaze_matrixndf_multiply_fused in the configured floating precision. */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_multiply_fused(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_multiply_fused(const BMatrixNdConstf *a, const BMatrixNdConstf *b, BMatrixNdf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_multiply_fused(a, b, out);
 #else
@@ -24679,7 +24680,7 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_transpose(const BMatrixNdConstf *a, BMatrixNdf *out) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_transpose(const BMatrixNdConstf *a, BMatrixNdf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_transpose(a, out);
 #else
@@ -24693,7 +24694,7 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_trace_get(const BMatrixNdConstf *a, f_real *out) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_trace_get(const BMatrixNdConstf *a, f_real *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_trace_get(a, out);
 #else
@@ -24707,7 +24708,7 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_workspace_count_get(uint32 dimension, uint32 right_columns, size_t *out_count) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_workspace_count_get(uint32 dimension, uint32 right_columns, size_t *out_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_workspace_count_get(dimension, right_columns, out_count);
 #else
@@ -24721,8 +24722,8 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_solve(const BMatrixNdConstf *matrix, const BMatrixNdConstf *right, BMatrixNdf *out,
-                                                            f_real *workspace, size_t workspace_count) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_solve(const BMatrixNdConstf *matrix, const BMatrixNdConstf *right, BMatrixNdf *out, f_real *workspace,
+                                                      size_t workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_solve(matrix, right, out, workspace, workspace_count);
 #else
@@ -24736,8 +24737,7 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_invert(const BMatrixNdConstf *matrix, BMatrixNdf *out, f_real *workspace,
-                                                             size_t workspace_count) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_invert(const BMatrixNdConstf *matrix, BMatrixNdf *out, f_real *workspace, size_t workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_invert(matrix, out, workspace, workspace_count);
 #else
@@ -24751,8 +24751,8 @@ Returns: the fixed-width operation status; see the nD view contract.
 Ownership: pointers are borrowed.
 Errors: NULL descriptors/output/workspace assert as in the target operation.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixndf_determinant_get(const BMatrixNdConstf *matrix, f_real *out, f_real *workspace,
-                                                                      size_t workspace_count) {
+static NEXUS_INLINE BMathStatus blaze_matrixndf_determinant_get(const BMatrixNdConstf *matrix, f_real *out, f_real *workspace,
+                                                                size_t workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixndf64_determinant_get(matrix, out, workspace, workspace_count);
 #else
@@ -24765,7 +24765,7 @@ Summary: borrow a read-only descriptor in the configured precision.
 Ownership: descriptors/storage are borrowed.
 Errors: NULL descriptors assert.
 */
-static NEXUS_MAYBE_UNUSED void blaze_matrixndf_read_view_get(const BMatrixNdf *matrix, BMatrixNdConstf *out) {
+static NEXUS_INLINE void blaze_matrixndf_read_view_get(const BMatrixNdf *matrix, BMatrixNdConstf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   blaze_matrixndf64_read_view_get(matrix, out);
 #else
@@ -24794,9 +24794,9 @@ Returns: a BMathStatus; see the shared numerical-calculus contract.
 Ownership: pointers are borrowed; workspace and out must be disjoint.
 Errors: NULL function/out (or integration workspace) asserts.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_calculus_differentiate(BFunctionf *function, const void *context, f_real x, f_real step, uint32 order,
-                                                                   f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
-                                                                   BCalculusResultf *out) {
+static NEXUS_INLINE BMathStatus blaze_calculus_differentiate(BFunctionf *function, const void *context, f_real x, f_real step, uint32 order,
+                                                             f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
+                                                             BCalculusResultf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_calculus_differentiatef64(function, context, x, step, order, absolute_tolerance, relative_tolerance, maximum_evaluations, out);
 #else
@@ -24817,9 +24817,9 @@ Returns: a BMathStatus; see the shared numerical-calculus contract.
 Ownership: pointers are borrowed; workspace and out must be disjoint.
 Errors: NULL function/out (or integration workspace) asserts.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_calculus_integrate(BFunctionf *function, const void *context, f_real left, f_real right,
-                                                               f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
-                                                               BCalculusResultf *out, BCalculusIntervalf *workspace, uint32 workspace_count) {
+static NEXUS_INLINE BMathStatus blaze_calculus_integrate(BFunctionf *function, const void *context, f_real left, f_real right,
+                                                         f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
+                                                         BCalculusResultf *out, BCalculusIntervalf *workspace, uint32 workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_calculus_integratef64(function, context, left, right, absolute_tolerance, relative_tolerance, maximum_evaluations, out, workspace,
                                      workspace_count);
@@ -24840,9 +24840,9 @@ Returns: a BMathStatus; see the shared numerical-calculus contract.
 Ownership: pointers are borrowed; workspace and out must be disjoint.
 Errors: NULL function/out (or integration workspace) asserts.
 */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_calculus_root_find(BFunctionf *function, const void *context, f_real left, f_real right,
-                                                               f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
-                                                               BCalculusResultf *out) {
+static NEXUS_INLINE BMathStatus blaze_calculus_root_find(BFunctionf *function, const void *context, f_real left, f_real right,
+                                                         f_real absolute_tolerance, f_real relative_tolerance, uint32 maximum_evaluations,
+                                                         BCalculusResultf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_calculus_root_findf64(function, context, left, right, absolute_tolerance, relative_tolerance, maximum_evaluations, out);
 #else
@@ -25301,8 +25301,8 @@ extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_qr_solvef64(const BMatrixNdCon
 /* Configurable-precision dispatch; fixed-precision ABI remains independent. */
 
 /* Summary: dispatches blaze_matrixnd_triangular_solve in the caller's floating precision. */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_triangular_solve(const BMatrixNdConstf *factor, boolean lower, boolean transpose,
-                                                                      boolean unit_diagonal, BMatrixNdf *right) {
+static NEXUS_INLINE BMathStatus blaze_matrixnd_triangular_solve(const BMatrixNdConstf *factor, boolean lower, boolean transpose,
+                                                                boolean unit_diagonal, BMatrixNdf *right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_triangular_solvef64(factor, lower, transpose, unit_diagonal, right);
 #else
@@ -25311,7 +25311,7 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_triangular_solve(const BMat
 }
 
 /* Summary: dispatches blaze_matrixnd_lu_factor in the caller's floating precision. */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_lu_factor(BMatrixNdf *matrix, uint32 *pivots, size_t pivot_capacity) {
+static NEXUS_INLINE BMathStatus blaze_matrixnd_lu_factor(BMatrixNdf *matrix, uint32 *pivots, size_t pivot_capacity) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_lu_factorf64(matrix, pivots, pivot_capacity);
 #else
@@ -25320,8 +25320,8 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_lu_factor(BMatrixNdf *matri
 }
 
 /* Summary: dispatches blaze_matrixnd_lu_solve in the caller's floating precision. */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_lu_solve(const BMatrixNdConstf *factor, const uint32 *pivots, size_t pivot_capacity,
-                                                              BMatrixNdf *right) {
+static NEXUS_INLINE BMathStatus blaze_matrixnd_lu_solve(const BMatrixNdConstf *factor, const uint32 *pivots, size_t pivot_capacity,
+                                                        BMatrixNdf *right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_lu_solvef64(factor, pivots, pivot_capacity, right);
 #else
@@ -25330,7 +25330,7 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_lu_solve(const BMatrixNdCon
 }
 
 /* Summary: dispatches blaze_matrixnd_cholesky_factor in the caller's floating precision. */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_factor(BMatrixNdf *matrix, f_real relative_symmetry_tolerance) {
+static NEXUS_INLINE BMathStatus blaze_matrixnd_cholesky_factor(BMatrixNdf *matrix, f_real relative_symmetry_tolerance) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_cholesky_factorf64(matrix, relative_symmetry_tolerance);
 #else
@@ -25339,7 +25339,7 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_factor(BMatrixNdf 
 }
 
 /* Summary: dispatches blaze_matrixnd_cholesky_solve in the caller's floating precision. */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_solve(const BMatrixNdConstf *factor, BMatrixNdf *right) {
+static NEXUS_INLINE BMathStatus blaze_matrixnd_cholesky_solve(const BMatrixNdConstf *factor, BMatrixNdf *right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_cholesky_solvef64(factor, right);
 #else
@@ -25348,7 +25348,7 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_solve(const BMatri
 }
 
 /* Summary: dispatches blaze_matrixnd_cholesky_log_determinant in the caller's floating precision. */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_log_determinant(const BMatrixNdConstf *factor, f_real *out_value) {
+static NEXUS_INLINE BMathStatus blaze_matrixnd_cholesky_log_determinant(const BMatrixNdConstf *factor, f_real *out_value) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_cholesky_log_determinantf64(factor, out_value);
 #else
@@ -25357,8 +25357,8 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_cholesky_log_determinant(co
 }
 
 /* Summary: dispatches blaze_matrixnd_qr_factor in the caller's floating precision. */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_factor(BMatrixNdf *matrix, f_real *tau, size_t tau_capacity, uint32 *permutation,
-                                                               size_t permutation_capacity, f_real relative_rank_cutoff, uint32 *out_rank) {
+static NEXUS_INLINE BMathStatus blaze_matrixnd_qr_factor(BMatrixNdf *matrix, f_real *tau, size_t tau_capacity, uint32 *permutation,
+                                                         size_t permutation_capacity, f_real relative_rank_cutoff, uint32 *out_rank) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_qr_factorf64(matrix, tau, tau_capacity, permutation, permutation_capacity, relative_rank_cutoff, out_rank);
 #else
@@ -25367,8 +25367,8 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_factor(BMatrixNdf *matri
 }
 
 /* Summary: dispatches blaze_matrixnd_qr_apply in the caller's floating precision. */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_apply(const BMatrixNdConstf *factor, const f_real *tau, size_t tau_capacity,
-                                                              boolean transpose, BMatrixNdf *right) {
+static NEXUS_INLINE BMathStatus blaze_matrixnd_qr_apply(const BMatrixNdConstf *factor, const f_real *tau, size_t tau_capacity, boolean transpose,
+                                                        BMatrixNdf *right) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_qr_applyf64(factor, tau, tau_capacity, transpose, right);
 #else
@@ -25377,10 +25377,9 @@ static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_apply(const BMatrixNdCon
 }
 
 /* Summary: dispatches blaze_matrixnd_qr_solve in the caller's floating precision. */
-static NEXUS_MAYBE_UNUSED BMathStatus blaze_matrixnd_qr_solve(const BMatrixNdConstf *factor, const f_real *tau, size_t tau_capacity,
-                                                              const uint32 *permutation, size_t permutation_capacity, f_real relative_rank_cutoff,
-                                                              const BMatrixNdConstf *right, BMatrixNdf *out, f_real *workspace,
-                                                              size_t workspace_count) {
+static NEXUS_INLINE BMathStatus blaze_matrixnd_qr_solve(const BMatrixNdConstf *factor, const f_real *tau, size_t tau_capacity,
+                                                        const uint32 *permutation, size_t permutation_capacity, f_real relative_rank_cutoff,
+                                                        const BMatrixNdConstf *right, BMatrixNdf *out, f_real *workspace, size_t workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_qr_solvef64(factor, tau, tau_capacity, permutation, permutation_capacity, relative_rank_cutoff, right, out, workspace,
                                     workspace_count);
@@ -25689,11 +25688,10 @@ extern NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinverse_bidiagonalf64(co
 
 /* Summary: dispatches blaze_matrixnd_eigen_symmetric_tridiagonal in the
  * caller's floating precision. */
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetric_tridiagonalf(const BMatrixNdConstf *matrix,
-                                                                                                  f_real symmetry_tolerance, f_real *eigenvalues,
-                                                                                                  size_t      eigenvalue_capacity,
-                                                                                                  BMatrixNdf *eigenvectors, f_real *workspace,
-                                                                                                  size_t workspace_count) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetric_tridiagonalf(const BMatrixNdConstf *matrix, f_real symmetry_tolerance,
+                                                                                            f_real *eigenvalues, size_t eigenvalue_capacity,
+                                                                                            BMatrixNdf *eigenvectors, f_real *workspace,
+                                                                                            size_t workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_eigen_symmetric_tridiagonalf64(matrix, symmetry_tolerance, eigenvalues, eigenvalue_capacity, eigenvectors, workspace,
                                                        workspace_count);
@@ -25705,10 +25703,10 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symme
 
 /* Summary: dispatches blaze_matrixnd_svd_bidiagonal in the caller's floating
  * precision. */
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_svd_bidiagonalf(const BMatrixNdConstf *matrix, BMatrixNdf *left_vectors,
-                                                                                     f_real *singular_values, size_t singular_capacity,
-                                                                                     BMatrixNdf *right_transpose, f_real *workspace,
-                                                                                     size_t workspace_count) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_svd_bidiagonalf(const BMatrixNdConstf *matrix, BMatrixNdf *left_vectors,
+                                                                               f_real *singular_values, size_t singular_capacity,
+                                                                               BMatrixNdf *right_transpose, f_real *workspace,
+                                                                               size_t workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_svd_bidiagonalf64(matrix, left_vectors, singular_values, singular_capacity, right_transpose, workspace, workspace_count);
 #else
@@ -25718,9 +25716,8 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_svd_bidiago
 
 /* Summary: dispatches blaze_matrixnd_pseudoinverse_bidiagonal in the caller's
  * floating precision. */
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinverse_bidiagonalf(const BMatrixNdConstf *matrix, f_real relative_cutoff,
-                                                                                               BMatrixNdf *out, f_real *workspace,
-                                                                                               size_t workspace_count) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinverse_bidiagonalf(const BMatrixNdConstf *matrix, f_real relative_cutoff,
+                                                                                         BMatrixNdf *out, f_real *workspace, size_t workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_pseudoinverse_bidiagonalf64(matrix, relative_cutoff, out, workspace, workspace_count);
 #else
@@ -25728,11 +25725,11 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinver
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetricf(const BMatrixNdConstf *matrix, f_real symmetry_tolerance,
-                                                                                      f_real tolerance, uint32 maximum_sweeps, f_real *eigenvalues,
-                                                                                      size_t eigenvalue_capacity, BMatrixNdf *eigenvectors,
-                                                                                      f_real *workspace, size_t workspace_count,
-                                                                                      BMatrixSpectralResult *result) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symmetricf(const BMatrixNdConstf *matrix, f_real symmetry_tolerance,
+                                                                                f_real tolerance, uint32 maximum_sweeps, f_real *eigenvalues,
+                                                                                size_t eigenvalue_capacity, BMatrixNdf *eigenvectors,
+                                                                                f_real *workspace, size_t workspace_count,
+                                                                                BMatrixSpectralResult *result) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_eigen_symmetricf64(matrix, symmetry_tolerance, tolerance, maximum_sweeps, eigenvalues, eigenvalue_capacity, eigenvectors,
                                            workspace, workspace_count, result);
@@ -25742,10 +25739,10 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_eigen_symme
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_svdf(const BMatrixNdConstf *matrix, f_real tolerance, uint32 maximum_sweeps,
-                                                                          BMatrixNdf *left_vectors, f_real *singular_values, size_t singular_capacity,
-                                                                          BMatrixNdf *right_transpose, f_real *workspace, size_t workspace_count,
-                                                                          BMatrixSpectralResult *result) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_svdf(const BMatrixNdConstf *matrix, f_real tolerance, uint32 maximum_sweeps,
+                                                                    BMatrixNdf *left_vectors, f_real *singular_values, size_t singular_capacity,
+                                                                    BMatrixNdf *right_transpose, f_real *workspace, size_t workspace_count,
+                                                                    BMatrixSpectralResult *result) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_svdf64(matrix, tolerance, maximum_sweeps, left_vectors, singular_values, singular_capacity, right_transpose, workspace,
                                workspace_count, result);
@@ -25755,10 +25752,9 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_svdf(const 
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinversef(const BMatrixNdConstf *matrix, f_real relative_cutoff,
-                                                                                    f_real tolerance, uint32 maximum_sweeps, BMatrixNdf *out,
-                                                                                    f_real *workspace, size_t workspace_count,
-                                                                                    BMatrixSpectralResult *result) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_matrixnd_pseudoinversef(const BMatrixNdConstf *matrix, f_real relative_cutoff, f_real tolerance,
+                                                                              uint32 maximum_sweeps, BMatrixNdf *out, f_real *workspace,
+                                                                              size_t workspace_count, BMatrixSpectralResult *result) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_matrixnd_pseudoinversef64(matrix, relative_cutoff, tolerance, maximum_sweeps, out, workspace, workspace_count, result);
 #else
@@ -26065,7 +26061,7 @@ typedef BSparseCsrf32      BSparseCsrf;
 typedef BSparseCsrConstf32 BSparseCsrConstf;
 #endif
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_validatef(const BSparseCsrConstf *matrix) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_sparse_csr_validatef(const BSparseCsrConstf *matrix) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_sparse_csr_validatef64(matrix);
 #else
@@ -26073,8 +26069,8 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_validatef
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_multiplyf(const BSparseCsrConstf *matrix, boolean transpose,
-                                                                                 const BMatrixNdConstf *right, BMatrixNdf *out) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_sparse_csr_multiplyf(const BSparseCsrConstf *matrix, boolean transpose,
+                                                                           const BMatrixNdConstf *right, BMatrixNdf *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_sparse_csr_multiplyf64(matrix, transpose, right, out);
 #else
@@ -26082,9 +26078,8 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_multiplyf
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_product_size_getf(const BSparseCsrConstf *left, const BSparseCsrConstf *right,
-                                                                                         uint32 *markers, size_t marker_capacity,
-                                                                                         size_t *out_entries) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_sparse_csr_product_size_getf(const BSparseCsrConstf *left, const BSparseCsrConstf *right,
+                                                                                   uint32 *markers, size_t marker_capacity, size_t *out_entries) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_sparse_csr_product_size_getf64(left, right, markers, marker_capacity, out_entries);
 #else
@@ -26092,9 +26087,9 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_product_s
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_productf(const BSparseCsrConstf *left, const BSparseCsrConstf *right,
-                                                                                BSparseCsrf *out, f_real *accumulator, size_t accumulator_capacity,
-                                                                                uint32 *index_workspace, size_t index_capacity) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_sparse_csr_productf(const BSparseCsrConstf *left, const BSparseCsrConstf *right,
+                                                                          BSparseCsrf *out, f_real *accumulator, size_t accumulator_capacity,
+                                                                          uint32 *index_workspace, size_t index_capacity) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_sparse_csr_productf64(left, right, out, accumulator, accumulator_capacity, index_workspace, index_capacity);
 #else
@@ -26102,11 +26097,10 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_productf(
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_sparse_csr_solvef(const BSparseCsrConstf *matrix, BIterativeMethod method,
-                                                                              const f_real *right, size_t right_capacity, f_real relative_tolerance,
-                                                                              f_real absolute_tolerance, uint32 maximum_iterations, f_real *solution,
-                                                                              size_t solution_capacity, f_real *workspace, size_t workspace_count,
-                                                                              BLinearIterationResult *result) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_sparse_csr_solvef(const BSparseCsrConstf *matrix, BIterativeMethod method, const f_real *right,
+                                                                        size_t right_capacity, f_real relative_tolerance, f_real absolute_tolerance,
+                                                                        uint32 maximum_iterations, f_real *solution, size_t solution_capacity,
+                                                                        f_real *workspace, size_t workspace_count, BLinearIterationResult *result) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_sparse_csr_solvef64(matrix, method, right, right_capacity, relative_tolerance, absolute_tolerance, maximum_iterations, solution,
                                    solution_capacity, workspace, workspace_count, result);
@@ -26286,7 +26280,7 @@ Ownership: disjoint caller buffers. Thread-safety: reentrant. Complexity: O(coun
 */
 extern NEXUS_NODISCARD BMathStatus blaze_numerics_log_sum_expf64(const real64 *values, size_t count, real64 *out);
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log_betaf(f_real first_shape, f_real second_shape, f_real *out) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_log_betaf(f_real first_shape, f_real second_shape, f_real *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_numerics_log_betaf64(first_shape, second_shape, out);
 #else
@@ -26294,8 +26288,8 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log_betaf(f
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log1p_minus_xf(f_real value, f_real tolerance, uint32 maximum_iterations,
-                                                                                    f_real *out, BSpecialFunctionResult *result) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_log1p_minus_xf(f_real value, f_real tolerance, uint32 maximum_iterations, f_real *out,
+                                                                              BSpecialFunctionResult *result) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_numerics_log1p_minus_xf64(value, tolerance, maximum_iterations, out, result);
 #else
@@ -26303,9 +26297,9 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log1p_minus
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_regularizedf(f_real shape, f_real value, f_real tolerance,
-                                                                                        uint32 maximum_iterations, f_real *out_lower,
-                                                                                        f_real *out_upper, BSpecialFunctionResult *result) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_regularizedf(f_real shape, f_real value, f_real tolerance,
+                                                                                  uint32 maximum_iterations, f_real *out_lower, f_real *out_upper,
+                                                                                  BSpecialFunctionResult *result) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_numerics_gamma_regularizedf64(shape, value, tolerance, maximum_iterations, out_lower, out_upper, result);
 #else
@@ -26313,9 +26307,9 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_regul
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_beta_regularizedf(f_real first_shape, f_real second_shape, f_real value,
-                                                                                       f_real tolerance, uint32 maximum_iterations, f_real *out_lower,
-                                                                                       f_real *out_upper, BSpecialFunctionResult *result) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_beta_regularizedf(f_real first_shape, f_real second_shape, f_real value,
+                                                                                 f_real tolerance, uint32 maximum_iterations, f_real *out_lower,
+                                                                                 f_real *out_upper, BSpecialFunctionResult *result) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_numerics_beta_regularizedf64(first_shape, second_shape, value, tolerance, maximum_iterations, out_lower, out_upper, result);
 #else
@@ -26323,7 +26317,7 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_beta_regula
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log_sum_expf(const f_real *values, size_t count, f_real *out) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_log_sum_expf(const f_real *values, size_t count, f_real *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_numerics_log_sum_expf64(values, count, out);
 #else
@@ -26389,8 +26383,8 @@ Ownership: caller scalar. Thread-safety: reentrant. Complexity: O(budget) time,
 extern NEXUS_NODISCARD BMathStatus blaze_numerics_beta_log_kernelf64(real64 first_shape, real64 second_shape, real64 value, real64 tolerance,
                                                                      uint32 maximum_iterations, real64 *out);
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_log_kernelf(f_real shape, f_real value, f_real tolerance,
-                                                                                       uint32 maximum_iterations, f_real *out) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_log_kernelf(f_real shape, f_real value, f_real tolerance,
+                                                                                 uint32 maximum_iterations, f_real *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_numerics_gamma_log_kernelf64(shape, value, tolerance, maximum_iterations, out);
 #else
@@ -26398,8 +26392,8 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_gamma_log_k
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_beta_log_kernelf(f_real first_shape, f_real second_shape, f_real value,
-                                                                                      f_real tolerance, uint32 maximum_iterations, f_real *out) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_beta_log_kernelf(f_real first_shape, f_real second_shape, f_real value,
+                                                                                f_real tolerance, uint32 maximum_iterations, f_real *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_numerics_beta_log_kernelf64(first_shape, second_shape, value, tolerance, maximum_iterations, out);
 #else
@@ -26425,7 +26419,7 @@ Ownership: caller scalar. Thread-safety: reentrant. Complexity: O(1), no allocat
 */
 extern NEXUS_NODISCARD BMathStatus blaze_numerics_log_ratiof64(real64 numerator, real64 denominator, real64 *out);
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_numerics_log_ratiof(f_real numerator, f_real denominator, f_real *out) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_numerics_log_ratiof(f_real numerator, f_real denominator, f_real *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_numerics_log_ratiof64(numerator, denominator, out);
 #else

@@ -400,37 +400,37 @@ on success; padding preserved; scratch may change.
 ### `blaze_statistics_meanf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_meanf(const f_real *values, size_t count, real64 *out);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_statistics_meanf(const f_real *values, size_t count, real64 *out);
 ```
 
 ### `blaze_statistics_quantilesf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_quantilesf(const f_real *values, size_t count, const real64 *quantiles,
-                                                                                  size_t quantile_count, real64 *out, size_t out_capacity,
-                                                                                  real64 *workspace, size_t workspace_count);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_statistics_quantilesf(const f_real *values, size_t count, const real64 *quantiles,
+                                                                            size_t quantile_count, real64 *out, size_t out_capacity,
+                                                                            real64 *workspace, size_t workspace_count);
 ```
 
 ### `blaze_statistics_medianf`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_medianf(const f_real *values, size_t count, real64 *out, real64 *workspace,
-                                                                               size_t workspace_count);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_statistics_medianf(const f_real *values, size_t count, real64 *out, real64 *workspace,
+                                                                         size_t workspace_count);
 ```
 
 ### `blaze_statistics_modef`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_modef(const f_real *values, size_t count, real64 *out_value,
-                                                                             uint64 *out_frequency, real64 *workspace, size_t workspace_count);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_statistics_modef(const f_real *values, size_t count, real64 *out_value, uint64 *out_frequency,
+                                                                       real64 *workspace, size_t workspace_count);
 ```
 
 ### `blaze_statistics_covariancef`
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_covariancef(const BMatrixNdConstf *observations, uint64 degrees_of_freedom,
-                                                                                   boolean correlation, BMatrixNdf64 *out, real64 *out_mean,
-                                                                                   size_t mean_capacity, real64 *workspace, size_t workspace_count);
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_statistics_covariancef(const BMatrixNdConstf *observations, uint64 degrees_of_freedom,
+                                                                             boolean correlation, BMatrixNdf64 *out, real64 *out_mean,
+                                                                             size_t mean_capacity, real64 *workspace, size_t workspace_count);
 ```
 
 ## PROBABILITY

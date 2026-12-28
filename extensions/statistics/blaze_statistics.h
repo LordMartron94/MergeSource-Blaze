@@ -254,7 +254,7 @@ extern NEXUS_NODISCARD BMathStatus blaze_statistics_covariancef64(const BMatrixN
                                                                   boolean correlation, BMatrixNdf64 *out, real64 *out_mean, size_t mean_capacity,
                                                                   real64 *workspace, size_t workspace_count);
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_meanf(const f_real *values, size_t count, real64 *out) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_statistics_meanf(const f_real *values, size_t count, real64 *out) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_statistics_meanf64(values, count, out);
 #else
@@ -262,9 +262,9 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_meanf(con
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_quantilesf(const f_real *values, size_t count, const real64 *quantiles,
-                                                                                  size_t quantile_count, real64 *out, size_t out_capacity,
-                                                                                  real64 *workspace, size_t workspace_count) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_statistics_quantilesf(const f_real *values, size_t count, const real64 *quantiles,
+                                                                            size_t quantile_count, real64 *out, size_t out_capacity,
+                                                                            real64 *workspace, size_t workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_statistics_quantilesf64(values, count, quantiles, quantile_count, out, out_capacity, workspace, workspace_count);
 #else
@@ -272,8 +272,8 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_quantiles
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_medianf(const f_real *values, size_t count, real64 *out, real64 *workspace,
-                                                                               size_t workspace_count) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_statistics_medianf(const f_real *values, size_t count, real64 *out, real64 *workspace,
+                                                                         size_t workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_statistics_medianf64(values, count, out, workspace, workspace_count);
 #else
@@ -281,8 +281,8 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_medianf(c
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_modef(const f_real *values, size_t count, real64 *out_value,
-                                                                             uint64 *out_frequency, real64 *workspace, size_t workspace_count) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_statistics_modef(const f_real *values, size_t count, real64 *out_value, uint64 *out_frequency,
+                                                                       real64 *workspace, size_t workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_statistics_modef64(values, count, out_value, out_frequency, workspace, workspace_count);
 #else
@@ -290,9 +290,9 @@ static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_modef(con
 #endif
 }
 
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD BMathStatus blaze_statistics_covariancef(const BMatrixNdConstf *observations, uint64 degrees_of_freedom,
-                                                                                   boolean correlation, BMatrixNdf64 *out, real64 *out_mean,
-                                                                                   size_t mean_capacity, real64 *workspace, size_t workspace_count) {
+static NEXUS_INLINE NEXUS_NODISCARD BMathStatus blaze_statistics_covariancef(const BMatrixNdConstf *observations, uint64 degrees_of_freedom,
+                                                                             boolean correlation, BMatrixNdf64 *out, real64 *out_mean,
+                                                                             size_t mean_capacity, real64 *workspace, size_t workspace_count) {
 #if NEXUS_FLOAT_DOUBLE_PRECISION
   return blaze_statistics_covariancef64(observations, degrees_of_freedom, correlation, out, out_mean, mean_capacity, workspace, workspace_count);
 #else

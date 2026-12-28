@@ -47,7 +47,7 @@ typedef enum BColorWhite {
 } BColorWhite;
 
 /* Summary: initializes a BColor from finite extended sRGB and alpha in 0..1. */
-static NEXUS_MAYBE_UNUSED void blaze_color_from_srgb(real64 red, real64 green, real64 blue, real64 alpha, BColor *out) {
+static NEXUS_INLINE void blaze_color_from_srgb(real64 red, real64 green, real64 blue, real64 alpha, BColor *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Output must be non-NULL");
   NEXUS_PROGRAM_PRECONDITION(red >= -REAL64_MAX_VAL && red <= REAL64_MAX_VAL && green >= -REAL64_MAX_VAL && green <= REAL64_MAX_VAL &&
                                  blue >= -REAL64_MAX_VAL && blue <= REAL64_MAX_VAL && alpha >= 0.0 && alpha <= 1.0,
@@ -60,7 +60,7 @@ static NEXUS_MAYBE_UNUSED void blaze_color_from_srgb(real64 red, real64 green, r
 }
 
 /* Summary: initializes a BColor from packed 0xRRGGBBAA, including alpha. */
-static NEXUS_MAYBE_UNUSED void blaze_color_from_rgba8(uint32 rgba, BColor *out) {
+static NEXUS_INLINE void blaze_color_from_rgba8(uint32 rgba, BColor *out) {
   NEXUS_PROGRAM_PRECONDITION(out != NULL, "Output must be non-NULL");
 
   out->_red   = (real64)(rgba >> 24U) / 255.0;
@@ -70,7 +70,7 @@ static NEXUS_MAYBE_UNUSED void blaze_color_from_rgba8(uint32 rgba, BColor *out) 
 }
 
 /* Summary: writes extended sRGB red, green, blue and alpha; pointers must be non-NULL. */
-static NEXUS_MAYBE_UNUSED void blaze_color_to_srgb(const BColor *color, real64 out[4]) {
+static NEXUS_INLINE void blaze_color_to_srgb(const BColor *color, real64 out[4]) {
   NEXUS_PROGRAM_PRECONDITION(color != NULL && out != NULL, "Arguments must be non-NULL");
 
   out[0] = color->_red;
@@ -241,7 +241,7 @@ Errors: NULL pointers assert.
 extern void blaze_color_to_oklch(const BColor *color, real64 out[4]);
 
 /* Summary: packs a BColor as 0xRRGGBBAA, clamping RGB and rounding to bytes. */
-static NEXUS_MAYBE_UNUSED uint32 blaze_color_to_rgba8(const BColor *color) {
+static NEXUS_INLINE uint32 blaze_color_to_rgba8(const BColor *color) {
   uint32 red;
   uint32 green;
   uint32 blue;

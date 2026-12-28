@@ -59,7 +59,7 @@ the reference white at a Lab or LCH representation boundary.
 Summary: initializes a BColor from finite extended sRGB and alpha in 0..1.
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_color_from_srgb(real64 red, real64 green, real64 blue, real64 alpha, BColor *out);
+static NEXUS_INLINE void blaze_color_from_srgb(real64 red, real64 green, real64 blue, real64 alpha, BColor *out);
 ```
 
 ### `blaze_color_from_rgba8`
@@ -67,7 +67,7 @@ static NEXUS_MAYBE_UNUSED void blaze_color_from_srgb(real64 red, real64 green, r
 Summary: initializes a BColor from packed 0xRRGGBBAA, including alpha.
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_color_from_rgba8(uint32 rgba, BColor *out);
+static NEXUS_INLINE void blaze_color_from_rgba8(uint32 rgba, BColor *out);
 ```
 
 ### `blaze_color_to_srgb`
@@ -75,7 +75,7 @@ static NEXUS_MAYBE_UNUSED void blaze_color_from_rgba8(uint32 rgba, BColor *out);
 Summary: writes extended sRGB red, green, blue and alpha; pointers must be non-NULL.
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_color_to_srgb(const BColor *color, real64 out[4]);
+static NEXUS_INLINE void blaze_color_to_srgb(const BColor *color, real64 out[4]);
 ```
 
 ### `blaze_color_from_linear_rgb`
@@ -390,7 +390,7 @@ Hue is 0..tau (exclusive), zero when chroma is below 1e-12.
 Summary: packs a BColor as 0xRRGGBBAA, clamping RGB and rounding to bytes.
 
 ```c
-static NEXUS_MAYBE_UNUSED uint32 blaze_color_to_rgba8(const BColor *color);
+static NEXUS_INLINE uint32 blaze_color_to_rgba8(const BColor *color);
 ```
 
 ### `blaze_color_srgb_encode_get`

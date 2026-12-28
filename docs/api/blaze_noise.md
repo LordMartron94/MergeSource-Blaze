@@ -1401,7 +1401,7 @@ while nobody modifies a generator or layer struct in the chain.
 Summary: binds a scalar callback/context and explicitly disables bulk kernels.
 
 ```c
-static NEXUS_MAYBE_UNUSED BNoiseSource blaze_noise_source_make(BNoiseSampleFunction *sample, const void *context);
+static NEXUS_INLINE BNoiseSource blaze_noise_source_make(BNoiseSampleFunction *sample, const void *context);
 ```
 
 ### `blaze_noise_source_generate`
@@ -1409,8 +1409,7 @@ static NEXUS_MAYBE_UNUSED BNoiseSource blaze_noise_source_make(BNoiseSampleFunct
 Summary: samples a composed noise field; see BNoiseSampleFunction for errors.
 
 ```c
-static NEXUS_MAYBE_UNUSED NEXUS_NODISCARD NexusError *blaze_noise_source_generate(BNoiseSource source, real64 x, real64 y, real64 z,
-                                                                                  real64 *out_value);
+static NEXUS_INLINE NEXUS_NODISCARD NexusError *blaze_noise_source_generate(BNoiseSource source, real64 x, real64 y, real64 z, real64 *out_value);
 ```
 
 ### `blaze_noise_source_generate_batch`
@@ -1654,7 +1653,7 @@ which also needs lower_bound and max_search_radius.
 Summary: fills a Voronoi source with Euclidean F1 defaults.
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_noise_voronoi_source_initialize(BNoiseVoronoiSource *voronoi_source, const BNoiseGenerator *generator);
+static NEXUS_INLINE void blaze_noise_voronoi_source_initialize(BNoiseVoronoiSource *voronoi_source, const BNoiseGenerator *generator);
 ```
 
 ### `blaze_noise_voronoi_source_make`
@@ -1720,7 +1719,7 @@ features. spatial_offset is in the child's coordinate space.
 Summary: fills a transform that leaves source unchanged.
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_noise_transform_initialize(BNoiseTransform *transform, BNoiseSource source);
+static NEXUS_INLINE void blaze_noise_transform_initialize(BNoiseTransform *transform, BNoiseSource source);
 ```
 
 ### `blaze_noise_transform_source_make`
@@ -1806,7 +1805,7 @@ parameters and weighting are exactly those of BNoiseFbm.
 Summary: fills a single-octave fBm over source with lacunarity 2, persistence 0.5.
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_noise_fbm_initialize(BNoiseFbm *fbm, BNoiseSource source);
+static NEXUS_INLINE void blaze_noise_fbm_initialize(BNoiseFbm *fbm, BNoiseSource source);
 ```
 
 ### `blaze_noise_turbulence_initialize`
@@ -1814,7 +1813,7 @@ static NEXUS_MAYBE_UNUSED void blaze_noise_fbm_initialize(BNoiseFbm *fbm, BNoise
 Summary: fills turbulence with the defaults of blaze_noise_fbm_initialize.
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_noise_turbulence_initialize(BNoiseTurbulence *turbulence, BNoiseSource source);
+static NEXUS_INLINE void blaze_noise_turbulence_initialize(BNoiseTurbulence *turbulence, BNoiseSource source);
 ```
 
 ### `blaze_noise_fbm_source_make`
@@ -1913,7 +1912,7 @@ crosses zero. The result is nonnegative for nonnegative amplitude.
 Summary: fills a single-octave ridged multifractal with offset 1 and gain 2.
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_noise_ridged_initialize(BNoiseRidged *ridged, BNoiseSource source);
+static NEXUS_INLINE void blaze_noise_ridged_initialize(BNoiseRidged *ridged, BNoiseSource source);
 ```
 
 ### `blaze_noise_ridged_source_make`
@@ -1976,7 +1975,7 @@ it. Initialization makes the source warp itself.
 Summary: fills a zero-strength self-warp of source with decorrelating offsets.
 
 ```c
-static NEXUS_MAYBE_UNUSED void blaze_noise_warp_initialize(BNoiseDomainWarp *warp, BNoiseSource source);
+static NEXUS_INLINE void blaze_noise_warp_initialize(BNoiseDomainWarp *warp, BNoiseSource source);
 ```
 
 ### `blaze_noise_warp_source_make`
